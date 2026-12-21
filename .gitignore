@@ -1,0 +1,15 @@
+/.local/
+/release/
+__pycache__/
+*.pyc
+.env
+.env.*
+secrets.yaml
+.storage/
+*.db
+*.db-*
+*.zip
+*.pem
+*.key
+node_modules/
+.DS_Store
