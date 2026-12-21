@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
-  cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync,
+  cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
@@ -48,12 +48,22 @@ function compileRuntime(outDir: string): void {
   assert(emitted && !emitted.emitSkipped, "The runtime compiler did not emit JavaScript");
 }
 
-function buildVersion(): string {
+/** Carry the repository's own notice, without fetching or bundling third-party assets. */
+export function includeRootLicense(project: string, outDir: string): string | undefined {
+  const license = resolve(project, "LICENSE");
+  if (!existsSync(license)) return;
+  assert(lstatSync(license).isFile(), "The root LICENSE must be a regular file");
+  cpSync(license, join(outDir, "LICENSE"));
+  return license;
+}
+
+function buildVersion(license?: string): string {
   const digest = createHash("sha256");
   const inputs = [
     ...filesIn(sourceRoot), ...filesIn(resolve(root, "themes")),
     ...filesIn(resolve(root, "dashboards")), ...filesIn(resolve(root, "scripts")),
     ...["tsconfig.runtime.json", "package-lock.json"].map((file) => resolve(root, file)),
+    ...(license ? [license] : []),
   ].sort();
   for (const path of inputs) {
     digest.update(relativePath(root, path) + "\0");
@@ -93,10 +103,11 @@ export function buildRelease(outputRoot = root): BuildManifest {
       mkdirSync(dirname(target), { recursive: true });
       cpSync(file, target);
     }
+    const license = includeRootLicense(root, dist);
     const checksums = Object.fromEntries(filesIn(dist).map((file) =>
       [relativePath(dist, file), sha256(readFileSync(file))]));
-    assert(Object.hasOwn(checksums, entry), "Missing HACS browser entry");
-    const manifest: BuildManifest = { version: buildVersion(), entry, sha256: checksums };
+    assert(Object.hasOwn(checksums, entry), "Missing Marketplace browser entry");
+    const manifest: BuildManifest = { version: buildVersion(license), entry, sha256: checksums };
     mkdirSync(release);
     writeFileSync(join(release, "harborline.example.yaml"), prettyJson(dashboard));
     writeFileSync(join(release, "harborline.yaml"), theme);

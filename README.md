@@ -4,7 +4,7 @@ A light/dark Lovelace theme and a set of reusable dashboard controls for Home As
 
 ## Install
 
-1. **Cards:** In Home Assistant 2026.12.3 or later, go to **Settings → Marketplace**, add this repository by link, choose **Dashboard** (not Theme), and install. On a storage-mode resources setup, Marketplace registers the module for you. The cards run with the active Home Assistant theme.
+1. **Cards:** In Home Assistant 2026.12.3 or later, go to **Settings → Marketplace**, add this repository by link, choose **Dashboard** (not Theme), and install a published version. On a storage-mode resources setup, Marketplace registers the module for you. The cards run with the active Home Assistant theme.
 2. **Theme (optional):** [Download `harborline.yaml`](https://raw.githubusercontent.com/brentpabst/lovelace-harborline/main/themes/harborline.yaml), add it to your configured Home Assistant themes directory, reload themes, and choose **Harborline** for the view or your profile. Do not switch the Marketplace entry to **Theme** to add the palette: it would replace the card install.
 3. **Dashboard:** Add the cards to a test dashboard first. Marketplace does not create a dashboard or bind entities. For the full example, custom dashboard routes, manual installation, and rollback, see [Install and roll back](docs/install.md).
 
@@ -24,6 +24,12 @@ npm run check
 
 `dist/` is generated from `src/` and is not checked into source branches. Load its one entry point, not each module individually; the entry needs the folders beside it. `release/` contains the example dashboard, theme and file checksum manifest. The example dashboard is JSON syntax (valid YAML). Its entity IDs are intentionally fictitious, and the appliance command bindings are illustrative.
 
+## Versioned card releases
+
+`npm run package` compiles the cards and makes `release/harborline.zip`, with `harborline.js`, every nested runtime dependency, and the root license notice when present. GitHub Actions publishes the exact validated ZIP for an owner-approved stable version tag on `main` history. Neither `dist/` nor `release/` is committed. To exercise the ZIP before publishing, run `npx playwright install chromium` and `npm run test:package`.
+
+This ZIP targets [native Home Assistant Marketplace 2026.12 or later](https://contributors.home-assistant.io/marketplace/guides/dashboard/#ship-it-as-a-zip-file). The standalone HACS dashboard loader does not support this ZIP-only multi-file format; use native Marketplace or the [manual install](docs/install.md).
+
 ## Source ownership
 
 | Location | Contents |
@@ -36,6 +42,10 @@ npm run check
 | `examples/` | Fictitious opt-in appliance control bindings. |
 | `scripts/`, `tests/`, `docs/` | Build, fictional demo generator, tests and maintainer guidance. |
 
-See [AGENTS.md](AGENTS.md), [component and dependency map](docs/components.md), [validation checklist](docs/validation.md), and [public repository boundary](docs/privacy.md). Keep your real configuration export and appliance bindings in `.local/` and existing credentials in Home Assistant. This project is standalone. The demo is authored from scratch, not adapted from an installation. There is no instance export, backup, migration helper, or household history in the source or its release history. If publishing publicly, choose the project license intentionally before distribution.
+See [AGENTS.md](AGENTS.md), [component and dependency map](docs/components.md), [validation checklist](docs/validation.md), and [public repository boundary](docs/privacy.md). Keep your real configuration export and appliance bindings in `.local/` and existing credentials in Home Assistant. This project is standalone. The demo is authored from scratch, not adapted from an installation. There is no instance export, backup, migration helper, or household history in the source or its release history.
 
 **Sources:** [Home Assistant custom cards](https://contributors.home-assistant.io/frontend/custom-ui/card/) · [Theme and design tokens](https://contributors.home-assistant.io/frontend/architecture/theming/) · [Sections](https://www.home-assistant.io/dashboards/sections/) · [Mushroom source](https://github.com/piitaya/lovelace-mushroom).
+
+## License
+
+Harborline’s original code and documentation are [MIT licensed](LICENSE). Third-party dependencies and assets retain their own license terms.

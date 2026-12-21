@@ -4,10 +4,14 @@ import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
+import { parseArgs } from "node:util";
+import { unzipSync } from "fflate";
 import { chromium } from "playwright";
 import type { Browser } from "playwright";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 
+const { values } = parseArgs({ options: { zip: { type: "string" } } });
+const archive = values.zip ? unzipSync(await readFile(values.zip)) : undefined;
 const dist = resolve("dist");
 const hacs = "/hacsfiles/lovelace-harborline/";
 const manual = "/local/harborline-test/";
@@ -26,7 +30,9 @@ const server = createServer(async (request, response) => {
     return;
   }
   try {
-    const body = await readFile(file);
+    const asset = pathname.slice(prefix.length);
+    const body = archive ? (Object.hasOwn(archive, asset) ? archive[asset] : undefined) : await readFile(file);
+    if (!body) { response.writeHead(404).end(); return; }
     response.setHeader("Content-Type", extname(file) === ".css" ? "text/css" : "text/javascript");
     response.end(body);
   } catch {

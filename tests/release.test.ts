@@ -89,7 +89,7 @@ test("JavaScript and offline release regenerate byte-for-byte", () => {
   }
 });
 
-test("HACS entry and its literal module imports are shipped as loadable browser JavaScript", () => {
+test("Marketplace entry and its literal module imports are shipped as loadable browser JavaScript", () => {
   const dist = resolve(root, "dist");
   assert(statSync(join(dist, "harborline.js")).isFile());
   assert.equal(filesIn(resolve(root, "src/styles/extracted")).filter((file) => file.endsWith(".css")).length, 14);
