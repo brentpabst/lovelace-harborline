@@ -88,10 +88,12 @@ try {
     { route },
   );
   const dashboardUrl = new URL(`/${route}/editor`, origin).href;
-  await page.goto(dashboardUrl);
+  // Open HA\'s built-in dashboard edit route independent of toolbar overflow.
+  await page.goto(dashboardUrl + "?edit=1");
   await page
-    .getByRole("button", { name: "Edit dashboard", exact: true })
-    .click();
+    .getByText("Camera fixture section", { exact: true })
+    .first()
+    .waitFor();
   await page
     .locator("hui-grid-section")
     .getByRole("button", { name: "Add card", exact: true })
