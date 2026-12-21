@@ -1,3 +1,4 @@
+import { escapeHtml as escape } from "./markup.mjs";
 const css = new URL("../styles/theme.css", import.meta.url).href;
 const rootStyles = new WeakMap<ParentNode, HTMLLinkElement>();
 export const styles = (root: ParentNode): HTMLLinkElement | undefined => {
@@ -13,14 +14,6 @@ export const styles = (root: ParentNode): HTMLLinkElement | undefined => {
   rootStyles.set(root, link);
   return link;
 };
-const escape = (x: unknown) =>
-  String(x ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 export interface CardShellOptions {
   className?: string;
   label?: string;

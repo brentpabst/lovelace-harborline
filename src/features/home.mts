@@ -1,3 +1,5 @@
+import { escapeHtml as html } from "../ui/markup.mjs";
+import { isEntityId as entityId } from "../entity-id.mjs";
 import { asset } from "../ui/assets.mjs";
 import {
   composedElements,
@@ -27,20 +29,8 @@ declare global {
     }[];
   }
 }
-const html = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (ch) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        ch
-      ],
-  );
 const unavailable = (value) =>
   value == null || ["", "unknown", "unavailable"].includes(value);
-const entityId = (id: unknown, domain?: string): id is string =>
-  typeof id === "string" &&
-  /^[a-z0-9_]+\.[a-z0-9_]+$/.test(id) &&
-  (!domain || id.startsWith(domain + "."));
 function localDate(
   now: Date,
   timeZone: string,
