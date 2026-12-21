@@ -149,10 +149,10 @@ try {
       profile === "upgrade"
         ? {
             ...exportedDashboard,
-            views: exportedDashboard.views.map((view) => ({
-              ...view,
-              theme: "Harborline",
-            })),
+            views: exportedDashboard.views.map((view) => {
+              assert(view && typeof view === "object" && !Array.isArray(view));
+              return { ...view, theme: "Harborline" };
+            }),
           }
         : exportedDashboard,
     ),
