@@ -1,0 +1,35 @@
+name: Standalone heading in Home Assistant
+
+on:
+  pull_request:
+    branches: ["feat/35-shared-page-heading", "main"]
+    paths:
+      - ".github/workflows/standalone-heading-ha.yaml"
+      - "src/ui/page-heading.mts"
+      - "src/ui/child-card-host.mts"
+      - "src/styles/card-shell.css"
+      - "tests/ha-disposable.ts"
+      - "tests/ha-heading-profile.ts"
+      - "tests/ha-page-heading.ts"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  disposable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - env:
+          HARBORLINE_DISPOSABLE_PROFILE: header
+        run: npm run test:ha:disposable
