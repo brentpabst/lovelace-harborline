@@ -27,6 +27,17 @@ const selected = process.env.HARBORLINE_STANDALONE;
 const standalone = standaloneArtifacts.find(({ tag }) => tag === selected);
 assert(!selected || standalone, "Unknown standalone card artifact");
 const nativeStandaloneConfig: Record<string, object> = {
+  "harborline-ui-station-history": {
+    entities: { temperature: "sensor.harborline_example_station_temperature" },
+  },
+  "harborline-weather-trend": {
+    presentation: "wind",
+    entities: { wind_speed: "sensor.harborline_example_station_wind_speed" },
+  },
+  "harborline-ui-station-camera": {
+    entity: "camera.harborline_example_unavailable",
+    title: "Standalone sky camera",
+  },
   "harborline-ui-station-rain": {
     entities: {
       precipitation_today:
@@ -243,7 +254,11 @@ try {
   );
   const baseConfig =
     configuration({}) +
-    (selected === "harborline-security-timeline" ? "history: {}\n" : "");
+    (selected === "harborline-security-timeline" ||
+    selected === "harborline-ui-station-history" ||
+    selected === "harborline-weather-trend"
+      ? "history: {}\n"
+      : "");
   const config: { lovelace: { resources: { url: string; type: string }[] } } =
     parse(baseConfig);
   if (standalone)
@@ -405,6 +420,45 @@ try {
       await delay(500);
     }
     assert(recorded, "Fictional door transition did not reach native Recorder");
+  }
+  if (
+    selected === "harborline-ui-station-history" ||
+    selected === "harborline-weather-trend"
+  ) {
+    const wind = selected === "harborline-weather-trend";
+    const entity = wind
+      ? "sensor.harborline_example_station_wind_speed"
+      : "sensor.harborline_example_station_temperature";
+    const unit = wind ? "mph" : "°F";
+    const changed = wind ? "12" : "67";
+    const spike = await request(
+      "/api/states/" + entity,
+      json(
+        { state: changed, attributes: { unit_of_measurement: unit } },
+        authorization,
+      ),
+    );
+    assert(spike.ok, "Could not seed fictional Station history");
+    const start = new Date(Date.now() - 60000).toISOString();
+    const params = new URLSearchParams({ filter_entity_id: entity });
+    const deadline = Date.now() + 20000;
+    let recorded = false;
+    while (Date.now() < deadline) {
+      const response = await request(
+        "/api/history/period/" + start + "?" + params,
+        { headers: authorization },
+      );
+      if (response.ok) {
+        const history = (await response.json()) as { state: string }[][];
+        const states = history.flat().map(({ state }) => state);
+        if (states.includes(wind ? "8" : "66") && states.includes(changed)) {
+          recorded = true;
+          break;
+        }
+      }
+      await delay(500);
+    }
+    assert(recorded, "Fictional station readings did not reach native Recorder");
   }
   // The HTTP onboarding endpoints can become reachable before template platforms finish setup.
   const weatherPath = "/api/states/weather.harborline_example_forecast";
