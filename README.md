@@ -24,6 +24,12 @@ npm run check
 
 `dist/` is generated from `src/` and is not checked into source branches. Load its one entry point, not each module individually; the entry needs the folders beside it. `release/` contains the example dashboard, theme and file checksum manifest. The example dashboard is JSON syntax (valid YAML). Its entity IDs are intentionally fictitious, and the appliance command bindings are illustrative.
 
+## Source formatting
+
+Use the pinned Prettier defaults for new or edited files. Run `npm run format` for working-tree changes, or `npm run format -- path/to/file.ts` for specific files. `npm run format:check` checks the same scope without writing. Pass `--base <ref>` to include changes already committed on your branch. CI checks only the new or edited files in each push or pull request, using `eslint-plugin-prettier` for JavaScript and TypeScript. Leave unrelated files alone.
+
+The build formats emitted browser JavaScript before recording its hashes or creating the Marketplace ZIP. Prettier never rewrites copied CSS, license notices, vendor assets, or binaries.
+
 ## Versioned card releases
 
 `npm run package` compiles the cards and makes `release/harborline.zip`, with `harborline.js`, every nested runtime dependency, and the root license notice when present. GitHub Actions publishes the exact validated ZIP for an owner-approved stable version tag on `main` history. Neither `dist/` nor `release/` is committed. To exercise the ZIP before publishing, run `npx playwright install chromium` and `npm run test:package`.
@@ -32,15 +38,15 @@ This ZIP targets [native Home Assistant Marketplace 2026.12 or later](https://co
 
 ## Source ownership
 
-| Location | Contents |
-|---|---|
-| `src/ui/` | Shared chrome, card headers, drawer behavior, theme/style loading. |
-| `src/features/` | Home clock and calendar, Security and Activity, Weather and Hockey, and appliance behavior. |
-| `src/styles/`, `src/assets/` | Editable scoped CSS, theme roles and associated static assets. |
-| `themes/` | Home Assistant Harborline theme YAML. |
-| `dashboards/` | Synthetic, reusable layout/binding definitions. The fictional example demonstrates shared responsive bindings. |
-| `examples/` | Fictitious opt-in appliance control bindings. |
-| `scripts/`, `tests/`, `docs/` | Build, fictional demo generator, tests and maintainer guidance. |
+| Location                      | Contents                                                                                                       |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `src/ui/`                     | Shared chrome, card headers, drawer behavior, theme/style loading.                                             |
+| `src/features/`               | Home clock and calendar, Security and Activity, Weather and Hockey, and appliance behavior.                    |
+| `src/styles/`, `src/assets/`  | Editable scoped CSS, theme roles and associated static assets.                                                 |
+| `themes/`                     | Home Assistant Harborline theme YAML.                                                                          |
+| `dashboards/`                 | Synthetic, reusable layout/binding definitions. The fictional example demonstrates shared responsive bindings. |
+| `examples/`                   | Fictitious opt-in appliance control bindings.                                                                  |
+| `scripts/`, `tests/`, `docs/` | Build, fictional demo generator, tests and maintainer guidance.                                                |
 
 See [AGENTS.md](AGENTS.md), [component and dependency map](docs/components.md), [validation checklist](docs/validation.md), and [public repository boundary](docs/privacy.md). Keep your real configuration export and appliance bindings in `.local/` and existing credentials in Home Assistant. This project is standalone. The demo is authored from scratch, not adapted from an installation. There is no instance export, backup, migration helper, or household history in the source or its release history.
 
