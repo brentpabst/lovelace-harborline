@@ -72,8 +72,30 @@ try {
         errors.push(String(response.status()) + " " + response.url());
     });
 
-    for (const view of ["north-room", "south-room"]) {
-      await page.goto(new URL(`/${dashboard}/${view}`, origin).href);
+    // Let HA register optional resources before composing the heading slots.
+    await page.goto(new URL(`/${dashboard}/native-only`, origin).href);
+    await page
+      .locator("hui-heading-card")
+      .getByText("No custom heading", { exact: true })
+      .waitFor({ timeout: 45000 });
+    if (withMushroom) {
+      await page.waitForFunction(() =>
+        Boolean(customElements.get("mushroom-entity-card")),
+      );
+    }
+
+    for (const [view, name] of [
+      ["north-room", "North Room"],
+      ["south-room", "South Room"],
+    ] as const) {
+      const url = `/${dashboard}/${view}`;
+      await page
+        .getByRole("tab", { name, exact: true })
+        .or(page.locator(`a[href="${url}"]`))
+        .filter({ visible: true })
+        .first()
+        .click();
+      await page.waitForURL((current) => current.pathname === url);
       const heading = page.locator("harborline-page-heading").first();
       await heading
         .getByRole("heading", { name: "Fixture Heading", exact: true })
@@ -84,6 +106,14 @@ try {
       const status = heading.locator('[data-heading-slot="status"]');
       if (shouldUseMushroom) {
         const card = status.locator("mushroom-entity-card");
+        await card.waitFor({ timeout: 20000 }).catch(async (error: unknown) => {
+          const children = await status.evaluate((slot) =>
+            [...slot.querySelectorAll("*")].map((child) => child.localName),
+          );
+          throw new Error("Registered Mushroom did not mount: " + children, {
+            cause: error,
+          });
+        });
         await card
           .getByText("Mushroom status", { exact: true })
           .waitFor({ timeout: 20000 });
