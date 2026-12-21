@@ -1,5 +1,3 @@
-@import url("./harborline-appliance-cycle-off.css");
-
 ha-card.cycle-card[data-mode=finished] { min-height:0 }
 ha-card.cycle-card[data-mode=finished] .body {
   min-height:0;

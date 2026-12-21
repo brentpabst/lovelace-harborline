@@ -1,10 +1,32 @@
 {
   "name": "lovelace-harborline",
-  "license": "MIT",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "scripts": {
-    "build": "python3 scripts/build.py",
-    "test": "python3 tests/check_release.py"
-  }
+    "build": "node scripts/build.ts",
+    "demo": "node scripts/make-demo.ts",
+    "typecheck": "npm run typecheck:runtime && tsc -p tsconfig.json",
+    "typecheck:runtime": "tsc -p tsconfig.runtime.json --noEmit --pretty false",
+    "test": "npm run build && tsc -p tsconfig.json && node --test tests/*.test.ts",
+    "test:browser": "npm run build && node tests/portable-cards.ts",
+    "test:ha": "npm run build && node tests/browser.ts",
+    "lint": "eslint .",
+    "check": "npm run lint && npm test",
+    "package": "node scripts/package-release.ts",
+    "test:package": "npm run package && node tests/portable-cards.ts --zip release/harborline.zip"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.19.0",
+    "eslint": "10.17.0",
+    "fflate": "0.8.4",
+    "playwright": "1.58.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0",
+    "yaml": "2.8.3"
+  },
+  "license": "MIT"
 }

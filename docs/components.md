@@ -4,7 +4,7 @@ This is the source map, not a recommendation to install every listed library. Na
 
 | Area | Portable code and existing building blocks |
 |---|---|
-| All tabs | `harborline-page` wraps the existing heading presentations. `src/ui/chrome.mjs` owns page/card/pill presentation; `card-shell.mjs` owns the DOM-based card header adapter. `drawers.mjs` owns drawer styling, readiness and shared header, imported directly by consumers. Existing variants/adapters are not new card types. |
+| All tabs | `harborline-page` wraps the existing heading presentations. `src/ui/chrome.mts` owns page/card/pill presentation; `card-shell.mts` owns the DOM-based card header adapter. `drawers.mts` owns drawer styling, readiness and shared header, imported directly by consumers. Existing variants/adapters are not new card types. |
 | Home | Native Sections and mobile Climate Tiles; existing Coming Up hero/calendar, Sky/Weather and alert variants, Security pill/desktop status, Assist routes to native Assist, hockey pill and scoreboard variants; custom desktop Climate control. Keep the phone-vs-desktop affordances. |
 | Security | Existing alarm and entry point renderers use read-only status, native PIN where available, existing lock/garage command safeguards; cameras use supported HA playback; Activity is a nested timeline and details drawer, not a fifth tab. |
 | Weather | Existing station/trend/forecast patterns plus rate/lightning and history. Cardinal compass is nested inside a trend, not a separate card. The Glimpse editor is exposed from the public wrapper; local station layout stays in YAML rather than misusing that editor. |

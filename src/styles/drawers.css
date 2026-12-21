@@ -1,9 +1,9 @@
 /* Harborline Appliance Sheets. Scoped to the dialog mounted in the browser's top layer. */
 :is(dialog.harborline-appliance-sheet,dialog.harborline-detail-drawer) {
-  --sheet-surface:#142135; --sheet-tile:#1a2a40; --sheet-text:#eff4fb;
-  --sheet-muted:#b6c3d3; --sheet-line:#384b65; --sheet-accent:#8bc7ff;
+  --sheet-surface:var(--ha-card-background,var(--card-background-color,#142135)); --sheet-tile:var(--secondary-background-color,#1a2a40); --sheet-text:var(--primary-text-color,#eff4fb);
+  --sheet-muted:var(--secondary-text-color,#b6c3d3); --sheet-line:var(--ha-card-border-color,#384b65); --sheet-accent:var(--primary-color,#8bc7ff);
   --sheet-on-accent:#0d2034; --sheet-track:#425771;
-  --sheet-font:Lato,"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,sans-serif; --sheet-body-size:14px; --sheet-label-size:11px;
+  --sheet-font:var(--harborline-font-ui,var(--ha-font-family-body,system-ui,sans-serif)); --sheet-body-size:14px; --sheet-label-size:11px;
   --sheet-heading-size:26px; --sheet-title-weight:700; --sheet-label-weight:750;
   --sheet-layout-inline:20px; --sheet-layout-gap:17px; --sheet-layout-padding:18px var(--sheet-layout-inline) max(16px,env(safe-area-inset-bottom));
 }
@@ -12,7 +12,7 @@ dialog.harborline-appliance-sheet { /* Anchor used to attach this shared stylesh
 :is(dialog.harborline-appliance-sheet, dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]) {
   color:var(--sheet-text); background:var(--sheet-surface);
   width:min(580px, calc(100% - 24px)); max-width:none; max-height:calc(100dvh - 28px);
-  padding:0; border:1px solid var(--sheet-line); border-radius:24px;
+  padding:0; border:1px solid var(--sheet-line); border-radius:var(--harborline-radius-hero,var(--ha-card-border-radius,12px));
   font:400 var(--sheet-body-size)/1.35 var(--sheet-font);
   box-sizing:border-box; overflow:auto; overscroll-behavior:contain; z-index:100;
   box-shadow:0 22px 75px #0007;
@@ -21,8 +21,8 @@ dialog.harborline-appliance-sheet { /* Anchor used to attach this shared stylesh
 dialog.harborline-appliance-sheet[data-kind=dryer] { --sheet-accent:#f4bf86; --sheet-on-accent:#332210; }
 dialog.harborline-appliance-sheet[data-kind=dishwasher] { --sheet-accent:#7aded4; --sheet-on-accent:#0e302e; }
 :is(dialog.harborline-appliance-sheet[data-palette=light],dialog.harborline-detail-drawer[data-harborline-palette=light]) {
-  --sheet-surface:#f6f8fc; --sheet-tile:#e8eff7; --sheet-text:#132740; --sheet-muted:#485f79;
-  --sheet-line:#b7cade; --sheet-track:#c9d5e4; --sheet-accent:#1b5e9b; --sheet-on-accent:#fff;
+  --sheet-surface:var(--ha-card-background,var(--card-background-color,#f6f8fc)); --sheet-tile:var(--secondary-background-color,#e8eff7); --sheet-text:var(--primary-text-color,#132740); --sheet-muted:var(--secondary-text-color,#485f79);
+  --sheet-line:var(--ha-card-border-color,#b7cade); --sheet-track:#c9d5e4; --sheet-accent:var(--primary-color,#1b5e9b); --sheet-on-accent:#fff;
 }
 dialog.harborline-appliance-sheet[data-palette=light],dialog.harborline-detail-drawer[data-harborline-shared-drawer][open][data-harborline-palette=light] { color-scheme:light; }
 dialog.harborline-appliance-sheet[data-palette=light][data-kind=dryer] { --sheet-accent:#935300; }

@@ -1,0 +1,91 @@
+const css = new URL('../styles/theme.css', import.meta.url).href;
+const rootStyles = new WeakMap<ParentNode, HTMLLinkElement>();
+export const styles = (root: ParentNode): HTMLLinkElement | undefined => {
+  if (!root || typeof root.append !== 'function') return;
+  if (rootStyles.has(root) && rootStyles.get(root).parentNode === root) return rootStyles.get(root);
+  const link = Object.assign(document.createElement('link'), {rel:'stylesheet',href:css});
+  link.dataset.harborlineSystemStyle = '';
+  root.append(link);
+  rootStyles.set(root,link);
+  return link;
+};
+const escape = (x: unknown) => String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+type IconMarkup = (name: string) => string;
+interface ActionOwner { action(action: string, html: string, css: string, disabled?: boolean): string }
+interface HeaderOptions {
+  title?: string | null; subtitle?: string; kind?: string; action?: string | null;
+  actionLabel?: string; disabled?: boolean; wholeCard?: boolean;
+}
+interface PillOptions {
+  title: string; titleVisual?: string | null; subtitle?: string; glyph: string;
+  tone?: string; alert?: string; alertLabel?: string;
+}
+interface ChoiceOptions { value: string | number; label: string; selected?: boolean; kind?: string; className?: string }
+
+// Markup slots here accept only the existing trusted renderer's icon/label fragments.
+export function cardHeader(owner: ActionOwner,{title,subtitle,kind='section',action,actionLabel,disabled=false,wholeCard=false}: HeaderOptions={},icon?: IconMarkup): string {
+  const role=kind==='eyebrow'?'eyebrow':'section', h=role==='eyebrow'?'h3':'h2';
+  const titleMarkup=title?`<${h} class="${role==='eyebrow'?'eyebrow ':''}card-header__title card-header__title--${role}" data-harborline-title="${role}">${escape(title)}</${h}>`:'';
+  const button=action&&actionLabel?(wholeCard&&!disabled
+    ? `<button type="button" class="card-surface__trigger" data-action="${escape(action)}" aria-label="${escape(actionLabel)}" aria-haspopup="dialog">${icon('chevron')}</button>`
+    : owner.action(action,`${escape(actionLabel)} ${icon('arrow')}`,'link card-header__link',disabled)):'';
+  const description=subtitle&&titleMarkup?`<div>${titleMarkup}<p class="micro">${escape(subtitle)}</p></div>`:titleMarkup;
+  return description||button?`<header class="card-header" data-harborline-pattern="card-header">${description}${button}</header>`:'';
+}
+export function pill(owner: ActionOwner,action: string,{title,titleVisual=null,subtitle='',glyph,tone='',alert='',alertLabel=''}: PillOptions,icon: IconMarkup): string {
+  const copy='<span class="home-pill-copy"><strong class="home-pill-title">'+(titleVisual??escape(title))+'</strong>'+
+    (subtitle?'<small class="home-pill-subtitle '+escape(tone)+'">'+escape(subtitle)+'</small>':'')+'</span>';
+  const badge=alert?'<span class="home-pill-alert" aria-label="'+escape(alertLabel)+'">'+alert+'</span>':'';
+  const arrow='<span class="home-pill-arrow" aria-hidden="true">'+icon('chevron')+'</span>';
+  return owner.action(action,'<span class="home-pill-icon" aria-hidden="true">'+glyph+'</span>'+copy+badge+arrow,'pill home-status-pill');
+}
+export function drawer(dialog: HTMLDialogElement, enabled: boolean, dark: boolean | undefined, attachShared: (root: ShadowRoot) => boolean): void {
+  const active = Boolean(enabled);
+  dialog.classList.toggle('harborline-detail-drawer',active);
+  if(!active){dialog.querySelector(':scope > .harborline-drawer-top')?.remove();return;}
+  if(typeof dark==='boolean')dialog.dataset.harborlinePalette=dark?'dark':'light';
+  styles(dialog.getRootNode() as ShadowRoot);
+  if(!attachShared(dialog.getRootNode() as ShadowRoot))return;
+  if(dialog.querySelector(':scope > .harborline-drawer-top'))return;
+  const row=document.createElement('div');row.className='harborline-drawer-top';
+  const close=document.createElement('button');close.type='button';close.className='harborline-drawer-dismiss';
+  close.setAttribute('aria-label','Close details');close.textContent='×';
+  close.onclick=()=>dialog.close();row.append(close);dialog.prepend(row);
+}
+
+const observed=new WeakSet<ShadowRoot>();
+export function connect(host: HTMLElement, root: ShadowRoot, cardPattern='standard'): void{
+ if(!root||observed.has(root))return;
+ observed.add(root);
+ queueMicrotask(()=>{host.dataset.harborlineSystem=cardPattern;});
+ const apply=()=>{
+   styles(root);
+   for(const el of root.querySelectorAll('h1'))el.dataset.harborlineTitle='page';
+   for(const el of root.querySelectorAll<HTMLElement>('.cycle-card, .wx-panel, #content > .card, section.agenda:not(.dialog-rows), ha-card.shell, .desk-climate, ha-card.card')) {
+     el.dataset.harborlineSurface=el.matches('section.agenda')?'hero':'standard';
+   }
+   for(const [selector,name] of [
+     ['.home-status-pill','pill'],['.wx-alert-banner, .alert-banner','alert-banner'],
+     ['.cycle-fact, .wx-metric, .desk-climate-reading','metric'],
+     ['.cycle-countdown-bar, .sheet-timebar, .track, .sheet-timeline','progress'],
+     ['[role=tooltip], .wx-mini, svg[role=img]','trend'],
+     ['[data-harborline-cycle-title],ha-card.shell h2,h2.card-title','title']
+   ]) for(const e of root.querySelectorAll<HTMLElement | SVGElement>(selector)) e.dataset.harborlinePattern=name;
+ };
+ new MutationObserver(apply).observe(root,{childList:true,subtree:true});
+ apply();
+}
+
+/** Presentation only; the owning feature still decides which action is valid. */
+export function choiceButton({value,label,selected=false,kind='action',className=''}: ChoiceOptions): string {
+ const attr=kind==='filter'?'data-filter':'data-action';
+ const css=className?' class="'+escape(className)+'"':'';
+ return '<button type="button" '+attr+'="'+escape(value)+'"'+css+' data-harborline-pattern="choice" aria-pressed="'+String(Boolean(selected))+'">'+escape(label)+'</button>';
+}
+
+/** Walk an element and each enclosing shadow host without leaving the rendered view. */
+export function* composedElements(start: Element): IterableIterator<Element> {
+  for (let node: Element | undefined = start; node; node = (node.getRootNode() as ShadowRoot)?.host) {
+    yield node;
+  }
+}
