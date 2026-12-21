@@ -1,6 +1,6 @@
 import { asset } from "../ui/assets.mjs";
 import { attachHarborlineCardType, mobileLayoutReady, makeDrawerHeader } from "../ui/drawers.mjs";
-import { connect } from "../ui/chrome.mjs";
+import { connect, createCardShell } from "../ui/chrome.mjs";
 import { makeCardHeader, sharedStylesheet } from "../ui/card-shell.mjs";
 import type { HomeAssistant } from "../types.js";
 import type { ApplianceConfig, ApplianceEntity, ApplianceStates, Kind, Mode, SheetAction, SheetControls } from "./appliance-types.js";
@@ -206,12 +206,6 @@ export function applianceState(c: ApplianceConfig, states: ApplianceStates,now=D
   const finishedAt=last ? (dateKey.format(endedAt)===dateKey.format(now) ? "" : dateFormat.format(endedAt)+" at ") + clock.format(endedAt):"";
   return {next,finishedAt,delayedCopy,runningDetails,progress,mode,status:labels[mode],phase:active ? (!eta && Number.isFinite(end) && end<=now?"Finishing":phase) : labels[mode],course:fine(course)&&mode!=="idle"&&mode!=="unavailable"?readable(course):"",eta,finish,flow};
 }
-export function isCardSurfaceClick(event: Event) {
-  return !event.defaultPrevented && !event.composedPath().some((node: Element) => (
-    typeof node?.matches === "function" &&
-    node.matches('button,a,input,select,textarea,summary,[role="button"],[role="link"]')
-  ));
-}
 const el=<K extends string>(type: K, cls?: string, content?: string): K extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[K] : HTMLElement=>{const n=document.createElement(type);if(cls)n.className=cls;if(content!=null)n.textContent=content;return n as K extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[K] : HTMLElement;};
 const knownRunning: Partial<Record<Kind, Set<string>>> = {
   washer:new Set(["detecting","detecting load level","load sensing","sensing","pre wash","prewash","pre-wash","washing","rinsing","spinning","soaking","steam"]),
@@ -287,10 +281,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     super();
     this.attachShadow({mode:"open"});
     connect(this,this.shadowRoot);
-    this.root=el("ha-card","cycle-card");
-    this.root.addEventListener("click", (event)=>{
-      if(isCardSurfaceClick(event)) this.openDetails();
-    });
+    this.root=createCardShell({className:"cycle-card",opensOnClick:true});
     this.cssLink=el("link");
     this.cssLink.rel="stylesheet";this.cssLink.href=css.href;
     const detailsLink=el("link");
@@ -541,7 +532,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       const copy=v.delayedCopy || (v.finishedAt ? "Last cycle finished "+v.finishedAt : v.mode==="paused"?"Countdown resumes when the appliance does":v.mode==="unavailable"?"Waiting for an appliance update":"");
       if(copy)foot.append(el("div","hint",copy));
     }
-    const focus=this.shadowRoot.activeElement?.classList.contains("more");
+    const focus=this.shadowRoot.activeElement?.classList.contains("card-surface__trigger");
     this.root.replaceChildren(head,body,foot); if(focus)open.focus({preventScroll:true});
   }
 }

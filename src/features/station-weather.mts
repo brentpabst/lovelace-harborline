@@ -1,4 +1,4 @@
-import { choiceButton } from "../ui/chrome.mjs";
+import { choiceButton, renderCardShell } from "../ui/chrome.mjs";
 import { isCalmWind } from "./current-weather.mjs";
 type Point = [timestamp: number, value: number | null];
 type HistoryRecord = { all: Record<string, Point[]>; rawById?: Record<string, Point[]>; start: number; end: number; error: boolean };
@@ -120,7 +120,7 @@ export function registerStationCards({Base, Weather, html, localDate, entityId, 
   const stationSuffix=/_sensors_(?:precipitation_rate|temperature)$/;
   const cardCSS='styles/cards/weather-station-tooltip-colors.css';
   const decorate=(label,value,mark='')=>'<div class="wx-reading">'+(mark?mdi(mark):'')+'<span>'+html(label)+'</span><strong>'+html(value)+'</strong></div>';
-  const shell=(card,title,sub,inside,cls='')=>'<section class="card wx-panel '+cls+'" aria-label="'+html(title)+'"><div class="wx-panel-heading">'+card.cardHeader({title})+(sub?'<span class="micro wx-source">'+html(sub)+'</span>':'')+'</div>'+inside+'</section>';
+  const shell=(card,title,sub,inside,cls='')=>renderCardShell({className:"card wx-panel "+cls,label:title},'<div class="wx-panel-heading">'+card.cardHeader({title})+(sub?'<span class="micro wx-source">'+html(sub)+'</span>':'')+'</div>'+inside);
   const station=(card,suffix)=> {
     const id=card.cfg?.entities?.[suffix], anchor=card.cfg?.station_entity;
     return entityId(id)?id:entityId(anchor,'sensor')&&stationSuffix.test(anchor)?anchor.replace(stationSuffix,'_sensors_'+suffix):null;
@@ -368,7 +368,7 @@ export function registerStationCards({Base, Weather, html, localDate, entityId, 
       } finally {if(version===this.mountVersion)this.mounting=false;}
     }
     render(){
-      return '<section class="wx-media-bleed wx-camera-panel" aria-label="'+html(this.cfg?.title??'Skycam')+'"><div class="wx-camera-mount"></div></section>';
+      return renderCardShell({className:"wx-media-bleed wx-camera-panel",label:this.cfg?.title??"Skycam",variant:"media"},'<div class="wx-camera-mount"></div>');
     }
   }
   class LocalConditions extends Weather {

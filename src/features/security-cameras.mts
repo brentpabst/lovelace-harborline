@@ -1,7 +1,7 @@
 import type { HomeAssistant, EntityState, LovelaceCard } from "../types.js";
 import { asset } from "../ui/assets.mjs";
 import { attachHarborlineCardType } from "../ui/drawers.mjs";
-import { connect } from "../ui/chrome.mjs";
+import { connect, createCardShell } from "../ui/chrome.mjs";
 const cssUrl = "__HARBORLINE_CSS__security-cameras-01.css__";
 const id = (value, domain) => typeof value === "string" && new RegExp("^"+domain+"\\.[a-z0-9_]+$").test(value);
 interface CameraNodeFactory {
@@ -96,7 +96,7 @@ class HarborlineSecurityCameras extends HTMLElement {
     const style = el("link");
     style.rel = "stylesheet";
     style.href = cssUrl;
-    const card = el("ha-card","shell");
+    const card = createCardShell({className:"shell",label:this.config.title||"Exterior cameras"});
     const head = el("header","head");
     const title = el("h2","",this.config.title || "Exterior cameras");
     head.append(title);

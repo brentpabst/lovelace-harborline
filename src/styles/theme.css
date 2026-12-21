@@ -80,3 +80,32 @@ progress[data-harborline-pattern=progress]{border-radius:999px;overflow:hidden;}
 @media(max-width:700px){
  :host,:root{--ds-page-title:400 clamp(37px,10vw,48px)/1.02 var(--ds-font-display);}
 }
+
+/* Native shared card shell. Feature renderers supply content, not hit areas. */
+ha-card[data-harborline-card] { display:block; box-sizing:border-box; min-inline-size:0; }
+ha-card[data-harborline-card].card-surface { position:relative; isolation:isolate; cursor:pointer; }
+[data-harborline-card] .card-surface__trigger {
+  flex:none; inline-size:34px; block-size:34px; min-inline-size:34px;
+  margin:0 0 0 auto; padding:0; border:0; border-radius:8px;
+  background:transparent; color:inherit; display:grid; place-items:center; cursor:pointer;
+}
+[data-harborline-card] .card-surface__trigger svg { width:16px; height:16px; opacity:.72; }
+.card-surface > :is(.card-header,.card-head) .card-surface__trigger::after {
+  content:""; position:absolute; inset:0; z-index:1; border-radius:var(--ds-radius);
+}
+[data-harborline-surface="hero"] .card-surface__trigger::after { border-radius:var(--harborline-radius-hero,var(--ha-card-border-radius,12px)); }
+[data-harborline-surface="hero"].compact .card-surface__trigger::after { border-radius:20px; }
+[data-harborline-card].card-surface :is(a,button,input,select,textarea,summary,[role="button"],[role="link"]):not(.card-surface__trigger) {
+  position:relative; z-index:2;
+}
+[data-harborline-card] .card-surface__trigger:focus-visible {
+  outline:2px solid currentColor; outline-offset:1px;
+  background:color-mix(in srgb, currentColor 12%, transparent);
+}
+[data-harborline-card] .card-surface__trigger:focus-visible svg { opacity:1; }
+@media(hover:hover) {
+  [data-harborline-card].card-surface:hover .card-surface__trigger {
+    background:color-mix(in srgb, currentColor 12%, transparent);
+  }
+  [data-harborline-card].card-surface:hover .card-surface__trigger svg { opacity:1; }
+}

@@ -32,3 +32,16 @@ on every view at phone and desktop widths, with stock light/dark, a non-Harborli
 theme, and Harborline light/dark. Check first paint, text contrast, keyboard and
 touch interaction, drawer overflow, empty/unavailable states, scope to the
 current view, and errors. The smoke test is not a substitute for that matrix.
+### Shared base card
+
+Use the shared native card shell for a full-size card. Choose a standard,
+hero, or media surface and supply feature content; do not redefine card
+chrome in an appliance, calendar, or weather renderer. A card that opens
+details gets a single real button with a larger hit area: the arrow responds
+to hovering anywhere on the card, keyboard focus stays visible, and inline
+actions remain separately clickable. Compact pills, page headings, and
+drawer contents are distinct patterns, not alternate full-size card shells.
+
+Review each change twice: first for duplicated behavior and styling across
+features, then in a separate functional and responsive regression pass.
+A clean lint run or a screenshot of one card does not replace that comparison.

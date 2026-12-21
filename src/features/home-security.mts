@@ -1,3 +1,4 @@
+import { renderCardShell } from "../ui/chrome.mjs";
 /* Contact summaries, confirmed locking and garage closing. Alarm PIN entry stays native. */
 export function registerSecurityCard({Base, html, entityId}: SecurityDependencies) {
   const type='harborline-ui-home-security';
@@ -113,7 +114,7 @@ export function registerSecurityCard({Base, html, entityId}: SecurityDependencie
         const text=alarm==='triggered'?'Alarm triggered':n?n+' to check':tone==='clear'?(armed||alarm==='disarmed'?'Secure & ':'Secure, ')+alarmText:'Check monitoring';
         return '<section class="security-compact" aria-label="'+html(title)+'">'+this.homeStatusPill('security-overview',{title,subtitle:text,glyph:symbol('shield-home-outline'),tone:'security-tone-'+(alarm==='triggered'?'problem':tone)})+'</section>';
       }
-      return '<section class="card security" aria-label="'+html(title)+'">'+this.cardHeader({title,kind:'eyebrow'})+this.alarmMarkup()+list.map(g=>this.groupMarkup(g)).join('')+'</section>';
+      return renderCardShell({className:"card security",label:title},this.cardHeader({title,kind:'eyebrow'})+this.alarmMarkup()+list.map(g=>this.groupMarkup(g)).join(''));
     }
     controlConfig(kind,id){
       const action=controls[kind];

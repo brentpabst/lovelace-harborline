@@ -1,3 +1,4 @@
+import { renderCardShell } from "../ui/chrome.mjs";
 import type { HomeAssistant, EntityState } from '../types.js';
 import { asset } from "../ui/assets.mjs";
 const {atmosphere} = await import(asset('dashboard/weather-ambient.js'));
@@ -389,7 +390,7 @@ export function createCurrentWeather(Base: new () => any,{html,localDate,entityI
       const title=this.cfg.title||'Current Weather';
       const ready=shortTemp||w.condition[0]||high!==null||low!==null||refs.length;
       const ambient=dialog?null:this.ambient(w);
-      return `<section class="card weather ${dialog?'weather-in-dialog':''} ${ambient?'weather-ambient':''} ${wholeCard?'card-surface':''}" aria-label="${html(title)}"${ambient?` data-ambient-key="${html(ambient.key)}"`:''}>${this.alertMarkup(w)}
+      const content=`${this.alertMarkup(w)}
         ${this.cardHeader({title:this.cfg.show_heading!==false||dialog?title:null,kind:'eyebrow',action:dialog?null:'weather',actionLabel:this.detailsPath?'Open Weather dashboard':'Weather details',wholeCard})}
         <div class="wx-glimpse-stage"><div class="wx-glimpse-main"><div class="wx-now"><div>${shortTemp?`<div class="temp">${html(shortTemp)}<span>${html(w.temp.unit)}</span></div>`:''}</div>
         </div>
@@ -398,7 +399,8 @@ export function createCurrentWeather(Base: new () => any,{html,localDate,entityI
         ${refs.length?`<div class="weather-readings">${refs.join('')}</div>`:''}
         ${synopsis?`<aside class="wx-outlook">${out?.glyph?svg(out.glyph):''}<div><span class="eyebrow">What changes next</span><strong>${html(synopsis)}</strong></div></aside>`:''}
         ${!ready&&!w.alerts.length&&!w.lightning?'<p class="micro">No current readings available.</p>':''}
-      </section>`;
+      `;
+      return dialog ? `<section class="card weather weather-in-dialog" aria-label="${html(title)}">${content}</section>` : renderCardShell({className:ambient?"card weather weather-ambient":"card weather",label:title,opensOnClick:wholeCard,data:ambient?{"data-ambient-key":ambient.key}:undefined},content);
     }
     details(key){
       const w=this.weatherData();

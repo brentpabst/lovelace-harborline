@@ -1,5 +1,5 @@
 import { asset } from "../ui/assets.mjs";
-import { composedElements, connect, cardHeader, pill } from "../ui/chrome.mjs";
+import { composedElements, connect, cardHeader, pill, renderCardShell } from "../ui/chrome.mjs";
 import { attachHarborlineCardType, mobileLayoutReady, prepareHarborlineDrawer, drawerReady } from "../ui/drawers.mjs";
 import { registerSecurityCard } from "./home-security.mjs";
 import { registerStationCards } from "./station-weather.mjs";
@@ -337,7 +337,7 @@ class NavyCalendar extends NavyCard {
     const previewDays=Math.min(this.days,Math.max(1,Math.trunc(Number(this.cfg.preview_days)||3)));
     const heading=this.cfg.show_heading!==false;
     const wholeCard=this.cfg.whole_card_action===true && !!this.sources?.length;
-    return `<section data-harborline-surface="hero" class="agenda ${this.compact?'compact':''} ${wholeCard?'card-surface':''}" aria-label="${html(label)}">${this.cardHeader({title:heading?label:null,kind:'eyebrow',action:'calendar',actionLabel:'View calendar',disabled:!this.sources?.length,wholeCard})}${heading?`<h2>${html(title)}</h2>`:''}<div class="events">${this.notice()}${this.rows(previewDays,3)}</div></section>`;
+    return renderCardShell({className:`agenda ${this.compact?'compact':''}`,variant:"hero",label,opensOnClick:wholeCard},`${this.cardHeader({title:heading?label:null,kind:'eyebrow',action:'calendar',actionLabel:'View calendar',disabled:!this.sources?.length,wholeCard})}${heading?`<h2>${html(title)}</h2>`:''}<div class="events">${this.notice()}${this.rows(previewDays,3)}</div>`);
   }
 }
 

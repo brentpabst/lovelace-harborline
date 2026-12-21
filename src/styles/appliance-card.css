@@ -7,8 +7,6 @@ ha-card[data-kind=dishwasher]{--acc:var(--harborline-appliance-dishwasher-color,
 .card-head,.body{justify-content:space-between;gap:10px}
 .name{gap:10px}.card-title{margin:0;font-family:var(--harborline-font-display,Georgia,serif);font-size:21px;line-height:1.24;font-weight:400;overflow-wrap:anywhere}
 .appliance-icon{display:inline-grid;place-items:center;color:var(--acc);width:28px;height:28px;flex:none}
-.more{width:34px;height:34px;flex:none;border:0;border-radius:8px;color:var(--secondary-text-color,#afbdcc);background:none;font:24px/1 system-ui;cursor:pointer}
-.more:hover,.more:focus-visible{color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .body{min-height:112px;border-bottom:1px solid var(--divider-color,#2c3d51)}
 .status,.time{min-width:0}.time{text-align:right;flex:none}
 .eyebrow{color:var(--secondary-text-color,#aebdd0);font-size:11px;letter-spacing:.095em;text-transform:uppercase;font-weight:650;margin-bottom:6px}
@@ -28,7 +26,6 @@ ha-card.cycle-card{padding:14px 13px 13px;min-height:178px;border-radius:var(--h
 .card-head{gap:12px}
 .card-title{font-family:var(--harborline-font-body,var(--paper-font-common-base_-_font-family,Lato,system-ui,sans-serif));font-size:13px;font-weight:500;letter-spacing:.08em;text-transform:uppercase}
 .appliance-icon{width:23px;height:23px;--mdc-icon-size:21px}
-.more{width:32px;height:32px;font-size:22px;border-radius:10px}
 .body{min-height:87px}
 @media(max-width:500px){ha-card.cycle-card{min-height:166px}.card-title{font-size:13px}.body{min-height:76px}}
 

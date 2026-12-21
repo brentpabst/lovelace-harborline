@@ -1,4 +1,4 @@
-import { choiceButton } from "../ui/chrome.mjs";
+import { choiceButton, renderCardShell } from "../ui/chrome.mjs";
 /* Harborline Security page only. The Home security card and its controls are untouched. */
 await customElements.whenDefined('harborline-ui-home-security');
 const SecurityBase=customElements.get('harborline-ui-home-security') as unknown as new () => SecurityParent;
@@ -80,8 +80,7 @@ function detailCounts(rows){
 function press(key,label,css,extra=''){
   return '<button type="button" class="'+css+'" data-action="'+h(key)+'"'+extra+'>'+h(label)+'</button>';
 }
-const section=(card,title,style,body)=>'<section class="card entry-security-card '+style+'" aria-label="'+h(title)+'">'+
-  card.cardHeader({title,kind:'eyebrow'})+body+'</section>';
+const section=(card,title,style,body)=>renderCardShell({className:"card entry-security-card "+style,label:title},card.cardHeader({title,kind:'eyebrow'})+body);
 
 class NavySecurityAlarmPanel extends SecurityBase {
   static stylesheet="__HARBORLINE_CSS__security-entry-01.css__";
