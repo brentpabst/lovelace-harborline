@@ -124,7 +124,7 @@ try {
   await editor.getByRole("button", { name: "Save", exact: true }).click();
   await editor.waitFor({ state: "hidden" });
   await page
-    .locator(cardType)
+    .locator(`#view ${cardType}`)
     .getByRole("heading", { name: title })
     .waitFor({ state: "visible" });
 
@@ -140,12 +140,12 @@ try {
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await page.reload();
   await page
-    .locator(cardType)
+    .locator(`#view ${cardType}`)
     .getByRole("heading", { name: changedTitle })
     .waitFor({ state: "visible" });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  const box = await page.locator(cardType).boundingBox();
+  const box = await page.locator(`#view ${cardType}`).boundingBox();
   assert(
     box && box.x >= 0 && box.x + box.width <= 390,
     "Camera card fits the phone viewport",
