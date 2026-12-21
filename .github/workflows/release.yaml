@@ -74,10 +74,19 @@ jobs:
           RELEASE_COMMIT: ${{ needs.validate_package.outputs.commit }}
           ZIP_SHA256: ${{ needs.validate_package.outputs.zip_sha256 }}
         run: |
+          set -euo pipefail
           printf '%s  release/harborline.zip\n' "$ZIP_SHA256" | sha256sum --check -
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            # Create an exact, non-overwriting ref using the repository's job token.
-            gh api --method POST "repos/$GH_REPO/git/refs" \
-              -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$RELEASE_COMMIT" --silent
+            # Allow retry after a publication failure, but never move a tag.
+            ref_url="repos/$GH_REPO/git/ref/tags/$RELEASE_TAG"
+            if ! existing=$(gh api "$ref_url" --jq '.object.sha'); then
+              gh api --method POST "repos/$GH_REPO/git/refs" \
+                -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$RELEASE_COMMIT" --silent
+              existing=$(gh api "$ref_url" --jq '.object.sha')
+            fi
+            if [[ "$existing" != "$RELEASE_COMMIT" ]]; then
+              echo "The requested tag already points to a different object." >&2
+              exit 1
+            fi
           fi
           gh release create "$RELEASE_TAG" release/harborline.zip --verify-tag --generate-notes
