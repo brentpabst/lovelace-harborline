@@ -4,6 +4,8 @@
   --sheet-muted:var(--secondary-text-color,#b6c3d3); --sheet-line:var(--ha-card-border-color,#384b65); --sheet-accent:var(--primary-color,#8bc7ff);
   --sheet-on-accent:#0d2034; --sheet-track:#425771;
   --sheet-font:var(--harborline-font-ui,var(--ha-font-family-body,system-ui,sans-serif)); --sheet-body-size:14px; --sheet-label-size:11px;
+  --sheet-corner:var(--harborline-radius-hero,var(--ha-card-border-radius,12px));
+  --sheet-mobile-corner:20px;
   --sheet-heading-size:26px; --sheet-title-weight:700; --sheet-label-weight:750;
   --sheet-layout-inline:20px; --sheet-layout-gap:17px; --sheet-layout-padding:18px var(--sheet-layout-inline) max(16px,env(safe-area-inset-bottom));
 }
@@ -12,7 +14,7 @@ dialog.harborline-appliance-sheet { /* Anchor used to attach this shared stylesh
 :is(dialog.harborline-appliance-sheet, dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]) {
   color:var(--sheet-text); background:var(--sheet-surface);
   width:min(580px, calc(100% - 24px)); max-width:none; max-height:calc(100dvh - 28px);
-  padding:0; border:1px solid var(--sheet-line); border-radius:var(--harborline-radius-hero,var(--ha-card-border-radius,12px));
+  padding:0; border:1px solid var(--sheet-line); border-radius:var(--sheet-corner);
   font:400 var(--sheet-body-size)/1.35 var(--sheet-font);
   box-sizing:border-box; overflow:auto; overscroll-behavior:contain; z-index:100;
   box-shadow:0 22px 75px #0007;
@@ -80,7 +82,7 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]:has(> .harb
 .harborline-appliance-sheet .sheet-facts dd{font-weight:700;margin-top:3px}
 .harborline-appliance-sheet .sheet-history{display:flex;justify-content:space-between;align-items:center;font-weight:650;padding:0 5px;background:none;border-width:1px 0 0;border-radius:0}
 @media(max-width:600px){
-  :is(dialog.harborline-appliance-sheet, dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]){margin:0 auto;inset:auto 0 0;max-height:calc(100dvh - 12px);width:100%;border-radius:20px 20px 0 0;--sheet-layout-inline:16px;--sheet-layout-gap:15px}
+  :is(dialog.harborline-appliance-sheet, dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]){margin:0 auto;inset:auto 0 0;max-height:calc(100dvh - 12px);width:100%;border-radius:var(--sheet-mobile-corner) var(--sheet-mobile-corner) 0 0;--sheet-layout-inline:16px;--sheet-layout-gap:15px}
 }
 
 /* Shared Harborline detail drawers; only explicitly marked custom dialogs opt in. */
@@ -97,7 +99,7 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]:has(> .harb
     height:auto; max-height:calc(100dvh - 12px); max-block-size:calc(100dvh - 12px);
     padding:18px 16px max(16px,env(safe-area-inset-bottom));
     border:1px solid var(--harborline-drawer-line); border-block-end:0;
-    border-radius:20px 20px 0 0; background:var(--harborline-drawer-surface);
+    border-radius:var(--sheet-mobile-corner) var(--sheet-mobile-corner) 0 0; background:var(--harborline-drawer-surface);
     color:var(--harborline-drawer-text); box-shadow:0 22px 75px #0007;
     overflow:auto; overscroll-behavior:contain;
   }
