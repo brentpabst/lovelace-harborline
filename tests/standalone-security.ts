@@ -6,10 +6,20 @@ import { createServer } from "node:http";
 import { unzipSync } from "fflate";
 import { chromium } from "playwright";
 import type { Browser } from "playwright";
-import { activityArtifact, cameraArtifact } from "../scripts/package-card.ts";
+import {
+  activityArtifact,
+  cameraArtifact,
+  climateArtifact,
+  securityDeviceArtifacts,
+} from "../scripts/package-card.ts";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 
-for (const artifact of [cameraArtifact, activityArtifact]) {
+for (const artifact of [
+  cameraArtifact,
+  activityArtifact,
+  climateArtifact,
+  ...securityDeviceArtifacts,
+]) {
   const archive = unzipSync(await readFile("release/" + artifact.file));
   const server = createServer((request, response) => {
     const path = new URL(request.url ?? "/", "http://localhost").pathname.slice(
@@ -89,40 +99,77 @@ for (const artifact of [cameraArtifact, activityArtifact]) {
           const camera = "camera.harborline_example_offline";
           const door = "binary_sensor.harborline_example_contact";
           const isCamera = tag === "harborline-security-cameras";
-          const title = isCamera
-            ? "Standalone camera fixture"
-            : "Standalone activity fixture";
+          const climate = "climate.harborline_example_zone";
+          const alarm = "alarm_control_panel.harborline_example_alarm";
+          const isClimate = tag === "harborline-ui-home-desktop-climate";
+          const isAlarm = tag === "harborline-ui-security-alarm-panel";
+          const isEntry = tag === "harborline-ui-security-entry-points";
+          const title =
+            isClimate || isAlarm
+              ? "Standalone device fixture"
+              : isEntry
+                ? "Needs attention · 1"
+                : isCamera
+                  ? "Standalone camera fixture"
+                  : "Standalone activity fixture";
           card.setConfig(
             Object.freeze(
-              isCamera
+              isClimate
                 ? {
                     title,
-                    cameras: Object.freeze([
-                      Object.freeze({
-                        entity: camera,
-                        name: "Offline fixture camera",
-                      }),
+                    zones: Object.freeze([
+                      Object.freeze({ entity: climate, name: "Fixture zone" }),
                     ]),
                   }
-                : {
-                    title,
-                    sources: Object.freeze([
-                      Object.freeze({
-                        entity: door,
-                        role: "door",
-                        label: "Fixture door",
-                      }),
-                    ]),
-                  },
+                : isAlarm
+                  ? { title, alarm }
+                  : isEntry
+                    ? {
+                        default_filter: "attention",
+                        groups: Object.freeze({
+                          doors: Object.freeze([
+                            Object.freeze({
+                              entity: door,
+                              name: "Fixture door",
+                            }),
+                          ]),
+                        }),
+                      }
+                    : isCamera
+                      ? {
+                          title,
+                          cameras: Object.freeze([
+                            Object.freeze({
+                              entity: camera,
+                              name: "Offline fixture camera",
+                            }),
+                          ]),
+                        }
+                      : {
+                          title,
+                          sources: Object.freeze([
+                            Object.freeze({
+                              entity: door,
+                              role: "door",
+                              label: "Fixture door",
+                            }),
+                          ]),
+                        },
             ),
           );
+          const unavailable = Object.freeze({
+            state: "unavailable",
+            attributes: Object.freeze({}),
+          });
           const states = Object.freeze({
+            [climate]: unavailable,
+            [alarm]: unavailable,
             [camera]: Object.freeze({
               state: "unavailable",
               attributes: Object.freeze({}),
             }),
             [door]: Object.freeze({
-              state: "off",
+              state: isEntry ? "unavailable" : "off",
               attributes: Object.freeze({}),
             }),
           });
@@ -152,7 +199,12 @@ for (const artifact of [cameraArtifact, activityArtifact]) {
         { tag: artifact.tag, dark: colorScheme === "dark" },
       );
       await page
-        .getByText(title, { exact: true })
+        .getByText(
+          artifact.tag === "harborline-ui-security-entry-points"
+            ? "Fixture door"
+            : title,
+          { exact: true },
+        )
         .first()
         .waitFor({ state: "visible" });
       if (artifact === cameraArtifact) {
@@ -160,6 +212,27 @@ for (const artifact of [cameraArtifact, activityArtifact]) {
           .getByText("Camera unavailable", { exact: true })
           .waitFor({ state: "visible" });
         assert.equal(await page.locator("video").count(), 0);
+      } else if (
+        artifact === climateArtifact ||
+        securityDeviceArtifacts.includes(
+          artifact as (typeof securityDeviceArtifacts)[number],
+        )
+      ) {
+        await page
+          .getByText(
+            artifact.tag === "harborline-ui-security-alarm-panel"
+              ? "Status unavailable"
+              : "Unavailable",
+            { exact: true },
+          )
+          .first()
+          .waitFor({ state: "visible" });
+        assert.equal(
+          await page
+            .locator("button[data-action^='entry-arm']:not(:disabled)")
+            .count(),
+          0,
+        );
       } else {
         const row = page.getByRole("button", { name: /Fixture door opened/i });
         await row.click();
@@ -173,7 +246,7 @@ for (const artifact of [cameraArtifact, activityArtifact]) {
       assert.deepEqual(errors, []);
       await page.close();
       console.log(
-        "PASS standalone Security artifact",
+        "PASS standalone device or Security artifact",
         artifact.tag,
         width,
         colorScheme,

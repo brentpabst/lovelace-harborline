@@ -64,3 +64,14 @@ The older Station view heading is a compatibility presentation, not another
 standalone header. Compose pages and headings in Home Assistant. The current
 CI gate tests these five cards from their individual archives in Chromium;
 native HA install was verified separately for the two initial weather cards.
+
+Additional manual resources package standalone device cards:
+
+| Resource         | Module inside its own versioned folder | Card type                                    | Intentional prerequisites                                                                   |
+| ---------------- | -------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `climate`        | `features/climate.mjs`                 | `custom:harborline-ui-home-desktop-climate`  | Configured climate entities and the selected native HVAC features                           |
+| `security-alarm` | `card-entries/security-alarm.mjs`      | `custom:harborline-ui-security-alarm-panel`  | A configured alarm entity and HA's native code-required keypad                              |
+| `security-entry` | `card-entries/security-entry.mjs`      | `custom:harborline-ui-security-entry-points` | Configured exterior contacts/locks/covers and explicit obstruction sensors where applicable |
+
+Keep those cards separate from one another. The archive tests use unavailable
+fictional equipment and do not exercise real services, keypad input or device controls.

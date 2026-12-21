@@ -1,10 +1,7 @@
 import { escapeHtml as h } from "../ui/markup.mjs";
 import { renderCardShell } from "../ui/chrome.mjs";
+import { HarborlineCard } from "../ui/lovelace-card.mjs";
 /* Desktop Climate uses HA entity capabilities and native climate service calls. */
-await customElements.whenDefined("harborline-ui-home-team-tracker");
-const Base = Object.getPrototypeOf(
-  customElements.get("harborline-ui-home-team-tracker"),
-) as typeof import("./home.mjs").NavyCard;
 const modeNames = {
   off: "Off",
   heat: "Heat",
@@ -17,7 +14,7 @@ const modeNames = {
 const sleepMs = 20000;
 const finite = (x) => typeof x === "number" && Number.isFinite(x);
 const getName = (s) => modeNames[s] || s;
-class NavyDesktopClimate extends Base {
+class NavyDesktopClimate extends HarborlineCard {
   declare pending: Map<
     string,
     {

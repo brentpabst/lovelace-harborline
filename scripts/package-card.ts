@@ -111,10 +111,48 @@ export const activityArtifact = {
   tag: "harborline-security-timeline",
   files: [...sharedSecurityAssets, "features/activity.mjs"],
 } as const;
+const sharedDeviceAssets = [
+  ...sharedSecurityAssets,
+  "entity-id.mjs",
+  "ui/lovelace-card.mjs",
+  "assets/dashboard/styles/cards/card-header.css",
+  "assets/dashboard/styles/cards/card-surface-v3.css",
+  "assets/dashboard/styles/theme/sections-gutters.css",
+] as const;
+
+export const climateArtifact = {
+  entry: "features/climate.mjs",
+  file: "harborline-climate.zip",
+  tag: "harborline-ui-home-desktop-climate",
+  files: [...sharedDeviceAssets, "features/climate.mjs"],
+} as const;
+
+export const securityDeviceArtifacts = [
+  ["security-alarm", "harborline-ui-security-alarm-panel"],
+  ["security-entry", "harborline-ui-security-entry-points"],
+].map(([name, tag]) => {
+  const entry = `card-entries/${name}.mjs`;
+  return {
+    entry,
+    file: `harborline-${name}.zip`,
+    tag,
+    files: [
+      ...sharedDeviceAssets,
+      entry,
+      "assets/dashboard/styles/cards/security.css",
+      "assets/dashboard/styles/cards/security-lock-actions.css",
+      "features/home-security.mjs",
+      "features/security-entry-base.mjs",
+    ],
+  };
+});
+
 export const standaloneArtifacts = [
   ...weatherBrowserArtifacts,
   cameraArtifact,
   activityArtifact,
+  climateArtifact,
+  ...securityDeviceArtifacts,
 ] as const;
 
 export async function packageStandaloneArtifacts(directory = root) {
