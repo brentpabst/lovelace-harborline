@@ -25,3 +25,11 @@ resource, restore the prior resource URL, and reload the dashboard. No other
 card's resources need to change. The scripted browser check tests the ZIP alone
 with synthetic Home Assistant inputs; isolated end-to-end Home Assistant
 installation and separate Station Weather packaging remain follow-up checks.
+
+The Station Conditions resource is a separate pilot ZIP:
+`release/harborline-station-weather.zip`. Place it under a distinct versioned
+`www/` folder and register its `card-entries/station-weather.mjs` module. Add
+`type: custom:harborline-ui-station-local` with your weather entity and optional
+station bindings. It does not define Current Weather or its editor. Both pilot
+artifacts have isolated browser tests; do not infer Marketplace installation
+or support for independently packaging the other cards from these tests.

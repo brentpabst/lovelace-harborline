@@ -1,0 +1,108 @@
+/** Browser verification against a synthetic, one-card, local Home Assistant. */
+import assert from "node:assert/strict";
+import { realpath } from "node:fs/promises";
+import { resolve, sep } from "node:path";
+import { chromium } from "playwright";
+import {
+  currentWeatherArtifact,
+  weatherArtifacts,
+} from "../scripts/package-card.ts";
+
+const origin = new URL(process.env.HARBORLINE_TEST_ORIGIN ?? "");
+assert(origin.protocol === "http:" && origin.hostname === "127.0.0.1");
+assert(!origin.username && !origin.password);
+const localRoot = await realpath(resolve(".local"));
+const storage = await realpath(
+  resolve(process.env.HARBORLINE_STORAGE ?? ".local/playwright.json"),
+);
+assert(storage.startsWith(localRoot + sep));
+const artifact = weatherArtifacts.find(
+  ({ tag }) => tag === process.env.HARBORLINE_STANDALONE,
+);
+assert(artifact, "Select exactly one standalone test artifact");
+const route = process.env.HARBORLINE_TEST_ROUTE ?? "";
+assert.match(route, /^[a-z0-9-]+$/);
+const current = artifact === currentWeatherArtifact;
+const browser = await chromium.launch({
+  executablePath: process.env.HARBORLINE_CHROMIUM || undefined,
+});
+try {
+  for (const [width, colorScheme] of [
+    [390, "dark"],
+    [1366, "light"],
+  ] as const) {
+    const context = await browser.newContext({
+      storageState: storage,
+      viewport: { width, height: 850 },
+      colorScheme,
+      hasTouch: width === 390,
+      isMobile: width === 390,
+    });
+    const errors: string[] = [];
+    const writes: string[] = [];
+    await context.route("**/*", (r) => {
+      const request = r.request();
+      const url = new URL(request.url());
+      if (url.origin !== origin.origin) return r.abort();
+      if (
+        url.pathname.startsWith("/api/services/") &&
+        !url.pathname.endsWith("/weather/get_forecasts")
+      ) {
+        writes.push(url.pathname);
+        return r.abort();
+      }
+      return r.continue();
+    });
+    const page = await context.newPage();
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("response", (response) => {
+      if (
+        response.url().includes("/local/harborline/") &&
+        response.status() >= 400
+      )
+        errors.push(String(response.status()) + " " + response.url());
+    });
+    await page.goto(new URL("/" + route + "/home", origin).href);
+    const card = page.locator(artifact.tag);
+    await card.waitFor({ state: "visible", timeout: 45000 });
+    const temp = card.locator(current ? ".wx-now .temp" : ".wx-main-temp");
+    await temp.waitFor({ state: "visible", timeout: 25000 });
+    assert(
+      Number.isFinite(Number.parseFloat(await temp.innerText())),
+      "HA should supply a numeric weather reading",
+    );
+    const siblings = [
+      "harborline-ui-home-calendar",
+      "harborline-ui-home-team-tracker",
+      "harborline-weather-feature",
+      current ? "harborline-ui-station-local" : "harborline-ui-home-weather",
+    ];
+    assert.deepEqual(
+      await page.evaluate(
+        (tags) => tags.filter((tag) => customElements.get(tag)),
+        siblings,
+      ),
+      [],
+    );
+    if (current) {
+      await card
+        .getByRole("button", { name: "Weather details", exact: true })
+        .click();
+      const drawer = card.getByRole("dialog");
+      await drawer.waitFor({ state: "visible" });
+      await page.keyboard.press("Escape");
+      await drawer.waitFor({ state: "hidden" });
+    }
+    assert.deepEqual(writes, [], "No hardware writes are allowed");
+    assert.deepEqual(errors, [], artifact.tag + " " + width);
+    console.log(
+      "PASS native HA standalone weather",
+      artifact.tag,
+      width,
+      colorScheme,
+    );
+    await context.close();
+  }
+} finally {
+  await browser.close();
+}

@@ -1,4 +1,8 @@
 import {
+  recorderHistoryGroups,
+  recorderHistoryPath,
+} from "../recorder-history.mjs";
+import {
   attachHarborlineCardType,
   mobileLayoutReady,
   makeDrawerHeader,
@@ -17,7 +21,7 @@ import type {
 } from "./appliance-types.js";
 interface ApplianceHass extends Pick<HomeAssistant, "config" | "themes"> {
   states: ApplianceStates;
-  callApi?(method: "GET", path: string): Promise<ApplianceEntity[][]>;
+  callApi?(method: "GET", path: string): Promise<unknown>;
   callService(
     domain: "select" | "button",
     service: "select_option" | "press",
@@ -49,12 +53,8 @@ type Stage = [phase: string, label: string, icon: string];
 const css = new URL("../styles/appliance-card.css", import.meta.url);
 const detailsCss = new URL("../styles/appliance-drawer.css", import.meta.url);
 const dishwasherHistory = new Map<string, FinishLookup>();
-export function lastProgramEnd(
-  rows: ApplianceEntity[][],
-  start: number,
-  end: number,
-) {
-  const recorded = Array.isArray(rows) && Array.isArray(rows[0]) ? rows[0] : [];
+export function lastProgramEnd(rows: unknown, start: number, end: number) {
+  const recorded = recorderHistoryGroups(rows)[0] ?? [];
   const candidates = recorded
     .filter((r) => r.state === "program_ended")
     .map((r) => timestamp(r.last_changed || r.last_updated))
@@ -76,13 +76,11 @@ function findDishwasherFinish(hass: ApplianceHass, entity: string) {
   if (prior?.marker === marker && (prior.running || prior.retryAt > now))
     return prior.work;
   const item: FinishLookup = { marker, running: true, retryAt: Infinity };
-  const qs = new URLSearchParams({
-    filter_entity_id: entity,
-    minimal_response: "1",
-    no_attributes: "1",
-    end_time: new Date(now).toISOString(),
+  const url = recorderHistoryPath(start, [entity], {
+    minimalResponse: "1",
+    noAttributes: "1",
+    end: now,
   });
-  const url = `history/period/${new Date(start).toISOString()}?${qs}`;
   item.work = Promise.resolve()
     .then(() => hass.callApi("GET", url))
     .then((rows) => lastProgramEnd(rows, start, now))
@@ -139,10 +137,11 @@ const waterSetting = (s: unknown) =>
   !["not selected", "not available"].includes(String(s).toLowerCase())
     ? readable(s)
     : "";
-export function priorWasherWater(response: ApplianceEntity[][], start: number) {
-  if (!Number.isFinite(start) || !Array.isArray(response?.[0])) return "";
+export function priorWasherWater(response: unknown, start: number) {
+  if (!Number.isFinite(start)) return "";
+  const [rows = []] = recorderHistoryGroups(response);
   return (
-    response[0]
+    rows
       .filter(
         (row) =>
           row.state === "on" && timestamp(row.attributes?.start_time) === start,
@@ -184,17 +183,9 @@ function recoverWasherWater(hass: ApplianceHass, entity: string) {
     typeof hass.callApi !== "function"
   )
     return cached;
-  const query = new URLSearchParams({
-    filter_entity_id: entity,
-    end_time: new Date(now).toISOString(),
-  });
+  const path = recorderHistoryPath(start, [entity], { end: now });
   cached.work = Promise.resolve()
-    .then(() =>
-      hass.callApi(
-        "GET",
-        `history/period/${new Date(start).toISOString()}?${query}`,
-      ),
-    )
+    .then(() => hass.callApi("GET", path))
     .then((rows) => {
       if (!cached.value) cached.value = priorWasherWater(rows, start);
     })
@@ -799,22 +790,16 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     ) {
       const record = this.runPhases;
       record.queried = true;
-      const q = new URLSearchParams({
-        filter_entity_id: c.phase_entity,
-        minimal_response: "1",
-        no_attributes: "1",
-        include_start_time_state: "0",
+      const path = recorderHistoryPath(t, [c.phase_entity], {
+        minimalResponse: "1",
+        noAttributes: "1",
+        includeStartTimeState: "0",
       });
       Promise.resolve()
-        .then(() =>
-          this._hass.callApi(
-            "GET",
-            `history/period/${new Date(t).toISOString()}?${q}`,
-          ),
-        )
+        .then(() => this._hass.callApi("GET", path))
         .then((rows) => {
           if (this.runPhases !== record) return;
-          for (const row of rows?.[0] || []) {
+          for (const row of recorderHistoryGroups(rows)[0] ?? []) {
             if (timestamp(row.last_changed || row.last_updated) >= t)
               record.seen.add(normalizePhase(row.state));
           }

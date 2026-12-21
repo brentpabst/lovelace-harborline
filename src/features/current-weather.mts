@@ -1,8 +1,8 @@
 import { renderCardShell } from "../ui/chrome.mjs";
 import type { HomeAssistant, EntityState } from "../types.js";
 import { asset } from "../ui/assets.mjs";
+import { isCalmWind, weatherNumber as numeric } from "../weather-reading.mjs";
 const { atmosphere } = await import(asset("dashboard/weather-ambient.js"));
-export const isCalmWind = (value) => value === 0;
 const fields = [
   {
     key: "entity",
@@ -113,8 +113,6 @@ const available = (value) =>
   value !== undefined &&
   value !== null &&
   !["", "unknown", "unavailable"].includes(value);
-const numeric = (value) =>
-  available(value) && Number.isFinite(Number(value)) ? Number(value) : null;
 const get = (obj, ...keys) => keys.map((k) => obj?.[k]).find(available);
 const dateValue = (value) => (available(value) ? Date.parse(value) : NaN);
 const rank = (value, order) =>
@@ -435,8 +433,6 @@ export function createCurrentWeather(
         );
     }
   }
-  if (!customElements.get("harborline-ui-home-weather-editor"))
-    customElements.define("harborline-ui-home-weather-editor", WeatherEditor);
   return class CurrentWeather extends Base {
     declare forecasts: Record<
       "daily" | "hourly",
@@ -448,7 +444,9 @@ export function createCurrentWeather(
     static stylesheet = "styles/cards/current-weather-day-night.css";
     static extraStylesheets = ["styles/cards/weather-ambient-glimpse-hit.css"];
     static getConfigElement() {
-      return document.createElement("harborline-ui-home-weather-editor");
+      const tag = "harborline-ui-home-weather-editor";
+      if (!customElements.get(tag)) customElements.define(tag, WeatherEditor);
+      return document.createElement(tag);
     }
     static getStubConfig(): WeatherConfig {
       return { title: "Current Weather" };

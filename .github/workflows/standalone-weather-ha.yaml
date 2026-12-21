@@ -1,0 +1,35 @@
+name: Standalone Weather in Home Assistant
+
+on:
+  pull_request:
+    branches: ["feat/34-weather-entry"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  card:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/34-station-artifact'
+    name: "Native HA: ${{ matrix.card }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        card: [harborline-ui-home-weather, harborline-ui-station-local]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/package-card.ts
+      - env:
+          HARBORLINE_STANDALONE: ${{ matrix.card }}
+        run: node tests/ha-disposable.ts
