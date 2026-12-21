@@ -31,6 +31,7 @@ await Promise.all([
   import("./features/security-page.mjs"),
   import("./features/activity.mjs"),
   import("./features/appliances.mjs"),
+  import("./ui/card-shell.mjs"),
 ]);
 (await import("./features/weather-register.mjs")).registerWeatherFamily();
 await Promise.all([
