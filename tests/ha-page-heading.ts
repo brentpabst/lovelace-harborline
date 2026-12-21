@@ -175,6 +175,80 @@ try {
     assert.equal(await page.locator("harborline-page-heading").count(), 0);
     assert.deepEqual(errors, []);
     assert.deepEqual(writes, []);
+    if (width === 1440 && !withMushroom) {
+      await page.evaluate(async () => {
+        const app = document.querySelector("home-assistant") as HTMLElement & {
+          hass: { callWS(args: object): Promise<unknown> };
+        };
+        await app.hass.callWS({
+          type: "lovelace/config/save",
+          config: {
+            title: "Header editor fixture",
+            views: [
+              {
+                title: "Editor",
+                path: "editor",
+                cards: [
+                  {
+                    type: "custom:harborline-page-heading",
+                    title: "Before visual edit",
+                    subtitle: "YAML owned",
+                    slots: {
+                      status: {
+                        type: "custom:mushroom-entity-card",
+                        entity: "sensor.harborline_example_station_temperature",
+                      },
+                    },
+                    fallbacks: { status: { label: "YAML fallback" } },
+                  },
+                ],
+              },
+            ],
+          },
+        });
+      });
+      await page.goto(new URL("/lovelace/editor", origin).href);
+      await page
+        .getByRole("heading", { name: "Before visual edit", exact: true })
+        .waitFor();
+      await page
+        .getByRole("button", { name: "Edit dashboard", exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: "Edit", exact: true })
+        .last()
+        .click();
+      const title = page.getByRole("textbox", { name: "Title", exact: true });
+      await title.fill("After visual edit");
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await page.reload();
+      await page
+        .getByRole("heading", { name: "After visual edit", exact: true })
+        .waitFor();
+      await page.getByText("YAML fallback", { exact: true }).waitFor();
+      await page.getByText("YAML owned", { exact: true }).waitFor();
+      const saved = await page.evaluate(async () => {
+        const app = document.querySelector("home-assistant") as HTMLElement & {
+          hass: {
+            callWS(args: object): Promise<{ views: { cards: object[] }[] }>;
+          };
+        };
+        return (await app.hass.callWS({ type: "lovelace/config" })).views[0]
+          .cards[0];
+      });
+      assert.deepEqual(saved, {
+        type: "custom:harborline-page-heading",
+        title: "After visual edit",
+        subtitle: "YAML owned",
+        slots: {
+          status: {
+            type: "custom:mushroom-entity-card",
+            entity: "sensor.harborline_example_station_temperature",
+          },
+        },
+        fallbacks: { status: { label: "YAML fallback" } },
+      });
+    }
     await context.close();
     console.log(
       "PASS disposable HA header and independent forecast",

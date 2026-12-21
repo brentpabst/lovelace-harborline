@@ -3,7 +3,12 @@ name: Standalone heading in Home Assistant
 on:
   pull_request:
     branches:
-      ["feat/35-shared-page-heading", "feat/36-native-heading-fixture", "main"]
+      [
+        "feat/35-shared-page-heading",
+        "feat/36-native-heading-fixture",
+        "feat/36-real-mushroom-fixture",
+        "main",
+      ]
     paths:
       - ".github/workflows/standalone-heading-ha.yaml"
       - "src/ui/page-heading.mts"

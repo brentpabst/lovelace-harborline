@@ -65,6 +65,14 @@ function ownConfig(config: unknown): unknown {
 }
 
 class HarborlinePageHeading extends HTMLElement {
+  static getConfigForm() {
+    return { schema: [{ name: "title", selector: { text: {} } }] };
+  }
+
+  static getStubConfig() {
+    return { title: "Dashboard" };
+  }
+
   readonly #heading = document.createElement("h1");
   readonly #subtitle = document.createElement("p");
   readonly #slots = {
@@ -175,4 +183,15 @@ class HarborlinePageHeading extends HTMLElement {
 
 if (!customElements.get("harborline-page-heading")) {
   customElements.define("harborline-page-heading", HarborlinePageHeading);
+}
+
+window.customCards ??= [];
+if (
+  !window.customCards.some(({ type }) => type === "harborline-page-heading")
+) {
+  window.customCards.push({
+    type: "harborline-page-heading",
+    name: "Harborline Page Heading",
+    description: "A reusable heading with optional YAML-configured controls.",
+  });
 }
