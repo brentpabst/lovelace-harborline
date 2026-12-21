@@ -99,7 +99,8 @@ export async function packageStandaloneArtifacts(directory = root) {
       const expected: Record<string, string> = {};
       const sharedReading = "weather-reading.mjs";
       const files =
-        card.tag.includes("weather") && manifest.sha256[sharedReading]
+        weatherArtifacts.some(({ tag }) => tag === card.tag) &&
+        manifest.sha256[sharedReading]
           ? [...card.files, sharedReading]
           : card.files;
       for (const file of files) {
