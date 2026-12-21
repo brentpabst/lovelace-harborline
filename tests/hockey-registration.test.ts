@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 const registry = new Map<string, CustomElementConstructor>();
+const picker = { customCards: [] as Array<{ type: string }> };
 Object.defineProperties(globalThis, {
   HTMLElement: { configurable: true, value: class {} },
   customElements: {
@@ -14,7 +15,7 @@ Object.defineProperties(globalThis, {
       },
     },
   },
-  window: { configurable: true, value: {} },
+  window: { configurable: true, value: picker },
 });
 const built = (path: string) =>
   new URL("../dist/" + path, import.meta.url).href;
@@ -44,7 +45,7 @@ test("Team Tracker registration is explicit and idempotent after Scoreboard", as
     ["harborline-ui-home-team-scoreboard", "harborline-ui-home-team-tracker"],
   );
   assert.equal(
-    window.customCards?.filter(
+    picker.customCards.filter(
       (card) => card.type === "harborline-ui-home-team-tracker",
     ).length,
     1,
