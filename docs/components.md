@@ -21,3 +21,9 @@ This is the source map, not a recommendation to install every listed library. Na
 
 - [Mushroom](https://github.com/piitaya/lovelace-mushroom): shared presentation and theme tokens, feature-local configuration and editor, one build entry. Borrow the separation, not its aesthetics or tag names.
 - HA [Tile features](https://www.home-assistant.io/dashboards/features/) and [native actions](https://www.home-assistant.io/dashboards/actions/) are the first choice for controls. [Button Card](https://github.com/custom-cards/button-card) templates and [Bubble Card](https://github.com/Clooos/Bubble-Card) are comparisons, not dependencies and not reasons to replace existing drawers.
+
+## Page headings in the example
+
+The fictional Weather and Appliances views use a native Home Assistant Heading at title size. Their former demo headings showed only a title: the weather-station status/battery and location/eyebrow options were not configured in this sample. The native heading intentionally uses HA's own type and spacing, not the larger custom heading. Existing private dashboards that use those station fields or the older Harborline wrappers keep their current behavior; this is not an automatic migration.
+
+The Home heading still owns its live clock, sunrise/sunset and greeting. Security still uses its existing activity launcher/window. These behavior-linked wrappers stay in the example until their independent controls preserve parity through native HA navigation on phone and desktop. Where a title needs extra content, use the one existing [reusable Harborline heading](page-heading.md) and its explicitly configured slots instead of adding a view-specific type.

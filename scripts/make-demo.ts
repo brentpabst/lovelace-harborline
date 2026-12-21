@@ -48,6 +48,9 @@ const heading = (presentation: string, options: JsonObject = {}) =>
     }),
   );
 
+const plainHeading = (title: string) =>
+  place({ type: "heading", heading: title, heading_style: "title" });
+
 export function makeDemo(): Demo {
   const station = {
     station_entity: eid("sensor", "station_precipitation_rate"),
@@ -177,7 +180,7 @@ export function makeDemo(): Demo {
     page(
       "Weather",
       section(
-        heading("weather", station),
+        plainHeading("Weather"),
         ...paired("observations"),
         ...paired("wind"),
         place(
@@ -208,7 +211,7 @@ export function makeDemo(): Demo {
     page(
       "Appliances",
       section(
-        heading("appliances"),
+        plainHeading("Appliances"),
         ...paired("washer"),
         place(
           card("harborline-appliance-cycle-card", {

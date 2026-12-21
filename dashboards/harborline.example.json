@@ -273,10 +273,9 @@
             "type": "grid",
             "cards": [
               {
-                "type": "custom:harborline-page",
-                "title": "Weather",
-                "presentation": "weather",
-                "station_entity": "sensor.harborline_example_station_precipitation_rate",
+                "type": "heading",
+                "heading": "Weather",
+                "heading_style": "title",
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"
@@ -400,9 +399,9 @@
             "type": "grid",
             "cards": [
               {
-                "type": "custom:harborline-page",
-                "title": "Appliances",
-                "presentation": "appliances",
+                "type": "heading",
+                "heading": "Appliances",
+                "heading_style": "title",
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"
