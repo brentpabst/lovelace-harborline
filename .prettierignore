@@ -1,0 +1,8 @@
+# Generated, vendored, or private files are never written by the source formatter.
+/dist/
+/release/
+/.local/
+/node_modules/
+/vendor/
+/package-lock.json
+/dashboards/harborline.example.json

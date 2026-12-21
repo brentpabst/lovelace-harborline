@@ -17,14 +17,18 @@
     "check": "npm run lint && npm test",
     "package": "node scripts/package-release.ts",
     "test:package": "npm run package && node tests/portable-cards.ts --zip release/harborline.zip",
-    "test:ha:disposable": "npm run build && node tests/ha-disposable.ts"
+    "test:ha:disposable": "npm run build && node tests/ha-disposable.ts",
+    "format": "node scripts/format-source.ts --write",
+    "format:check": "node scripts/format-source.ts --check"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "22.19.0",
     "eslint": "10.17.0",
+    "eslint-plugin-prettier": "5.5.7",
     "fflate": "0.8.4",
     "playwright": "1.58.2",
+    "prettier": "3.10.3",
     "typescript": "5.9.3",
     "typescript-eslint": "8.76.0",
     "yaml": "2.8.3"
