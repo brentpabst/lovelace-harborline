@@ -4,6 +4,7 @@ import { realpath } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { chromium } from "playwright";
 import { verifyApplianceEditor } from "./ha-appliance-editor.ts";
+import { verifyReadOnlyEditors } from "./ha-read-only-editors.ts";
 
 const origin = new URL(process.env.HARBORLINE_TEST_ORIGIN ?? "");
 assert(origin.protocol === "http:" && origin.hostname === "127.0.0.1");
@@ -153,6 +154,7 @@ try {
     "Camera card fits the phone viewport",
   );
   await verifyApplianceEditor(page, dashboardUrl);
+  await verifyReadOnlyEditors(page, dashboardUrl, route);
   assert.deepEqual(
     serviceCalls,
     [],
