@@ -96,7 +96,11 @@ try {
     executablePath: process.env.HARBORLINE_CHROMIUM || undefined,
   });
   for (const route of ["lovelace-harborline", "ordinary-dashboard"]) {
-    for (const [width, dark, palette, color] of matrix) {
+    const cases: Array<readonly [...(typeof matrix)[number], boolean]> =
+      matrix.map((item) => [...item, false] as const);
+    if (route === "ordinary-dashboard")
+      cases.push([...matrix[2], true] as const);
+    for (const [width, dark, palette, color, brokenDrawerStyles] of cases) {
       const proof = `${route} ${palette} ${dark ? "dark" : "light"} ${width}`;
       const page = await browser.newPage({
         viewport: { width, height: 850 },
@@ -126,9 +130,21 @@ try {
           await request.continue();
         });
       }
+      const activityPaging =
+        route === "ordinary-dashboard" &&
+        width === 390 &&
+        palette === "harborline" &&
+        dark;
+      let blockedStyles = 0;
+      if (brokenDrawerStyles) {
+        await page.route("**/styles/drawers.css", async (request) => {
+          blockedStyles += 1;
+          await request.abort("failed");
+        });
+      }
       await page.goto(new URL(`/${route}/home`, origin).href);
       await page.evaluate(
-        async ({ dark, color, palette }) => {
+        async ({ dark, color, palette, activityPaging }) => {
           const view = document.querySelector("main");
           if (!view) throw Error("Missing render fixture mount");
           for (const [name, value] of Object.entries({
@@ -156,6 +172,9 @@ try {
           }
           const weather = "weather.harborline_example_forecast";
           const contact = "binary_sensor.harborline_example_contact";
+          const contactLabel = activityPaging
+            ? "Demo contact " + "LongUnbrokenFixtureLabel".repeat(5)
+            : "Demo contact";
           const hass: HomeAssistant = {
             states: {
               [weather]: {
@@ -197,6 +216,13 @@ try {
               if (message.type !== "history/history_during_period")
                 return {} as T;
               const now = Date.now();
+              if (activityPaging)
+                return {
+                  [contact]: Array.from({ length: 41 }, (_, i) => ({
+                    s: i % 2 ? "on" : "off",
+                    lc: new Date(now - (41 - i) * 30_000).toISOString(),
+                  })),
+                } as T;
               return {
                 [contact]: [
                   { s: "off", lc: new Date(now - 60_000).toISOString() },
@@ -233,8 +259,9 @@ try {
                 presentation: "security",
                 activity: {
                   type: "custom:harborline-security-timeline",
+                  page_size: 10,
                   sources: [
-                    { entity: contact, role: "door", label: "Demo contact" },
+                    { entity: contact, role: "door", label: contactLabel },
                   ],
                 },
               },
@@ -264,7 +291,7 @@ try {
             view.append(card);
           }
         },
-        { dark, color, palette },
+        { dark, color, palette, activityPaging },
       );
       for (const tag of [
         "harborline-ui-home-calendar",
@@ -297,6 +324,7 @@ try {
         ? [controls[1], controls[0], ...controls.slice(2)]
         : controls;
       for (const [button, surface] of orderedControls) {
+        if (brokenDrawerStyles && surface !== "Activity / Security") continue;
         const label = `${proof} ${surface}`;
         const trigger = page.getByRole("button", { name: button, exact: true });
         if (
@@ -342,6 +370,15 @@ try {
         }
         const dialog = page.getByRole("dialog").first();
         await dialog.waitFor({ state: "visible" });
+        if (brokenDrawerStyles) {
+          assert(blockedStyles > 0, "The stylesheet failure must be injected");
+          await dialog
+            .getByRole("list", { name: "Recorded events" })
+            .waitFor({ state: "visible" });
+          await page.keyboard.press("Escape");
+          await dialog.waitFor({ state: "hidden" });
+          continue;
+        }
         const inline = await dialog.evaluate((item) => ({
           styled:
             item.classList.contains("harborline-detail-drawer") ||
@@ -359,13 +396,71 @@ try {
         );
         assert(inline.overflow <= 2, `${label}: horizontal overflow`);
         if (surface === "Activity / Security") {
-          const record = dialog.getByRole("button", {
-            name: /Demo contact opened/i,
-          });
+          if (activityPaging) {
+            const rows = dialog
+              .getByRole("list", { name: "Recorded events" })
+              .locator("li");
+            await rows.nth(9).waitFor();
+            const initial = await rows.count();
+            assert(
+              initial < 40,
+              "Activity must not eagerly render all 40 events",
+            );
+            assert.equal(
+              await dialog.evaluate(
+                (el) => getComputedStyle(el).overscrollBehaviorY,
+              ),
+              "contain",
+            );
+            assert(
+              await dialog.evaluate((el) => el.scrollHeight > el.clientHeight),
+            );
+            const bodyStart = await page.evaluate(() => scrollY);
+            const first = await rows
+              .first()
+              .locator("time")
+              .getAttribute("datetime");
+            for (
+              let pass = 0;
+              pass < 4 && (await rows.count()) < 40;
+              pass += 1
+            ) {
+              const before = await rows.count();
+              await dialog.evaluate((el) => {
+                el.scrollTop = el.scrollHeight;
+              });
+              await rows.nth(before).waitFor();
+            }
+            assert.equal(await rows.count(), 40);
+            assert.equal(
+              await rows.first().locator("time").getAttribute("datetime"),
+              first,
+            );
+            await dialog
+              .getByText(
+                "End of recorded activity for this filter and time range.",
+              )
+              .waitFor();
+            assert.equal(
+              await page.evaluate(() => scrollY),
+              bodyStart,
+              "Drawer paging must not scroll the page",
+            );
+            assert(
+              await dialog.evaluate(
+                (el) => el.scrollWidth - el.clientWidth <= 2,
+              ),
+              "Long rows must not widen the drawer",
+            );
+          }
+          const record = dialog
+            .getByRole("button", {
+              name: /Demo contact .*opened/i,
+            })
+            .first();
           await record.click();
           const details = page.getByRole("dialog", {
-            name: "Demo contact opened",
-            exact: true,
+            name: /^Demo contact .*opened$/i,
           });
           await details
             .getByRole("link", { name: /Open HA History/ })
@@ -373,6 +468,10 @@ try {
           await page.keyboard.press("Escape");
           await details.waitFor({ state: "hidden" });
           await dialog.waitFor({ state: "visible" });
+          assert(
+            await record.evaluate((el) => el.matches(":focus")),
+            "Nested detail must restore event focus",
+          );
         }
         await page.keyboard.press("Escape");
         await dialog.waitFor({ state: "hidden" });
@@ -380,7 +479,13 @@ try {
       assert.deepEqual(missing, [], `${proof}: missing runtime assets`);
       assert.deepEqual(errors, [], `${proof}: JavaScript errors`);
       await page.close();
-      console.log("PASS", proof, "(4 drawers)");
+      console.log(
+        "PASS",
+        proof,
+        brokenDrawerStyles
+          ? "(Activity drawer with failed styles)"
+          : "(4 drawers)",
+      );
     }
   }
   // Instantiate every public dashboard card/variant, not just the drawer subset above.
