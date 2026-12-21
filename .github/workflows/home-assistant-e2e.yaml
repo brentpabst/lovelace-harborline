@@ -2,7 +2,9 @@ name: Disposable Home Assistant E2E
 on:
   workflow_dispatch:
   push:
-    branches: ['feat/3-disposable-ha-e2e']
+    branches:
+      - feat/3-disposable-ha-e2e
+      - feat/20-camera-editor
 permissions:
   contents: read
 jobs:
