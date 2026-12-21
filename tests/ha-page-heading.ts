@@ -14,6 +14,7 @@ assert(storage.startsWith(root + sep));
 const dashboard = process.env.HARBORLINE_TEST_ROUTE ?? "";
 assert.match(dashboard, /^[a-z0-9-]+$/);
 
+const withMushroom = Boolean(process.env.HARBORLINE_TEST_MUSHROOM_MODULE);
 const browser = await chromium.launch();
 try {
   for (const [width, colorScheme] of [
@@ -42,6 +43,26 @@ try {
       return route.continue();
     });
     const page = await context.newPage();
+    await page.routeWebSocket("**/*", (socket) => {
+      if (new URL(socket.url()).host !== origin.host) {
+        void socket.close();
+        return;
+      }
+      const transport = socket.connectToServer();
+      socket.onMessage((message) => {
+        if (typeof message === "string") {
+          const data = JSON.parse(message);
+          if (
+            data?.type === "call_service" &&
+            (data.domain !== "weather" || data.service !== "get_forecasts")
+          ) {
+            writes.push(`${data.domain}/${data.service}`);
+            return;
+          }
+        }
+        transport.send(message);
+      });
+    });
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("response", (response) => {
       if (
@@ -59,17 +80,23 @@ try {
         .waitFor({
           timeout: 45000,
         });
-      const status = heading.locator(
-        '[data-heading-slot="status"] hui-tile-card',
-      );
-      await status
-        .getByText(
-          view === "north-room" ? "Native status" : "Native fallback",
-          {
-            exact: true,
-          },
-        )
-        .waitFor({ timeout: 20000 });
+      const shouldUseMushroom = withMushroom && view === "south-room";
+      const status = heading.locator('[data-heading-slot="status"]');
+      if (shouldUseMushroom) {
+        const card = status.locator("mushroom-entity-card");
+        await card
+          .getByText("Mushroom status", { exact: true })
+          .waitFor({ timeout: 20000 });
+        assert.equal(await status.locator("hui-tile-card").count(), 0);
+      } else {
+        await status
+          .locator("hui-tile-card")
+          .getByText(
+            view === "north-room" ? "Native status" : "Native fallback",
+            { exact: true },
+          )
+          .waitFor({ timeout: 20000 });
+      }
       const action = heading.locator(
         '[data-heading-slot="actions"] hui-button-card',
       );
@@ -80,7 +107,7 @@ try {
       );
       assert.equal(
         await page.evaluate(() => !!customElements.get("mushroom-entity-card")),
-        false,
+        withMushroom,
       );
       assert.equal(
         await page.evaluate(() => !!customElements.get("weather-radar-card")),
