@@ -38,6 +38,7 @@ export async function verifyApplianceEditor(page: Page, dashboardUrl: string) {
     .filter({ visible: true })
     .last()
     .click();
+  await search.waitFor({ state: "hidden" });
   assert.equal(
     await status.evaluate(
       (selector) => (selector as HTMLElement & { value: string }).value,
