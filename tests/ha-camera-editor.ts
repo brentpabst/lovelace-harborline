@@ -122,7 +122,7 @@ try {
   assert.deepEqual(selectedCameras, [camera]);
 
   await editor.getByRole("button", { name: "Save", exact: true }).click();
-  await editor.locator("ha-dialog").waitFor({ state: "hidden" });
+  await editor.locator("wa-dialog dialog[open]").waitFor({ state: "hidden" });
   await page
     .locator(`#view ${cardType}`)
     .getByRole("heading", { name: title })
@@ -133,11 +133,11 @@ try {
     .getByRole("button", { name: "Edit card", exact: true })
     .last()
     .press("Space");
-  await editor.locator("ha-dialog").waitFor({ state: "visible" });
+  await editor.locator("wa-dialog dialog[open]").waitFor({ state: "visible" });
   assert.equal(await titleInput.inputValue(), title);
   await titleInput.fill(changedTitle);
   await editor.getByRole("button", { name: "Save", exact: true }).click();
-  await editor.locator("ha-dialog").waitFor({ state: "hidden" });
+  await editor.locator("wa-dialog dialog[open]").waitFor({ state: "hidden" });
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await page.reload();
   await page
