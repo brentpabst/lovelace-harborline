@@ -1,56 +1,157 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { unzipSync, zipSync } from "fflate";
 import { includeRootLicense, sha256 } from "../scripts/build.ts";
-import { createRuntimeArchive, marketplaceMetadata, verifyRuntimeArchive } from "../scripts/package-release.ts";
+import {
+  createRuntimeArchive,
+  marketplaceMetadata,
+  verifyRuntimeArchive,
+} from "../scripts/package-release.ts";
 import { checkedYaml, isObject, root } from "../scripts/release-model.ts";
 
 test("Marketplace metadata points at the entry and requires the ZIP-capable Home Assistant version", () => {
   const metadata = JSON.parse(readFileSync(resolve(root, "hacs.json"), "utf8"));
-  assert.deepEqual(marketplaceMetadata(metadata), { entry: "harborline.js", archive: "harborline.zip" });
-  assert.throws(() => marketplaceMetadata({ ...metadata, homeassistant: "2026.11.5" }), /2026.12/);
-  assert.throws(() => marketplaceMetadata({ ...metadata, filename: "harborline.zip" }), /JavaScript entry/);
-  assert.throws(() => marketplaceMetadata({ ...metadata, zip_release: true }), /native Marketplace dashboard/);
-  assert.throws(() => marketplaceMetadata({ ...metadata, content_in_root: true }), /native Marketplace dashboard/);
+  assert.deepEqual(marketplaceMetadata(metadata), {
+    entry: "harborline.js",
+    archive: "harborline.zip",
+  });
+  assert.throws(
+    () => marketplaceMetadata({ ...metadata, homeassistant: "2026.11.5" }),
+    /2026.12/,
+  );
+  assert.throws(
+    () => marketplaceMetadata({ ...metadata, filename: "harborline.zip" }),
+    /JavaScript entry/,
+  );
+  assert.throws(
+    () => marketplaceMetadata({ ...metadata, zip_release: true }),
+    /native Marketplace dashboard/,
+  );
+  assert.throws(
+    () => marketplaceMetadata({ ...metadata, content_in_root: true }),
+    /native Marketplace dashboard/,
+  );
 });
 
 test("a reproducible ZIP contains the entry and every emitted dependency as verified bytes", () => {
-  const { entry, sha256 } = JSON.parse(readFileSync(resolve(root, "release/build-manifest.json"), "utf8")) as {
-    entry: string; sha256: Record<string, string>;
+  const { entry, sha256 } = JSON.parse(
+    readFileSync(resolve(root, "release/build-manifest.json"), "utf8"),
+  ) as {
+    entry: string;
+    sha256: Record<string, string>;
   };
   const dir = resolve(root, "dist");
   const first = createRuntimeArchive(dir, entry);
   assert.deepEqual(first, createRuntimeArchive(dir, entry));
-  assert.equal(verifyRuntimeArchive(first, entry, sha256), Object.keys(sha256).length);
+  assert.equal(
+    verifyRuntimeArchive(first, entry, sha256),
+    Object.keys(sha256).length,
+  );
   const contents = unzipSync(first);
-  for (const path of ["harborline.js", "features/activity.mjs", "styles/drawers.css",
-    "assets/dashboard/styles/theme/fonts.css", "assets/dashboard/weather-ambient.js"]) {
+  for (const path of [
+    "harborline.js",
+    "features/activity.mjs",
+    "styles/drawers.css",
+    "assets/dashboard/styles/theme/fonts.css",
+    "assets/dashboard/weather-ambient.js",
+  ]) {
     assert(Object.hasOwn(contents, path), path);
   }
-  assert(!Object.keys(contents).some((path) => /^(?:dist|src|release)\/|\.(?:ts|mts|ya?ml|json)$/.test(path)));
-  const withoutCSS = Object.fromEntries(Object.entries(contents)
-    .filter(([path]) => path !== "styles/drawers.css"));
-  assert.throws(() => verifyRuntimeArchive(zipSync(withoutCSS), entry, sha256), /exactly the verified runtime tree/);
+  assert(
+    !Object.keys(contents).some((path) =>
+      /^(?:dist|src|release)\/|\.(?:ts|mts|ya?ml|json)$/.test(path),
+    ),
+  );
+  const withoutCSS = Object.fromEntries(
+    Object.entries(contents).filter(([path]) => path !== "styles/drawers.css"),
+  );
+  assert.throws(
+    () => verifyRuntimeArchive(zipSync(withoutCSS), entry, sha256),
+    /exactly the verified runtime tree/,
+  );
 });
 
-test("release publication is limited to validated tag builds", () => {
-  const document = checkedYaml(readFileSync(resolve(root, ".github/workflows/release.yaml"), "utf8"), "release workflow");
-  assert(isObject(document) && isObject(document.on) && isObject(document.on.push));
-  assert.deepEqual(Object.keys(document.on), ["push"]);
+test("release publication is limited to validated tags and manual main runs", () => {
+  const document = checkedYaml(
+    readFileSync(resolve(root, ".github/workflows/release.yaml"), "utf8"),
+    "release workflow",
+  );
+  assert(
+    isObject(document) && isObject(document.on) && isObject(document.on.push),
+  );
+  assert.deepEqual(Object.keys(document.on).sort(), [
+    "push",
+    "workflow_dispatch",
+  ]);
+  assert(isObject(document.on.workflow_dispatch));
+  assert(isObject(document.on.workflow_dispatch.inputs));
+  assert(isObject(document.on.workflow_dispatch.inputs.version));
+  assert.equal(document.on.workflow_dispatch.inputs.version.type, "string");
+  assert.equal(document.on.workflow_dispatch.inputs.version.required, true);
   assert.deepEqual(document.on.push, { tags: ["v*.*.*"] });
   assert.deepEqual(document.permissions, { contents: "read" });
-  assert(isObject(document.jobs) && isObject(document.jobs.validate_package) && isObject(document.jobs.publish));
+  assert(
+    isObject(document.jobs) &&
+      isObject(document.jobs.validate_package) &&
+      isObject(document.jobs.publish),
+  );
   assert.equal(document.jobs.publish.needs, "validate_package");
   assert.deepEqual(document.jobs.publish.permissions, { contents: "write" });
-  assert(Array.isArray(document.jobs.validate_package.steps) && Array.isArray(document.jobs.publish.steps));
-  const validation = document.jobs.validate_package.steps.filter(isObject).map((step) => step.run ?? "");
-  const publication = document.jobs.publish.steps.filter(isObject).map((step) => step.run ?? "");
-  assert(validation.some((line) => typeof line === "string" && line.includes("git merge-base --is-ancestor")));
-  assert(validation.some((line) => typeof line === "string" && line.includes("tests/portable-cards.ts --zip release/harborline.zip")));
-  assert(publication.some((line) => typeof line === "string" && line.includes('sha256sum --check') && line.includes('--verify-tag')));
+  assert(
+    Array.isArray(document.jobs.validate_package.steps) &&
+      Array.isArray(document.jobs.publish.steps),
+  );
+  const validation = document.jobs.validate_package.steps
+    .filter(isObject)
+    .map((step) => step.run ?? "");
+  const publication = document.jobs.publish.steps
+    .filter(isObject)
+    .map((step) => step.run ?? "");
+  assert(
+    validation.some(
+      (line) =>
+        typeof line === "string" &&
+        line.includes("git merge-base --is-ancestor"),
+    ),
+  );
+  assert(
+    validation.some(
+      (line) =>
+        typeof line === "string" &&
+        line.includes("tests/portable-cards.ts --zip release/harborline.zip"),
+    ),
+  );
+  assert(
+    validation.some(
+      (line) =>
+        typeof line === "string" &&
+        line.includes('[[ "$GITHUB_REF" == refs/heads/main ]]'),
+    ),
+  );
+  assert(
+    publication.some(
+      (line) =>
+        typeof line === "string" &&
+        line.includes('[[ "$existing" != "$RELEASE_COMMIT" ]]'),
+    ),
+  );
+  assert(
+    publication.some(
+      (line) =>
+        typeof line === "string" &&
+        line.includes("sha256sum --check") &&
+        line.includes("--verify-tag"),
+    ),
+  );
 });
 
 test("a repository license, when present, is included verbatim in the validated ZIP", () => {
@@ -65,10 +166,17 @@ test("a repository license, when present, is included verbatim in the validated 
     writeFileSync(join(fixture, "LICENSE"), notice);
     assert.equal(includeRootLicense(fixture, out), join(fixture, "LICENSE"));
     const archive = createRuntimeArchive(out, "harborline.js");
-    assert.equal(verifyRuntimeArchive(archive, "harborline.js", {
-      "LICENSE": sha256(notice), "harborline.js": sha256(javascript),
-    }), 2);
-    assert.equal(Buffer.from(unzipSync(archive).LICENSE).toString("utf8"), notice);
+    assert.equal(
+      verifyRuntimeArchive(archive, "harborline.js", {
+        LICENSE: sha256(notice),
+        "harborline.js": sha256(javascript),
+      }),
+      2,
+    );
+    assert.equal(
+      Buffer.from(unzipSync(archive).LICENSE).toString("utf8"),
+      notice,
+    );
   } finally {
     rmSync(fixture, { recursive: true, force: true });
   }

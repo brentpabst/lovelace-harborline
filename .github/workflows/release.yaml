@@ -1,29 +1,45 @@
 name: Publish Harborline Marketplace release
 on:
   push:
-    tags: ['v*.*.*']
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Stable version tag, such as v0.1.0"
+        required: true
+        type: string
 permissions:
   contents: read
 concurrency:
-  group: harborline-release-${{ github.ref }}
+  group: harborline-release-${{ inputs.version || github.ref_name }}
   cancel-in-progress: false
 jobs:
   validate_package:
     runs-on: ubuntu-24.04
     outputs:
+      version: ${{ steps.version.outputs.tag }}
+      commit: ${{ steps.version.outputs.commit }}
       zip_sha256: ${{ steps.package.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Require a stable version tag on the main history
+      - name: Validate version and source commit
+        id: version
+        env:
+          REQUESTED_VERSION: ${{ inputs.version || github.ref_name }}
         run: |
-          [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          set -euo pipefail
+          [[ "$REQUESTED_VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$GITHUB_REF" == refs/heads/main ]]
+          fi
           git merge-base --is-ancestor HEAD refs/remotes/origin/main
+          printf 'tag=%s\ncommit=%s\n' "$REQUESTED_VERSION" "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
-          node-version: '22.18.0'
+          node-version: "22.18.0"
           cache: npm
       - run: npm ci
       - run: npm run check
@@ -54,7 +70,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.validate_package.outputs.version }}
+          RELEASE_COMMIT: ${{ needs.validate_package.outputs.commit }}
           ZIP_SHA256: ${{ needs.validate_package.outputs.zip_sha256 }}
         run: |
+          set -euo pipefail
           printf '%s  release/harborline.zip\n' "$ZIP_SHA256" | sha256sum --check -
-          gh release create "$GITHUB_REF_NAME" release/harborline.zip --verify-tag --generate-notes
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            # Allow retry after a publication failure, but never move a tag.
+            ref_url="repos/$GH_REPO/git/ref/tags/$RELEASE_TAG"
+            if ! existing=$(gh api "$ref_url" --jq '.object.sha'); then
+              gh api --method POST "repos/$GH_REPO/git/refs" \
+                -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$RELEASE_COMMIT" --silent
+              existing=$(gh api "$ref_url" --jq '.object.sha')
+            fi
+            if [[ "$existing" != "$RELEASE_COMMIT" ]]; then
+              echo "The requested tag already points to a different object." >&2
+              exit 1
+            fi
+          fi
+          gh release create "$RELEASE_TAG" release/harborline.zip --verify-tag --generate-notes

@@ -12,7 +12,7 @@
 
 - Open or reuse the GitHub issue before changing code. Create a branch for each work item: `feat/<number>-<slug>`, `fix/<number>-<slug>`, or `docs/<number>-<slug>`. Use small commits with `Refs #N`.
 - Open a pull request to the intended base branch. Link the issue and report the checks that ran. Do not push directly to `main`. Merging a pull request, creating a release tag, and publishing require the owner’s explicit approval for that step.
-- Track source, tests, documentation, and dependency locks. Never commit generated `dist/` or `release/` files or private Home Assistant data. Publish versions only through the tag-triggered workflow after checks and owner authorization.
+- Track source, tests, documentation, and dependency locks. Never commit generated `dist/` or `release/` files or private Home Assistant data. Publish versions only through the release workflow (manual dispatch from `main` or an approved stable tag) after checks and explicit owner authorization. Never move an existing release tag.
 
 - Apply the pinned default Prettier rules to new or edited files only. Use `npm run format` or pass exact paths; run `npm run format:check` before review. Do not hand-format generated output or touch unrelated files.
 
