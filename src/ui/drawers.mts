@@ -64,19 +64,9 @@ export function mobileLayoutReady(
     const critical = [
       ...root.querySelectorAll<HTMLLinkElement>('link[rel~="stylesheet"]'),
     ];
-    const fonts = document.getElementById("harborline-ui-fonts");
-    if (fonts) critical.push(fonts as HTMLLinkElement);
     Promise.all(critical.map(awaitLink))
-      .then(() => {
-        // Request the families in use, but let the same deadline fall back if font delivery stalls.
-        const fontSet = document.fonts;
-        return fontSet
-          ? Promise.allSettled([
-              fontSet.load('400 18px "Libre Baskerville"'),
-              fontSet.load("400 14px Lato"),
-            ])
-          : null;
-      })
+      // Wait only for fonts chosen by the active theme, bounded by the gate deadline.
+      .then(() => document.fonts?.ready)
       .then(() => {
         if (document.hidden) finish();
         else requestAnimationFrame(() => requestAnimationFrame(finish));
