@@ -936,6 +936,15 @@ export function registerStationCards(
     get hass() {
       return super.hass;
     }
+    update() {
+      super.update();
+      // On phone widths the shared paint gate can create the mount after connection.
+      const target = this.content?.querySelector(".wx-camera-mount");
+      if (target && target !== this.mountTarget) {
+        this.mountTarget = target;
+        void this.mountCamera();
+      }
+    }
     connectedCallback() {
       super.connectedCallback();
       this.sizeObserver ??= new ResizeObserver(() => this.resizePlayer());
@@ -944,6 +953,7 @@ export function registerStationCards(
     }
     disconnectedCallback() {
       this.sizeObserver?.disconnect();
+      this.mountTarget = null;
       this.player?.remove();
       this.player = null;
       this.mounting = false;

@@ -47,3 +47,20 @@ source configuration and Home Assistant Recorder availability for past events.
 Neither needs a Harborline page wrapper, unrelated cards, or the optional
 theme. The Security archive smoke uses simulated input and does not verify
 real video playback, live services, or a native HA install for these two cards.
+
+The other Station Weather controls can be installed the same way, one resource
+at a time. For each row, the ZIP is `harborline-<resource>.zip` and its HA
+resource is `card-entries/<resource>.mjs` inside the extracted folder.
+
+| Resource           | Card type                               | Intentional prerequisites                                                                     |
+| ------------------ | --------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `station-rain`     | `custom:harborline-ui-station-rain`     | Configured station rain/lightning readings                                                    |
+| `station-forecast` | `custom:harborline-ui-station-forecast` | A Home Assistant weather entity with hourly or daily forecast support                         |
+| `station-history`  | `custom:harborline-ui-station-history`  | Configured station entities and Home Assistant Recorder                                       |
+| `station-camera`   | `custom:harborline-ui-station-camera`   | Configured camera entity and native HA picture-entity helper; unavailable previews stay local |
+| `weather-trend`    | `custom:harborline-weather-trend`       | Set `presentation: wind` or `presentation: sky` and bind matching station readings            |
+
+The older Station view heading is a compatibility presentation, not another
+standalone header. Compose pages and headings in Home Assistant. The current
+CI gate tests these five cards from their individual archives in Chromium;
+native HA install was verified separately for the two initial weather cards.

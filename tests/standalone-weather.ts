@@ -8,13 +8,13 @@ import { chromium } from "playwright";
 import type { Browser } from "playwright";
 import {
   currentWeatherArtifact,
-  weatherArtifacts,
+  weatherBrowserArtifacts,
 } from "../scripts/package-card.ts";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 
 const fixtures = new Map(
   await Promise.all(
-    weatherArtifacts.map(
+    weatherBrowserArtifacts.map(
       async (artifact) =>
         [
           artifact.tag,
@@ -33,7 +33,9 @@ const server = createServer((request, response) => {
   ).pathname
     .split("/")
     .slice(1);
-  const fixture = fixtures.get(key as (typeof weatherArtifacts)[number]["tag"]);
+  const fixture = fixtures.get(
+    key as (typeof weatherBrowserArtifacts)[number]["tag"],
+  );
   if (!fixture) {
     response.writeHead(404).end();
     return;
@@ -68,7 +70,7 @@ try {
   browser = await chromium.launch({
     executablePath: process.env.HARBORLINE_CHROMIUM || undefined,
   });
-  for (const artifact of weatherArtifacts) {
+  for (const artifact of weatherBrowserArtifacts) {
     for (const colorScheme of ["light", "dark"] as const) {
       const page = await browser.newPage({
         viewport: { width: colorScheme === "dark" ? 390 : 1366, height: 850 },
@@ -119,9 +121,12 @@ try {
         ({ tag, dark }) => {
           const card = document.createElement(tag) as LovelaceCard;
           const id = "weather.harborline_example_weather";
+          const camera = "camera.harborline_example_station";
           card.setConfig(
             Object.freeze({
-              entity: id,
+              entity: tag === "harborline-ui-station-camera" ? camera : id,
+              presentation:
+                tag === "harborline-weather-trend" ? "wind" : undefined,
               ambient_motion: false,
               title: "Current weather fixture",
             }),
@@ -150,9 +155,22 @@ try {
         },
         { tag: artifact.tag, dark: colorScheme === "dark" },
       );
-      const temp = page.locator(isCurrent ? ".wx-now .temp" : ".wx-main-temp");
-      await temp.waitFor({ state: "visible" });
-      assert.equal(Number.parseFloat(await temp.innerText()), 20);
+      if (isCurrent || artifact.tag === "harborline-ui-station-local") {
+        const temp = page.locator(
+          isCurrent ? ".wx-now .temp" : ".wx-main-temp",
+        );
+        await temp.waitFor({ state: "visible" });
+        assert.equal(Number.parseFloat(await temp.innerText()), 20);
+      } else if (artifact.tag === "harborline-ui-station-camera") {
+        await page
+          .getByText("Camera preview unavailable.", { exact: true })
+          .waitFor();
+      } else {
+        await page
+          .locator(artifact.tag + " ha-card")
+          .first()
+          .waitFor({ state: "visible" });
+      }
       if (isCurrent) {
         const trigger = page.getByRole("button", {
           name: "Weather details",
