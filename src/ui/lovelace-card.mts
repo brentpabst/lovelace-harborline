@@ -8,6 +8,9 @@ import {
   mobileLayoutReady,
   prepareHarborlineDrawer,
   drawerReady,
+  bindDrawerLifecycle,
+  focusDrawerControl,
+  showDrawer,
 } from "./drawers.mjs";
 
 declare global {
@@ -150,14 +153,13 @@ export class HarborlineCard extends HTMLElement {
     connect(this, this.shadowRoot);
     this.content = this.shadowRoot.querySelector<HTMLDivElement>("#content");
     this.dialog = this.shadowRoot.querySelector("dialog");
-    this.dialog.addEventListener("close", () => {
-      if (this.dialog.open) return;
-      this.previousDetail = null;
-      this.dialog.replaceChildren();
-      this.focusAction(this.returnAction);
-    });
-    this.dialog.addEventListener("click", (e) => {
-      if (e.target === this.dialog) this.dialog.close();
+    bindDrawerLifecycle(this.dialog, {
+      backdrop: "surface",
+      onClose: () => {
+        this.previousDetail = null;
+        this.dialog.replaceChildren();
+        return this.actionButton(this.returnAction);
+      },
     });
     this.content.addEventListener("click", (e) => {
       const button = (e.target as Element).closest<HTMLButtonElement>(
@@ -232,13 +234,20 @@ export class HarborlineCard extends HTMLElement {
   cardHeader(config) {
     return cardHeader(this, config, icon);
   }
+  actionButton(key) {
+    return [
+      ...this.content.querySelectorAll<HTMLButtonElement>(
+        "button[data-action]",
+      ),
+    ].find(
+      (button) =>
+        button.dataset.action === key &&
+        !button.disabled &&
+        button.getClientRects().length,
+    );
+  }
   focusAction(key) {
-    [...this.content.querySelectorAll<HTMLButtonElement>("button[data-action]")]
-      .find(
-        (b) =>
-          b.dataset.action === key && !b.disabled && b.getClientRects().length,
-      )
-      ?.focus({ preventScroll: true });
+    focusDrawerControl(this.actionButton(key));
   }
   open(key) {
     this.returnAction = key;
@@ -253,9 +262,9 @@ export class HarborlineCard extends HTMLElement {
           !this.dialog.open &&
           this.isConnected
         )
-          this.dialog.showModal();
+          showDrawer(this.dialog);
       });
-    } else this.dialog.showModal();
+    } else showDrawer(this.dialog);
   }
   syncDialog() {
     const data = (this as this & NavyCardHooks).details?.(this.returnAction);
