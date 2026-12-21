@@ -1,14 +1,15 @@
 name: Harborline disposable install verification
 
 on:
-  push:
-    branches: ["feat/17-install-verification"]
+  pull_request:
+    branches: ["fix/17-separate-theme"]
 
 permissions:
   contents: read
 
 jobs:
   install:
+    if: github.head_ref == 'feat/17-install-verification'
     name: "Isolated HA: ${{ matrix.profile }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 28
