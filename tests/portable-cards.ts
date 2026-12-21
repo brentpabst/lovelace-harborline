@@ -742,6 +742,57 @@ try {
             };
             twins.append(update);
           }
+          if (
+            pairFixtures &&
+            cards.some((card) => card.presentation === "sky")
+          ) {
+            const host = document.createElement("section");
+            document.body.append(host);
+            const id = "sensor.harborline_example_cache_test_wind";
+            const config = freeze({
+              presentation: "wind",
+              entities: { wind_speed: id },
+            });
+            let calls = 0;
+            const seed = (values: number[]) =>
+              freeze({
+                ...hass,
+                connection: {},
+                states: { [id]: { state: "10", attributes: {} } },
+                async callApi<T>(method: string, path: string) {
+                  if (
+                    method !== "GET" ||
+                    !path.startsWith("history/period/") ||
+                    !path.includes(encodeURIComponent(id))
+                  )
+                    throw Error("Unexpected Station fixture request");
+                  calls += 1;
+                  host.dataset.requests = String(calls);
+                  const now = Date.now();
+                  return freeze([
+                    values.map((value, index) => ({
+                      entity_id: id,
+                      state: String(value),
+                      last_changed: new Date(
+                        now - (2 - index) * 60000,
+                      ).toISOString(),
+                    })),
+                  ]) as T;
+                },
+              });
+            const one = seed([10, 50]);
+            const two = seed([50, 10]);
+            for (const [idx, client] of [one, { ...one }, two].entries()) {
+              const card = document.createElement(
+                "harborline-weather-trend",
+              ) as LovelaceCard;
+              card.id = `station-cache-${idx}`;
+              card.setConfig(config);
+              card.hass = client;
+              host.append(card);
+            }
+            host.id = "station-cache-probe";
+          }
           if (testIsolation) {
             const config = cards.find(
               (card) =>
@@ -913,6 +964,23 @@ try {
             0,
             "Same entity and run timestamp must not share recovered washer settings",
           );
+        }
+        if (viewConfig.path === "weather") {
+          const chart = (index: number) =>
+            page.locator(`#station-cache-${index} .wx-mini-line`);
+          for (const index of [0, 1, 2]) await chart(index).waitFor();
+          assert.equal(
+            await page
+              .locator("#station-cache-probe")
+              .getAttribute("data-requests"),
+            "2",
+            "Identical snapshots on one connection share a request but another connection must fetch its own history",
+          );
+          const pathY = async (index: number) =>
+            (await chart(index).getAttribute("d"))?.match(/,[0-9.]+/g);
+          assert.deepEqual(await pathY(0), await pathY(1));
+          assert.notDeepEqual(await pathY(0), await pathY(2));
+          console.log("PASS Station history cache isolation by HA connection");
         }
         console.log(
           "PASS fixture ownership pairs",

@@ -129,13 +129,25 @@ export function registerStationCards({
     rain: ["Rain", [["precipitation_rate", "Rain rate"]]],
     light: ["Light", [["illuminance", "Illuminance"]]],
   };
-  const horizons = [6, 24, 168],
-    histCache = new Map();
+  const horizons = [6, 24, 168];
+  const historyByClient = new WeakMap<
+    object,
+    Map<string, { until: number; request: Promise<HistoryRecord> }>
+  >();
   async function observedHistory(
-    hass: { callApi(method: string, path: string): Promise<unknown> },
+    hass: {
+      connection?: object;
+      callApi(method: string, path: string): Promise<unknown>;
+    },
     ids: string[],
     hours: number,
   ): Promise<HistoryRecord> {
+    const client = hass.connection ?? hass;
+    let histCache = historyByClient.get(client);
+    if (!histCache) {
+      histCache = new Map();
+      historyByClient.set(client, histCache);
+    }
     const key = hours + "|" + ids.join(","),
       cached = histCache.get(key);
     if (cached?.until > Date.now()) return cached.request;
@@ -183,11 +195,12 @@ export function registerStationCards({
         return { all, rawById, start, end, error: false };
       })
       .catch(() => {
-        histCache.delete(key);
+        if (histCache.get(key)?.request === request) histCache.delete(key);
         return { all: {}, start, end, error: true };
       });
     histCache.set(key, { until: Date.now() + 300000, request });
-    if (histCache.size > 45) histCache.delete(histCache.keys().next().value);
+    const oldest = histCache.keys().next().value;
+    if (histCache.size > 45 && oldest !== undefined) histCache.delete(oldest);
     return request;
   }
   function linePaths(
