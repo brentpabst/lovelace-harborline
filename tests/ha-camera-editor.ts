@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { realpath } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { chromium } from "playwright";
+import { verifyApplianceEditor } from "./ha-appliance-editor.ts";
 
 const origin = new URL(process.env.HARBORLINE_TEST_ORIGIN ?? "");
 assert(origin.protocol === "http:" && origin.hostname === "127.0.0.1");
@@ -151,6 +152,7 @@ try {
     box && box.x >= 0 && box.x + box.width <= 390,
     "Camera card fits the phone viewport",
   );
+  await verifyApplianceEditor(page, dashboardUrl);
   assert.deepEqual(
     serviceCalls,
     [],
@@ -162,7 +164,7 @@ try {
 } catch (error) {
   await proof
     ?.screenshot({
-      path: resolve(".local/render-proof/native-camera-editor-failure.png"),
+      path: resolve(".local/render-proof/native-editor-failure.png"),
     })
     .catch(() => undefined);
   throw error;
