@@ -67,11 +67,16 @@ try {
   // Use a dedicated bridge with only the randomly assigned loopback port published.
   docker(["network", "create", "--driver", "bridge", name]);
   network = true;
+  // The image init runs as root and would leave root-owned private .storage paths in the bind mount.
+  // Start its HA Core runtime directly as the caller instead, with no privileged init.
+  const owner = (process.getuid?.() ?? 1000) + ":" + (process.getgid?.() ?? 1000);
   docker(["run", "-d", "--rm", "--name", name, "--network", name, "-p", "127.0.0.1::8123", "--mount",
-    "type=bind,source=" + volume + ",target=/config", image]);
+    "type=bind,source=" + volume + ",target=/config", "--user", owner, "--env", "HOME=/config",
+    "--env", "PYTHONNOUSERSITE=1", "--entrypoint", "python3", image, "-m", "homeassistant", "--config", "/config"]);
   container = true;
   const port = docker(["port", name, "8123/tcp"]);
   assert.match(port, /^127\.0\.0\.1:[0-9]+$/);
+  console.log("Disposable HA container port published on loopback");
   const origin = "http://" + port;
   const clientId = origin + "/";
   async function request(path: string, init?: RequestInit) {
@@ -84,6 +89,7 @@ try {
     if (!ready) await delay(1000);
   }
   assert(ready, "Disposable HA startup timed out");
+  console.log("Disposable HA onboarding is reachable");
   const status = await (await request("/api/onboarding")).json() as { step: string; done: boolean }[];
   assert(status.some((x) => x.step === "user" && !x.done), "Only onboard a fresh disposable instance");
   const json = (data: unknown, headers: Record<string, string> = {}) => ({
@@ -116,6 +122,7 @@ try {
   const response = await forecast.json() as { service_response?: Record<string, { forecast: unknown[] }> };
   assert.equal(response.service_response?.["weather.harborline_example_forecast"]?.forecast?.length, 24);
 
+  console.log("Disposable HA onboarding, fictional states and forecast check passed");
   const storage = resolve(run, "playwright.json");
   const frontendToken = { ...token, expires: Date.now() + token.expires_in * 1000, hassUrl: origin, clientId };
   await writeFile(storage,
