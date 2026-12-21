@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import type { Page } from "playwright";
 
+type SavedConfig = {
+  views: Array<{
+    sections: Array<{ cards: Array<Record<string, unknown>> }>;
+  }>;
+};
+
 const cases = [
   {
     name: "Navy Home · Team Tracker scoreboard",
@@ -63,15 +69,7 @@ export async function verifyReadOnlyEditors(
     const saved = await page.evaluate(
       async ({ route, tag }) => {
         const app = document.querySelector("home-assistant") as HTMLElement & {
-          hass: {
-            callWS: (
-              message: object,
-            ) => Promise<{
-              views: Array<{
-                sections: Array<{ cards: Array<Record<string, unknown>> }>;
-              }>;
-            }>;
-          };
+          hass: { callWS: (message: object) => Promise<SavedConfig> };
         };
         const config = await app.hass.callWS({
           type: "lovelace/config",
