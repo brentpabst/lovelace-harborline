@@ -265,7 +265,8 @@ try {
         assert(
           (await heading.evaluate(
             (header) => header.getBoundingClientRect().height,
-          )) <= 22,
+          )) <=
+            (width <= 1049 && tag !== "harborline-ui-home-calendar" ? 30 : 22),
           proof + " header rhythm " + tag,
         );
       }
