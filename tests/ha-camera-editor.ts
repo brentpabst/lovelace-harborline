@@ -1,0 +1,157 @@
+/** Native editor E2E for the fresh, loopback-only HA container. */
+import assert from "node:assert/strict";
+import { realpath } from "node:fs/promises";
+import { resolve, sep } from "node:path";
+import { chromium } from "playwright";
+
+const origin = new URL(process.env.HARBORLINE_TEST_ORIGIN ?? "");
+assert(origin.protocol === "http:" && origin.hostname === "127.0.0.1");
+assert(process.env.HARBORLINE_DISPOSABLE_HA === "1");
+const storage = await realpath(process.env.HARBORLINE_STORAGE ?? "");
+assert(storage.startsWith((await realpath(resolve(".local"))) + sep));
+const route = "harborline-editor-test";
+const camera = "camera.harborline_example_driveway";
+const cardType = "harborline-security-cameras";
+const title = "Camera editor fixture";
+const changedTitle = "Edited camera fixture";
+const browser = await chromium.launch({
+  executablePath: process.env.HARBORLINE_CHROMIUM || undefined,
+});
+try {
+  const context = await browser.newContext({ storageState: storage });
+  await context.route("**/*", (request) => {
+    const url = new URL(request.request().url());
+    return url.origin === origin.origin &&
+      !url.pathname.startsWith("/api/services/")
+      ? request.continue()
+      : request.abort();
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(30_000);
+  const serviceCalls: string[] = [];
+  await page.routeWebSocket("**/*", (socket) => {
+    if (new URL(socket.url()).host !== origin.host) {
+      socket.close();
+      return;
+    }
+    const server = socket.connectToServer();
+    socket.onMessage((message) => {
+      if (typeof message === "string") {
+        const data = JSON.parse(message);
+        if (data.type === "call_service") {
+          serviceCalls.push(String(data.domain));
+          return;
+        }
+      }
+      server.send(message);
+    });
+  });
+  await page.goto(new URL("/lovelace-harborline/home", origin).href);
+  await page.waitForFunction(() =>
+    Boolean(customElements.get("harborline-security-cameras")),
+  );
+  await page.evaluate(
+    async ({ route }) => {
+      const app = document.querySelector("home-assistant") as HTMLElement & {
+        hass: { callWS: (message: object) => Promise<unknown> };
+      };
+      await app.hass.callWS({
+        type: "lovelace/dashboards/create",
+        url_path: route,
+        title: "Harborline editor test",
+        mode: "storage",
+        show_in_sidebar: false,
+        require_admin: true,
+      });
+      await app.hass.callWS({
+        type: "lovelace/config/save",
+        url_path: route,
+        config: {
+          views: [
+            {
+              type: "sections",
+              title: "Editor",
+              path: "editor",
+              sections: [
+                {
+                  type: "grid",
+                  cards: [
+                    { type: "heading", heading: "Camera fixture section" },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      });
+    },
+    { route },
+  );
+  const dashboardUrl = new URL(`/${route}/editor`, origin).href;
+  await page.goto(dashboardUrl);
+  await page
+    .getByRole("button", { name: "Edit dashboard", exact: true })
+    .click();
+  await page
+    .locator("hui-grid-section")
+    .getByRole("button", { name: "Add card", exact: true })
+    .click();
+  const picker = page.locator("hui-card-picker");
+  await picker
+    .getByPlaceholder("Search cards")
+    .fill("Harborline Security Cameras");
+  await picker
+    .getByText("Harborline Security Cameras", { exact: true })
+    .click();
+
+  const editor = page.locator("hui-dialog-edit-card");
+  const titleInput = editor.locator("ha-form ha-selector-text input");
+  await titleInput.fill(title);
+  // Check the actual native picker proposes the one synthetic camera.
+  const cameraSelector = editor.locator("ha-selector-entity");
+  await cameraSelector.waitFor({ state: "visible" });
+  const selectedCameras = await cameraSelector.evaluate(
+    (selector) => (selector as HTMLElement & { value: string[] }).value,
+  );
+  assert.deepEqual(selectedCameras, [camera]);
+
+  await editor.getByRole("button", { name: "Save", exact: true }).click();
+  await editor.waitFor({ state: "hidden" });
+  await page
+    .locator(cardType)
+    .getByRole("heading", { name: title })
+    .waitFor({ state: "visible" });
+
+  await page
+    .locator("hui-grid-section")
+    .getByRole("button", { name: "Edit card", exact: true })
+    .last()
+    .click();
+  assert.equal(await titleInput.inputValue(), title);
+  await titleInput.fill(changedTitle);
+  await editor.getByRole("button", { name: "Save", exact: true }).click();
+  await editor.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.reload();
+  await page
+    .locator(cardType)
+    .getByRole("heading", { name: changedTitle })
+    .waitFor({ state: "visible" });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const box = await page.locator(cardType).boundingBox();
+  assert(
+    box && box.x >= 0 && box.x + box.width <= 390,
+    "Camera card fits the phone viewport",
+  );
+  assert.deepEqual(
+    serviceCalls,
+    [],
+    "Editor test must not send device service calls",
+  );
+  console.log(
+    "Native HA camera add, edit, save and reopen passed on a disposable Sections dashboard",
+  );
+} finally {
+  await browser.close();
+}
