@@ -100,6 +100,7 @@ try {
     .locator("hui-grid-section")
     .getByRole("button", { name: "Add card", exact: true })
     .click();
+  await page.getByText("By card", { exact: true }).click();
   const picker = page.locator("hui-card-picker");
   await picker
     .locator("ha-input-search input, ha-textfield input, input")
