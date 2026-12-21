@@ -101,3 +101,10 @@ Home tab or any other Harborline resource.
 | `harborline-assist.zip`           | `features/assist.mjs`               | `custom:harborline-ui-home-assist`               | HA frontend and an available Assist pipeline                              |
 | `harborline-security-summary.zip` | `card-entries/security-summary.mjs` | `custom:harborline-ui-home-security`             | Admin-configured alarm and entry sensors or devices, with existing guards |
 | `harborline-weather-alerts.zip`   | `card-entries/weather-alerts.mjs`   | `custom:harborline-ui-home-weather-alert-banner` | A configured supported alert or lightning sensor; otherwise hidden        |
+
+Install the single reusable page heading from `harborline-page-heading.zip`.
+Register only `ui/page-heading.mjs` inside its extracted, versioned folder.
+The `custom:harborline-page-heading` card works on any route without the
+suite, theme, or optional child cards. See the [heading guide](page-heading.md)
+for status/action configuration and fallbacks. Existing full-suite wrapper
+configuration is unaffected.
