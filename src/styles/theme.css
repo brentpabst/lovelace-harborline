@@ -78,6 +78,47 @@
   gap: 12px;
   min-width: 0;
 }
+.card-header__title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+[data-harborline-pattern="card-header"] [data-harborline-title="section"] {
+  font: 750 17px/20px var(--ds-font-display);
+}
+[data-harborline-pattern="card-header"] .card-header__link {
+  justify-self: end;
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 20px;
+  margin: 0;
+  margin-inline-start: auto;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+[data-harborline-pattern="card-header"] .card-header__link svg {
+  width: 15px;
+  height: 15px;
+}
+@container (max-width: 275px) {
+  [data-harborline-pattern="card-header"] {
+    gap: 6px;
+  }
+  [data-harborline-pattern="card-header"] .card-header__link {
+    font-size: 12px;
+  }
+}
+@media (pointer: coarse) {
+  [data-harborline-pattern="card-header"] .card-header__link {
+    min-height: 44px;
+    align-items: flex-start;
+  }
+}
+
 [data-harborline-pattern="pill"] {
   --ds-pill-height: 64px;
   min-block-size: var(--ds-pill-height);
@@ -159,18 +200,16 @@ progress[data-harborline-pattern="progress"] {
   color: var(--ds-ink);
 }
 
-/* Only cards adopting the standard Harborline role get these two shared rules.
-   The specificity plus importance intentionally defeats the legacy role/source
-   overrides without changing renderer markup or anything inside a drawer. */
+/* Keep the legacy surface inset override until feature insets are migrated. */
 [data-harborline-surface="standard"][data-harborline-surface] {
   padding: var(--ds-card-padding) !important;
 }
-[data-harborline-surface="standard"]
+[data-harborline-card][data-harborline-surface="standard"]
   :is([data-harborline-title], [data-harborline-pattern="title"]) {
-  font: var(--ds-standard-title) !important;
-  letter-spacing: var(--ds-standard-tracking) !important;
-  text-transform: var(--ds-standard-title-case) !important;
-  color: var(--ds-standard-title-color) !important;
+  font: var(--ds-standard-title);
+  letter-spacing: var(--ds-standard-tracking);
+  text-transform: var(--ds-standard-title-case);
+  color: var(--ds-standard-title-color);
 }
 [data-harborline-title="page"][data-harborline-title] {
   letter-spacing: -0.025em;
@@ -184,8 +223,8 @@ progress[data-harborline-pattern="progress"] {
     --ds-standard-title-color: var(--ds-ink);
   }
   :host(harborline-ui-home-section-title) [data-harborline-title] {
-    font: var(--ds-standard-title) !important;
-    color: var(--ds-standard-title-color) !important;
+    font: var(--ds-standard-title);
+    color: var(--ds-standard-title-color);
   }
 }
 @media (max-width: 700px) {
@@ -272,9 +311,11 @@ ha-card[data-harborline-card].card-surface {
 [data-harborline-card] .card-surface__trigger:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 1px;
+}
+[data-harborline-card] .card-surface__trigger:is(:focus-visible, :active) {
   background: color-mix(in srgb, currentColor 12%, transparent);
 }
-[data-harborline-card] .card-surface__trigger:focus-visible svg {
+[data-harborline-card] .card-surface__trigger:is(:focus-visible, :active) svg {
   opacity: 1;
 }
 @media (hover: hover) {
