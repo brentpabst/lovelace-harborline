@@ -1,7 +1,7 @@
-# Standalone cards (pilot)
+# Standalone card resources
 
-Harborline's all-cards Marketplace item remains supported. The Current Weather
-pilot is a separately built **manual resource**. It does not register Station
+Harborline's all-cards Marketplace item remains supported. Each standalone ZIP below is a separately built **manual resource**. Current
+Weather is the first example. It does not register Station
 Weather, Climate, Calendar, the suite's variant wrapper, or a theme. A card and
 its own editor are both packaged with the resource. Installing a Harborline
 theme is optional.
@@ -22,17 +22,18 @@ theme is optional.
 This is not a separate Marketplace listing or release yet. Do not register
 the same card from two different versions. To roll back, remove just this
 resource, restore the prior resource URL, and reload the dashboard. No other
-card's resources need to change. The scripted browser check tests the ZIP alone
-with synthetic Home Assistant inputs; isolated end-to-end Home Assistant
-installation and separate Station Weather packaging remain follow-up checks.
+card's resources need to change. Use a fresh dashboard load after changing resources; browsers cannot
+replace a registered custom element in the same page. Keep the previous
+versioned folder until the rollback window has passed.
 
 The Station Conditions resource is a separate pilot ZIP:
 `release/harborline-station-weather.zip`. Place it under a distinct versioned
 `www/` folder and register its `card-entries/station-weather.mjs` module. Add
 `type: custom:harborline-ui-station-local` with your weather entity and optional
-station bindings. It does not define Current Weather or its editor. Both pilot
-artifacts have isolated browser tests; do not infer Marketplace installation
-or support for independently packaging the other cards from these tests.
+station bindings. It does not define Current Weather or its editor. Both Weather archives passed separate native HA installs with fictional data.
+The shared Header, Climate, read-only Alarm and Appliance Cycle also passed
+separate native HA checks at phone and desktop widths. Other archives have
+isolated Chromium smoke tests unless explicitly listed as native-verified.
 
 Two additional manual Security resources use the same procedure:
 
@@ -108,3 +109,14 @@ The `custom:harborline-page-heading` card works on any route without the
 suite, theme, or optional child cards. See the [heading guide](page-heading.md)
 for status/action configuration and fallbacks. Existing full-suite wrapper
 configuration is unaffected.
+
+## Mixing standalone resources with the suite
+
+The suite is the single supported Marketplace item. A manual ZIP is not an
+individual HACS or Marketplace listing. Add only the resources you use, in
+separate folders, and prefer choosing either the suite or the individual
+resources for everyday use. Same-build coexistence is tested in Chromium in
+both load orders, as is selecting either installation on a fresh page.
+Mixing versions of the same custom element is unsupported; a running page
+uses the first definition. Remove the redundant resource URL before updating
+and reload the dashboard.
