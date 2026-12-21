@@ -14,7 +14,8 @@
     "test:browser": "npm run build && node tests/portable-cards.ts",
     "test:ha": "npm run build && node tests/browser.ts",
     "lint": "eslint .",
-    "check": "npm run lint && npm test"
+    "check": "npm run lint && npm test",
+    "test:ha:disposable": "npm run build && node tests/ha-disposable.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

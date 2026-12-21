@@ -61,8 +61,19 @@ try {
         transport.send(message);
       });
     });
+    const nativeNavigation = process.env.HARBORLINE_NATIVE_NAVIGATION === "1";
+    if (nativeNavigation) await page.goto(new URL(`/${route}/home`, origin).href);
     for (const [view, check] of Object.entries(views)) {
-      await page.goto(new URL(`/${route}/${view}`, origin).href);
+      if (nativeNavigation && view !== "home") {
+        // Follow the native Lovelace view tab, not a synthetic click on our card.
+        const href = `/${route}/${view}`;
+        const name = view[0].toUpperCase() + view.slice(1);
+        const tab = page.getByRole("tab", { name, exact: true }).or(page.locator(`a[href="${href}"]`)).filter({ visible: true }).first();
+        await tab.click();
+        await page.waitForURL((url) => url.pathname === href);
+      } else if (!nativeNavigation) {
+        await page.goto(new URL(`/${route}/${view}`, origin).href);
+      }
       await page.locator(check.card).first().waitFor({ state: "visible" });
       const proof = `${view}-${width}-${colorScheme}`;
       await page.screenshot({ path: resolve(proofRoot, proof + ".png"), animations: "disabled" });
