@@ -64,6 +64,8 @@ const matrix = [
   [390, true, "other", "#282130"],
   [1366, false, "other", "#e7efe8"],
   [390, false, "harborline", "#fffdfa"],
+  [390, true, "harborline", "#1b283a"],
+  [1366, false, "harborline", "#fffdfa"],
   [1366, true, "harborline", "#1b283a"],
 ] as const;
 const controls = [
@@ -123,6 +125,19 @@ try {
             view.style.setProperty(name, value);
           if (palette === "harborline")
             view.style.setProperty("--harborline-radius-card", "22px");
+          // The real HA shell styles direct children with its reserved header class.
+          if (!customElements.get("ha-card")) {
+            customElements.define(
+              "ha-card",
+              class extends HTMLElement {
+                constructor() {
+                  super();
+                  this.attachShadow({ mode: "open" }).innerHTML =
+                    "<style>::slotted(.card-header) { padding: 20px 16px 24px; }</style><slot></slot>";
+                }
+              },
+            );
+          }
           const weather = "weather.harborline_example_forecast";
           const contact = "binary_sensor.harborline_example_contact";
           const hass: HomeAssistant = {
@@ -136,7 +151,32 @@ try {
             themes: { darkMode: dark },
             config: { time_zone: "UTC", unit_system: { temperature: "°C" } },
             locale: { language: "en" },
-            callApi: async <T>() => [] as T,
+            callApi: async <T>(
+              method: string,
+              path: string,
+              params?: unknown,
+            ) => {
+              if (
+                method !== "POST" ||
+                !path.startsWith("services/weather/get_forecasts")
+              )
+                return [] as T;
+              if ((params as { type: string }).type === "hourly")
+                return new Promise<T>(() => {});
+              return {
+                service_response: {
+                  [weather]: {
+                    forecast: [
+                      {
+                        datetime: new Date().toISOString(),
+                        temperature: 8,
+                        templow: 0,
+                      },
+                    ],
+                  },
+                },
+              } as T;
+            },
             callWS: async <T>(message: Record<string, unknown>) => {
               if (message.type !== "history/history_during_period")
                 return {} as T;
@@ -158,6 +198,17 @@ try {
               {
                 entity: "calendar.harborline_example_events",
                 whole_card_action: true,
+              },
+            ],
+            [
+              "harborline-ui-home-desktop-climate",
+              {
+                zones: [
+                  {
+                    entity: "climate.harborline_example_zone",
+                    label: "Demo climate",
+                  },
+                ],
               },
             ],
             [
@@ -198,6 +249,32 @@ try {
           }
         },
         { dark, color, palette },
+      );
+      for (const tag of [
+        "harborline-ui-home-calendar",
+        "harborline-ui-home-desktop-climate",
+        "harborline-weather-feature",
+      ]) {
+        const heading = page.locator(tag).locator("ha-card > header");
+        await heading.waitFor({ state: "visible" });
+        assert.equal(
+          await heading.evaluate((header) => getComputedStyle(header).padding),
+          "0px",
+          proof + " " + tag,
+        );
+        assert(
+          (await heading.evaluate(
+            (header) => header.getBoundingClientRect().height,
+          )) <= 22,
+          proof + " header rhythm " + tag,
+        );
+      }
+      const range = page.locator("harborline-weather-feature .weather-range");
+      await range.waitFor({ state: "visible", timeout: 3500 });
+      assert.equal(
+        await range.getAttribute("aria-label"),
+        "High 8 degrees, low 0 degrees",
+        proof,
       );
       const orderedControls = coldActivity
         ? [controls[1], controls[0], ...controls.slice(2)]
