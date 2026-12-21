@@ -1,11 +1,14 @@
 import { escapeHtml as h, decorativeMdi as icon } from "../ui/markup.mjs";
 import { isEntityId as valid } from "../entity-id.mjs";
 import { choiceButton, renderCardShell } from "../ui/chrome.mjs";
+import { HarborlineCard } from "../ui/lovelace-card.mjs";
+import { createHomeSecurityCard } from "./home-security.mjs";
 /* Harborline Security page only. The Home security card and its controls are untouched. */
-await customElements.whenDefined("harborline-ui-home-security");
-const SecurityBase = customElements.get(
-  "harborline-ui-home-security",
-) as unknown as new () => SecurityParent;
+const SecurityBase = createHomeSecurityCard({
+  Base: HarborlineCard,
+  html: h,
+  entityId: valid,
+}) as unknown as new () => SecurityParent;
 const configured = (c, key) =>
   (Array.isArray(c?.groups?.[key]) ? c.groups[key] : []).map((item) =>
     typeof item === "string" ? { entity: item } : item,
