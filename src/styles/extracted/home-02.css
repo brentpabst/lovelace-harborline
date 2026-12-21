@@ -1,7 +1,18 @@
 /* Match the display serif and shared type scale of the dashboard card headings. */
 #content .card-header__title--section {
-  font-family: var(--harborline-font-display, var(--harborline-ui-font-display, "Libre Baskerville", Palatino, Georgia, serif));
+  font-family: var(
+    --harborline-font-display,
+    var(
+      --harborline-ui-font-display,
+      "Libre Baskerville",
+      Palatino,
+      Georgia,
+      serif
+    )
+  );
 }
 @media (max-width: 1049px) {
-  #content > .card-header { padding: 12px 16px 0; }
+  #content > [data-harborline-pattern="card-header"] {
+    padding: 12px 16px 0;
+  }
 }
