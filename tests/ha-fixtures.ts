@@ -101,6 +101,7 @@ export function configuration(
     api: {},
     frontend: { themes },
     recorder: {},
+    history: {},
     lovelace: {
       resource_mode: "yaml",
       resources: [{ url: "/local/harborline/harborline.js", type: "module" }],

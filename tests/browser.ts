@@ -195,10 +195,6 @@ try {
         .locator("hui-entities-card")
         .getByText("Demo freezer")
         .waitFor();
-      await page
-        .locator("hui-history-graph-card")
-        .getByText("Temperature history", { exact: true })
-        .waitFor();
       assert(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth + 2,
@@ -208,6 +204,15 @@ try {
       const proof = ["native-layout", width, colorScheme].join("-");
       await page.screenshot({
         path: resolve(proofRoot, proof + ".png"),
+        animations: "disabled",
+      });
+      const graph = page.locator("hui-history-graph-card");
+      await graph.scrollIntoViewIfNeeded();
+      const chart = graph.locator("state-history-charts");
+      await chart.waitFor({ state: "visible" });
+      await chart.locator("canvas").first().waitFor({ state: "visible" });
+      await page.screenshot({
+        path: resolve(proofRoot, proof + "-history.png"),
         animations: "disabled",
       });
       checkingNativeControls = true;
