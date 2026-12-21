@@ -67,8 +67,11 @@ const dependencies = {
   Base: FixtureCard,
   html: String,
   localDate: (value: Date) => value.toISOString(),
-  entityId: (value: unknown, domain: string) =>
-    typeof value === "string" && value.startsWith(domain + "."),
+  entityId: (value: unknown, domain?: string) =>
+    typeof value === "string" &&
+    (domain
+      ? value.startsWith(domain + ".")
+      : /^[a-z_]+\.[a-z0-9_]+$/.test(value)),
   syncSectionStyles: () => {},
   clearSectionStyles: () => {},
 };
