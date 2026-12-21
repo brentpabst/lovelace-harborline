@@ -101,7 +101,7 @@ try {
     .getByPlaceholder("Search cards")
     .fill("Harborline Security Cameras");
   await picker
-    .getByText("Harborline Security Cameras", { exact: true })
+    .getByRole("button", { name: "Harborline Security Cameras", exact: true })
     .click();
 
   const editor = page.locator("hui-dialog-edit-card");
