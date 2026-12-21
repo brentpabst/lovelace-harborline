@@ -17,6 +17,7 @@ const changedTitle = "Edited camera fixture";
 const browser = await chromium.launch({
   executablePath: process.env.HARBORLINE_CHROMIUM || undefined,
 });
+let proof: import("playwright").Page | undefined;
 try {
   const context = await browser.newContext({ storageState: storage });
   await context.route("**/*", (request) => {
@@ -27,6 +28,7 @@ try {
       : request.abort();
   });
   const page = await context.newPage();
+  proof = page;
   page.setDefaultTimeout(30_000);
   const serviceCalls: string[] = [];
   await page.routeWebSocket("**/*", (socket) => {
@@ -100,7 +102,8 @@ try {
     .click();
   const picker = page.locator("hui-card-picker");
   await picker
-    .getByPlaceholder("Search cards")
+    .locator("ha-input-search input, ha-textfield input, input")
+    .first()
     .fill("Harborline Security Cameras");
   await picker
     .getByRole("button", { name: "Harborline Security Cameras", exact: true })
@@ -154,6 +157,13 @@ try {
   console.log(
     "Native HA camera add, edit, save and reopen passed on a disposable Sections dashboard",
   );
+} catch (error) {
+  await proof
+    ?.screenshot({
+      path: resolve(".local/render-proof/native-camera-editor-failure.png"),
+    })
+    .catch(() => undefined);
+  throw error;
 } finally {
   await browser.close();
 }
