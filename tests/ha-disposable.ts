@@ -79,9 +79,9 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
     process.exit(signal === "SIGINT" ? 130 : 143);
   });
 }
-function runCheck(env: NodeJS.ProcessEnv) {
+function runCheck(script: string, env: NodeJS.ProcessEnv) {
   return new Promise<void>((resolveRun, rejectRun) => {
-    const child = spawn(process.execPath, ["tests/browser.ts"], {
+    const child = spawn(process.execPath, [script], {
       cwd: root,
       env,
       stdio: "inherit",
@@ -321,6 +321,18 @@ try {
     }
   }
 
+  const cameraFixture = await request(
+    "/api/states/camera.harborline_example_driveway",
+    json(
+      {
+        state: "idle",
+        attributes: { friendly_name: "Demo driveway", supported_features: 0 },
+      },
+      authorization,
+    ),
+  );
+  assert(cameraFixture.ok, "Synthetic camera state was not installed");
+
   console.log(
     "Disposable HA onboarding, fictional states and forecast check passed",
   );
@@ -346,13 +358,16 @@ try {
     }),
     { mode: 0o600 },
   );
-  await runCheck({
+  const browserEnv = {
     ...process.env,
     HARBORLINE_STORAGE: storage,
     HARBORLINE_TEST_ORIGIN: origin,
     HARBORLINE_TEST_ROUTE: route,
     HARBORLINE_NATIVE_NAVIGATION: "1",
-  });
+    HARBORLINE_DISPOSABLE_HA: "1",
+  };
+  await runCheck("tests/browser.ts", browserEnv);
+  await runCheck("tests/ha-camera-editor.ts", browserEnv);
 } finally {
   cleanup();
 }
