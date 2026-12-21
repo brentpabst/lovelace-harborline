@@ -17,15 +17,53 @@ import {
 import { dirname, resolve } from "node:path";
 import { unzipSync } from "fflate";
 import { parse, stringify } from "yaml";
-import { weatherArtifacts } from "../scripts/package-card.ts";
+import { standaloneArtifacts } from "../scripts/package-card.ts";
 import { setTimeout as delay } from "node:timers/promises";
 import { configuration, fixtures, image, route } from "./ha-fixtures.ts";
 import { checkoutDemo, resolveExample } from "../scripts/release-model.ts";
 
 const root = process.cwd();
 const selected = process.env.HARBORLINE_STANDALONE;
-const standalone = weatherArtifacts.find(({ tag }) => tag === selected);
-assert(!selected || standalone, "Unknown standalone weather artifact");
+const standalone = standaloneArtifacts.find(({ tag }) => tag === selected);
+assert(!selected || standalone, "Unknown standalone card artifact");
+const nativeStandaloneConfig: Record<string, object> = {
+  "harborline-page-heading": {
+    title: "Standalone header",
+    slots: {
+      status: {
+        type: "custom:mushroom-entity-card",
+        entity: "sensor.harborline_example_station_temperature",
+      },
+    },
+    fallbacks: {
+      status: {
+        card: {
+          type: "tile",
+          entity: "sensor.harborline_example_station_temperature",
+          name: "Native fallback reading",
+        },
+      },
+    },
+  },
+  "harborline-ui-home-desktop-climate": {
+    title: "Standalone climate",
+    zones: [
+      { entity: "climate.harborline_example_studio", name: "Fixture studio" },
+    ],
+  },
+  "harborline-ui-security-alarm-panel": {
+    title: "Standalone alarm",
+    alarm: "alarm_control_panel.harborline_example_panel",
+    read_only: true,
+  },
+  "harborline-appliance-cycle-card": {
+    title: "Standalone washer",
+    kind: "washer",
+    entity: "sensor.harborline_example_washer",
+    phase_entity: "sensor.harborline_example_washer_phase",
+    program_entity: "sensor.harborline_example_washer_program",
+  },
+};
 const check = spawnSync(
   "docker",
   ["version", "--format", "{{.Server.Version}}"],
@@ -95,7 +133,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
 function runCheck(env: NodeJS.ProcessEnv) {
   return new Promise<void>((resolveRun, rejectRun) => {
     const script = standalone
-      ? "tests/ha-standalone-weather.ts"
+      ? "tests/ha-standalone-card.ts"
       : "tests/browser.ts";
     const child = spawn(process.execPath, [script], {
       cwd: root,
@@ -156,9 +194,11 @@ try {
                 cards: [
                   {
                     type: "custom:" + standalone.tag,
-                    entity: "weather.harborline_example_forecast",
-                    title: "Standalone Weather",
-                    ambient_motion: false,
+                    ...(nativeStandaloneConfig[standalone.tag] ?? {
+                      entity: "weather.harborline_example_forecast",
+                      title: "Standalone Weather",
+                      ambient_motion: false,
+                    }),
                   },
                 ],
               },
