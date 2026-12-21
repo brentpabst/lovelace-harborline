@@ -1,0 +1,61 @@
+# Optional stock Home Assistant Sections view for fictional fixture entities.
+# Not used by the public Harborline demonstration or an installed dashboard by default.
+title: Native layout comparison
+path: native-layout-comparison
+type: sections
+max_columns: 2
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Climate
+      - type: tile
+        entity: climate.harborline_example_studio
+        name: Demo studio
+        state_content:
+          - state
+          - current_temperature
+        tap_action:
+          action: more-info
+        icon_tap_action:
+          action: more-info
+        features:
+          - type: target-temperature
+            style: buttons
+          - type: climate-hvac-modes
+            style: icons
+        grid_options:
+          columns: 12
+          rows: auto
+      - type: tile
+        entity: climate.harborline_example_unavailable
+        name: Demo unavailable zone
+        icon_tap_action:
+          action: more-info
+        state_content: state
+        grid_options:
+          columns: 12
+          rows: auto
+  - type: grid
+    cards:
+      - type: heading
+        heading: Refrigeration
+      - type: entities
+        title: Current readings
+        show_header_toggle: false
+        entities:
+          - entity: sensor.harborline_example_cold_storage_temperature
+            name: Demo refrigerator
+          - entity: sensor.harborline_example_freezer_temperature
+            name: Demo freezer
+      - type: history-graph
+        title: Temperature history
+        hours_to_show: 12
+        entities:
+          - entity: sensor.harborline_example_cold_storage_temperature
+            name: Demo refrigerator
+          - entity: sensor.harborline_example_freezer_temperature
+            name: Demo freezer
+        grid_options:
+          columns: 12
+          rows: auto

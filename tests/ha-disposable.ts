@@ -6,13 +6,22 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { rmSync } from "node:fs";
-import { chmod, cp, mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  writeFile,
+} from "node:fs/promises";
 import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { parse } from "yaml";
 import { configuration, fixtures, image, route } from "./ha-fixtures.ts";
 import { checkoutDemo, resolveExample } from "../scripts/release-model.ts";
 
 const root = process.cwd();
+const nativeLayout = process.env.HARBORLINE_NATIVE_LAYOUT === "1";
 const check = spawnSync(
   "docker",
   ["version", "--format", "{{.Server.Version}}"],
@@ -114,7 +123,22 @@ try {
   );
   await writeFile(
     resolve(volume, "harborline.json"),
-    JSON.stringify(exportedDashboard),
+    JSON.stringify(
+      nativeLayout
+        ? {
+            ...exportedDashboard,
+            views: [
+              ...exportedDashboard.views,
+              parse(
+                await readFile(
+                  resolve(root, "examples/native-layout-comparison.yaml"),
+                  "utf8",
+                ),
+              ),
+            ],
+          }
+        : exportedDashboard,
+    ),
   );
   await writeFile(resolve(volume, "configuration.yaml"), configuration({}));
   // Docker does not publish host ports for containers on an internal-only network.
@@ -236,6 +260,37 @@ try {
       response.ok,
       "Fixture " + entity + " failed: HTTP " + response.status,
     );
+  }
+  if (nativeLayout) {
+    for (const [fridge, freezer] of [
+      [40, 1],
+      [38, -1],
+      [39, 0],
+    ]) {
+      for (const [reading, value] of [
+        ["cold_storage_temperature", fridge],
+        ["freezer_temperature", freezer],
+      ]) {
+        const result = await request(
+          "/api/states/sensor.harborline_example_" + reading,
+          json(
+            {
+              state: String(value),
+              attributes: {
+                unit_of_measurement: "°F",
+                state_class: "measurement",
+              },
+            },
+            authorization,
+          ),
+        );
+        assert(
+          result.ok,
+          "Synthetic refrigeration history must seed successfully",
+        );
+      }
+      await delay(1000);
+    }
   }
   // The HTTP onboarding endpoints can become reachable before template platforms finish setup.
   const weatherPath = "/api/states/weather.harborline_example_forecast";
