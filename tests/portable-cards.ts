@@ -74,6 +74,22 @@ const controls = [
   ["Weather details", "Weather"],
   ["Open Demo washer details", "Washer / Appliances"],
 ] as const;
+// Walk only the Lovelace composition keys, not arbitrary data or action objects.
+function nestedHarborlineCards(value: unknown): Record<string, unknown>[] {
+  if (Array.isArray(value)) return value.flatMap(nestedHarborlineCards);
+  if (!value || typeof value !== "object") return [];
+  const config = value as Record<string, unknown>;
+  return [
+    ...(typeof config.type === "string" &&
+    config.type.startsWith("custom:harborline-")
+      ? [config]
+      : []),
+    ...["sections", "cards", "card", "badges", "activity"].flatMap((key) =>
+      nestedHarborlineCards(config[key]),
+    ),
+  ];
+}
+
 let browser: Browser | undefined;
 try {
   browser = await chromium.launch({
@@ -373,10 +389,12 @@ try {
   ) as {
     views: { path: string; sections: { cards: Record<string, unknown>[] }[] }[];
   };
-  const sizes = [
-    { width: 390, dark: false },
-    { width: 1366, dark: true },
+  const galleryWidths = [
+    320, 390, 700, 701, 768, 1024, 1049, 1050, 1299, 1300, 1366,
   ];
+  const sizes = galleryWidths.flatMap((width) =>
+    [false, true].map((dark) => ({ width, dark })),
+  );
   const coverage = new Set<string>();
   for (const { width, dark } of sizes) {
     for (const viewConfig of example.views) {
@@ -400,13 +418,15 @@ try {
       await page.goto(
         new URL(`/ordinary-dashboard/${viewConfig.path}`, origin).href,
       );
-      const authored = viewConfig.sections
-        .flatMap((section) => section.cards)
-        .filter(
-          (c) =>
-            typeof c.type === "string" &&
-            c.type.startsWith("custom:harborline-"),
+      const authored = nestedHarborlineCards(viewConfig);
+      if (viewConfig.path === "security") {
+        assert(
+          authored.some(
+            (config) => config.type === "custom:harborline-security-timeline",
+          ),
+          "The gallery must include the nested Security Activity timeline",
         );
+      }
       const byType = new Map<string, Record<string, unknown>>();
       for (const c of authored) {
         const card = { ...c };
@@ -557,6 +577,7 @@ try {
         "PASS full gallery",
         viewConfig.path,
         width,
+        dark ? "dark" : "light",
         mounted,
         "card configs",
       );
