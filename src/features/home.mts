@@ -1,15 +1,16 @@
 import { escapeHtml as html } from "../ui/markup.mjs";
 import { isEntityId as entityId } from "../entity-id.mjs";
-import { composedElements, renderCardShell } from "../ui/chrome.mjs";
+import { renderCardShell } from "../ui/chrome.mjs";
 import {
   HarborlineCard as NavyCard,
   clearSectionStyles,
-  homeAsset,
   localDate,
-  shadowStyles,
   syncSectionStyles,
-  unavailable,
 } from "../ui/lovelace-card.mjs";
+import {
+  registerTeamTracker,
+  type NavyTeamTracker,
+} from "./team-tracker-base.mjs";
 import { registerSecurityCard } from "./home-security.mjs";
 // cards/calendar.js
 
@@ -354,327 +355,6 @@ class NavyCalendar extends NavyCard {
   }
 }
 
-/* Mobile team glance. Use Team Tracker's entity state, not a second ESPN fetch. */
-export interface TeamMark {
-  abbr: string;
-  name?: string;
-  logo?: string;
-}
-export interface TeamGame {
-  title: string;
-  subtitle: string;
-  matchup: string;
-  when: string;
-  venue?: string;
-  network?: string;
-  score?: string;
-  clock?: string;
-  label?: string;
-  teams?: TeamMark[];
-  separator?: string;
-}
-class NavyTeamTracker extends NavyCard {
-  declare pillGridItem: HTMLElement;
-  declare failedLogos: Set<string>;
-  declare scoreboardDetailsStyled: boolean;
-  static stylesheet = "__HARBORLINE_CSS__home-03.css__";
-  static rows = 1;
-  static getStubConfig() {
-    return { entity: "sensor.harborline_example_team" };
-  }
-  setConfig(cfg) {
-    this.toggleAttribute("native-pill-width", cfg.grid_options?.columns === 6);
-    super.setConfig(cfg);
-    this.updatePillRow();
-  }
-  connectedCallback() {
-    super.connectedCallback();
-    this.updatePillRow();
-  }
-  disconnectedCallback() {
-    this.pillGridItem?.removeAttribute("data-harborline-pill-row-start");
-    this.pillGridItem = null;
-  }
-  updatePillRow() {
-    if (!this.isConnected) return;
-    if (!this.pillGridItem) {
-      if (this.cfg?.start_row !== true) return;
-      for (const node of composedElements(this)) {
-        const item = node.closest?.<HTMLElement>(".card"),
-          root = item?.getRootNode() as ShadowRoot;
-        if (root?.host?.localName !== "hui-grid-section") continue;
-        if (!root.querySelector("link[data-harborline-pill-row]")) {
-          const link = document.createElement("link");
-          link.rel = "stylesheet";
-          link.href = homeAsset("__HARBORLINE_CSS__home-04.css__");
-          link.dataset.harborlinePillRow = "";
-          root.append(link);
-        }
-        this.pillGridItem = item;
-        break;
-      }
-    }
-    this.pillGridItem?.toggleAttribute(
-      "data-harborline-pill-row-start",
-      this.cfg?.start_row === true,
-    );
-  }
-
-  constructor() {
-    super();
-    this.failedLogos = new Set();
-    this.content.addEventListener(
-      "error",
-      (event) => {
-        const image = event.target as HTMLImageElement;
-        if (image?.matches?.("img.team-logo")) {
-          this.failedLogos.add(image.src);
-          image.remove();
-        }
-      },
-      true,
-    );
-  }
-
-  logoURL(value) {
-    if (typeof value !== "string") return null;
-    try {
-      const url = new URL(value);
-      if (
-        url.origin !== "https://a.espncdn.com" ||
-        url.username ||
-        url.password ||
-        !/^\/(?:i\/teamlogos\/|guid\/)/.test(url.pathname) ||
-        !/\.png$/i.test(url.pathname)
-      )
-        return null;
-      url.search = "";
-      url.hash = "";
-      return this.failedLogos.has(url.href) ? null : url.href;
-    } catch {
-      return null;
-    }
-  }
-
-  teamMark(team: TeamMark) {
-    const logo = this.logoURL(team.logo);
-    if (!logo) return '<span class="team-mark">' + html(team.abbr) + "</span>";
-    return (
-      '<span class="team-mark" role="img" aria-label="' +
-      html(team.name || team.abbr) +
-      '">' +
-      '<img class="team-logo" width="16" height="16" src="' +
-      html(logo) +
-      '" alt="" referrerpolicy="no-referrer">' +
-      '<span class="team-mark-abbr" aria-hidden="true">' +
-      html(team.abbr) +
-      "</span></span>"
-    );
-  }
-
-  game(): TeamGame {
-    const state = entityId(this.cfg?.entity, "sensor")
-      ? this.entity(this.cfg.entity)
-      : null;
-    const a = state?.attributes ?? {};
-    const title =
-      this.cfg?.title || a.team_name || a.team_abbr || "Team Tracker";
-    const fallback = (subtitle) => ({
-      title,
-      subtitle,
-      matchup: "",
-      when: "",
-      venue: "",
-      network: "",
-    });
-    if (unavailable(state?.state)) return fallback("Scores unavailable");
-    if (state.state === "NOT_FOUND") {
-      const message = String(a.api_message ?? "");
-      return fallback(
-        /error|failed|timeout|exception|invalid|unavailable|unable|connection|non-?200/i.test(
-          message,
-        )
-          ? "Scores unavailable"
-          : "No game listed",
-      );
-    }
-    if (state.state === "BYE") return fallback("Off this week");
-    const id = state.state;
-    if (!["PRE", "IN", "POST"].includes(id))
-      return fallback("Scores unavailable");
-
-    const separator = a.team_homeaway === "away" ? "@" : "vs";
-    const teams =
-      a.team_abbr && a.opponent_abbr
-        ? [
-            {
-              abbr: a.team_abbr,
-              name: a.team_long_name || a.team_name,
-              logo: a.team_logo,
-            },
-            {
-              abbr: a.opponent_abbr,
-              name: a.opponent_long_name || a.opponent_name,
-              logo: a.opponent_logo,
-            },
-          ]
-        : [];
-    const matchup = teams.length
-      ? a.team_abbr + " " + separator + " " + a.opponent_abbr
-      : a.event_name || title;
-    const date = a.date ? new Date(a.date) : null;
-    const validDate = date && Number.isFinite(date.getTime());
-    let shortTime = "";
-    let when = "";
-    if (validDate) {
-      const hour = localDate(
-        date,
-        this.timezone,
-        { hour: "numeric", minute: "2-digit" },
-        this.locale,
-      );
-      shortTime =
-        localDate(date, this.timezone, { weekday: "short" }, this.locale) +
-        " " +
-        hour.replace(/:00(?=\s|$)/, "");
-      when = localDate(
-        date,
-        this.timezone,
-        {
-          weekday: "long",
-          month: "short",
-          day: "numeric",
-          hour: "numeric",
-          minute: "2-digit",
-        },
-        this.locale,
-      );
-    }
-    const hasScore = (value) =>
-      (typeof value === "number" || typeof value === "string") &&
-      String(value).trim() !== "" &&
-      Number.isFinite(Number(value));
-    const score =
-      (id === "IN" || id === "POST") &&
-      hasScore(a.team_score) &&
-      hasScore(a.opponent_score)
-        ? a.team_score + "–" + a.opponent_score
-        : "";
-    const clockText =
-      id === "IN" && typeof a.clock === "string" ? a.clock.trim() : "";
-    const quarter = Number(a.quarter);
-    const clock =
-      !clockText ||
-      /^(?:[-—]|n\/a|none|null|unknown|unavailable)$/i.test(clockText)
-        ? ""
-        : a.sport === "hockey" &&
-            /^[0-9]{1,2}:[0-9]{2}$/.test(clockText) &&
-            Number.isInteger(quarter) &&
-            quarter > 0
-          ? (["", "1st", "2nd", "3rd"][quarter] ||
-              (quarter === 4 ? "OT" : quarter - 3 + "OT")) +
-            " " +
-            clockText
-          : clockText;
-    const label = id === "IN" ? "Live" : id === "POST" ? "Final" : "Upcoming";
-    const subtitle =
-      id === "PRE"
-        ? shortTime || "Time TBD"
-        : label + (score ? " · " + score : "");
-    return {
-      title: matchup,
-      subtitle,
-      matchup,
-      when,
-      score,
-      clock,
-      label,
-      venue: a.venue,
-      network: a.tv_network,
-      teams,
-      separator,
-    };
-  }
-
-  render() {
-    const game = this.game();
-    const sport = this.entity(this.cfg.entity)?.attributes?.sport;
-    const glyph =
-      {
-        hockey: "hockey-puck",
-        football: "football",
-        basketball: "basketball",
-        baseball: "baseball",
-        soccer: "soccer",
-      }[sport] || "scoreboard-outline";
-    const titleVisual = game.teams?.some((t) => this.logoURL(t.logo))
-      ? '<span class="team-matchup">' +
-        game.teams
-          .map((t) => this.teamMark(t))
-          .join("<span>" + html(game.separator) + "</span>") +
-        "</span>"
-      : null;
-    const subtitle = [game.subtitle, game.clock].filter(Boolean).join(" · ");
-    return this.homeStatusPill("team-tracker", {
-      title: game.title,
-      titleVisual,
-      subtitle,
-      glyph: '<ha-icon icon="mdi:' + glyph + '"></ha-icon>',
-    });
-  }
-
-  activate(action) {
-    if (action === "team-tracker") this.open(action);
-  }
-
-  details() {
-    const g = this.game();
-    const scoreboard = customElements.get(
-      "harborline-ui-home-team-scoreboard",
-    ) as typeof import("./hockey.mjs").NavyTeamScoreboard;
-    const modal = scoreboard?.modalFor?.(this, g);
-    if (modal) {
-      if (!this.scoreboardDetailsStyled) {
-        shadowStyles(this.shadowRoot, [scoreboard.stylesheet]);
-        this.scoreboardDetailsStyled = true;
-        this.dialog.addEventListener(
-          "error",
-          (event) => {
-            const image = event.target as HTMLImageElement;
-            if (image?.matches?.("img.team-logo")) {
-              this.failedLogos.add(image.src);
-              image.remove();
-            }
-          },
-          true,
-        );
-      }
-      return modal;
-    }
-    const status = [g.label, g.score, g.clock].filter(Boolean).join(" · ");
-    const rows = [
-      [null, status || g.subtitle],
-      ["Start", g.when],
-      ["Venue", g.venue],
-      ["Watch", g.network],
-    ];
-    return {
-      title: g.matchup || g.title,
-      focusHeading: true,
-      body: rows
-        .filter(([, v]) => v)
-        .map(
-          ([k, v]) =>
-            "<p>" +
-            (k ? "<strong>" + html(k) + ":</strong> " : "") +
-            html(v) +
-            "</p>",
-        )
-        .join(""),
-    };
-  }
-}
-
 /* A shared-styled Home pill backed by the same HA action as the native shortcut card. */
 class NavyAssistPill extends NavyCard {
   static rows = 1;
@@ -722,12 +402,6 @@ const cards: [
     "Reusable title and optional subtitle using the shared card typography.",
   ],
   [
-    "team-tracker",
-    NavyTeamTracker,
-    "Team Tracker",
-    "Mobile game schedule and score pill.",
-  ],
-  [
     "assist",
     NavyAssistPill,
     "Assist",
@@ -757,5 +431,7 @@ for (const [key, ctor, name, description] of cards) {
     });
 }
 
+registerTeamTracker();
 registerSecurityCard({ Base: NavyCard, html, entityId });
 export type { NavyCard, NavyTeamTracker };
+export type { TeamMark, TeamGame } from "./team-tracker-base.mjs";

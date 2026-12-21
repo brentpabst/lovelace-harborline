@@ -1,4 +1,4 @@
-/** Verify independent Security card resources with only fictional, unavailable devices. */
+/** Verify isolated card resources with fictional equipment and team scores. */
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
@@ -10,6 +10,7 @@ import {
   activityArtifact,
   cameraArtifact,
   climateArtifact,
+  hockeyArtifacts,
   securityDeviceArtifacts,
 } from "../scripts/package-card.ts";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
@@ -19,6 +20,7 @@ for (const artifact of [
   activityArtifact,
   climateArtifact,
   ...securityDeviceArtifacts,
+  ...hockeyArtifacts,
 ]) {
   const archive = unzipSync(await readFile("release/" + artifact.file));
   const server = createServer((request, response) => {
@@ -101,11 +103,14 @@ for (const artifact of [
           const isCamera = tag === "harborline-security-cameras";
           const climate = "climate.harborline_example_zone";
           const alarm = "alarm_control_panel.harborline_example_alarm";
+          const team = "sensor.harborline_example_team";
+          const isHockey = /team-(?:tracker|scoreboard)$/.test(tag);
           const isClimate = tag === "harborline-ui-home-desktop-climate";
           const isAlarm = tag === "harborline-ui-security-alarm-panel";
           const isEntry = tag === "harborline-ui-security-entry-points";
-          const title =
-            isClimate || isAlarm
+          const title = isHockey
+            ? "EXA vs EXB"
+            : isClimate || isAlarm
               ? "Standalone device fixture"
               : isEntry
                 ? "Needs attention · 1"
@@ -114,47 +119,52 @@ for (const artifact of [
                   : "Standalone activity fixture";
           card.setConfig(
             Object.freeze(
-              isClimate
-                ? {
-                    title,
-                    zones: Object.freeze([
-                      Object.freeze({ entity: climate, name: "Fixture zone" }),
-                    ]),
-                  }
-                : isAlarm
-                  ? { title, alarm }
-                  : isEntry
-                    ? {
-                        default_filter: "attention",
-                        groups: Object.freeze({
-                          doors: Object.freeze([
-                            Object.freeze({
-                              entity: door,
-                              name: "Fixture door",
-                            }),
-                          ]),
+              isHockey
+                ? { entity: team }
+                : isClimate
+                  ? {
+                      title,
+                      zones: Object.freeze([
+                        Object.freeze({
+                          entity: climate,
+                          name: "Fixture zone",
                         }),
-                      }
-                    : isCamera
+                      ]),
+                    }
+                  : isAlarm
+                    ? { title, alarm }
+                    : isEntry
                       ? {
-                          title,
-                          cameras: Object.freeze([
-                            Object.freeze({
-                              entity: camera,
-                              name: "Offline fixture camera",
-                            }),
-                          ]),
+                          default_filter: "attention",
+                          groups: Object.freeze({
+                            doors: Object.freeze([
+                              Object.freeze({
+                                entity: door,
+                                name: "Fixture door",
+                              }),
+                            ]),
+                          }),
                         }
-                      : {
-                          title,
-                          sources: Object.freeze([
-                            Object.freeze({
-                              entity: door,
-                              role: "door",
-                              label: "Fixture door",
-                            }),
-                          ]),
-                        },
+                      : isCamera
+                        ? {
+                            title,
+                            cameras: Object.freeze([
+                              Object.freeze({
+                                entity: camera,
+                                name: "Offline fixture camera",
+                              }),
+                            ]),
+                          }
+                        : {
+                            title,
+                            sources: Object.freeze([
+                              Object.freeze({
+                                entity: door,
+                                role: "door",
+                                label: "Fixture door",
+                              }),
+                            ]),
+                          },
             ),
           );
           const unavailable = Object.freeze({
@@ -162,6 +172,18 @@ for (const artifact of [
             attributes: Object.freeze({}),
           });
           const states = Object.freeze({
+            [team]: Object.freeze({
+              state: "IN",
+              attributes: Object.freeze({
+                sport: "hockey",
+                team_abbr: "EXA",
+                opponent_abbr: "EXB",
+                team_score: 2,
+                opponent_score: 1,
+                clock: "5:20",
+                quarter: 2,
+              }),
+            }),
             [climate]: unavailable,
             [alarm]: unavailable,
             [camera]: Object.freeze({
@@ -198,16 +220,30 @@ for (const artifact of [
         },
         { tag: artifact.tag, dark: colorScheme === "dark" },
       );
-      await page
-        .getByText(
-          artifact.tag === "harborline-ui-security-entry-points"
-            ? "Fixture door"
-            : title,
-          { exact: true },
-        )
-        .first()
-        .waitFor({ state: "visible" });
-      if (artifact === cameraArtifact) {
+      if (!hockeyArtifacts.some(({ tag }) => tag === artifact.tag))
+        await page
+          .getByText(
+            artifact.tag === "harborline-ui-security-entry-points"
+              ? "Fixture door"
+              : title,
+            { exact: true },
+          )
+          .first()
+          .waitFor({ state: "visible" });
+      if (hockeyArtifacts.some(({ tag }) => tag === artifact.tag)) {
+        const trigger = page.getByRole("button", {
+          name: /open game details|EXA vs EXB/i,
+        });
+        await trigger.click();
+        const dialog = page.getByRole("dialog", { name: "Game details" });
+        await dialog.waitFor({ state: "visible" });
+        await dialog
+          .getByText("EXA", { exact: true })
+          .first()
+          .waitFor({ state: "visible" });
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
+      } else if (artifact === cameraArtifact) {
         await page
           .getByText("Camera unavailable", { exact: true })
           .waitFor({ state: "visible" });
@@ -246,7 +282,7 @@ for (const artifact of [
       assert.deepEqual(errors, []);
       await page.close();
       console.log(
-        "PASS standalone device or Security artifact",
+        "PASS standalone feature artifact",
         artifact.tag,
         width,
         colorScheme,
