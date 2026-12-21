@@ -122,7 +122,7 @@ try {
   assert.deepEqual(selectedCameras, [camera]);
 
   await editor.getByRole("button", { name: "Save", exact: true }).click();
-  await editor.waitFor({ state: "hidden" });
+  await editor.locator("ha-dialog").waitFor({ state: "hidden" });
   await page
     .locator(`#view ${cardType}`)
     .getByRole("heading", { name: title })
@@ -132,11 +132,12 @@ try {
     .locator("hui-grid-section")
     .getByRole("button", { name: "Edit card", exact: true })
     .last()
-    .press("Enter");
+    .press("Space");
+  await editor.locator("ha-dialog").waitFor({ state: "visible" });
   assert.equal(await titleInput.inputValue(), title);
   await titleInput.fill(changedTitle);
   await editor.getByRole("button", { name: "Save", exact: true }).click();
-  await editor.waitFor({ state: "hidden" });
+  await editor.locator("ha-dialog").waitFor({ state: "hidden" });
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await page.reload();
   await page
