@@ -28,7 +28,6 @@
       {
         "title": "Home",
         "path": "home",
-        "theme": "Harborline",
         "type": "sections",
         "max_columns": 3,
         "sections": [
@@ -191,7 +190,6 @@
       {
         "title": "Security",
         "path": "security",
-        "theme": "Harborline",
         "type": "sections",
         "max_columns": 3,
         "sections": [
@@ -268,7 +266,6 @@
       {
         "title": "Weather",
         "path": "weather",
-        "theme": "Harborline",
         "type": "sections",
         "max_columns": 3,
         "sections": [
@@ -396,7 +393,6 @@
       {
         "title": "Appliances",
         "path": "appliances",
-        "theme": "Harborline",
         "type": "sections",
         "max_columns": 3,
         "sections": [

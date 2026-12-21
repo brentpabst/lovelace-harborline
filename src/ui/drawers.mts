@@ -1,4 +1,3 @@
-import { asset } from "./assets.mjs";
 import { drawer } from "./chrome.mjs";
 const harborlineDrawerStylesheet = new URL(
   "../styles/drawers.css",
@@ -16,13 +15,6 @@ export function attachHarborlineSharedStyle(root: ShadowRoot): boolean {
 export function attachHarborlineCardType(root: ShadowRoot): void {
   if (!root?.host?.isConnected) return;
   root.host.setAttribute("data-harborline-card-type", "");
-  if (!document.getElementById("harborline-ui-fonts")) {
-    const fontLink = document.createElement("link");
-    fontLink.id = "harborline-ui-fonts";
-    fontLink.rel = "stylesheet";
-    fontLink.href = asset("dashboard/styles/theme/fonts.css");
-    document.head.append(fontLink);
-  }
   const apply = () => {
     if (root.host.isConnected) attachHarborlineSharedStyle(root);
   };

@@ -70,12 +70,8 @@ test("public source, fixtures, and generated assets do not retain private bindin
   const domains =
     "sensor|binary_sensor|camera|calendar|weather|alarm_control_panel|lock|cover|climate|person|device_tracker|button|select|switch|event|sun|zone";
   const stateIds = new RegExp(`["']((?:${domains})\\.[a-z0-9_]+)["']`, "g");
-  const providers = new Set([
-    "www.espn.com",
-    "a.espncdn.com",
-    "fonts.googleapis.com",
-  ]);
-  for (const folder of ["src", "dashboards", "themes", "examples", "dist"]) {
+  const providers = new Set(["www.espn.com", "a.espncdn.com"]);
+  for (const folder of ["src", "dashboards", "examples", "dist"]) {
     for (const file of filesIn(resolve(root, folder))) {
       const source = readFileSync(file, "utf8");
       for (const [url] of source.matchAll(/https?:\/\/[A-Za-z0-9./:-]+/g)) {
@@ -141,11 +137,7 @@ test("JavaScript and offline release regenerate byte-for-byte", async () => {
       if (name.startsWith("dist/"))
         assert.equal(sha256(raw), a.sha256[name.slice(5)]);
     }
-    const theme = checkedYaml(
-      readFileSync(join(first, "release/harborline.yaml"), "utf8"),
-      "theme",
-    );
-    assert(isObject(theme) && isObject(theme.Harborline));
+    assert(!involved.some((path) => path.endsWith("/harborline.yaml")));
     assert.deepEqual(
       checkedYaml(
         readFileSync(join(first, "release/harborline.example.yaml"), "utf8"),

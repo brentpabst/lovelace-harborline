@@ -57,11 +57,11 @@ test("a reproducible ZIP contains the entry and every emitted dependency as veri
     Object.keys(sha256).length,
   );
   const contents = unzipSync(first);
+  assert(!Object.hasOwn(contents, "assets/dashboard/styles/theme/fonts.css"));
   for (const path of [
     "harborline.js",
     "features/activity.mjs",
     "styles/drawers.css",
-    "assets/dashboard/styles/theme/fonts.css",
     "assets/dashboard/weather-ambient.js",
   ]) {
     assert(Object.hasOwn(contents, path), path);
