@@ -328,6 +328,27 @@ class NavyTeamScoreboard extends TeamTracker {
   static stylesheet = "__HARBORLINE_CSS__hockey-01.css__";
   static cardSurface = true;
   static rows = 3;
+  static getStubConfig() {
+    return { entity: "" };
+  }
+  static getConfigForm() {
+    return {
+      schema: [
+        { name: "title", selector: { text: {} } },
+        {
+          name: "entity",
+          required: true,
+          selector: { entity: { filter: [{ domain: "sensor" }] } },
+        },
+      ],
+      computeLabel: ({ name }: { name: string }) =>
+        name === "entity" ? "Team Tracker sensor" : undefined,
+      computeHelper: ({ name }: { name: string }) =>
+        name === "entity"
+          ? "Choose the sensor for the team you want to follow. Optional color and detail settings remain in YAML."
+          : undefined,
+    };
+  }
   static modalFor(owner, g) {
     if (g.teams?.length !== 2) return null;
     const attributes = owner.entity(owner.cfg.entity)?.attributes ?? {};
