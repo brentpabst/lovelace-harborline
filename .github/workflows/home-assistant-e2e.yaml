@@ -5,6 +5,7 @@ on:
     branches:
       - feat/3-disposable-ha-e2e
       - feat/20-camera-editor
+      - feat/20-appliance-editor
 permissions:
   contents: read
 jobs:
