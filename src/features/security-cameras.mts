@@ -83,7 +83,6 @@ class HarborlineSecurityCameras extends HTMLElement {
             entity: { filter: [{ domain: "camera" }], multiple: true },
           },
         },
-        { name: "auto_select", selector: { boolean: {} } },
         {
           name: "event_hold_seconds",
           selector: {
@@ -100,13 +99,11 @@ class HarborlineSecurityCameras extends HTMLElement {
       computeLabel: ({ name }: { name: string }) =>
         ({
           cameras: "Cameras",
-          auto_select: "Automatically select a camera",
           event_hold_seconds: "Detection hold time",
         })[name],
       computeHelper: ({ name }: { name: string }) =>
         ({
-          auto_select:
-            "On by default. Prioritizes recent detections when configured in YAML.",
+          cameras: "Automatic camera selection is on unless disabled in YAML.",
           event_hold_seconds: "Defaults to 40 seconds.",
         })[name],
       assertConfig: (config: Partial<CameraConfig>) => {
