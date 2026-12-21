@@ -63,7 +63,9 @@ try {
   assert(!JSON.stringify(exportedDashboard).includes("\"$binding\""), "Unresolved fixture card binding");
   await writeFile(resolve(volume, "harborline.json"), JSON.stringify(exportedDashboard));
   await writeFile(resolve(volume, "configuration.yaml"), configuration(parse(await readFile(resolve(root, "themes/harborline.yaml"), "utf8")) as Record<string, unknown>));
-  docker(["network", "create", "--internal", name]);
+  // Docker does not publish host ports for containers on an internal-only network.
+  // Use a dedicated bridge with only the randomly assigned loopback port published.
+  docker(["network", "create", "--driver", "bridge", name]);
   network = true;
   docker(["run", "-d", "--rm", "--name", name, "--network", name, "-p", "127.0.0.1::8123", "--mount",
     "type=bind,source=" + volume + ",target=/config", image]);
