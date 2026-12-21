@@ -125,24 +125,38 @@ try {
     if (weatherStatus !== 404) break;
     await delay(1000);
   } while (Date.now() < weatherDeadline);
-  if (weatherStatus !== 200) {
+  function startupMarkers() {
     // Local synthetic startup logs are inspected in memory. Only names of known fixture
     // integrations and known config keys are printed, never full log lines or auth payloads.
     const log = spawnSync("docker", ["logs", "--tail", "100", name], { encoding: "utf8", timeout: 5000 });
-    const fixtures = [];
+    const markers: string[] = [];
     for (const line of (log.stderr + "\n" + log.stdout).split("\n")) {
       if (!/template|weather|lovelace|configuration\.yaml/.test(line) || !/ERROR|WARNING|Invalid/.test(line)) continue;
       const parts = line.match(/\b(?:invalid config|invalid option|required key|expected|setup failed|unexpected|template|weather|lovelace|default_entity_id|forecast_hourly|forecast_daily|condition_template|humidity_template|temperature_template|resource_mode)\b/gi);
-      if (parts?.length) fixtures.push([...new Set(parts)].join(" "));
+      if (parts?.length) markers.push([...new Set(parts)].join(" "));
     }
-    throw new Error("Fictional native weather platform was not registered: HTTP " + weatherStatus + "; startup markers: " + (fixtures.join("; ") || "none"));
+    return markers.join("; ") || "none";
   }
-  const forecast = await request("/api/services/weather/get_forecasts?return_response", json({
-    entity_id: "weather.harborline_example_forecast", type: "hourly",
-  }, authorization));
-  assert(forecast.ok, "Fictional native forecast failed: HTTP " + forecast.status);
-  const response = await forecast.json() as { service_response?: Record<string, { forecast: unknown[] }> };
-  assert.equal(response.service_response?.["weather.harborline_example_forecast"]?.forecast?.length, 24);
+  if (weatherStatus !== 200) throw new Error("Fictional native weather platform was not registered: HTTP " + weatherStatus + "; startup markers: " + startupMarkers());
+  for (const [type, wanted] of [["hourly", 24], ["daily", 7]] as const) {
+    const deadline = Date.now() + 30000;
+    let count: number | undefined;
+    let status: number;
+    do {
+      const forecast = await request("/api/services/weather/get_forecasts?return_response", json({
+        entity_id: "weather.harborline_example_forecast", type,
+      }, authorization));
+      status = forecast.status;
+      if (!forecast.ok) break;
+      const result = await forecast.json() as { service_response?: Record<string, { forecast: unknown[] }> };
+      count = result.service_response?.["weather.harborline_example_forecast"]?.forecast?.length;
+      if (count === wanted) break;
+      await delay(1000);
+    } while (Date.now() < deadline);
+    if (status !== 200 || count !== wanted) {
+      throw new Error("Fictional " + type + " forecast incomplete: HTTP " + status + ", " + count + "/" + wanted + " rows; startup markers: " + startupMarkers());
+    }
+  }
 
   console.log("Disposable HA onboarding, fictional states and forecast check passed");
   const storage = resolve(run, "playwright.json");
