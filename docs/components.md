@@ -13,7 +13,7 @@ This is the source map, not a recommendation to install every listed library. Na
 ## Runtime dependencies
 
 - HA native: `tile`, Climate Tile features, `heading`, `entities`, `conditional`, Sections, Assist, History/Recorder, calendar/forecast APIs, and native camera playback. Use [documented custom UI APIs](https://contributors.home-assistant.io/frontend/custom-ui/) and isolate compatibility usage.
-- Current layout example uses [Stack In Card](https://github.com/custom-cards/stack-in-card) on compact Climate, [Weather Radar Card](https://github.com/Makin-Things/weather-radar-card) for radar, and [Mini Graph Card](https://github.com/kalkih/mini-graph-card) for refrigeration. [Card Mod](https://github.com/thomasloven/lovelace-card-mod) supports the existing scoped style adaptations. Install these separately if using those views; no third-party plugin code is vendored.
+- The included demo and Harborline cards need no third-party dashboard resources. [Optional integrations](install.md#optional-dashboard-add-ons) for a dashboard you assemble yourself are declared in [`dependencies.json`](../dependencies.json).
 - [Harborline Theme](https://github.com/brentpabst/lovelace-harborline-theme) owns the optional palette and offline fonts. Cards use theme variables or local/system fallbacks and never fetch web fonts.
 - Hardware integrations (e.g. weather provider/station, camera, team data, appliances) are instance dependencies. This project reads their bound HA entities; it does not install or configure them.
 

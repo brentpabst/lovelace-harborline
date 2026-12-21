@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "requiredDashboardResources": [],
+  "optionalDashboardResources": [
+    {
+      "id": "weather-radar-card",
+      "repository": "https://github.com/Makin-Things/weather-radar-card",
+      "configuration": "custom:weather-radar-card",
+      "usage": "Optional Weather radar",
+      "installation": "Install separately as a Dashboard resource through Marketplace or HACS, where available.",
+      "fallback": "Omit the radar card; the forecast is independent."
+    },
+    {
+      "id": "mini-graph-card",
+      "repository": "https://github.com/kalkih/mini-graph-card",
+      "configuration": "custom:mini-graph-card",
+      "usage": "Optional refrigeration trend graphs",
+      "installation": "Install separately as a Dashboard resource through Marketplace or HACS, where available.",
+      "fallback": "Use native History Graph or omit the graphs."
+    },
+    {
+      "id": "stack-in-card",
+      "repository": "https://github.com/custom-cards/stack-in-card",
+      "configuration": "custom:stack-in-card",
+      "usage": "Optional compact climate layout",
+      "installation": "Install separately as a Dashboard resource through Marketplace or HACS, where available.",
+      "fallback": "Use native Sections and Tile cards."
+    },
+    {
+      "id": "card-mod",
+      "repository": "https://github.com/thomasloven/lovelace-card-mod",
+      "configuration": "card_mod",
+      "usage": "Optional dashboard styling overrides",
+      "installation": "Install separately as a Dashboard resource through Marketplace or HACS, where available.",
+      "fallback": "Remove the overrides; native and Harborline cards retain their own styles."
+    }
+  ]
+}

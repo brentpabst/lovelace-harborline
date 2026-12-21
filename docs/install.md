@@ -10,7 +10,7 @@ This kit separates the portable frontend/theme from the Home Assistant instance 
 4. **Optional theme:** Follow [Harborline Theme’s install instructions](https://github.com/brentpabst/lovelace-harborline-theme#install-from-home-assistant-marketplace). Existing card installs need no change. If you previously copied the theme YAML from this repository, keep that copy as a backup when replacing it, and don’t load both definitions. The cards work under any HA theme; the separate [local font loader](https://github.com/brentpabst/lovelace-harborline-theme#optional-offline-fonts) supplies the optional fonts without an internet connection.
    The separate [standalone HACS dashboard loader](https://www.hacs.xyz/docs/publish/plugin/) does not support this multi-file ZIP-only distribution. Use native **Settings → Marketplace** or the manual installation.
 
-5. Install the outside dependencies only where used; see [component map](components.md). Add a native Sections dashboard with route `/lovelace-harborline`. For a YAML-mode dashboard, use a hyphenated dashboard key:
+5. Add a native Sections dashboard with route `/lovelace-harborline`. For a YAML-mode dashboard, use a hyphenated dashboard key:
 
 ```yaml
 lovelace:
@@ -23,6 +23,17 @@ lovelace:
 ```
 
 Merge into the existing `lovelace:` block. Dashboard YAML mode is independent of resource mode. Do not switch the global resource mode just for this project: choose the storage UI or your existing YAML resource list. In YAML resource mode you must add the module URL yourself. If using the raw UI editor instead, use a private copy of the sample configuration or author your own. Do not edit `.storage/` directly.
+
+## Optional dashboard add-ons
+
+Neither the Cards bundle nor the included demo needs additional HACS dashboard resources. If you add any of the following to a dashboard you assemble yourself, install only those resources separately through Marketplace or HACS, where available. The [dependency catalog](../dependencies.json) also records their configuration identifiers and fallbacks.
+
+- [weather-radar-card](https://github.com/Makin-Things/weather-radar-card): `custom:weather-radar-card`. Optional Weather radar. Omit the radar card; the forecast is independent.
+- [mini-graph-card](https://github.com/kalkih/mini-graph-card): `custom:mini-graph-card`. Optional refrigeration trend graphs. Use native History Graph or omit the graphs.
+- [stack-in-card](https://github.com/custom-cards/stack-in-card): `custom:stack-in-card`. Optional compact climate layout. Use native Sections and Tile cards.
+- [card-mod](https://github.com/thomasloven/lovelace-card-mod): `card_mod`. Optional dashboard styling overrides. Remove the overrides; native and Harborline cards retain their own styles.
+
+The [supported `hacs.json` fields](https://contributors.home-assistant.io/marketplace/reference/hacs-json/) do not include automatic dashboard dependency installation. The catalog is informational; it is not an installer. An optional custom card you select for a slot must already be installed in your own Home Assistant instance.
 
 ## Configure a dashboard
 
