@@ -62,6 +62,65 @@ class HarborlineSecurityCameras extends HTMLElement {
     this.paused = false;
     this.views = new Map();
   }
+  static getStubConfig(
+    _hass: HomeAssistant,
+    entities: string[] = [],
+    entitiesFallback: string[] = [],
+  ) {
+    const firstCamera = [...entities, ...entitiesFallback].find((entity) =>
+      id(entity, "camera"),
+    );
+    return { cameras: firstCamera ? [firstCamera] : [] };
+  }
+  static getConfigForm() {
+    return {
+      schema: [
+        { name: "title", selector: { text: {} } },
+        {
+          name: "cameras",
+          required: true,
+          selector: {
+            entity: { filter: [{ domain: "camera" }], multiple: true },
+          },
+        },
+        { name: "auto_select", selector: { boolean: {} } },
+        {
+          name: "event_hold_seconds",
+          selector: {
+            number: {
+              min: 5,
+              max: 300,
+              step: 1,
+              mode: "box",
+              unit_of_measurement: "s",
+            },
+          },
+        },
+      ],
+      computeLabel: ({ name }: { name: string }) =>
+        ({
+          cameras: "Cameras",
+          auto_select: "Automatically select a camera",
+          event_hold_seconds: "Detection hold time",
+        })[name],
+      computeHelper: ({ name }: { name: string }) =>
+        ({
+          auto_select:
+            "On by default. Prioritizes recent detections when configured in YAML.",
+          event_hold_seconds: "Defaults to 40 seconds.",
+        })[name],
+      assertConfig: (config: Partial<CameraConfig>) => {
+        if (
+          config.cameras !== undefined &&
+          (!Array.isArray(config.cameras) ||
+            !config.cameras.every((camera) => id(camera, "camera")))
+        )
+          throw new Error(
+            "Use the YAML editor for camera names, motion sensors, or detections.",
+          );
+      },
+    };
+  }
   setConfig(config: CameraConfig) {
     const keys = new Set();
     const entries = list(config.cameras)
