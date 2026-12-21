@@ -179,7 +179,11 @@ try {
             states: {
               [weather]: {
                 state: "sunny",
-                attributes: { temperature: 7, wind_speed: 0 },
+                attributes: {
+                  temperature: 7,
+                  temperature_unit: "°C",
+                  wind_speed: 0,
+                },
               },
               [contact]: { state: "on", attributes: { device_class: "door" } },
             },
@@ -545,8 +549,9 @@ try {
             String(card.presentation ?? card.kind ?? card.period ?? "default"),
         );
       }
+      const testIsolation = viewConfig.path === "home" && width === 390 && dark;
       const mounted = await page.evaluate(
-        async ({ cards, dark }) => {
+        async ({ cards, dark, testIsolation }) => {
           const view = document.querySelector("main");
           if (!view) throw Error("Missing gallery mount");
           view.style.setProperty(
@@ -629,17 +634,71 @@ try {
               ]),
             ),
           );
+          const freeze = <T>(value: T): T => {
+            if (value && typeof value === "object" && !Object.isFrozen(value)) {
+              Object.freeze(value);
+              for (const child of Object.values(value)) freeze(child);
+            }
+            return value;
+          };
+          freeze(hass);
           for (const config of cards) {
             const card = document.createElement(
               String(config.type).slice(7),
             ) as LovelaceCard;
-            card.setConfig(config);
+            card.setConfig(freeze(config));
             card.hass = hass;
             view.append(card);
           }
+          if (testIsolation) {
+            const config = cards.find(
+              (card) =>
+                card.type === "custom:harborline-weather-feature" &&
+                card.presentation === "glimpse",
+            );
+            if (!config || typeof config.entity !== "string")
+              throw Error("Missing weather isolation fixture");
+            const entity = config.entity;
+            const props = freeze({
+              presentation: "glimpse",
+              entity,
+              ambient_motion: false,
+            });
+            const state = states[entity];
+            if (!state) throw Error("Missing weather fixture state");
+            const host = document.createElement("section");
+            const pair = ["weather-first", "weather-second"].map((key) => {
+              const card = document.createElement(
+                "harborline-weather-feature",
+              ) as LovelaceCard;
+              card.id = key;
+              card.setConfig(props);
+              card.hass = hass;
+              host.append(card);
+              return card;
+            });
+            document.body.append(host);
+            const snapshot = freeze({
+              ...hass,
+              states: {
+                ...states,
+                [entity]: {
+                  ...state,
+                  attributes: { ...state.attributes, temperature: 37 },
+                },
+              },
+            });
+            const update = document.createElement("button");
+            update.id = "fixture-send-update";
+            update.textContent = "Update only the first fixture card";
+            update.onclick = () => {
+              pair[0].hass = snapshot;
+            };
+            host.append(update);
+          }
           return view.childElementCount;
         },
-        { cards: [...byType.values()], dark },
+        { cards: [...byType.values()], dark, testIsolation },
       );
       assert.equal(mounted, byType.size, `${viewConfig.path} gallery ${width}`);
       await page.waitForFunction(() =>
@@ -647,6 +706,41 @@ try {
           (element) => element.shadowRoot?.children.length,
         ),
       );
+      if (testIsolation) {
+        const first = page.locator("#weather-first .wx-now .temp");
+        const second = page.locator("#weather-second .wx-now .temp");
+        await first.waitFor({ state: "visible" });
+        await second.waitFor({ state: "visible" });
+        const original = await second.innerText();
+        assert.equal(await first.innerText(), original);
+        assert.equal(Number.parseFloat(original), 7);
+        await page.locator("#fixture-send-update").click();
+        await page.waitForFunction(() => {
+          const host = document.querySelector("#weather-first")?.shadowRoot;
+          const inner = host?.querySelector(
+            "harborline-ui-home-weather",
+          )?.shadowRoot;
+          return inner
+            ?.querySelector(".wx-now .temp")
+            ?.textContent?.startsWith("37");
+        });
+        assert.equal(await second.innerText(), original);
+        const firstCard = page.locator("#weather-first");
+        const secondCard = page.locator("#weather-second");
+        const trigger = firstCard.getByRole("button", {
+          name: "Weather details",
+          exact: true,
+        });
+        await trigger.click();
+        const drawer = firstCard.getByRole("dialog");
+        await drawer.waitFor({ state: "visible" });
+        assert.equal(await secondCard.getByRole("dialog").count(), 0);
+        await page.keyboard.press("Escape");
+        await drawer.waitFor({ state: "hidden" });
+        console.log(
+          "PASS shared frozen fixture inputs and independent HA updates",
+        );
+      }
       if (viewConfig.path === "security") {
         const arm = page.getByRole("button", { name: /Arm stay/ }).first();
         assert(
