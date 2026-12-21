@@ -6,9 +6,9 @@
       "id": "weather-radar-card",
       "repository": "https://github.com/Makin-Things/weather-radar-card",
       "configuration": "custom:weather-radar-card",
-      "usage": "Optional Weather radar",
+      "usage": "Optional standalone Weather radar; not an accepted header slot card.",
       "installation": "Install separately as a Dashboard resource through Marketplace or HACS, where available.",
-      "fallback": "Omit the radar card; the forecast is independent."
+      "fallback": "Omit the standalone radar card; the forecast is independent."
     },
     {
       "id": "mini-graph-card",
@@ -33,6 +33,20 @@
       "usage": "Optional dashboard styling overrides",
       "installation": "Install separately as a Dashboard resource through Marketplace or HACS, where available.",
       "fallback": "Remove the overrides; native and Harborline cards retain their own styles."
+    },
+    {
+      "id": "mushroom",
+      "repository": "https://github.com/piitaya/lovelace-mushroom",
+      "configuration": "custom:mushroom-entity-card",
+      "usage": "Optional only when configured in a compatible Harborline slot.",
+      "compatibleSlots": [
+        {
+          "card": "custom:harborline-page-heading",
+          "slot": "status"
+        }
+      ],
+      "installation": "Install and register Mushroom separately through Marketplace or HACS, where available. Harborline does not install it.",
+      "fallback": "The header uses the configured native Tile fallback, if available, or shows a quiet unavailable label."
     }
   ]
 }

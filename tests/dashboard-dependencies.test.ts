@@ -30,9 +30,21 @@ test("third-party dashboard resources are opt-in, not suite or demo requirements
   assert.deepEqual([...ids].sort(), [
     "card-mod",
     "mini-graph-card",
+    "mushroom",
     "stack-in-card",
     "weather-radar-card",
   ]);
+  const mushroom = optionalDashboardResources.find(
+    (resource: { id: string }) => resource.id === "mushroom",
+  );
+  assert.equal(mushroom.configuration, "custom:mushroom-entity-card");
+  assert.deepEqual(mushroom.compatibleSlots, [
+    { card: "custom:harborline-page-heading", slot: "status" },
+  ]);
+  const radar = optionalDashboardResources.find(
+    (resource: { id: string }) => resource.id === "weather-radar-card",
+  );
+  assert.equal(Object.hasOwn(radar, "compatibleSlots"), false);
   const inspect = (value: unknown): void => {
     if (Array.isArray(value)) return value.forEach(inspect);
     if (!value || typeof value !== "object") return;
