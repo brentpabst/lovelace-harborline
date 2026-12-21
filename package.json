@@ -16,7 +16,8 @@
     "lint": "eslint .",
     "check": "npm run lint && npm test",
     "package": "node scripts/package-release.ts",
-    "test:package": "npm run package && node tests/portable-cards.ts --zip release/harborline.zip"
+    "test:package": "npm run package && node tests/portable-cards.ts --zip release/harborline.zip",
+    "test:ha:disposable": "npm run build && node tests/ha-disposable.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
