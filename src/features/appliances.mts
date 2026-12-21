@@ -48,7 +48,6 @@ type Stage = [phase: string, label: string, icon: string];
 
 const css = new URL("../styles/appliance-card.css", import.meta.url);
 const detailsCss = new URL("../styles/appliance-drawer.css", import.meta.url);
-const dishwasherHistory = new Map<string, FinishLookup>();
 export function lastProgramEnd(
   rows: ApplianceEntity[][],
   start: number,
@@ -61,7 +60,11 @@ export function lastProgramEnd(
     .filter((t) => t > start + 1000 && t <= end);
   return candidates.length ? Math.max(...candidates) : NaN;
 }
-function findDishwasherFinish(hass: ApplianceHass, entity: string) {
+function findDishwasherFinish(
+  hass: ApplianceHass,
+  entity: string,
+  dishwasherHistory: Map<string, FinishLookup>,
+) {
   const state = hass.states[entity];
   if (
     !state ||
@@ -133,7 +136,6 @@ const stageIndexes: Partial<Record<string, number>> = {
 };
 const timestamp = (s: unknown) =>
   typeof s === "string" && s.includes("T") ? Date.parse(s) : NaN;
-const washerWaterCache = new Map<string, WaterLookup>();
 const waterSetting = (s: unknown) =>
   fine(s) &&
   !["not selected", "not available"].includes(String(s).toLowerCase())
@@ -155,7 +157,11 @@ export function priorWasherWater(response: ApplianceEntity[][], start: number) {
       .sort((a, b) => b.time - a.time)[0]?.value || ""
   );
 }
-function recoverWasherWater(hass: ApplianceHass, entity: string) {
+function recoverWasherWater(
+  hass: ApplianceHass,
+  entity: string,
+  washerWaterCache: Map<string, WaterLookup>,
+) {
   const machine = hass.states[entity],
     start = timestamp(machine?.attributes?.start_time),
     now = Date.now();
@@ -671,8 +677,10 @@ class HarborlineApplianceCycleCard extends HTMLElement {
   declare latest: ReturnType<typeof applianceState>;
   declare runPhases: PhaseRecord | null;
   declare recordedEnd: number;
-  declare finishRequest: Promise<number>;
-  declare waterRequest: Promise<void>;
+  private waterRequest?: Promise<void>;
+  private finishRequest?: Promise<number>;
+  private readonly washerWater = new Map<string, WaterLookup>();
+  private readonly dishwasherHistory = new Map<string, FinishLookup>();
 
   constructor() {
     super();
@@ -698,6 +706,17 @@ class HarborlineApplianceCycleCard extends HTMLElement {
   setConfig(c: ApplianceConfig) {
     if (!c.entity || !["washer", "dryer", "dishwasher"].includes(c.kind))
       throw Error("Appliance kind and status entity are required.");
+    if (
+      this.config &&
+      (c.entity !== this.config.entity || c.kind !== this.config.kind)
+    ) {
+      this.washerWater.clear();
+      this.dishwasherHistory.clear();
+      this.waterRequest = undefined;
+      this.finishRequest = undefined;
+      this.recordedEnd = NaN;
+      this.runPhases = null;
+    }
     this.config = c;
     this.paint();
   }
@@ -1113,7 +1132,9 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     if (gate && !gate(this.shadowRoot, () => this.paint())) return;
     const c = this.config;
     const water =
-      c.kind === "washer" ? recoverWasherWater(this._hass, c.entity) : null;
+      c.kind === "washer"
+        ? recoverWasherWater(this._hass, c.entity, this.washerWater)
+        : null;
     if (water?.work && this.waterRequest !== water.work) {
       this.waterRequest = water.work;
       water.work.then(() => {
@@ -1121,7 +1142,11 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       });
     }
     if (c.kind === "dishwasher") {
-      const work = findDishwasherFinish(this._hass, c.entity);
+      const work = findDishwasherFinish(
+        this._hass,
+        c.entity,
+        this.dishwasherHistory,
+      );
       if (work && this.finishRequest !== work) {
         this.finishRequest = work;
         work.then((t) => {
