@@ -132,7 +132,7 @@ try {
     .locator("hui-grid-section")
     .getByRole("button", { name: "Edit card", exact: true })
     .last()
-    .click();
+    .press("Enter");
   assert.equal(await titleInput.inputValue(), title);
   await titleInput.fill(changedTitle);
   await editor.getByRole("button", { name: "Save", exact: true }).click();
