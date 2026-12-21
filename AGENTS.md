@@ -7,3 +7,9 @@
 - Generate a narrow diff. Use schema/YAML syntax checks and reject duplicate keys. Do not edit generated dist by hand. Keep all actual entity IDs, locations, private URLs, credentials, dumps, companion-notification configuration and backups out of Git and build artifacts.
 - Start in staging. Test all four tabs at desktop and phone widths, light/dark, each affected breakpoint, and affected no-data/error/long-content states. Exercise nested drawers, focus, keyboard/touch, actions with mocks, caching and cold first paint. Label fixture results. Do not claim physical iPhone testing from a Chromium viewport.
 - Do not deploy without owner approval for scope. Preserve unrelated HA resources and maintain a rollback artifact. Report the exact changed files, include the complete changed YAML for deployment and distinguish staging from live.
+
+## Source control and releases
+
+- Open or reuse the GitHub issue before changing code. Create a branch for each work item: `feat/<number>-<slug>`, `fix/<number>-<slug>`, or `docs/<number>-<slug>`. Use small commits with `Refs #N`.
+- Open a pull request to the intended base branch. Link the issue and report the checks that ran. Do not push directly to `main`. Merging a pull request, creating a release tag, and publishing require the owner’s explicit approval for that step.
+- Track source, tests, documentation, and dependency locks. Never commit generated `dist/` or `release/` files or private Home Assistant data. Publish versions only through the tag-triggered workflow after checks and owner authorization.

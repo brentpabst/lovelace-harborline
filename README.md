@@ -12,14 +12,17 @@ A light/dark Lovelace theme and a set of reusable dashboard controls for Home As
 
 ## Build
 
-Requires Python 3.11+ and Node 20+ (for syntax checks and tests). No npm dependencies are installed by this project.
+Requires Node 22.18+ and npm. TypeScript builds the browser modules and runs the project scripts and tests; Python is not needed. The locked dependencies are development-only and do not ship with the cards.
 
 ```sh
+npm ci
 npm run build
-npm test
+npm run check
 ```
 
-`dist/` is generated from `src/`. Load its one entry point, not each module individually; the entry needs the folders beside it. `release/` contains the example dashboard, theme and file checksum manifest. The example dashboard is JSON syntax (valid YAML). Its entity IDs are intentionally fictitious, and the appliance command bindings are illustrative.
+`npm run check` lints, type-checks, builds and tests the project. To regenerate the fictional dashboard source, run `npm run demo`.
+
+`dist/` is generated from `src/` and is not checked into source branches. Load its one entry point, not each module individually; the entry needs the folders beside it. `release/` contains the example dashboard, theme and file checksum manifest. The example dashboard is JSON syntax (valid YAML). Its entity IDs are intentionally fictitious, and the appliance command bindings are illustrative.
 
 ## Source ownership
 

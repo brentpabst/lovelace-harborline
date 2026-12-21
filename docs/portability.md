@@ -22,8 +22,8 @@ drawer, metric and progress patterns before adding a new one.
 
 ## Release gate
 
-Run `npm test` and the browser smoke test (`node tests/portable-cards.mjs`
-after installing Playwright and Chromium). The smoke test uses fictional
+Run `npm run check` and the browser smoke test (`npm run test:browser`
+after `npx playwright install chromium`). The smoke test uses fictional
 data and verifies the shared drawer appearance and dismissal on both the
 sample dashboard route and an arbitrary route.
 

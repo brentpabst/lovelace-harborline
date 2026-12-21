@@ -1,7 +1,6 @@
 /.local/
+/dist/
 /release/
-__pycache__/
-*.pyc
 .env
 .env.*
 secrets.yaml
