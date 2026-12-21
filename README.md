@@ -2,12 +2,13 @@
 
 A light/dark Lovelace theme and a set of reusable dashboard controls for Home Assistant. The example covers Home, Security, Weather, and Appliances without requiring any household-specific settings. It is a dashboard project, **not** a custom integration.
 
-## Start here
+## Install
 
-- Suggested GitHub repository: **`lovelace-harborline`**. HACS uses the **Dashboard** category (called plugin in its backend), and the matching entry is **`dist/harborline.js`**.
-- **Private repo:** HACS cannot install private GitHub repositories. Keep the repo private if preferred and use the manual installation in [Install and roll back](docs/install.md). Do not work around this with a token or public live configuration.
-- **Public repo:** Use only the sanitized repository files. Build and commit the generated `dist/` tree and add the repo manually as a HACS custom Dashboard repository after creating it. HACS downloads the frontend, not your theme YAML, dashboard, automations, or private entity bindings. See [HACS dashboard publishing rules](https://www.hacs.xyz/docs/publish/plugin/).
-- Reference fixture: Home Assistant Core 2026.12.3 and frontend 20261125.7. Your installed versions and Companion app still merit a local verification.
+1. **Cards:** In Home Assistant 2026.12.3 or later, go to **Settings → Marketplace**, add this repository by link, choose **Dashboard** (not Theme), and install. On a storage-mode resources setup, Marketplace registers the module for you. The cards run with the active Home Assistant theme.
+2. **Theme (optional):** [Download `harborline.yaml`](https://raw.githubusercontent.com/brentpabst/lovelace-harborline/main/themes/harborline.yaml), add it to your configured Home Assistant themes directory, reload themes, and choose **Harborline** for the view or your profile. Do not switch the Marketplace entry to **Theme** to add the palette: it would replace the card install.
+3. **Dashboard:** Add the cards to a test dashboard first. Marketplace does not create a dashboard or bind entities. For the full example, custom dashboard routes, manual installation, and rollback, see [Install and roll back](docs/install.md).
+
+[Home Assistant Marketplace packages one item type per repository](https://contributors.home-assistant.io/marketplace/reference/repository-structure/). This repository is the **Dashboard** package; the theme YAML is distributed here as a separate download.
 
 ## Build
 
