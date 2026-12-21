@@ -2,7 +2,12 @@ name: Standalone cards in Home Assistant
 
 on:
   pull_request:
-    branches: ["feat/34-weather-entry", "feat/34-header-artifact"]
+    branches:
+      [
+        "feat/34-weather-entry",
+        "feat/34-header-artifact",
+        "feat/34-native-artifact-matrix",
+      ]
   workflow_dispatch:
 
 permissions:
@@ -10,7 +15,7 @@ permissions:
 
 jobs:
   card:
-    if: github.event_name == 'workflow_dispatch' || (github.head_ref == 'feat/34-station-artifact' || github.head_ref == 'feat/34-native-artifact-matrix')
+    if: github.event_name == 'workflow_dispatch' || (github.head_ref == 'feat/34-station-artifact' || github.head_ref == 'feat/34-native-artifact-matrix' || github.head_ref == 'feat/34-native-weather-security')
     name: "Native HA: ${{ matrix.card }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 22
@@ -24,6 +29,10 @@ jobs:
           - harborline-ui-home-desktop-climate
           - harborline-ui-security-alarm-panel
           - harborline-appliance-cycle-card
+          - harborline-ui-station-rain
+          - harborline-ui-station-forecast
+          - harborline-security-cameras
+          - harborline-security-timeline
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

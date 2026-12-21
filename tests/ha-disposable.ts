@@ -27,6 +27,28 @@ const selected = process.env.HARBORLINE_STANDALONE;
 const standalone = standaloneArtifacts.find(({ tag }) => tag === selected);
 assert(!selected || standalone, "Unknown standalone card artifact");
 const nativeStandaloneConfig: Record<string, object> = {
+  "harborline-ui-station-rain": {
+    entities: {
+      precipitation_today:
+        "sensor.harborline_example_station_precipitation_today",
+    },
+  },
+  "harborline-ui-station-forecast": {
+    entity: "weather.harborline_example_forecast",
+    period: "hourly",
+  },
+  "harborline-security-cameras": {
+    cameras: ["camera.harborline_example_unavailable"],
+  },
+  "harborline-security-timeline": {
+    sources: [
+      {
+        entity: "binary_sensor.harborline_example_sample_contact",
+        role: "door",
+        label: "Standalone contact",
+      },
+    ],
+  },
   "harborline-page-heading": {
     title: "Standalone header",
     slots: {
@@ -350,6 +372,17 @@ try {
       response.ok,
       "Fixture " + entity + " failed: HTTP " + response.status,
     );
+  }
+  if (selected === "harborline-security-timeline") {
+    const opened = await request(
+      "/api/states/binary_sensor.harborline_example_sample_contact",
+      json(
+        { state: "on", attributes: { device_class: "door" } },
+        authorization,
+      ),
+    );
+    assert(opened.ok, "Could not seed the fictional door event");
+    await delay(2500);
   }
   // The HTTP onboarding endpoints can become reachable before template platforms finish setup.
   const weatherPath = "/api/states/weather.harborline_example_forecast";
