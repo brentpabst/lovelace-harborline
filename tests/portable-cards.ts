@@ -17,11 +17,15 @@ const hacs = "/hacsfiles/lovelace-harborline/";
 const manual = "/local/harborline-test/";
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
-  const prefix = [hacs, manual].find((candidate) => pathname.startsWith(candidate));
+  const prefix = [hacs, manual].find((candidate) =>
+    pathname.startsWith(candidate),
+  );
   if (!prefix) {
     const entry = pathname.startsWith("/ordinary-dashboard/") ? manual : hacs;
     response.setHeader("Content-Type", "text/html");
-    response.end(`<!doctype html><meta name="viewport" content="width=device-width"><main></main><script type="module" src="${entry}harborline.js"></script>`);
+    response.end(
+      `<!doctype html><meta name="viewport" content="width=device-width"><main></main><script type="module" src="${entry}harborline.js"></script>`,
+    );
     return;
   }
   const file = resolve(dist, pathname.slice(prefix.length));
@@ -31,9 +35,19 @@ const server = createServer(async (request, response) => {
   }
   try {
     const asset = pathname.slice(prefix.length);
-    const body = archive ? (Object.hasOwn(archive, asset) ? archive[asset] : undefined) : await readFile(file);
-    if (!body) { response.writeHead(404).end(); return; }
-    response.setHeader("Content-Type", extname(file) === ".css" ? "text/css" : "text/javascript");
+    const body = archive
+      ? Object.hasOwn(archive, asset)
+        ? archive[asset]
+        : undefined
+      : await readFile(file);
+    if (!body) {
+      response.writeHead(404).end();
+      return;
+    }
+    response.setHeader(
+      "Content-Type",
+      extname(file) === ".css" ? "text/css" : "text/javascript",
+    );
     response.end(body);
   } catch {
     response.writeHead(404).end();
@@ -45,9 +59,12 @@ const address = server.address();
 assert(address && typeof address === "object");
 const origin = new URL(`http://127.0.0.1:${address.port}`);
 const matrix = [
-  [390, false, "default", "#ffffff"], [1366, true, "default", "#202020"],
-  [390, true, "other", "#282130"], [1366, false, "other", "#e7efe8"],
-  [390, false, "harborline", "#fffdfa"], [1366, true, "harborline", "#1b283a"],
+  [390, false, "default", "#ffffff"],
+  [1366, true, "default", "#202020"],
+  [390, true, "other", "#282130"],
+  [1366, false, "other", "#e7efe8"],
+  [390, false, "harborline", "#fffdfa"],
+  [1366, true, "harborline", "#1b283a"],
 ] as const;
 const controls = [
   ["View calendar", "Calendar / Home"],
@@ -57,110 +74,208 @@ const controls = [
 ] as const;
 let browser: Browser | undefined;
 try {
-  browser = await chromium.launch({ executablePath: process.env.HARBORLINE_CHROMIUM || undefined });
+  browser = await chromium.launch({
+    executablePath: process.env.HARBORLINE_CHROMIUM || undefined,
+  });
   for (const route of ["lovelace-harborline", "ordinary-dashboard"]) {
     for (const [width, dark, palette, color] of matrix) {
       const proof = `${route} ${palette} ${dark ? "dark" : "light"} ${width}`;
       const page = await browser.newPage({
-        viewport: { width, height: 850 }, colorScheme: dark ? "dark" : "light", hasTouch: width === 390,
+        viewport: { width, height: 850 },
+        colorScheme: dark ? "dark" : "light",
+        hasTouch: width === 390,
       });
       const errors: string[] = [];
       const missing: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
-      page.on("response", (response) => { if (response.status() >= 400) missing.push(response.url()); });
-      await page.route("**/*", (request) => new URL(request.request().url()).origin === origin.origin
-        ? request.continue() : request.abort());
+      page.on("response", (response) => {
+        if (response.status() >= 400) missing.push(response.url());
+      });
+      await page.route("**/*", (request) =>
+        new URL(request.request().url()).origin === origin.origin
+          ? request.continue()
+          : request.abort(),
+      );
+      // Cold desktop drawers must wait for their shared skin, just like mobile.
+      const coldActivity =
+        route === "ordinary-dashboard" &&
+        width === 1366 &&
+        palette === "harborline" &&
+        dark;
+      if (coldActivity) {
+        await page.route("**/styles/drawers.css", async (request) => {
+          await new Promise((resolve) => setTimeout(resolve, 350));
+          await request.continue();
+        });
+      }
       await page.goto(new URL(`/${route}/home`, origin).href);
-      await page.evaluate(async ({ dark, color, palette }) => {
-        const view = document.querySelector("main");
-        if (!view) throw Error("Missing render fixture mount");
-        for (const [name, value] of Object.entries({
-          "--ha-card-background": color, "--primary-text-color": dark ? "#eeeeee" : "#181818",
-          "--secondary-text-color": dark ? "#bbbbbb" : "#444444", "--ha-card-border-radius": "17px",
-          "--primary-color": dark ? "#b9d3f9" : "#203a60",
-        })) view.style.setProperty(name, value);
-        if (palette === "harborline") view.style.setProperty("--harborline-radius-card", "22px");
-        const weather = "weather.harborline_example_forecast";
-        const contact = "binary_sensor.harborline_example_contact";
-        const hass: HomeAssistant = {
-          states: {
-            [weather]: { state: "sunny", attributes: { temperature: 7, wind_speed: 0 } },
-            [contact]: { state: "on", attributes: { device_class: "door" } },
-          },
-          themes: { darkMode: dark }, config: { time_zone: "UTC", unit_system: { temperature: "°C" } },
-          locale: { language: "en" },
-          callApi: async <T>() => [] as T,
-          callWS: async <T>(message: Record<string, unknown>) => {
-            if (message.type !== "history/history_during_period") return {} as T;
-            const now = Date.now();
-            return { [contact]: [
-              { s: "off", lc: new Date(now - 60_000).toISOString() },
-              { s: "on", lc: new Date(now - 30_000).toISOString() },
-            ] } as T;
-          },
-          callService: async () => { throw Error("Fixture attempted a device service"); },
-        };
-        const cards: [string, Record<string, unknown>][] = [
-          ["harborline-ui-home-calendar", { entity: "calendar.harborline_example_events", whole_card_action: true }],
-          ["harborline-page", {
-            presentation: "security", activity: {
-              type: "custom:harborline-security-timeline",
-              sources: [{ entity: contact, role: "door", label: "Demo contact" }],
+      await page.evaluate(
+        async ({ dark, color, palette }) => {
+          const view = document.querySelector("main");
+          if (!view) throw Error("Missing render fixture mount");
+          for (const [name, value] of Object.entries({
+            "--ha-card-background": color,
+            "--primary-text-color": dark ? "#eeeeee" : "#181818",
+            "--secondary-text-color": dark ? "#bbbbbb" : "#444444",
+            "--ha-card-border-radius": "17px",
+            "--primary-color": dark ? "#b9d3f9" : "#203a60",
+          }))
+            view.style.setProperty(name, value);
+          if (palette === "harborline")
+            view.style.setProperty("--harborline-radius-card", "22px");
+          const weather = "weather.harborline_example_forecast";
+          const contact = "binary_sensor.harborline_example_contact";
+          const hass: HomeAssistant = {
+            states: {
+              [weather]: {
+                state: "sunny",
+                attributes: { temperature: 7, wind_speed: 0 },
+              },
+              [contact]: { state: "on", attributes: { device_class: "door" } },
             },
-          }],
-          ["harborline-weather-feature", { presentation: "glimpse", entity: weather, whole_card_action: true }],
-          ["harborline-appliance-cycle-card", {
-            kind: "washer", title: "Demo washer", entity: "sensor.harborline_example_washer",
-          }],
-        ];
-        for (const [tag, config] of cards) {
-          await customElements.whenDefined(tag);
-          const card = document.createElement(tag) as LovelaceCard;
-          card.setConfig(config);
-          card.hass = hass;
-          view.append(card);
-        }
-      }, { dark, color, palette });
-      for (const [button, surface] of controls) {
-        const label = `${proof} ${surface}`;
-        const trigger=page.getByRole("button", { name: button, exact: true });
-        if (surface === "Calendar / Home" || surface === "Washer / Appliances") {
-          const tag=surface === "Calendar / Home" ? "harborline-ui-home-calendar" : "harborline-appliance-cycle-card";
-          const base=page.locator(tag).locator("ha-card[data-harborline-card]");
-          await base.waitFor({state:"visible"});
-          assert.equal(await base.locator(".card-surface__trigger").count(),1,label);
-          assert.equal(await base.evaluate((el)=>getComputedStyle(el).cursor),"pointer", label);
-          await base.scrollIntoViewIfNeeded();
-          await page.mouse.move(0,0);
-          const bounds=await base.boundingBox();
-          assert(bounds,label);
-          if(width > 700){
-            const background=()=>trigger.evaluate(el=>getComputedStyle(el).backgroundColor);
-            const before=await background();
-            await page.mouse.move(bounds.x+14,bounds.y+30);
-            assert.notEqual(await background(),before,label+" arrow must visibly respond on card hover");
+            themes: { darkMode: dark },
+            config: { time_zone: "UTC", unit_system: { temperature: "°C" } },
+            locale: { language: "en" },
+            callApi: async <T>() => [] as T,
+            callWS: async <T>(message: Record<string, unknown>) => {
+              if (message.type !== "history/history_during_period")
+                return {} as T;
+              const now = Date.now();
+              return {
+                [contact]: [
+                  { s: "off", lc: new Date(now - 60_000).toISOString() },
+                  { s: "on", lc: new Date(now - 30_000).toISOString() },
+                ],
+              } as T;
+            },
+            callService: async () => {
+              throw Error("Fixture attempted a device service");
+            },
+          };
+          const cards: [string, Record<string, unknown>][] = [
+            [
+              "harborline-ui-home-calendar",
+              {
+                entity: "calendar.harborline_example_events",
+                whole_card_action: true,
+              },
+            ],
+            [
+              "harborline-page",
+              {
+                presentation: "security",
+                activity: {
+                  type: "custom:harborline-security-timeline",
+                  sources: [
+                    { entity: contact, role: "door", label: "Demo contact" },
+                  ],
+                },
+              },
+            ],
+            [
+              "harborline-weather-feature",
+              {
+                presentation: "glimpse",
+                entity: weather,
+                whole_card_action: true,
+              },
+            ],
+            [
+              "harborline-appliance-cycle-card",
+              {
+                kind: "washer",
+                title: "Demo washer",
+                entity: "sensor.harborline_example_washer",
+              },
+            ],
+          ];
+          for (const [tag, config] of cards) {
+            await customElements.whenDefined(tag);
+            const card = document.createElement(tag) as LovelaceCard;
+            card.setConfig(config);
+            card.hass = hass;
+            view.append(card);
           }
-          await page.mouse.click(bounds.x+14,bounds.y+30);
-        }else{
+        },
+        { dark, color, palette },
+      );
+      const orderedControls = coldActivity
+        ? [controls[1], controls[0], ...controls.slice(2)]
+        : controls;
+      for (const [button, surface] of orderedControls) {
+        const label = `${proof} ${surface}`;
+        const trigger = page.getByRole("button", { name: button, exact: true });
+        if (
+          surface === "Calendar / Home" ||
+          surface === "Washer / Appliances"
+        ) {
+          const tag =
+            surface === "Calendar / Home"
+              ? "harborline-ui-home-calendar"
+              : "harborline-appliance-cycle-card";
+          const base = page
+            .locator(tag)
+            .locator("ha-card[data-harborline-card]");
+          await base.waitFor({ state: "visible" });
+          assert.equal(
+            await base.locator(".card-surface__trigger").count(),
+            1,
+            label,
+          );
+          assert.equal(
+            await base.evaluate((el) => getComputedStyle(el).cursor),
+            "pointer",
+            label,
+          );
+          await base.scrollIntoViewIfNeeded();
+          await page.mouse.move(0, 0);
+          const bounds = await base.boundingBox();
+          assert(bounds, label);
+          if (width > 700) {
+            const background = () =>
+              trigger.evaluate((el) => getComputedStyle(el).backgroundColor);
+            const before = await background();
+            await page.mouse.move(bounds.x + 14, bounds.y + 30);
+            assert.notEqual(
+              await background(),
+              before,
+              label + " arrow must visibly respond on card hover",
+            );
+          }
+          await page.mouse.click(bounds.x + 14, bounds.y + 30);
+        } else {
           await trigger.click();
         }
         const dialog = page.getByRole("dialog").first();
         await dialog.waitFor({ state: "visible" });
         const inline = await dialog.evaluate((item) => ({
-          styled: item.classList.contains("harborline-detail-drawer") || item.classList.contains("harborline-appliance-sheet"),
+          styled:
+            item.classList.contains("harborline-detail-drawer") ||
+            item.classList.contains("harborline-appliance-sheet"),
           color: getComputedStyle(item).backgroundColor,
           overflow: item.scrollWidth - item.clientWidth,
         }));
         assert(inline.styled, label);
         const channels = color.slice(1).match(/../g);
         assert(channels);
-        assert.equal(inline.color, `rgb(${channels.map((part) => parseInt(part, 16)).join(", ")})`, label);
+        assert.equal(
+          inline.color,
+          `rgb(${channels.map((part) => parseInt(part, 16)).join(", ")})`,
+          label,
+        );
         assert(inline.overflow <= 2, `${label}: horizontal overflow`);
         if (surface === "Activity / Security") {
-          const record = dialog.getByRole("button", { name: /Demo contact opened/i });
+          const record = dialog.getByRole("button", {
+            name: /Demo contact opened/i,
+          });
           await record.click();
-          const details = page.getByRole("dialog", { name: "Demo contact opened", exact: true });
-          await details.getByRole("link", { name: /Open HA History/ }).waitFor({ state: "visible" });
+          const details = page.getByRole("dialog", {
+            name: "Demo contact opened",
+            exact: true,
+          });
+          await details
+            .getByRole("link", { name: /Open HA History/ })
+            .waitFor({ state: "visible" });
           await page.keyboard.press("Escape");
           await details.waitFor({ state: "hidden" });
           await dialog.waitFor({ state: "visible" });
@@ -175,96 +290,213 @@ try {
     }
   }
   // Instantiate every public dashboard card/variant, not just the drawer subset above.
-  const example = JSON.parse(await readFile(resolve("release/harborline.example.yaml"),"utf8")) as {views: {path:string;sections:{cards: Record<string,unknown>[]}[]}[]};
+  const example = JSON.parse(
+    await readFile(resolve("release/harborline.example.yaml"), "utf8"),
+  ) as {
+    views: { path: string; sections: { cards: Record<string, unknown>[] }[] }[];
+  };
   const sizes = [
-    { width:390,dark:false },
-    { width:1366,dark:true },
+    { width: 390, dark: false },
+    { width: 1366, dark: true },
   ];
   const coverage = new Set<string>();
-  for (const {width,dark} of sizes) {
+  for (const { width, dark } of sizes) {
     for (const viewConfig of example.views) {
-      const page=await browser.newPage({viewport:{width,height:900},colorScheme:dark?"dark":"light",hasTouch:width<700});
+      const page = await browser.newPage({
+        viewport: { width, height: 900 },
+        colorScheme: dark ? "dark" : "light",
+        hasTouch: width < 700,
+      });
       page.setDefaultTimeout(8000);
-      const errors:string[]=[];
-      const missing:string[]=[];
-      page.on("pageerror",(error)=>errors.push(error.message));
-      page.on("response",(response)=>{if(response.status()>=400)missing.push(response.url());});
-      await page.route("**/*",(request)=>new URL(request.request().url()).origin===origin.origin?request.continue():request.abort());
-      await page.goto(new URL(`/ordinary-dashboard/${viewConfig.path}`,origin).href);
-      const authored=viewConfig.sections.flatMap(section=>section.cards)
-        .filter(c=>typeof c.type==="string" && c.type.startsWith("custom:harborline-"));
-      const byType=new Map<string,Record<string,unknown>>();
-      for(const c of authored){
-        const card={...c};
+      const errors: string[] = [];
+      const missing: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      page.on("response", (response) => {
+        if (response.status() >= 400) missing.push(response.url());
+      });
+      await page.route("**/*", (request) =>
+        new URL(request.request().url()).origin === origin.origin
+          ? request.continue()
+          : request.abort(),
+      );
+      await page.goto(
+        new URL(`/ordinary-dashboard/${viewConfig.path}`, origin).href,
+      );
+      const authored = viewConfig.sections
+        .flatMap((section) => section.cards)
+        .filter(
+          (c) =>
+            typeof c.type === "string" &&
+            c.type.startsWith("custom:harborline-"),
+        );
+      const byType = new Map<string, Record<string, unknown>>();
+      for (const c of authored) {
+        const card = { ...c };
         delete card.visibility;
         delete card.grid_options;
-        const key=JSON.stringify(card);
-        byType.set(key,card);
-        coverage.add(String(card.type)+":"+String(card.presentation??card.kind??card.period??"default"));
+        const key = JSON.stringify(card);
+        byType.set(key, card);
+        coverage.add(
+          String(card.type) +
+            ":" +
+            String(card.presentation ?? card.kind ?? card.period ?? "default"),
+        );
       }
-      const mounted=await page.evaluate(async ({cards,dark})=>{
-        const view=document.querySelector("main");
-        if(!view)throw Error("Missing gallery mount");
-        view.style.setProperty("--ha-card-background",dark?"#202020":"#ffffff");
-        view.style.setProperty("--primary-text-color",dark?"#eeeeee":"#181818");
-        view.style.setProperty("--primary-color",dark?"#b9d3f9":"#203a60");
-        const states:HomeAssistant["states"]={};
-        const mock=(input:unknown):void=>{
-          if(typeof input==="string" && /^[a-z_]+\.harborline_example_[a-z_0-9]+$/.test(input)){
-            const domain=input.split(".")[0];
-            states[input]={
-              state:({weather:"sunny",calendar:"off",climate:"off",lock:"locked",cover:"closed",binary_sensor:"off",alarm_control_panel:"disarmed",camera:"idle"} as Record<string,string>)[domain]??"unavailable",
-              attributes:domain==="weather"?{temperature:7,wind_speed:0}:domain==="climate"?{current_temperature:19,temperature:20,hvac_modes:["off","heat"],supported_features:1}:domain==="alarm_control_panel"?{code_arm_required:false,code_format:null,supported_features:0}:{},
-            };
-          }else if(input && typeof input==="object"){
-            for(const value of Object.values(input))mock(value);
+      const mounted = await page.evaluate(
+        async ({ cards, dark }) => {
+          const view = document.querySelector("main");
+          if (!view) throw Error("Missing gallery mount");
+          view.style.setProperty(
+            "--ha-card-background",
+            dark ? "#202020" : "#ffffff",
+          );
+          view.style.setProperty(
+            "--primary-text-color",
+            dark ? "#eeeeee" : "#181818",
+          );
+          view.style.setProperty(
+            "--primary-color",
+            dark ? "#b9d3f9" : "#203a60",
+          );
+          const states: HomeAssistant["states"] = {};
+          const mock = (input: unknown): void => {
+            if (
+              typeof input === "string" &&
+              /^[a-z_]+\.harborline_example_[a-z_0-9]+$/.test(input)
+            ) {
+              const domain = input.split(".")[0];
+              states[input] = {
+                state:
+                  (
+                    {
+                      weather: "sunny",
+                      calendar: "off",
+                      climate: "off",
+                      lock: "locked",
+                      cover: "closed",
+                      binary_sensor: "off",
+                      alarm_control_panel: "disarmed",
+                      camera: "idle",
+                    } as Record<string, string>
+                  )[domain] ?? "unavailable",
+                attributes:
+                  domain === "weather"
+                    ? { temperature: 7, wind_speed: 0 }
+                    : domain === "climate"
+                      ? {
+                          current_temperature: 19,
+                          temperature: 20,
+                          hvac_modes: ["off", "heat"],
+                          supported_features: 1,
+                        }
+                      : domain === "alarm_control_panel"
+                        ? {
+                            code_arm_required: false,
+                            code_format: null,
+                            supported_features: 0,
+                          }
+                        : {},
+              };
+            } else if (input && typeof input === "object") {
+              for (const value of Object.values(input)) mock(value);
+            }
+          };
+          for (const card of cards) mock(card);
+          const hass: HomeAssistant = {
+            states,
+            themes: { darkMode: dark },
+            config: { time_zone: "UTC", unit_system: { temperature: "°C" } },
+            locale: { language: "en" },
+            callApi: async <T>() => [] as T,
+            callWS: async <T>() => ({}) as T,
+            callService: async () => {
+              throw Error("Gallery attempted a device service");
+            },
+          };
+          await Promise.all(
+            cards.map((c) =>
+              Promise.race([
+                customElements.whenDefined(String(c.type).slice(7)),
+                new Promise((_, reject) =>
+                  setTimeout(
+                    () => reject(Error("Unregistered " + String(c.type))),
+                    5000,
+                  ),
+                ),
+              ]),
+            ),
+          );
+          for (const config of cards) {
+            const card = document.createElement(
+              String(config.type).slice(7),
+            ) as LovelaceCard;
+            card.setConfig(config);
+            card.hass = hass;
+            view.append(card);
           }
-        };
-        for(const card of cards)mock(card);
-        const hass:HomeAssistant={
-          states,themes:{darkMode:dark},config:{time_zone:"UTC",unit_system:{temperature:"°C"}},
-          locale:{language:"en"},callApi:async<T>()=>[] as T,
-          callWS:async<T>()=>({}) as T,
-          callService:async()=>{throw Error("Gallery attempted a device service");},
-        };
-        await Promise.all(cards.map(c=>Promise.race([
-          customElements.whenDefined(String(c.type).slice(7)),
-          new Promise((_,reject)=>setTimeout(()=>reject(Error("Unregistered "+String(c.type))),5000)),
-        ])));
-        for(const config of cards){
-          const card=document.createElement(String(config.type).slice(7)) as LovelaceCard;
-          card.setConfig(config);card.hass=hass;view.append(card);
-        }
-        return view.childElementCount;
-      },{cards:[...byType.values()],dark});
-      assert.equal(mounted,byType.size,`${viewConfig.path} gallery ${width}`);
-      await page.waitForFunction(()=>
-        Array.from(document.querySelectorAll("main > *")).every(element=>element.shadowRoot?.children.length),
+          return view.childElementCount;
+        },
+        { cards: [...byType.values()], dark },
       );
-      if(viewConfig.path==="security"){
-        const arm=page.getByRole("button",{name:/Arm stay/}).first();
-        assert(await arm.isDisabled(), "No-code fixture must not arm the alarm");
+      assert.equal(mounted, byType.size, `${viewConfig.path} gallery ${width}`);
+      await page.waitForFunction(() =>
+        Array.from(document.querySelectorAll("main > *")).every(
+          (element) => element.shadowRoot?.children.length,
+        ),
+      );
+      if (viewConfig.path === "security") {
+        const arm = page.getByRole("button", { name: /Arm stay/ }).first();
+        assert(
+          await arm.isDisabled(),
+          "No-code fixture must not arm the alarm",
+        );
       }
-      if(viewConfig.path==="appliances"){
-        for(const name of ["Demo washer","Demo dryer","Demo dishwasher"]){
-          await page.getByRole("button",{name:`Open ${name} details`,exact:true}).click();
-          const dialog=page.getByRole("dialog",{name,exact:true});
-          await dialog.waitFor({state:"visible"});
-          assert.equal(await dialog.getByRole("button",{name:/^(Start|Pause|Resume)$/}).count(),0,`${name}: no remote control on unavailable fixture`);
+      if (viewConfig.path === "appliances") {
+        for (const name of ["Demo washer", "Demo dryer", "Demo dishwasher"]) {
+          await page
+            .getByRole("button", { name: `Open ${name} details`, exact: true })
+            .click();
+          const dialog = page.getByRole("dialog", { name, exact: true });
+          await dialog.waitFor({ state: "visible" });
+          assert.equal(
+            await dialog
+              .getByRole("button", { name: /^(Start|Pause|Resume)$/ })
+              .count(),
+            0,
+            `${name}: no remote control on unavailable fixture`,
+          );
           await page.keyboard.press("Escape");
-          await dialog.waitFor({state:"hidden"});
+          await dialog.waitFor({ state: "hidden" });
         }
       }
-      assert.deepEqual(missing,[],`${viewConfig.path} gallery missing assets`);
-      assert.deepEqual(errors,[],`${viewConfig.path} gallery runtime errors`);
-      console.log("PASS full gallery",viewConfig.path,width, mounted,"card configs");
+      assert.deepEqual(
+        missing,
+        [],
+        `${viewConfig.path} gallery missing assets`,
+      );
+      assert.deepEqual(errors, [], `${viewConfig.path} gallery runtime errors`);
+      console.log(
+        "PASS full gallery",
+        viewConfig.path,
+        width,
+        mounted,
+        "card configs",
+      );
       await page.close();
     }
   }
-  assert(coverage.size>=20,`Expected all baseline variants, got ${coverage.size}`);
-  console.log("PASS gallery coverage",coverage.size,"card type/presentation combinations");
-
+  assert(
+    coverage.size >= 20,
+    `Expected all baseline variants, got ${coverage.size}`,
+  );
+  console.log(
+    "PASS gallery coverage",
+    coverage.size,
+    "card type/presentation combinations",
+  );
 } finally {
   await browser?.close();
-  await new Promise<void>((done, fail) => server.close((error) => error ? fail(error) : done()));
+  await new Promise<void>((done, fail) =>
+    server.close((error) => (error ? fail(error) : done())),
+  );
 }
