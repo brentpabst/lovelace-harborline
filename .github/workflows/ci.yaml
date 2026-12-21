@@ -40,3 +40,5 @@ jobs:
         run: npx playwright install --with-deps chromium
       - if: matrix.node == '22.18.0'
         run: npm run test:package
+      - if: matrix.node == "22.18.0"
+        run: node scripts/package-card.ts && node tests/standalone-weather.ts
