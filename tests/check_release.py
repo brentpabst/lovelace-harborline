@@ -29,6 +29,7 @@ for f in list((ROOT/'dist').rglob('*.mjs'))+list((ROOT/'dist').rglob('*.js')):
  subprocess.run(['node','--check',str(f)],check=True)
 subprocess.run(['node',str(ROOT/'tests/appliance-controls.mjs')],check=True)
 subprocess.run(['node',str(ROOT/'tests/lock-confirmation.mjs')],check=True)
+subprocess.run(["node",str(ROOT/"tests/drawer-portability.mjs")],check=True)
 subprocess.run([sys.executable,str(ROOT/'scripts/make_demo.py')],check=True)
 assert example()==d, 'Fictional demo generator is not reproducible'
 print('PASS: four fictional views, responsive bindings, 14 stylesheet sources, deterministic release, standalone example')

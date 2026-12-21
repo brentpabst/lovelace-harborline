@@ -49,7 +49,7 @@ class HarborlineSecurityCameras extends HTMLElement {
   set hass(value) { this._hass = value; this.toggleAttribute("harborline-ui-dark",value?.themes?.darkMode===true); this.update(); }
   connectedCallback() {
     if (!this.visibility) this.visibility = () => this.update();
-    customElements.whenDefined("harborline-ui-home-calendar").then(()=>attachHarborlineCardType(this.shadowRoot));
+    attachHarborlineCardType(this.shadowRoot);
     document.addEventListener("visibilitychange",this.visibility);
     this.observer = new IntersectionObserver(([e])=>{
       this.visible = e.isIntersecting;
@@ -108,7 +108,7 @@ class HarborlineSecurityCameras extends HTMLElement {
     card.append(head,feature,choices,foot);
     const base=el("link");base.rel="stylesheet";base.href=asset('dashboard/styles/cards/base-refined.css');
     this.shadowRoot.replaceChildren(base,style,card);
-    customElements.whenDefined("harborline-ui-home-calendar").then(()=>attachHarborlineCardType(this.shadowRoot));
+    attachHarborlineCardType(this.shadowRoot);
   }
   state(e) { return this._hass?.states?.[e]; }
   label(c) { return c.name || this.state(c.entity)?.attributes?.friendly_name || c.entity.slice(7).replaceAll("_"," "); }

@@ -1,4 +1,3 @@
-import { isDashboardRoute } from "./assets.mjs";
 const css = new URL('../styles/theme.css', import.meta.url).href;
 const rootStyles = new WeakMap();
 export const styles = root => {
@@ -29,7 +28,7 @@ export function pill(owner,action,{title,titleVisual=null,subtitle='',glyph,tone
   return owner.action(action,'<span class="home-pill-icon" aria-hidden="true">'+glyph+'</span>'+copy+badge+arrow,'pill home-status-pill');
 }
 export function drawer(dialog, enabled, dark, attachShared) {
-  const active = enabled && isDashboardRoute();
+  const active = Boolean(enabled);
   dialog.classList.toggle('harborline-detail-drawer',active);
   if(!active){dialog.querySelector(':scope > .harborline-drawer-top')?.remove();return;}
   if(typeof dark==='boolean')dialog.dataset.harborlinePalette=dark?'dark':'light';

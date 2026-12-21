@@ -1,4 +1,4 @@
-import { asset, isDashboardRoute } from "../ui/assets.mjs";
+import { asset } from "../ui/assets.mjs";
 import { attachHarborlineCardType, mobileLayoutReady, makeDrawerHeader } from "../ui/drawers.mjs";
 import { connect } from "../ui/chrome.mjs";
 import { makeCardHeader, sharedStylesheet } from "../ui/card-shell.mjs";
@@ -253,7 +253,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     this.config=c;this.paint();
   }
   set hass(h){this._hass=h;this.paint();}
-  connectedCallback(){customElements.whenDefined("harborline-ui-home-calendar").then(()=>attachHarborlineCardType(this.shadowRoot));this.ticker=setInterval(()=>{if(!document.hidden)this.paint()},15000);this.paint();}
+  connectedCallback(){attachHarborlineCardType(this.shadowRoot);this.ticker=setInterval(()=>{if(!document.hidden)this.paint()},15000);this.paint();}
   disconnectedCallback(){clearInterval(this.ticker);this.sheet?.close();}
   getCardSize(){return 4;}
   openDetails(){
@@ -275,7 +275,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       if(this.sheet===dlg){this.sheet=null;this.sheetSig=null;this.sheetToast="";this.root.querySelector("button")?.focus({preventScroll:true});}
     });
     dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close();});
-    document.body.append(dlg);
+    this.shadowRoot.append(dlg);
     if(!getComputedStyle(dlg).getPropertyValue("--sheet-surface").trim()){dlg.remove();this.openHistory();return;}
     this.sheet=dlg;this.sheetTitleId=titleId;this.sheetSig=null;
     this.updateSheet(this.latest);
@@ -360,7 +360,8 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     dlg.dataset.kind=c.kind;
     const sig=JSON.stringify([v,steps,controls,lock,extras,this.sheetToast]);
     if(sig===this.sheetSig)return;
-    const focused=dlg.contains(document.activeElement)?document.activeElement.dataset.focusKey:null;
+    const focusedElement=this.shadowRoot.activeElement;
+    const focused=focusedElement&&dlg.contains(focusedElement)?focusedElement.dataset.focusKey:null;
     // Don't close a native cycle menu during a state refresh.
     if(focused==="cycle-picker"&&window.CSS?.supports("selector(:open)")&&dlg.querySelector("select")?.matches(":open")&&controls.course&&!lock)return;
     this.sheetSig=sig;
@@ -422,7 +423,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
   }
   paint(){
     if(!this.config||!this._hass)return;
-    if(!this.isConnected && isDashboardRoute() && matchMedia('(max-width:700px)').matches)return;
+    if(!this.isConnected && matchMedia('(max-width:700px)').matches)return;
     const gate=mobileLayoutReady;
     if(gate&&!gate(this.shadowRoot,()=>this.paint()))return;
     const c=this.config;

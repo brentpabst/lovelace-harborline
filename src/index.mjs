@@ -1,5 +1,3 @@
-import { configureRoute } from "./ui/assets.mjs";
-configureRoute(new URL(import.meta.url).searchParams.get("dashboard"));
 // One Lovelace module resource. Import physical modules from this versioned release directory.
 function loadGlobalStyle(file, id) {
   const existing = document.getElementById(id);

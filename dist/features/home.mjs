@@ -1,4 +1,4 @@
-import { asset, isDashboardRoute } from "../ui/assets.mjs";
+import { asset } from "../ui/assets.mjs";
 import { connect, cardHeader, pill } from "../ui/chrome.mjs";
 import { attachHarborlineCardType, mobileLayoutReady, prepareHarborlineDrawer, drawerReady } from "../ui/drawers.mjs";
 import { registerSecurityCard } from "./home-security.mjs";
@@ -158,7 +158,7 @@ class NavyCard extends HTMLElement {
   }
   update() {
     if (!this.cfg || !this.content) return;
-    if (!this.isConnected && isDashboardRoute() && matchMedia('(max-width:700px)').matches)return;
+    if (!this.isConnected && matchMedia('(max-width:700px)').matches)return;
     if (!mobileLayoutReady(this.shadowRoot,()=>this.update()))return;
     if (this.dialog.open) this.syncDialog();
     const result = this.render();

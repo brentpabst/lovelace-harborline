@@ -1,4 +1,4 @@
-import { asset, isDashboardRoute } from "./assets.mjs";
+import { asset } from "./assets.mjs";
 import { drawer } from "./chrome.mjs";
 const harborlineDrawerStylesheet = new URL("../styles/drawers.css", import.meta.url).href;
 export function attachHarborlineSharedStyle(root){
@@ -9,7 +9,7 @@ export function attachHarborlineSharedStyle(root){
   return true;
 }
 export function attachHarborlineCardType(root){
-  if(!root?.host?.isConnected||!isDashboardRoute())return;
+  if(!root?.host?.isConnected)return;
   root.host.setAttribute('data-harborline-card-type','');
   if(!document.getElementById('harborline-ui-fonts')){
     const fontLink=document.createElement('link');
@@ -23,7 +23,7 @@ export function attachHarborlineCardType(root){
 // Harborline-only first paint guard: wait for already-requested styles, never gate the HA shell.
 const layoutGateRecords=new WeakMap();
 export function mobileLayoutReady(root,repaint){
-  if(!root?.host?.isConnected || !isDashboardRoute() ||
+  if(!root?.host?.isConnected ||
       !matchMedia('(max-width:700px)').matches)return true;
   const saved=layoutGateRecords.get(root);
   if(saved)return saved.ready;
@@ -105,8 +105,7 @@ const detailDrawerKinds={
   'harborline-security-timeline':['mdi:shield-search-outline','Security activity']
 };
 export const decorateDetailDrawer = dialog=>{
-  if(!isDashboardRoute()||
-     !dialog.classList.contains('harborline-detail-drawer'))return;
+  if(!dialog.classList.contains('harborline-detail-drawer'))return;
   const kind=detailDrawerKinds[dialog.getRootNode()?.host?.localName];
   const top=dialog.querySelector(':scope > .harborline-drawer-top');
   const heading=dialog.querySelector(':scope > h2');

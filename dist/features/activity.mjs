@@ -1,4 +1,4 @@
-import { asset, isDashboardRoute } from "../ui/assets.mjs";
+import { asset } from "../ui/assets.mjs";
 import { attachHarborlineCardType, mobileLayoutReady, prepareHarborlineDrawer, drawerReady } from "../ui/drawers.mjs";
 import { choiceButton } from "../ui/chrome.mjs";
 import { connect } from "../ui/chrome.mjs";
@@ -313,7 +313,7 @@ export class HarborlineSecurityTimeline extends Base {
     if (first) void this._refresh();
   }
   connectedCallback() {
-    customElements.whenDefined("harborline-ui-home-calendar").then(()=>attachHarborlineCardType(this.shadowRoot));
+    attachHarborlineCardType(this.shadowRoot);
     this._render();
     void this._refresh();
     clearInterval(this._ticker);
@@ -493,7 +493,7 @@ export class HarborlineSecurityTimeline extends Base {
   }
 
   _render() {
-    if(!this.isConnected && isDashboardRoute() && matchMedia('(max-width:700px)').matches)return;
+    if(!this.isConnected && matchMedia('(max-width:700px)').matches)return;
     const gate=mobileLayoutReady;
     if(gate&&!gate(this.shadowRoot,()=>this._render()))return;
     if (!this._config || !this._body) return;
