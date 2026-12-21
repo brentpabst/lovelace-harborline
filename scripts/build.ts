@@ -17,7 +17,6 @@ import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { format } from "prettier";
 import ts from "typescript";
 import {
-  checkedYaml,
   checkoutDemo,
   prettyJson,
   resolveExample,
@@ -102,7 +101,6 @@ function buildVersion(license?: string): string {
   const digest = createHash("sha256");
   const inputs = [
     ...filesIn(sourceRoot),
-    ...filesIn(resolve(root, "themes")),
     ...filesIn(resolve(root, "dashboards")),
     ...filesIn(resolve(root, "scripts")),
     ...["tsconfig.runtime.json", "package-lock.json", ".prettierrc.json"].map(
@@ -125,8 +123,6 @@ export async function buildRelease(outputRoot = root): Promise<BuildManifest> {
   try {
     // Validate authored inputs before removing a previously working build.
     const dashboard = resolveExample(checkoutDemo());
-    const theme = readFileSync(resolve(root, "themes", "harborline.yaml"));
-    checkedYaml(theme.toString("utf8"), "Harborline theme");
     compileRuntime(dist);
 
     // Shadow-scoped feature styles are authored as CSS and embedded in browser output only.
@@ -184,7 +180,6 @@ export async function buildRelease(outputRoot = root): Promise<BuildManifest> {
       join(release, "harborline.example.yaml"),
       prettyJson(dashboard),
     );
-    writeFileSync(join(release, "harborline.yaml"), theme);
     writeFileSync(join(release, "build-manifest.json"), prettyJson(manifest));
 
     // Staged paths are complete and verified. No stale compiled files survive a rebuild.

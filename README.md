@@ -1,14 +1,14 @@
 # Harborline
 
-A light/dark Lovelace theme and a set of reusable dashboard controls for Home Assistant. The example covers Home, Security, Weather, and Appliances without requiring any household-specific settings. It is a dashboard project, **not** a custom integration.
+A set of reusable Lovelace dashboard controls for Home Assistant. The example covers Home, Security, Weather, and Appliances without requiring any household-specific settings. It is a dashboard project, **not** a custom integration.
 
 ## Install
 
 1. **Cards:** In Home Assistant 2026.12.3 or later, go to **Settings → Marketplace**, add this repository by link, choose **Dashboard** (not Theme), and install a published version. On a storage-mode resources setup, Marketplace registers the module for you. The cards run with the active Home Assistant theme.
-2. **Theme (optional):** [Download `harborline.yaml`](https://raw.githubusercontent.com/brentpabst/lovelace-harborline/main/themes/harborline.yaml), add it to your configured Home Assistant themes directory, reload themes, and choose **Harborline** for the view or your profile. Do not switch the Marketplace entry to **Theme** to add the palette: it would replace the card install.
+2. **Theme (optional):** Install [Harborline Theme](https://github.com/brentpabst/lovelace-harborline-theme) separately under **Theme** in Marketplace. The theme repository owns the palette and optional offline fonts. Keep the Cards entry under **Dashboard**.
 3. **Dashboard:** Add the cards to a test dashboard first. Marketplace does not create a dashboard or bind entities. For the full example, custom dashboard routes, manual installation, and rollback, see [Install and roll back](docs/install.md).
 
-[Home Assistant Marketplace packages one item type per repository](https://contributors.home-assistant.io/marketplace/reference/repository-structure/). This repository is the **Dashboard** package; the theme YAML is distributed here as a separate download.
+[Home Assistant Marketplace packages one item type per repository](https://contributors.home-assistant.io/marketplace/reference/repository-structure/). This repository is the **Dashboard** package; the theme has its own repository.
 
 ## Build
 
@@ -22,7 +22,7 @@ npm run check
 
 `npm run check` lints, type-checks, builds and tests the project. To regenerate the fictional dashboard source, run `npm run demo`.
 
-`dist/` is generated from `src/` and is not checked into source branches. Load its one entry point, not each module individually; the entry needs the folders beside it. `release/` contains the example dashboard, theme and file checksum manifest. The example dashboard is JSON syntax (valid YAML). Its entity IDs are intentionally fictitious, and the appliance command bindings are illustrative.
+`dist/` is generated from `src/` and is not checked into source branches. Load its one entry point, not each module individually; the entry needs the folders beside it. `release/` contains the example dashboard and file checksum manifest. The example dashboard is JSON syntax (valid YAML). Its entity IDs are intentionally fictitious, and the appliance command bindings are illustrative.
 
 ## Source formatting
 
@@ -43,7 +43,6 @@ This ZIP targets [native Home Assistant Marketplace 2026.12 or later](https://co
 | `src/ui/`                     | Shared chrome, card headers, drawer behavior, theme/style loading.                                             |
 | `src/features/`               | Home clock and calendar, Security and Activity, Weather and Hockey, and appliance behavior.                    |
 | `src/styles/`, `src/assets/`  | Editable scoped CSS, theme roles and associated static assets.                                                 |
-| `themes/`                     | Home Assistant Harborline theme YAML.                                                                          |
 | `dashboards/`                 | Synthetic, reusable layout/binding definitions. The fictional example demonstrates shared responsive bindings. |
 | `examples/`                   | Fictitious opt-in appliance control bindings.                                                                  |
 | `scripts/`, `tests/`, `docs/` | Build, fictional demo generator, tests and maintainer guidance.                                                |
