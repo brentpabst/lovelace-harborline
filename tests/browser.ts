@@ -216,8 +216,22 @@ try {
         animations: "disabled",
       });
       checkingNativeControls = true;
-      await target.dispatchEvent("value-changed", { detail: { value: 69 } });
-      await mode.dispatchEvent("value-changed", { detail: { value: "off" } });
+      for (const [control, value] of [
+        [target, 69],
+        [mode, "off"],
+      ] as const) {
+        await control.evaluate(
+          (element, nextValue) =>
+            element.dispatchEvent(
+              new CustomEvent("value-changed", {
+                detail: { value: nextValue },
+                bubbles: true,
+                composed: true,
+              }),
+            ),
+          value,
+        );
+      }
       for (let i = 0; i < 30 && mockedClimateCalls.length < 2; i += 1)
         await new Promise((resolve) => setTimeout(resolve, 100));
       assert.deepEqual(mockedClimateCalls.map((call) => call.service).sort(), [
