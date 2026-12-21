@@ -72,7 +72,7 @@ try {
   const owner = (process.getuid?.() ?? 1000) + ":" + (process.getgid?.() ?? 1000);
   docker(["run", "-d", "--rm", "--name", name, "--network", name, "-p", "127.0.0.1::8123", "--mount",
     "type=bind,source=" + volume + ",target=/config", "--user", owner, "--env", "HOME=/config",
-    "--env", "PYTHONNOUSERSITE=1", "--entrypoint", "python3", image, "-m", "homeassistant", "--config", "/config"]);
+    "--env", "PYTHONNOUSERSITE=1", "--entrypoint", "python3", image, "-P", "-m", "homeassistant", "--config", "/config"]);
   container = true;
   const port = docker(["port", name, "8123/tcp"]);
   assert.match(port, /^127\.0\.0\.1:[0-9]+$/);
@@ -114,7 +114,29 @@ try {
     const response = await request("/api/states/" + entity, json(state, authorization));
     assert(response.ok, "Fixture " + entity + " failed: HTTP " + response.status);
   }
-  assert((await request("/api/states/weather.harborline_example_forecast", { headers: authorization })).ok, "Fictional native weather platform was not registered");
+  // The HTTP onboarding endpoints can become reachable before template platforms finish setup.
+  const weatherPath = "/api/states/weather.harborline_example_forecast";
+  const weatherDeadline = Date.now() + 45000;
+  let weatherStatus = 0;
+  do {
+    const result = await request(weatherPath, { headers: authorization });
+    weatherStatus = result.status;
+    if (result.ok) break;
+    if (weatherStatus !== 404) break;
+    await delay(1000);
+  } while (Date.now() < weatherDeadline);
+  if (weatherStatus !== 200) {
+    // Local synthetic startup logs are inspected in memory. Only names of known fixture
+    // integrations and known config keys are printed, never full log lines or auth payloads.
+    const log = spawnSync("docker", ["logs", "--tail", "100", name], { encoding: "utf8", timeout: 5000 });
+    const fixtures = [];
+    for (const line of (log.stderr + "\n" + log.stdout).split("\n")) {
+      if (!/template|weather|lovelace|configuration\.yaml/.test(line) || !/ERROR|WARNING|Invalid/.test(line)) continue;
+      const parts = line.match(/\b(?:invalid config|invalid option|required key|expected|setup failed|unexpected|template|weather|lovelace|default_entity_id|forecast_hourly|forecast_daily|condition_template|humidity_template|temperature_template|resource_mode)\b/gi);
+      if (parts?.length) fixtures.push([...new Set(parts)].join(" "));
+    }
+    throw new Error("Fictional native weather platform was not registered: HTTP " + weatherStatus + "; startup markers: " + (fixtures.join("; ") || "none"));
+  }
   const forecast = await request("/api/services/weather/get_forecasts?return_response", json({
     entity_id: "weather.harborline_example_forecast", type: "hourly",
   }, authorization));
