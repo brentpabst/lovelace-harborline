@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-type Lifecycle = typeof import("../src/ui/drawers.mjs");
+interface Lifecycle {
+  bindDrawerLifecycle(
+    dialog: HTMLDialogElement,
+    options: {
+      backdrop?:
+        "outside" | "surface" | false | (() => "outside" | "surface" | false);
+      onClose: () => HTMLElement | void;
+    },
+  ): void;
+  showDrawer(dialog: HTMLDialogElement, initialFocus?: HTMLElement): boolean;
+}
 const { bindDrawerLifecycle, showDrawer } = (await import(
   new URL("../dist/ui/drawers.mjs", import.meta.url).href
 )) as Lifecycle;
