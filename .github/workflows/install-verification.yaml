@@ -1,0 +1,60 @@
+name: Harborline disposable install verification
+
+on:
+  push:
+    branches: ["feat/17-install-verification"]
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: "Isolated HA: ${{ matrix.profile }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ["cards", "theme", "upgrade"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: matrix.profile != 'cards'
+        with:
+          repository: brentpabst/lovelace-harborline-theme
+          ref: a1d1a1940f5c12d9d416c1ef21e1d52d6e9ed6ea622aa6c2d836a8272b660e35
+          path: .local/verification-theme
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - name: Build and unpack the exact candidate package
+        run: |
+          npm run package
+          rm -r dist
+          mkdir dist
+          unzip -q release/harborline.zip -d dist
+      - name: Fetch and verify the published upgrade baseline
+        if: matrix.profile == 'upgrade'
+        run: |
+          mkdir -p .local/verification-baseline
+          curl --fail --silent --show-error --location https://github.com/brentpabst/lovelace-harborline/releases/download/v0.0.2/harborline.zip --output .local/baseline.zip
+          printf '%s  %s\n' ff3d207ed09f6a2b99b1e85f49d6b55871f3ebb7f0ae596dd99577db3508a656 .local/baseline.zip | sha256sum --check
+          unzip -q .local/baseline.zip -d .local/verification-baseline
+      - name: Run against disposable Home Assistant
+        env:
+          HARBORLINE_INSTALL_PROFILE: ${{ matrix.profile }}
+        run: |
+          if [ "$HARBORLINE_INSTALL_PROFILE" != cards ]; then
+            export HARBORLINE_VERIFY_THEME=.local/verification-theme/themes/harborline.yaml
+          fi
+          if [ "$HARBORLINE_INSTALL_PROFILE" = upgrade ]; then
+            export HARBORLINE_VERIFY_BASELINE=.local/verification-baseline
+          fi
+          node tests/ha-disposable.ts

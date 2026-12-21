@@ -6,13 +6,38 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { rmSync } from "node:fs";
-import { chmod, cp, mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { parse, stringify } from "yaml";
 import { configuration, fixtures, image, route } from "./ha-fixtures.ts";
 import { checkoutDemo, resolveExample } from "../scripts/release-model.ts";
 
 const root = process.cwd();
+const profile = process.env.HARBORLINE_INSTALL_PROFILE ?? "cards";
+assert(
+  ["cards", "theme", "upgrade"].includes(profile),
+  "Unknown install profile",
+);
+const themePath = process.env.HARBORLINE_VERIFY_THEME;
+const baseline = process.env.HARBORLINE_VERIFY_BASELINE;
+if (profile !== "cards")
+  assert(themePath, "A local theme YAML file is required");
+if (profile === "upgrade")
+  assert(baseline, "A verified v0.0.2 ZIP extraction is required");
+const themes = themePath
+  ? (parse(await readFile(themePath, "utf8")) as Record<string, unknown>)
+  : {};
+if (profile !== "cards") assert(Object.hasOwn(themes, "Harborline"));
+
 const check = spawnSync(
   "docker",
   ["version", "--format", "{{.Server.Version}}"],
@@ -97,9 +122,15 @@ function runCheck(env: NodeJS.ProcessEnv) {
 try {
   docker(["pull", image], 600000);
   await mkdir(resolve(volume, "www"), { recursive: true });
-  await cp(resolve(root, "dist"), resolve(volume, "www/harborline"), {
-    recursive: true,
-  });
+  const installed = resolve(volume, "www/harborline");
+  const candidate = resolve(root, "dist");
+  if (profile !== "theme") {
+    await cp(
+      profile === "upgrade" && baseline ? baseline : candidate,
+      installed,
+      { recursive: true },
+    );
+  }
   const exportedDashboard = resolveExample(
     checkoutDemo(),
     "/local/harborline/assets",
@@ -114,9 +145,21 @@ try {
   );
   await writeFile(
     resolve(volume, "harborline.json"),
-    JSON.stringify(exportedDashboard),
+    JSON.stringify(
+      profile === "upgrade"
+        ? {
+            ...exportedDashboard,
+            views: exportedDashboard.views.map((view) => ({
+              ...view,
+              theme: "Harborline",
+            })),
+          }
+        : exportedDashboard,
+    ),
   );
-  await writeFile(resolve(volume, "configuration.yaml"), configuration({}));
+  const config = parse(configuration(themes)) as Record<string, unknown>;
+  if (profile === "theme") delete config.lovelace;
+  await writeFile(resolve(volume, "configuration.yaml"), stringify(config));
   // Docker does not publish host ports for containers on an internal-only network.
   // Use a dedicated bridge with only the randomly assigned loopback port published.
   docker(["network", "create", "--driver", "bridge", name]);
@@ -227,132 +270,208 @@ try {
       "Onboarding step " + step.step + " failed: HTTP " + response.status,
     );
   }
-  for (const [entity, state] of Object.entries(fixtures())) {
-    const response = await request(
-      "/api/states/" + entity,
-      json(state, authorization),
+  async function verifyLoadedTheme(expected: boolean) {
+    const themeResult = await new Promise<{ themes?: Record<string, unknown> }>(
+      (accept, reject) => {
+        const socket = new WebSocket(
+          origin.replace(/^http:/, "ws:") + "/api/websocket",
+        );
+        const timeout = setTimeout(() => {
+          socket.close();
+          reject(Error("HA theme request timed out"));
+        }, 15000);
+        const finish = (
+          error?: Error,
+          result?: { themes?: Record<string, unknown> },
+        ) => {
+          clearTimeout(timeout);
+          socket.close();
+          if (error) reject(error);
+          else accept(result ?? {});
+        };
+        socket.addEventListener("error", () =>
+          finish(Error("HA theme WebSocket failed")),
+        );
+        socket.addEventListener("message", (event) => {
+          const msg = JSON.parse(String(event.data));
+          if (msg.type === "auth_required")
+            socket.send(
+              JSON.stringify({
+                type: "auth",
+                access_token: token.access_token,
+              }),
+            );
+          if (msg.type === "auth_ok")
+            socket.send(JSON.stringify({ id: 1, type: "frontend/get_themes" }));
+          if (msg.type === "auth_invalid")
+            finish(Error("Synthetic HA theme auth rejected"));
+          if (msg.id === 1) {
+            if (msg.success) finish(undefined, msg.result);
+            else
+              finish(Error("Home Assistant did not return its theme registry"));
+          }
+        });
+      },
     );
-    assert(
-      response.ok,
-      "Fixture " + entity + " failed: HTTP " + response.status,
+    assert.equal(
+      Object.hasOwn(themeResult.themes ?? {}, "Harborline"),
+      expected,
     );
   }
-  // The HTTP onboarding endpoints can become reachable before template platforms finish setup.
-  const weatherPath = "/api/states/weather.harborline_example_forecast";
-  const weatherDeadline = Date.now() + 45000;
-  let weatherStatus = 0;
-  do {
-    const result = await request(weatherPath, { headers: authorization });
-    weatherStatus = result.status;
-    if (result.ok) break;
-    if (weatherStatus !== 404) break;
-    await delay(1000);
-  } while (Date.now() < weatherDeadline);
-  function startupMarkers() {
-    // Local synthetic startup logs are inspected in memory. Only names of known fixture
-    // integrations and known config keys are printed, never full log lines or auth payloads.
-    const log = spawnSync("docker", ["logs", "--tail", "100", name], {
-      encoding: "utf8",
-      timeout: 5000,
-    });
-    const markers: string[] = [];
-    for (const line of (log.stderr + "\n" + log.stdout).split("\n")) {
-      if (
-        !/template|weather|lovelace|configuration\.yaml/.test(line) ||
-        !/ERROR|WARNING|Invalid/.test(line)
-      )
-        continue;
-      const parts = line.match(
-        /\b(?:invalid config|invalid option|required key|expected|setup failed|unexpected|template|weather|lovelace|default_entity_id|forecast_hourly|forecast_daily|condition_template|humidity_template|temperature_template|resource_mode)\b/gi,
+  if (profile === "theme") {
+    await verifyLoadedTheme(true);
+    assert.equal(
+      (await request("/local/harborline/harborline.js")).status,
+      404,
+    );
+    console.log(
+      "PASS theme-only: HA registered Harborline without Cards installed",
+    );
+  } else {
+    await verifyLoadedTheme(profile === "upgrade");
+    for (const [entity, state] of Object.entries(fixtures())) {
+      const response = await request(
+        "/api/states/" + entity,
+        json(state, authorization),
       );
-      if (parts?.length) markers.push([...new Set(parts)].join(" "));
+      assert(
+        response.ok,
+        "Fixture " + entity + " failed: HTTP " + response.status,
+      );
     }
-    return markers.join("; ") || "none";
-  }
-  if (weatherStatus !== 200)
-    throw new Error(
-      "Fictional native weather platform was not registered: HTTP " +
-        weatherStatus +
-        "; startup markers: " +
-        startupMarkers(),
-    );
-  for (const [type, wanted] of [
-    ["hourly", 24],
-    ["daily", 7],
-  ] as const) {
-    const deadline = Date.now() + 30000;
-    let count: number | undefined;
-    let status: number;
+    // The HTTP onboarding endpoints can become reachable before template platforms finish setup.
+    const weatherPath = "/api/states/weather.harborline_example_forecast";
+    const weatherDeadline = Date.now() + 45000;
+    let weatherStatus = 0;
     do {
-      const forecast = await request(
-        "/api/services/weather/get_forecasts?return_response",
-        json(
-          {
-            entity_id: "weather.harborline_example_forecast",
-            type,
-          },
-          authorization,
-        ),
-      );
-      status = forecast.status;
-      if (!forecast.ok) break;
-      const result = (await forecast.json()) as {
-        service_response?: Record<string, { forecast: unknown[] }>;
-      };
-      count =
-        result.service_response?.["weather.harborline_example_forecast"]
-          ?.forecast?.length;
-      if (count === wanted) break;
+      const result = await request(weatherPath, { headers: authorization });
+      weatherStatus = result.status;
+      if (result.ok) break;
+      if (weatherStatus !== 404) break;
       await delay(1000);
-    } while (Date.now() < deadline);
-    if (status !== 200 || count !== wanted) {
+    } while (Date.now() < weatherDeadline);
+    function startupMarkers() {
+      // Local synthetic startup logs are inspected in memory. Only names of known fixture
+      // integrations and known config keys are printed, never full log lines or auth payloads.
+      const log = spawnSync("docker", ["logs", "--tail", "100", name], {
+        encoding: "utf8",
+        timeout: 5000,
+      });
+      const markers: string[] = [];
+      for (const line of (log.stderr + "\n" + log.stdout).split("\n")) {
+        if (
+          !/template|weather|lovelace|configuration\.yaml/.test(line) ||
+          !/ERROR|WARNING|Invalid/.test(line)
+        )
+          continue;
+        const parts = line.match(
+          /\b(?:invalid config|invalid option|required key|expected|setup failed|unexpected|template|weather|lovelace|default_entity_id|forecast_hourly|forecast_daily|condition_template|humidity_template|temperature_template|resource_mode)\b/gi,
+        );
+        if (parts?.length) markers.push([...new Set(parts)].join(" "));
+      }
+      return markers.join("; ") || "none";
+    }
+    if (weatherStatus !== 200)
       throw new Error(
-        "Fictional " +
-          type +
-          " forecast incomplete: HTTP " +
-          status +
-          ", " +
-          count +
-          "/" +
-          wanted +
-          " rows; startup markers: " +
+        "Fictional native weather platform was not registered: HTTP " +
+          weatherStatus +
+          "; startup markers: " +
           startupMarkers(),
       );
+    for (const [type, wanted] of [
+      ["hourly", 24],
+      ["daily", 7],
+    ] as const) {
+      const deadline = Date.now() + 30000;
+      let count: number | undefined;
+      let status: number;
+      do {
+        const forecast = await request(
+          "/api/services/weather/get_forecasts?return_response",
+          json(
+            {
+              entity_id: "weather.harborline_example_forecast",
+              type,
+            },
+            authorization,
+          ),
+        );
+        status = forecast.status;
+        if (!forecast.ok) break;
+        const result = (await forecast.json()) as {
+          service_response?: Record<string, { forecast: unknown[] }>;
+        };
+        count =
+          result.service_response?.["weather.harborline_example_forecast"]
+            ?.forecast?.length;
+        if (count === wanted) break;
+        await delay(1000);
+      } while (Date.now() < deadline);
+      if (status !== 200 || count !== wanted) {
+        throw new Error(
+          "Fictional " +
+            type +
+            " forecast incomplete: HTTP " +
+            status +
+            ", " +
+            count +
+            "/" +
+            wanted +
+            " rows; startup markers: " +
+            startupMarkers(),
+        );
+      }
+    }
+
+    console.log(
+      "Disposable HA onboarding, fictional states and forecast check passed",
+    );
+    const storage = resolve(run, "playwright.json");
+    const frontendToken = {
+      ...token,
+      expires: Date.now() + token.expires_in * 1000,
+      hassUrl: origin,
+      clientId,
+    };
+    await writeFile(
+      storage,
+      JSON.stringify({
+        cookies: [],
+        origins: [
+          {
+            origin,
+            localStorage: [
+              { name: "hassTokens", value: JSON.stringify(frontendToken) },
+            ],
+          },
+        ],
+      }),
+      { mode: 0o600 },
+    );
+    const runBrowser = () =>
+      runCheck({
+        ...process.env,
+        HARBORLINE_STORAGE: storage,
+        HARBORLINE_TEST_ORIGIN: origin,
+        HARBORLINE_TEST_ROUTE: route,
+        HARBORLINE_NATIVE_NAVIGATION: "1",
+      });
+    await runBrowser();
+    console.log(
+      profile === "upgrade"
+        ? "PASS v0.0.2 baseline in the existing HA instance"
+        : "PASS cards-only on default HA theme",
+    );
+    if (profile === "upgrade") {
+      await rm(installed, { recursive: true, force: true });
+      await cp(candidate, installed, { recursive: true });
+      await verifyLoadedTheme(true);
+      await runBrowser();
+      console.log(
+        "PASS v0.0.2 to candidate update without altering HA config or installed theme",
+      );
     }
   }
-
-  console.log(
-    "Disposable HA onboarding, fictional states and forecast check passed",
-  );
-  const storage = resolve(run, "playwright.json");
-  const frontendToken = {
-    ...token,
-    expires: Date.now() + token.expires_in * 1000,
-    hassUrl: origin,
-    clientId,
-  };
-  await writeFile(
-    storage,
-    JSON.stringify({
-      cookies: [],
-      origins: [
-        {
-          origin,
-          localStorage: [
-            { name: "hassTokens", value: JSON.stringify(frontendToken) },
-          ],
-        },
-      ],
-    }),
-    { mode: 0o600 },
-  );
-  await runCheck({
-    ...process.env,
-    HARBORLINE_STORAGE: storage,
-    HARBORLINE_TEST_ORIGIN: origin,
-    HARBORLINE_TEST_ROUTE: route,
-    HARBORLINE_NATIVE_NAVIGATION: "1",
-  });
 } finally {
   cleanup();
 }
