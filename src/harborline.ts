@@ -2,7 +2,7 @@
 function loadGlobalStyle(file: string, id: string): Promise<void> {
   const existing = document.getElementById(id);
   if (existing) return Promise.resolve();
-  return new Promise<void>(resolve => {
+  return new Promise<void>((resolve) => {
     const link = document.createElement("link");
     link.id = id;
     link.rel = "stylesheet";
@@ -32,8 +32,8 @@ await Promise.all([
   import("./features/activity.mjs"),
   import("./features/appliances.mjs"),
 ]);
+(await import("./features/weather-register.mjs")).registerWeatherFamily();
 await Promise.all([
-  import("./features/weather-alerts.mjs"),
   import("./features/hockey.mjs"),
   import("./features/climate.mjs"),
   import("./features/security-entry.mjs"),
