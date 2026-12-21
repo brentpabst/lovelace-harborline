@@ -73,6 +73,24 @@ try {
         Number.isFinite(Number.parseFloat(await temp.innerText())),
         "HA should supply a numeric weather reading",
       );
+    } else if (artifact.tag === "harborline-ui-station-history") {
+      const chart = card.getByRole("img", {
+        name: "Temperature & dew point · last 24 hours",
+      });
+      await chart.waitFor();
+      await card.getByRole("button", { name: "6h", exact: true }).click();
+      await card
+        .getByRole("img", { name: "Temperature & dew point · last 6 hours" })
+        .waitFor();
+    } else if (artifact.tag === "harborline-weather-trend") {
+      const chart = card.getByRole("img", { name: "Wind speed over 6 hours" });
+      await chart.waitFor();
+      assert.match(
+        (await chart.locator(".wx-mini-line").getAttribute("d")) ?? "",
+        /L/,
+      );
+    } else if (artifact.tag === "harborline-ui-station-camera") {
+      await card.locator(".wx-camera-mount hui-picture-entity-card").waitFor();
     } else if (artifact.tag === "harborline-ui-station-rain") {
       const today = card.locator(".wx-rain-pair").getByText(/0\.31/);
       await today.waitFor();
