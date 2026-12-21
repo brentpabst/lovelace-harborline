@@ -1,3 +1,7 @@
+import {
+  recorderHistoryGroups,
+  recorderHistoryPath,
+} from "../recorder-history.mjs";
 import { choiceButton, renderCardShell } from "../ui/chrome.mjs";
 import { isCalmWind, weatherNumber as n } from "../weather-reading.mjs";
 type Point = [timestamp: number, value: number | null];
@@ -141,26 +145,18 @@ export function registerStationCards({
     if (cached?.until > Date.now()) return cached.request;
     const end = Date.now(),
       start = end - hours * 3600000;
-    const param = new URLSearchParams({
-      filter_entity_id: ids.join(","),
-      end_time: new Date(end).toISOString(),
-      minimal_response: "",
-      no_attributes: "",
+    const path = recorderHistoryPath(start, ids, {
+      end,
+      minimalResponse: "",
+      noAttributes: "",
+      encodeStart: true,
     });
     const request = Promise.resolve()
-      .then(() =>
-        hass.callApi(
-          "GET",
-          "history/period/" +
-            encodeURIComponent(new Date(start).toISOString()) +
-            "?" +
-            param,
-        ),
-      )
+      .then(() => hass.callApi("GET", path))
       .then((rows) => {
         const all: Record<string, Point[]> = {},
           rawById: Record<string, Point[]> = {};
-        for (const group of Array.isArray(rows) ? rows : []) {
+        for (const group of recorderHistoryGroups(rows)) {
           const id = group?.[0]?.entity_id;
           if (!ids.includes(id)) continue;
           const stride = Math.max(1, Math.ceil(group.length / 400)),
