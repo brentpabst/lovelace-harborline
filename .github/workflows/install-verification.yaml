@@ -25,9 +25,12 @@ jobs:
         if: matrix.profile != 'cards'
         with:
           repository: brentpabst/lovelace-harborline-theme
-          ref: a1d1a1940f5c12d9d416c1ef21e1d52d6e9ed6ea622aa6c2d836a8272b660e35
+          ref: feat/7-theme-contract
           path: .local/verification-theme
           persist-credentials: false
+      - name: Verify the pinned theme source
+        if: matrix.profile != 'cards'
+        run: test "$(git -C .local/verification-theme rev-parse HEAD)" = a1d1a1940f5c12d9d416c1ef21e1d52d6e9ed6ea622aa6c2d836a8272b660e35
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
           node-version: 24
