@@ -1,3 +1,4 @@
+import { renderCardShell } from "../ui/chrome.mjs";
 /* Desktop Team Tracker shares the mobile pill's data, logo validation and details dialog. */
 await customElements.whenDefined('harborline-ui-home-team-tracker');
 const TeamTracker=customElements.get('harborline-ui-home-team-tracker') as typeof import('./home.mjs').NavyTeamTracker;
@@ -148,10 +149,9 @@ class NavyTeamScoreboard extends TeamTracker {
     const active=g.teams?.length===2;
     const clickable=active&&this.cfg.show_details!==false;
     const hdr=this.cardHeader({title,kind:'eyebrow',action:clickable?'team-tracker':null,actionLabel:'Open game details',wholeCard:clickable});
-    if(!active){liveStatus(this,g,{});return '<section class="card scoreboard">'+hdr+'<p class="scoreboard-empty">'+html([g.matchup,g.subtitle].filter(Boolean).join(' · '))+'</p></section>';}
+    if(!active){liveStatus(this,g,{});return renderCardShell({className:"card scoreboard",label:title},hdr+'<p class="scoreboard-empty">'+html([g.matchup,g.subtitle].filter(Boolean).join(' · '))+'</p>');}
     const tv=channels(g),footer=[g.venue,tv.length===1?tv[0]:tv.length?tv[0]+' + '+(tv.length-1)+' more':''].filter(Boolean).map(html).join(' · ');
-    return '<section class="card scoreboard'+(clickable?' card-surface':'')+'" aria-label="'+html(title)+'">'+hdr+board(this,g)+
-      (footer?'<div class="scoreboard-footer">'+footer+'</div>':'')+'</section>';
+    return renderCardShell({className:"card scoreboard",label:title,opensOnClick:clickable},hdr+board(this,g)+(footer?'<div class="scoreboard-footer">'+footer+'</div>':''));
   }
 }
 const tag='harborline-ui-home-team-scoreboard';

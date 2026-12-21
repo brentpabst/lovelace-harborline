@@ -1,8 +1,7 @@
 import type { HomeAssistant, EntityStates } from "../types.js";
 import { asset } from "../ui/assets.mjs";
 import { attachHarborlineCardType, mobileLayoutReady, prepareHarborlineDrawer, drawerReady } from "../ui/drawers.mjs";
-import { choiceButton } from "../ui/chrome.mjs";
-import { connect } from "../ui/chrome.mjs";
+import { choiceButton, connect, renderCardShell } from "../ui/chrome.mjs";
 /* Reusable read-only Home Assistant Security activity card. */
 const RANGE_HOURS = [6, 12, 24, 48];
 const ROLE_DOMAINS = Object.freeze({
@@ -563,10 +562,7 @@ export class HarborlineSecurityTimeline extends Base {
       : !embedded && filtered.length > UI_LIMIT && this._limit >= UI_LIMIT
       ? "Showing the most recent " + UI_LIMIT + " matching events. Narrow the range to see fewer events."
       : "Only activity recorded by Home Assistant is shown.";
-    const surface=embedded?'<section aria-label="Recorded activity feed">'
-      :'<ha-card class="card" aria-label="' + escape(this._config.title) + '">' +
-        '<h2 class="label card-title">' + escape(this._config.title) + '</h2>';
-    const markup = surface +
+    const content =
       '<div class="digest"><h3 class="label">At a glance</h3><p>' + escape(text) + '</p></div>' +
       '<div class="controls"><label class="rangeline"><span>Show events from</span><select data-range aria-label="Activity time range">' +
       RANGE_HOURS.map(h => '<option value="' + h + '"' + (h === this._range ? ' selected' : '') + '>' + fmtRange(h) + "</option>").join("") +
@@ -574,7 +570,8 @@ export class HarborlineSecurityTimeline extends Base {
       '</div><div class="filters type-filters" role="group" aria-label="Camera detection types">' + buttons(["doorbell", "person", "vehicle", "animal", "package", "motion"]) +
       "</div></div>" + retry +
       (rows ? '<ul class="timeline" aria-label="Recorded events">' + rows + "</ul>" : '<p class="empty" role="status">' + empty + "</p>") +
-      more + (embedded && hasOlder ? "" : '<p class="footnote">' + note + "</p>") + (embedded?"</section>":"</ha-card>");
+      more + (embedded && hasOlder ? "" : '<p class="footnote">' + note + "</p>");
+    const markup=embedded?'<section aria-label="Recorded activity feed">'+content+'</section>':renderCardShell({className:"card",label:this._config.title},'<h2 class="label card-title">'+escape(this._config.title)+'</h2>'+content);
     const focus = this.shadowRoot.activeElement as HTMLElement;
     const eventToFocus = focus?.matches("[data-event-index]") ? this._shown?.[Number(focus.dataset.eventIndex)]?.key : undefined;
     this._shown = shortened;

@@ -10,6 +10,29 @@ export const styles = (root: ParentNode): HTMLLinkElement | undefined => {
   return link;
 };
 const escape = (x: unknown) => String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export interface CardShellOptions {
+  className?: string;
+  label?: string;
+  variant?: "standard" | "hero" | "media";
+  opensOnClick?: boolean;
+  data?: Record<`data-${string}`, string>;
+}
+function cardShellOpening({className="", label, variant="standard", opensOnClick=false, data={}}: CardShellOptions): string {
+  return `<ha-card data-harborline-card data-harborline-surface="${variant}" class="${escape(className)}${opensOnClick ? " card-surface" : ""}"${label ? ` aria-label="${escape(label)}"` : ""}${Object.entries(data).map(([k,value])=>` ${k}="${escape(value)}"`).join("")}>`;
+}
+// Feature renderers own the content. Both template and DOM callers use the same native shell.
+export function renderCardShell(options: CardShellOptions, content: string): string {
+  return cardShellOpening(options) + content + "</ha-card>";
+}
+export function createCardShell(options: CardShellOptions): HTMLElement {
+  const template=document.createElement("template");
+  template.innerHTML=renderCardShell(options,"");
+  return template.content.firstElementChild as HTMLElement;
+}
+export const cardChevron = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+export function cardTrigger(label: string, action?: string): string {
+  return `<button type="button" class="card-surface__trigger"${action ? ` data-action="${escape(action)}"` : ""} aria-label="${escape(label)}" aria-haspopup="dialog">${cardChevron}</button>`;
+}
 type IconMarkup = (name: string) => string;
 interface ActionOwner { action(action: string, html: string, css: string, disabled?: boolean): string }
 interface HeaderOptions {
@@ -27,7 +50,7 @@ export function cardHeader(owner: ActionOwner,{title,subtitle,kind='section',act
   const role=kind==='eyebrow'?'eyebrow':'section', h=role==='eyebrow'?'h3':'h2';
   const titleMarkup=title?`<${h} class="${role==='eyebrow'?'eyebrow ':''}card-header__title card-header__title--${role}" data-harborline-title="${role}">${escape(title)}</${h}>`:'';
   const button=action&&actionLabel?(wholeCard&&!disabled
-    ? `<button type="button" class="card-surface__trigger" data-action="${escape(action)}" aria-label="${escape(actionLabel)}" aria-haspopup="dialog">${icon('chevron')}</button>`
+    ? cardTrigger(actionLabel,action)
     : owner.action(action,`${escape(actionLabel)} ${icon('arrow')}`,'link card-header__link',disabled)):'';
   const description=subtitle&&titleMarkup?`<div>${titleMarkup}<p class="micro">${escape(subtitle)}</p></div>`:titleMarkup;
   return description||button?`<header class="card-header" data-harborline-pattern="card-header">${description}${button}</header>`:'';
@@ -61,9 +84,6 @@ export function connect(host: HTMLElement, root: ShadowRoot, cardPattern='standa
  const apply=()=>{
    styles(root);
    for(const el of root.querySelectorAll('h1'))el.dataset.harborlineTitle='page';
-   for(const el of root.querySelectorAll<HTMLElement>('.cycle-card, .wx-panel, #content > .card, section.agenda:not(.dialog-rows), ha-card.shell, .desk-climate, ha-card.card')) {
-     el.dataset.harborlineSurface=el.matches('section.agenda')?'hero':'standard';
-   }
    for(const [selector,name] of [
      ['.home-status-pill','pill'],['.wx-alert-banner, .alert-banner','alert-banner'],
      ['.cycle-fact, .wx-metric, .desk-climate-reading','metric'],

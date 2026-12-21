@@ -1,3 +1,4 @@
+import { renderCardShell } from "../ui/chrome.mjs";
 /* Desktop Climate uses HA entity capabilities and native climate service calls. */
 await customElements.whenDefined('harborline-ui-home-team-tracker');
 const Base=Object.getPrototypeOf(customElements.get('harborline-ui-home-team-tracker')) as typeof import('./home.mjs').NavyCard;
@@ -81,8 +82,7 @@ class NavyDesktopClimate extends Base {
   }
   render(){
     const title=this.cfg.title||'Climate';
-    return '<section class="card desk-climate" aria-label="'+h(title)+'">'+
-      this.cardHeader({title,kind:'eyebrow'})+'<div class="desk-climate-grid">'+this.cfg.zones.map(z=>this.tile(z)).join('')+'</div></section>';
+    return renderCardShell({className:"card desk-climate",label:title},this.cardHeader({title,kind:'eyebrow'})+'<div class="desk-climate-grid">'+this.cfg.zones.map(z=>this.tile(z)).join('')+'</div>');
   }
   activate(key){
     const [kind,arg,id]=key.split(':');
