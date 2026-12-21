@@ -1,0 +1,11 @@
+/* Keep the tallest celestial strokes inside the SVG at phone widths. */
+@media (max-width: 700px) {
+  .wx-hero-visual .atmosphere:is([data-effect="clear"], [data-effect="wind"]) .sky {
+    scale: 1.35;
+    translate: 0 10px;
+  }
+  .wx-hero-visual .atmosphere[data-effect="partial"] .sky {
+    scale: 1.08;
+    translate: 0 7px;
+  }
+}

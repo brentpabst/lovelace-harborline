@@ -1,0 +1,479 @@
+{
+  "bindings": {
+    "observations": {
+      "type": "custom:harborline-weather-feature",
+      "presentation": "local",
+      "entity": "weather.harborline_example_forecast",
+      "nws": "sensor.harborline_example_alert_feed",
+      "station_entity": "sensor.harborline_example_station_precipitation_rate"
+    },
+    "wind": {
+      "type": "custom:harborline-weather-trend",
+      "presentation": "wind",
+      "station_entity": "sensor.harborline_example_station_precipitation_rate"
+    },
+    "washer": {
+      "type": "custom:harborline-appliance-cycle-card",
+      "kind": "washer",
+      "title": "Demo washer",
+      "icon": "mdi:washing-machine",
+      "entity": "sensor.harborline_example_washer",
+      "phase_entity": "sensor.harborline_example_washer_phase",
+      "program_entity": "sensor.harborline_example_washer_program"
+    }
+  },
+  "dashboard": {
+    "title": "Harborline demonstration",
+    "views": [
+      {
+        "title": "Home",
+        "path": "home",
+        "theme": "Harborline",
+        "type": "sections",
+        "max_columns": 3,
+        "sections": [
+          {
+            "type": "grid",
+            "cards": [
+              {
+                "type": "custom:harborline-page",
+                "title": "Home",
+                "presentation": "home",
+                "sun_entity": "sun.harborline_example_daylight",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              },
+              {
+                "type": "custom:harborline-ui-home-weather-alert-banner",
+                "nws": "sensor.harborline_example_alert_feed",
+                "station_entity": "sensor.harborline_example_station_precipitation_rate",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                },
+                "visibility": [
+                  {
+                    "condition": "screen",
+                    "media_query": "(max-width: 700px)"
+                  }
+                ]
+              },
+              {
+                "type": "custom:harborline-ui-home-security",
+                "title": "Security",
+                "compact": true,
+                "read_only": true,
+                "alarm": "alarm_control_panel.harborline_example_panel",
+                "groups": {
+                  "doors": [
+                    {
+                      "entity": "binary_sensor.harborline_example_sample_contact",
+                      "name": "Demo contact"
+                    }
+                  ]
+                },
+                "grid_options": {
+                  "columns": 6,
+                  "rows": "auto"
+                },
+                "visibility": [
+                  {
+                    "condition": "screen",
+                    "media_query": "(max-width: 700px)"
+                  }
+                ]
+              },
+              {
+                "type": "custom:harborline-weather-feature",
+                "title": "Weather",
+                "presentation": "glimpse",
+                "compact": true,
+                "details_path": "/lovelace-harborline/weather",
+                "entity": "weather.harborline_example_forecast",
+                "nws": "sensor.harborline_example_alert_feed",
+                "station_entity": "sensor.harborline_example_station_precipitation_rate",
+                "grid_options": {
+                  "columns": 6,
+                  "rows": "auto"
+                },
+                "visibility": [
+                  {
+                    "condition": "screen",
+                    "media_query": "(max-width: 700px)"
+                  }
+                ]
+              },
+              {
+                "type": "custom:harborline-hockey-feature",
+                "presentation": "pill",
+                "entity": "sensor.harborline_example_scoreboard",
+                "grid_options": {
+                  "columns": 6,
+                  "rows": "auto"
+                },
+                "visibility": [
+                  {
+                    "condition": "screen",
+                    "media_query": "(max-width: 700px)"
+                  }
+                ]
+              },
+              {
+                "type": "custom:harborline-ui-home-assist",
+                "pipeline_id": "preferred",
+                "start_listening": false,
+                "grid_options": {
+                  "columns": 6,
+                  "rows": "auto"
+                },
+                "visibility": [
+                  {
+                    "condition": "screen",
+                    "media_query": "(max-width: 700px)"
+                  }
+                ]
+              },
+              {
+                "type": "custom:harborline-ui-home-calendar",
+                "title": "Demo calendar",
+                "days_to_show": 2,
+                "entities": [
+                  "calendar.harborline_example_events"
+                ],
+                "whole_card_action": true,
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              },
+              {
+                "type": "custom:harborline-ui-home-desktop-climate",
+                "title": "Demo climate",
+                "zones": [
+                  {
+                    "entity": "climate.harborline_example_studio",
+                    "label": "Demo zone"
+                  }
+                ],
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                },
+                "visibility": [
+                  {
+                    "condition": "screen",
+                    "media_query": "(min-width: 701px)"
+                  }
+                ]
+              },
+              {
+                "type": "custom:harborline-hockey-feature",
+                "presentation": "card",
+                "title": "Demo game",
+                "entity": "sensor.harborline_example_scoreboard",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                },
+                "visibility": [
+                  {
+                    "condition": "screen",
+                    "media_query": "(min-width: 701px)"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Security",
+        "path": "security",
+        "theme": "Harborline",
+        "type": "sections",
+        "max_columns": 3,
+        "sections": [
+          {
+            "type": "grid",
+            "cards": [
+              {
+                "type": "custom:harborline-page",
+                "title": "Security",
+                "presentation": "security",
+                "activity": {
+                  "type": "custom:harborline-security-timeline",
+                  "sources": [
+                    {
+                      "entity": "binary_sensor.harborline_example_sample_contact",
+                      "role": "door",
+                      "label": "Demo contact"
+                    }
+                  ]
+                },
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              },
+              {
+                "type": "custom:harborline-ui-security-alarm-panel",
+                "alarm": "alarm_control_panel.harborline_example_panel",
+                "groups": {
+                  "doors": [
+                    {
+                      "entity": "binary_sensor.harborline_example_sample_contact",
+                      "name": "Demo contact"
+                    }
+                  ]
+                },
+                "read_only": true,
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              },
+              {
+                "type": "custom:harborline-ui-security-entry-points",
+                "groups": {
+                  "doors": [
+                    {
+                      "entity": "binary_sensor.harborline_example_sample_contact",
+                      "name": "Demo contact"
+                    }
+                  ]
+                },
+                "read_only": true,
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              },
+              {
+                "type": "custom:harborline-security-cameras",
+                "title": "Optional demo camera",
+                "cameras": [
+                  "camera.harborline_example_optional"
+                ],
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Weather",
+        "path": "weather",
+        "theme": "Harborline",
+        "type": "sections",
+        "max_columns": 3,
+        "sections": [
+          {
+            "type": "grid",
+            "cards": [
+              {
+                "type": "custom:harborline-page",
+                "title": "Weather",
+                "presentation": "weather",
+                "station_entity": "sensor.harborline_example_station_precipitation_rate",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              },
+              {
+                "$binding": "observations",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                },
+                "visibility": [
+                  {
+                    "condition": "screen",
+                    "media_query": "(max-width: 700px)"
+                  }
+                ]
+              },
+              {
+                "$binding": "observations",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                },
+                "visibility": [
+                  {
+                    "condition": "screen",
+                    "media_query": "(min-width: 701px)"
+                  }
+                ]
+              },
+              {
+                "$binding": "wind",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                },
+                "visibility": [
+                  {
+                    "condition": "screen",
+                    "media_query": "(max-width: 700px)"
+                  }
+                ]
+              },
+              {
+                "$binding": "wind",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                },
+                "visibility": [
+                  {
+                    "condition": "screen",
+                    "media_query": "(min-width: 701px)"
+                  }
+                ]
+              },
+              {
+                "type": "custom:harborline-ui-station-forecast",
+                "entity": "weather.harborline_example_forecast",
+                "period": "hourly",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              },
+              {
+                "type": "custom:harborline-ui-station-forecast",
+                "entity": "weather.harborline_example_forecast",
+                "period": "daily",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              },
+              {
+                "type": "custom:harborline-ui-station-rain",
+                "station_entity": "sensor.harborline_example_station_precipitation_rate",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              },
+              {
+                "type": "custom:harborline-weather-trend",
+                "presentation": "sky",
+                "station_entity": "sensor.harborline_example_station_precipitation_rate",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              },
+              {
+                "type": "custom:harborline-ui-station-history",
+                "station_entity": "sensor.harborline_example_station_precipitation_rate",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              },
+              {
+                "type": "custom:harborline-ui-station-camera",
+                "title": "Optional demo station camera",
+                "entity": "camera.harborline_example_optional",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Appliances",
+        "path": "appliances",
+        "theme": "Harborline",
+        "type": "sections",
+        "max_columns": 3,
+        "sections": [
+          {
+            "type": "grid",
+            "cards": [
+              {
+                "type": "custom:harborline-page",
+                "title": "Appliances",
+                "presentation": "appliances",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              },
+              {
+                "$binding": "washer",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                },
+                "visibility": [
+                  {
+                    "condition": "screen",
+                    "media_query": "(max-width: 700px)"
+                  }
+                ]
+              },
+              {
+                "$binding": "washer",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                },
+                "visibility": [
+                  {
+                    "condition": "screen",
+                    "media_query": "(min-width: 701px)"
+                  }
+                ]
+              },
+              {
+                "type": "custom:harborline-appliance-cycle-card",
+                "kind": "dryer",
+                "title": "Demo dryer",
+                "icon": "mdi:tumble-dryer",
+                "entity": "sensor.harborline_example_dryer",
+                "phase_entity": "sensor.harborline_example_dryer_phase",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              },
+              {
+                "type": "custom:harborline-appliance-cycle-card",
+                "kind": "dishwasher",
+                "title": "Demo dishwasher",
+                "icon": "mdi:dishwasher",
+                "entity": "sensor.harborline_example_dishwasher",
+                "phase_entity": "sensor.harborline_example_dishwasher_phase",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              },
+              {
+                "type": "history-graph",
+                "title": "Demo temperature history",
+                "entities": [
+                  "sensor.harborline_example_cold_storage_temperature"
+                ],
+                "hours_to_show": 12
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

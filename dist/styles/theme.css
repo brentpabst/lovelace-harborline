@@ -1,0 +1,82 @@
+/* Shared Harborline role tokens. Existing palettes can supply values through the theme. */
+:root,:host {
+  --ds-font-ui:var(--harborline-font-body,Lato,"Segoe UI",system-ui,sans-serif);
+  --ds-font-display:var(--harborline-font-display,"Libre Baskerville",Palatino,Georgia,serif);
+  --ds-ink:var(--primary-text-color,#17263a);
+  --ds-surface:var(--harborline-ui-surface,var(--ha-card-background,#fffdfa));
+  --ds-line:var(--harborline-ui-line,var(--ha-card-border-color,#dde2dc));
+  --ds-radius:var(--harborline-ui-radius-card,22px);
+  --ds-gutter:16px;
+  --ds-card-padding:16px 18px;
+  --ds-card-padding-phone:11px 15px;
+  --ds-title:700 1.25rem/1.2 var(--ds-font-display);
+  --ds-eyebrow:500 13px/20px var(--ds-font-ui);
+  --ds-page-title:400 clamp(42px,6vw,74px)/1.02 var(--ds-font-display);
+  --ds-standard-title:var(--ds-eyebrow);--ds-standard-title-case:uppercase;--ds-standard-tracking:.045em;--ds-standard-title-color:var(--harborline-ui-accent,var(--primary-color));
+}
+:host([harborline-ui-dark]) {
+  --ds-ink:var(--primary-text-color,#f5f3ee);
+  --ds-surface:var(--harborline-ui-surface,var(--ha-card-background,#1b283a));
+  --ds-line:var(--harborline-ui-line,var(--ha-card-border-color,#36465d));
+}
+:where([data-harborline-surface]){--ds-surface-border:1px solid var(--ds-line);box-sizing:border-box;}
+[data-harborline-surface="standard"][data-harborline-surface]{
+  color:var(--ds-ink);background:var(--ds-surface);border:var(--ds-surface-border);
+  border-radius:var(--ds-radius);padding:var(--ds-card-padding);box-shadow:none;
+}
+[data-harborline-surface="hero"][data-harborline-surface]{
+  border-radius:var(--harborline-radius-hero,24px);
+  /* Preserve the authored hero padding, illustration, and event layout. */
+}
+[data-harborline-title="page"][data-harborline-title]{font:var(--ds-page-title);letter-spacing:-.015em;}
+[data-harborline-title="section"][data-harborline-title],[data-harborline-pattern=title][data-harborline-pattern]{font:var(--ds-title);color:var(--ds-ink);}
+[data-harborline-title="eyebrow"][data-harborline-title]{font:var(--ds-eyebrow);letter-spacing:.045em;text-transform:uppercase;}
+[data-harborline-pattern="card-header"]{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0;}
+[data-harborline-pattern=pill]{--ds-pill-height:64px;min-block-size:var(--ds-pill-height);font-family:var(--ds-font-ui);}
+[data-harborline-pattern=metric]{font-variant-numeric:tabular-nums;}
+progress[data-harborline-pattern=progress]{border-radius:999px;overflow:hidden;}
+[data-harborline-pattern=trend]{font-variant-numeric:tabular-nums;}
+:where(.harborline-appliance-sheet,.harborline-detail-drawer){--sheet-font:var(--ds-font-ui);}
+@media(max-width:1049px){
+ :host, :root {--ds-card-padding:var(--ds-card-padding-phone);--ds-title:700 1.5rem/normal var(--ds-font-display);}
+ [data-harborline-title="section"][data-harborline-title],[data-harborline-pattern=title][data-harborline-pattern]{letter-spacing:normal;text-transform:none;}
+}
+@media(max-width:700px){
+ [data-harborline-pattern=alert-banner]{min-width:0;max-width:100%;font-family:var(--ds-font-ui);}
+}
+[data-harborline-pattern=choice][data-harborline-pattern]{
+ min-height:36px;padding:5px 10px;border:1px solid var(--ds-line);border-radius:9px;
+ color:var(--ds-ink);background:var(--ds-surface);font-family:var(--ds-font-ui);
+}
+[data-harborline-pattern=choice][aria-pressed=true]{
+ border-color:var(--harborline-ui-accent,var(--primary-color));box-shadow:inset 0 -2px var(--harborline-ui-accent,var(--primary-color));
+}
+[data-harborline-pattern=choice]:focus-visible{outline:2px solid var(--harborline-ui-accent,var(--primary-color));outline-offset:2px;}
+@media(pointer:coarse){[data-harborline-pattern=choice][data-harborline-pattern]{min-height:44px;}}
+
+/* Paint a usable readout even before its optional weather artwork arrives. */
+:where(.wx-compass){fill:none;stroke:var(--harborline-ui-accent,var(--primary-color,#4578af));stroke-width:1.1;}
+:where(.wx-compass text){fill:var(--ds-ink);stroke:none;text-anchor:middle;font:11px var(--ds-font-ui);}
+:where(.wx-compass .wx-needle,.wx-compass .wx-compasshub){fill:var(--harborline-ui-accent,var(--primary-color,#4578af));}
+:where([data-harborline-surface="hero"]){background-color:var(--ds-surface);border:1px solid var(--ds-line);color:var(--ds-ink);}
+
+
+/* Only cards adopting the standard Harborline role get these two shared rules.
+   The specificity plus importance intentionally defeats the legacy role/source
+   overrides without changing renderer markup or anything inside a drawer. */
+[data-harborline-surface="standard"][data-harborline-surface]{padding:var(--ds-card-padding)!important;}
+[data-harborline-surface="standard"] :is([data-harborline-title],[data-harborline-pattern="title"]){
+ font:var(--ds-standard-title)!important;letter-spacing:var(--ds-standard-tracking)!important;
+ text-transform:var(--ds-standard-title-case)!important;color:var(--ds-standard-title-color)!important;
+}
+[data-harborline-title="page"][data-harborline-title]{letter-spacing:-.025em;}
+@media(max-width:1049px){
+ :host,:root{--ds-standard-title:700 1.5rem/1.2 var(--ds-font-display);--ds-standard-title-case:none;
+ --ds-standard-tracking:normal;--ds-standard-title-color:var(--ds-ink);}
+ :host(harborline-ui-home-section-title) [data-harborline-title]{
+   font:var(--ds-standard-title)!important;color:var(--ds-standard-title-color)!important;
+ }
+}
+@media(max-width:700px){
+ :host,:root{--ds-page-title:400 clamp(37px,10vw,48px)/1.02 var(--ds-font-display);}
+}

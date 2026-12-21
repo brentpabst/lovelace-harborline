@@ -1,0 +1,25 @@
+:host{--security-green:#146754;--security-amber:#805600;--security-red:#a62e43}
+:host([harborline-ui-dark]){--security-green:#8cdbc2;--security-amber:#ffd48a;--security-red:#ff9eac}
+.security-tone-clear{color:var(--security-green)}
+.security-tone-caution{color:var(--security-amber)}
+.security-tone-problem{color:var(--security-red)}
+.security{padding:16px 18px 13px;min-width:0}
+.security ha-icon,.security-dialog ha-icon,.security-compact ha-icon{--mdc-icon-size:17px;flex:none;color:var(--harborline-ui-accent)}
+.security-alarm{margin-block:10px 4px}
+.security-alarm-button,.security-compact-button{background:var(--harborline-ui-tint);border:1px solid transparent;border-radius:var(--harborline-ui-radius-control,14px);color:var(--primary-text-color);cursor:pointer;font:inherit;min-width:0;min-height:44px;padding:8px 10px;width:100%;text-align:start}
+.security-alarm-button{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.security-alarm-button > span,.security-row > span,.security-compact-button > span{display:flex;align-items:center;gap:8px;font-weight:650;min-width:0}
+.security-group+.security-group{border-block-start:1px solid var(--harborline-ui-line)}
+.security-row{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:38px;font-size:14px}
+.security-row strong{text-align:end;overflow-wrap:anywhere}
+.security-exceptions{list-style:none;margin:0 0 6px;padding:0 0 0 25px;font-size:12px}
+.security-exceptions li{display:flex;justify-content:space-between;gap:8px;padding-block:3px;overflow-wrap:anywhere}
+.security-exceptions li span:last-child{text-align:end}
+.security-more{border:0;background:none;color:var(--harborline-ui-accent);padding:2px 0 8px 25px;cursor:pointer;font:inherit;font-size:12px;text-decoration:underline}
+.security-compact-button{display:grid;gap:3px;min-height:54px}
+.security-compact-button small{font-size:11px;font-weight:650}
+.security-alarm-modal{font-weight:700;margin-block-end:6px}
+.security-dialog-copy{font-size:14px;line-height:1.5;margin-block-end:12px}
+.security-dialog{margin-block-end:12px}
+.security :focus-visible,.security-compact :focus-visible,.security-dialog :focus-visible{outline:2px solid var(--harborline-ui-accent);outline-offset:2px}
+@container(max-width:350px){.security{padding-inline:13px}}

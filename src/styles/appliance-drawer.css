@@ -1,0 +1,40 @@
+@import url("./harborline-appliance-cycle-off.css");
+
+ha-card.cycle-card[data-mode=finished] { min-height:0 }
+ha-card.cycle-card[data-mode=finished] .body {
+  min-height:0;
+  border-bottom:0;
+  padding-block:7px 3px;
+}
+ha-card.cycle-card[data-mode=finished] .eyebrow { display:none }
+
+@media (max-width:600px) {
+  ha-card.cycle-card[data-kind=dishwasher] .foot:has(.cycle-extras) {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:baseline;
+    gap:4px 8px;
+  }
+  ha-card.cycle-card[data-kind=dishwasher] .foot:has(.cycle-extras) > .cycle-countdown-bar {
+    flex:0 0 100%;
+    width:100%;
+  }
+  ha-card.cycle-card[data-kind=dishwasher] .foot > .cycle-timing { display:contents }
+  ha-card.cycle-card[data-kind=dishwasher] .cycle-timing > .cycle-fact {
+    flex:1 0 max-content;
+    white-space:nowrap;
+  }
+  ha-card.cycle-card[data-kind=dishwasher] .foot > .cycle-extras {
+    display:block;
+    flex:0 0 auto;
+    margin:0;
+  }
+  ha-card.cycle-card[data-kind=dishwasher] .cycle-extras .cycle-fact {
+    display:flex;
+    flex-wrap:nowrap;
+    align-items:baseline;
+    gap:4px;
+    white-space:nowrap;
+  }
+  ha-card.cycle-card[data-kind=dishwasher] .cycle-extras dd { margin:0 }
+}

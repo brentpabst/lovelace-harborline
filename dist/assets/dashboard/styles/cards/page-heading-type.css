@@ -1,0 +1,9 @@
+/* Shared Harborline heading type, used by Home and Weather. */
+[data-harborline-page-heading] .eyebrow {
+  margin:0 0 4px; color:var(--primary-color); font-size:12px;
+  font-weight:500; letter-spacing:.045em; line-height:1.4; text-transform:uppercase;
+}
+[data-harborline-page-heading] h1 {
+  font:400 clamp(42px,6vw,74px)/1.02 var(--harborline-font-display,'Libre Baskerville',Palatino,Georgia,serif);
+  color:var(--primary-text-color); letter-spacing:-.025em;
+}

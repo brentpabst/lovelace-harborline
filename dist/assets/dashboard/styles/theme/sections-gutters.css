@@ -1,0 +1,8 @@
+:host {
+  --harborline-card-gutter: 16px;
+  --ha-view-sections-row-gap: var(--harborline-card-gutter);
+  --ha-view-sections-column-gap: var(--harborline-card-gutter);
+  --ha-view-sections-narrow-column-gap: var(--harborline-card-gutter);
+  --ha-section-grid-row-gap: var(--harborline-card-gutter);
+  --ha-section-grid-column-gap: var(--harborline-card-gutter);
+}

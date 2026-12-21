@@ -1,0 +1,9 @@
+# Validation and release gate
+
+1. Run `npm test`. It checks the independent four-view example and its responsive bindings, the rebuild, asset privacy rules, native module syntax, and mocked appliance control capability rules.
+2. Validate the real YAML privately on an isolated Home Assistant instance. Compare before/after at phone and desktop widths in light and dark. Test native rendering and all four tabs, not a single focus feature. Inspect the 700/701, 1049/1050 and 1299/1300 responsive edges.
+3. Cover nested drawer focus/dismissal, weather alerts/no alerts, score pregame/live/final, scheduled/running/paused/done appliances, unavailable values, actual input binding, and recovery if initial styles lag or fail. Simulate lock/cover/alarm and appliance writes; no live hardware actions to prove a UI change.
+4. Verify the installed resource and tree with the chosen install method. Explicitly label which results are synthetic or browser-emulated; stream playback, voice, iOS/Android Companion behavior and push delivery require their own tests. Confirm there are no real data in fixture screenshots being published.
+5. Check that no tracked or generated content contains instance data, and that release rollback still works. Approve a live cutover separately.
+
+The optional `tests/browser.mjs` is a local smoke runner across the 16 page/width/theme combinations. Install Playwright in a separate test setup (or temporarily with `npm install --no-save --package-lock=false playwright`), install its Chromium, then point the runner at your loopback **disposable** HA instance. Supply a normal authenticated Playwright storage-state file under `.local/`, and a fixture with the dashboard and sample entities loaded. Run `node tests/browser.mjs`; it blocks external browser requests and exercises only opening/dismissing read-only drawer UI. It does not install or expose private dashboard state.

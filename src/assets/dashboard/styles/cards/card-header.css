@@ -1,0 +1,13 @@
+/* The shared title/action row. Card bodies and hero typography stay local. */
+.card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0}
+.card-header__title{min-width:0;overflow-wrap:anywhere;margin:0}
+.card-header__title--eyebrow{font-size:13px;line-height:20px}
+.card-header__title--section{font-size:17px!important;line-height:20px!important;font-weight:750!important}
+.card-header .card-header__link{justify-self:end;flex:0 1 auto;min-width:0;min-height:20px;margin:0;margin-inline-start:auto;gap:6px;font-size:14px;line-height:20px;font-weight:700;text-align:end;overflow-wrap:anywhere}
+.card-header .card-header__link svg{width:15px;height:15px}
+.weather .card-header__link{color:var(--harborline-ui-accent)}
+@container(max-width:275px){.card-header{gap:6px}.card-header .card-header__link{font-size:12px}}
+@media(pointer:coarse){.card-header .card-header__link{min-height:44px;align-items:flex-start}}
+/* Same content inset for titled panels; the calendar keeps its hero treatment. */
+#content > :is(.weather,.agenda,.house,.actions,.presence,.presence-mobile){padding-block-start:16px;padding-inline:18px}
+@container(max-width:350px){#content > :is(.weather,.agenda,.house,.actions,.presence,.presence-mobile){padding-block-start:14px;padding-inline:13px}}

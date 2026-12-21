@@ -1,0 +1,48 @@
+/* One label rail and one status rail in the phone overview. */
+@media (max-width: 700px) {
+  dialog:has(.security-overview) {
+    box-sizing: border-box;
+    width: min(calc(100% - 24px), 540px);
+    padding: 16px;
+  }
+  dialog:has(.security-overview) > h2 {
+    font-family: var(--harborline-font-display, var(--harborline-ui-font-display, "Libre Baskerville", Palatino, Georgia, serif));
+    line-height: 1.2;
+    margin: 0 0 12px;
+  }
+  .security-overview { --security-start: 8px; --security-end: 29px; margin-block-end: 0; }
+  .security-overview .security-alarm { margin-block: 0 4px; }
+  .security-overview .security-alarm-button {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) fit-content(50%);
+    padding: 8px var(--security-end) 8px var(--security-start);
+    border: 0;
+    font-size: 14px;
+  }
+  .security-overview .security-alarm-button > ha-icon {
+    position: absolute;
+    inset-inline-end: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .security-overview .security-alarm-button > strong { text-align: end; overflow-wrap: anywhere; }
+  .security-overview .security-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(50%);
+    min-height: 38px;
+    padding-inline: var(--security-start) var(--security-end);
+  }
+  .security-overview .security-exceptions {
+    padding-inline: calc(var(--security-start) + 25px) var(--security-end);
+  }
+  .security-overview .security-exceptions li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(50%);
+    align-items: baseline;
+    gap: 4px 10px;
+    padding-block: 4px;
+  }
+  .security-overview .security-exception-end { min-width: 0; text-align: end; overflow-wrap: anywhere; }
+  .security-overview .security-lock-button { min-height: 44px; }
+  dialog:has(.security-overview) > form { margin-top: 12px; }
+}

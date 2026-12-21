@@ -1,0 +1,2 @@
+/* Remove the empty grid item, not just its contents. Keep it visible to the editor. */
+.container:not(.edit-mode) .card[data-harborline-alert-empty] { display: none; }

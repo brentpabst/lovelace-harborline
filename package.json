@@ -1,0 +1,1 @@
+{"name":"lovelace-harborline","private":true,"type":"module","scripts":{"build":"python3 scripts/build.py","test":"python3 tests/check_release.py"}}

@@ -1,0 +1,22 @@
+{
+  "washer": {
+    "controls": {
+      "course": "select.harborline_example_washer_program",
+      "start": "button.harborline_example_washer_start",
+      "pause": "button.harborline_example_washer_pause"
+    }
+  },
+  "dryer": {
+    "controls": {
+      "course": "select.harborline_example_dryer_program",
+      "start": "button.harborline_example_dryer_start",
+      "pause": "button.harborline_example_dryer_pause"
+    }
+  },
+  "dishwasher": {
+    "supplies": {
+      "rinse_aid": "sensor.harborline_example_rinse_aid",
+      "powerdisk": "sensor.harborline_example_detergent"
+    }
+  }
+}

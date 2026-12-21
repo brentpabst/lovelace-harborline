@@ -1,0 +1,6 @@
+/* The shared Weather heading is reused here without its weather-only status. */
+.wx-page-title aside{display:none!important}
+
+/* Optional styles for the graph and settings cards, inheriting Harborline colors. */
+ha-card{border-radius:var(--ha-card-border-radius,22px)}
+.card-header,.header .name{font-size:17px!important;font-weight:750!important;color:var(--primary-text-color)!important}

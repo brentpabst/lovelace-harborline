@@ -1,0 +1,41 @@
+/* Reserve a new dashboard row; the pill itself spans the same six slots as its siblings. */
+@media (max-width: 700px) {
+  :host(:not([native-pill-width])) #content button.home-status-pill {
+    --team-pill-gap: var(--ha-section-grid-column-gap, 8px);
+    inline-size: calc((100% + var(--team-pill-gap)) * 6 / var(--grid-column-count, 12) - var(--team-pill-gap));
+  }
+  #content .home-pill-title {
+    max-inline-size: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* Team marks occupy the matchup title, not the pill's leading icon slot. */
+@media (max-width: 700px) {
+  #content .team-matchup {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    min-block-size: 17px;
+    font-size: 11px;
+  }
+  #content .team-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  #content .team-mark img {
+    display: block;
+    inline-size: 16px;
+    block-size: 16px;
+    object-fit: contain;
+  }
+
+}
+
+@media (max-width: 350px) {
+  #content .team-matchup { font-size: 9.5px; gap: 2px; }
+  #content .team-mark img { inline-size: 12px; block-size: 12px; }
+}

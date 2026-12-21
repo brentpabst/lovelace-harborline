@@ -1,0 +1,4 @@
+/* Start the second mobile pill row at the native six-column width. */
+@media (max-width:700px) {
+  .card[data-harborline-pill-row-start] { grid-column:1 / span 6; }
+}

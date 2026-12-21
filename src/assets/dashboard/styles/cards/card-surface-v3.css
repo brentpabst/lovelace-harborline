@@ -1,0 +1,27 @@
+/* Shared whole-card modal trigger. The trigger is a real button; the card keeps
+   its headings and readable content, and inline actions remain separate. */
+.card-surface{position:relative;isolation:isolate}
+.card-header .card-surface__trigger{flex:none;min-width:20px;min-height:20px;margin:0 0 0 auto;padding:0;border:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer}
+.card-surface__trigger svg{width:16px;height:16px;opacity:.72}
+.card-surface__trigger::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit}
+.card-surface__trigger:focus-visible{outline:none}
+.card-surface__trigger:focus-visible::after{outline:2px solid currentColor;outline-offset:-4px}
+.card-surface .alert-link{position:relative;z-index:2}
+@media(hover:hover){.card-surface__trigger:hover svg{opacity:1}}
+
+/* Give the outlook even outer gutters and a softer inner curve. */
+#content > .weather.card-surface{
+  --wx-edge:18px;
+  padding-inline:var(--wx-edge);
+  padding-block-end:var(--wx-edge);
+}
+#content > .weather.card-surface > .wx-outlook{
+  border-radius:var(--harborline-ui-radius-control,14px);
+  padding:9px 12px;
+}
+@container(max-width:350px){
+  #content > .weather.card-surface{--wx-edge:13px}
+}
+.card-surface__trigger::after{border-radius:var(--harborline-ui-radius-card,22px)}
+.agenda.card-surface .card-surface__trigger::after{border-radius:var(--harborline-ui-radius-hero,24px)}
+.agenda.compact.card-surface .card-surface__trigger::after{border-radius:20px}
