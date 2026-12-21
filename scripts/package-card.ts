@@ -184,6 +184,49 @@ export const applianceArtifact = {
   ],
 } as const;
 
+export const homeArtifacts = [
+  {
+    entry: "features/calendar.mjs",
+    tag: "harborline-ui-home-calendar",
+    file: "harborline-calendar.zip",
+    files: [
+      ...sharedDeviceAssets,
+      "features/calendar.mjs",
+      "assets/dashboard/styles/cards/calendar-swoosh.css",
+    ],
+  },
+  {
+    entry: "features/assist.mjs",
+    tag: "harborline-ui-home-assist",
+    file: "harborline-assist.zip",
+    files: [...sharedDeviceAssets, "features/assist.mjs"],
+  },
+  {
+    entry: "card-entries/security-summary.mjs",
+    tag: "harborline-ui-home-security",
+    file: "harborline-security-summary.zip",
+    files: [
+      ...sharedDeviceAssets,
+      "card-entries/security-summary.mjs",
+      "features/home-security.mjs",
+      "assets/dashboard/styles/cards/security-lock-actions.css",
+    ],
+  },
+  {
+    entry: "card-entries/weather-alerts.mjs",
+    tag: "harborline-ui-home-weather-alert-banner",
+    file: "harborline-weather-alerts.zip",
+    files: [
+      ...currentWeatherArtifact.files.filter(
+        (file) => file !== currentWeatherArtifact.entry,
+      ),
+      "card-entries/weather-alerts.mjs",
+      "features/weather-alerts.mjs",
+      "weather-reading.mjs",
+    ],
+  },
+];
+
 export const standaloneArtifacts = [
   ...weatherBrowserArtifacts,
   cameraArtifact,
@@ -192,6 +235,7 @@ export const standaloneArtifacts = [
   ...securityDeviceArtifacts,
   ...hockeyArtifacts,
   applianceArtifact,
+  ...homeArtifacts,
 ] as const;
 
 export async function packageStandaloneArtifacts(directory = root) {

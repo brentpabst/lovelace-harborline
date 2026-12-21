@@ -91,3 +91,13 @@ The Appliance Cycle ZIP (`harborline-appliance-cycle.zip`) installs
 `custom:harborline-appliance-cycle-card` type, with a kind and status sensor.
 History and remote controls require the relevant Home Assistant entities
 and features. This resource registers no header or page wrapper.
+
+The following Home surfaces are also standalone. They do not require the
+Home tab or any other Harborline resource.
+
+| Archive                           | JavaScript module                   | Card type                                        | Intentional prerequisites                                                 |
+| --------------------------------- | ----------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------- |
+| `harborline-calendar.zip`         | `features/calendar.mjs`             | `custom:harborline-ui-home-calendar`             | At least one configured HA calendar to display events                     |
+| `harborline-assist.zip`           | `features/assist.mjs`               | `custom:harborline-ui-home-assist`               | HA frontend and an available Assist pipeline                              |
+| `harborline-security-summary.zip` | `card-entries/security-summary.mjs` | `custom:harborline-ui-home-security`             | Admin-configured alarm and entry sensors or devices, with existing guards |
+| `harborline-weather-alerts.zip`   | `card-entries/weather-alerts.mjs`   | `custom:harborline-ui-home-weather-alert-banner` | A configured supported alert or lightning sensor; otherwise hidden        |
