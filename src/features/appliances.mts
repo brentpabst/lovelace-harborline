@@ -7,8 +7,12 @@ import {
   mobileLayoutReady,
   makeDrawerHeader,
 } from "../ui/drawers.mjs";
-import { connect, createCardShell } from "../ui/chrome.mjs";
-import { makeCardHeader, sharedStylesheet } from "../ui/card-shell.mjs";
+import {
+  connect,
+  createCardShell,
+  makeCardHeader,
+  sharedStylesheet,
+} from "../ui/chrome.mjs";
 import type { HomeAssistant } from "../types.js";
 import type {
   ApplianceConfig,
@@ -1222,14 +1226,15 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     if (focus) open.focus({ preventScroll: true });
   }
 }
-if (!customElements.get("harborline-appliance-cycle-card"))
-  customElements.define(
-    "harborline-appliance-cycle-card",
-    HarborlineApplianceCycleCard,
-  );
-window.customCards = window.customCards || [];
-window.customCards.push({
-  type: "harborline-appliance-cycle-card",
-  name: "Harborline Appliance Cycle",
-  description: "Appliance status and a detail sheet with supported controls.",
-});
+const tag = "harborline-appliance-cycle-card";
+if (!customElements.get(tag)) {
+  customElements.define(tag, HarborlineApplianceCycleCard);
+}
+window.customCards ??= [];
+if (!window.customCards.some((card) => card.type === tag)) {
+  window.customCards.push({
+    type: tag,
+    name: "Harborline Appliance Cycle",
+    description: "Appliance status and a detail sheet with supported controls.",
+  });
+}

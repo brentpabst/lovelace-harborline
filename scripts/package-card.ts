@@ -170,6 +170,20 @@ export const hockeyArtifacts = [
   ],
 }));
 
+export const applianceArtifact = {
+  entry: "features/appliances.mjs",
+  file: "harborline-appliance-cycle.zip",
+  tag: "harborline-appliance-cycle-card",
+  files: [
+    ...sharedSecurityAssets,
+    "features/appliances.mjs",
+    "recorder-history.mjs",
+    "styles/appliance-card.css",
+    "styles/appliance-drawer.css",
+    "styles/card-shell.css",
+  ],
+} as const;
+
 export const standaloneArtifacts = [
   ...weatherBrowserArtifacts,
   cameraArtifact,
@@ -177,6 +191,7 @@ export const standaloneArtifacts = [
   climateArtifact,
   ...securityDeviceArtifacts,
   ...hockeyArtifacts,
+  applianceArtifact,
 ] as const;
 
 export async function packageStandaloneArtifacts(directory = root) {

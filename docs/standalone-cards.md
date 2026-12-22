@@ -85,3 +85,9 @@ are optional.
 | ---------------------------------- | ------------------------------- | ------------------------------------------- |
 | `harborline-hockey-scoreboard.zip` | `features/hockey.mjs`           | `custom:harborline-ui-home-team-scoreboard` |
 | `harborline-team-tracker.zip`      | `card-entries/team-tracker.mjs` | `custom:harborline-ui-home-team-tracker`    |
+
+The Appliance Cycle ZIP (`harborline-appliance-cycle.zip`) installs
+`features/appliances.mjs` as a JavaScript Module. Use the existing
+`custom:harborline-appliance-cycle-card` type, with a kind and status sensor.
+History and remote controls require the relevant Home Assistant entities
+and features. This resource registers no header or page wrapper.

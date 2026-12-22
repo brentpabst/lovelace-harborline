@@ -8,6 +8,7 @@ import { chromium } from "playwright";
 import type { Browser } from "playwright";
 import {
   activityArtifact,
+  applianceArtifact,
   cameraArtifact,
   climateArtifact,
   hockeyArtifacts,
@@ -21,6 +22,7 @@ for (const artifact of [
   climateArtifact,
   ...securityDeviceArtifacts,
   ...hockeyArtifacts,
+  applianceArtifact,
 ]) {
   const archive = unzipSync(await readFile("release/" + artifact.file));
   const server = createServer((request, response) => {
@@ -104,67 +106,73 @@ for (const artifact of [
           const climate = "climate.harborline_example_zone";
           const alarm = "alarm_control_panel.harborline_example_alarm";
           const team = "sensor.harborline_example_team";
+          const washer = "sensor.harborline_example_washer";
+          const isAppliance = tag === "harborline-appliance-cycle-card";
           const isHockey = /team-(?:tracker|scoreboard)$/.test(tag);
           const isClimate = tag === "harborline-ui-home-desktop-climate";
           const isAlarm = tag === "harborline-ui-security-alarm-panel";
           const isEntry = tag === "harborline-ui-security-entry-points";
-          const title = isHockey
-            ? "EXA vs EXB"
-            : isClimate || isAlarm
-              ? "Standalone device fixture"
-              : isEntry
-                ? "Needs attention · 1"
-                : isCamera
-                  ? "Standalone camera fixture"
-                  : "Standalone activity fixture";
+          const title = isAppliance
+            ? "Standalone appliance fixture"
+            : isHockey
+              ? "EXA vs EXB"
+              : isClimate || isAlarm
+                ? "Standalone device fixture"
+                : isEntry
+                  ? "Needs attention · 1"
+                  : isCamera
+                    ? "Standalone camera fixture"
+                    : "Standalone activity fixture";
           card.setConfig(
             Object.freeze(
-              isHockey
-                ? { entity: team }
-                : isClimate
-                  ? {
-                      title,
-                      zones: Object.freeze([
-                        Object.freeze({
-                          entity: climate,
-                          name: "Fixture zone",
-                        }),
-                      ]),
-                    }
-                  : isAlarm
-                    ? { title, alarm }
-                    : isEntry
-                      ? {
-                          default_filter: "attention",
-                          groups: Object.freeze({
-                            doors: Object.freeze([
-                              Object.freeze({
-                                entity: door,
-                                name: "Fixture door",
-                              }),
-                            ]),
+              isAppliance
+                ? { title, entity: washer, kind: "washer" }
+                : isHockey
+                  ? { entity: team }
+                  : isClimate
+                    ? {
+                        title,
+                        zones: Object.freeze([
+                          Object.freeze({
+                            entity: climate,
+                            name: "Fixture zone",
                           }),
-                        }
-                      : isCamera
+                        ]),
+                      }
+                    : isAlarm
+                      ? { title, alarm }
+                      : isEntry
                         ? {
-                            title,
-                            cameras: Object.freeze([
-                              Object.freeze({
-                                entity: camera,
-                                name: "Offline fixture camera",
-                              }),
-                            ]),
+                            default_filter: "attention",
+                            groups: Object.freeze({
+                              doors: Object.freeze([
+                                Object.freeze({
+                                  entity: door,
+                                  name: "Fixture door",
+                                }),
+                              ]),
+                            }),
                           }
-                        : {
-                            title,
-                            sources: Object.freeze([
-                              Object.freeze({
-                                entity: door,
-                                role: "door",
-                                label: "Fixture door",
-                              }),
-                            ]),
-                          },
+                        : isCamera
+                          ? {
+                              title,
+                              cameras: Object.freeze([
+                                Object.freeze({
+                                  entity: camera,
+                                  name: "Offline fixture camera",
+                                }),
+                              ]),
+                            }
+                          : {
+                              title,
+                              sources: Object.freeze([
+                                Object.freeze({
+                                  entity: door,
+                                  role: "door",
+                                  label: "Fixture door",
+                                }),
+                              ]),
+                            },
             ),
           );
           const unavailable = Object.freeze({
@@ -184,6 +192,7 @@ for (const artifact of [
                 quarter: 2,
               }),
             }),
+            [washer]: unavailable,
             [climate]: unavailable,
             [alarm]: unavailable,
             [camera]: Object.freeze({
@@ -241,6 +250,19 @@ for (const artifact of [
           .getByText("EXA", { exact: true })
           .first()
           .waitFor({ state: "visible" });
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
+      } else if (artifact === applianceArtifact) {
+        await page.getByText("Unavailable", { exact: true }).first().waitFor();
+        const trigger = page.getByRole("button", {
+          name: /open standalone appliance fixture details/i,
+        });
+        await trigger.click();
+        const dialog = page.getByRole("dialog");
+        await dialog.waitFor();
+        await dialog
+          .getByText("No remote controls available in this state")
+          .waitFor();
         await page.keyboard.press("Escape");
         await dialog.waitFor({ state: "hidden" });
       } else if (artifact === cameraArtifact) {
