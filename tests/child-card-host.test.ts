@@ -1,0 +1,158 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { HomeAssistant } from "../src/types.js";
+import type { ChildCardPlatform } from "../src/ui/child-card-host.mjs";
+
+const { ChildCardHost } = (await import(
+  new URL("../dist/ui/child-card-host.mjs", import.meta.url).href
+)) as typeof import("../src/ui/child-card-host.mjs");
+
+function fixture() {
+  const children: (Node | string)[] = [];
+  const container = {
+    replaceChildren: (...next: (Node | string)[]) => {
+      children.splice(0, children.length, ...next);
+    },
+  };
+  return { container, children };
+}
+
+function card(localName: string) {
+  return {
+    localName,
+    hass: undefined as HomeAssistant | undefined,
+    setConfig() {},
+  };
+}
+
+const allowed = ["tile", "custom:test-child"];
+const asHelpers = (
+  factory: (config: Record<string, unknown>) => ReturnType<typeof card>,
+) =>
+  ({
+    createCardElement: factory,
+  }) as unknown as Awaited<
+    ReturnType<NonNullable<ChildCardPlatform["loadCardHelpers"]>>
+  >;
+
+test("mounts an allowed native child, clones its actions, and forwards HA updates", async () => {
+  const { container, children } = fixture();
+  const tile = card("hui-tile-card");
+  const input = Object.freeze({
+    type: "tile",
+    entity: "lock.fixture",
+    tap_action: Object.freeze({
+      action: "toggle",
+      confirmation: Object.freeze({ text: "Confirm action?" }),
+    }),
+  });
+  const host = new ChildCardHost(container, allowed, {
+    loadCardHelpers: async () =>
+      asHelpers((config) => {
+        assert.deepEqual(config, input);
+        assert.notEqual(config.tap_action, input.tap_action);
+        return tile;
+      }),
+  });
+  const initial = { states: {} };
+  host.hass = initial;
+  assert.equal(await host.setConfig(input), "mounted");
+  assert.deepEqual(children, [tile]);
+  assert.equal(tile.hass, initial);
+  const next = { states: {} };
+  host.hass = next;
+  assert.equal(tile.hass, next);
+  assert.equal(await host.setConfig(undefined), "empty");
+  host.hass = { states: {} };
+  assert.deepEqual(children, []);
+  assert.equal(tile.hass, next);
+});
+
+test("only creates explicitly allowed and already registered custom children", async () => {
+  const [a, b] = [fixture(), fixture()];
+  let loads = 0;
+  class Registered extends EventTarget {}
+  const platform = {
+    customElements: {
+      get: (tag: string) =>
+        tag === "test-child"
+          ? (Registered as unknown as CustomElementConstructor)
+          : undefined,
+    },
+    loadCardHelpers: async () => {
+      loads++;
+      return asHelpers(() => card("test-child"));
+    },
+  };
+  const hostA = new ChildCardHost(
+    a.container,
+    [
+      ...allowed,
+      "custom:missing-child",
+      "custom:harborline-header",
+      "markdown",
+    ],
+    platform,
+  );
+  const hostB = new ChildCardHost(b.container, allowed, platform);
+  for (const input of [
+    { type: "custom:missing-child" },
+    { type: "custom:harborline-header" },
+    { type: "custom:unknown-type" },
+    { type: "markdown", content: "<script></script>" },
+    [{ type: "tile" }],
+    { type: "tile", value: () => null },
+  ])
+    assert.equal(await hostA.setConfig(input), "unavailable");
+  assert.equal(loads, 0);
+  const config = { type: "custom:test-child" };
+  assert.equal(await hostA.setConfig(config), "mounted");
+  assert.equal(await hostB.setConfig(config), "mounted");
+  assert.notEqual(a.children[0], b.children[0]);
+  hostA.clear();
+  assert.equal(a.children.length, 0);
+  assert.equal(b.children.length, 1);
+});
+
+test("isolates missing helper, rejected loader, and HA error-card responses", async () => {
+  const { container, children } = fixture();
+  for (const platform of [
+    {},
+    {
+      loadCardHelpers: async () => {
+        throw new Error("Unavailable");
+      },
+    },
+    {
+      loadCardHelpers: async () => asHelpers(() => card("hui-error-card")),
+    },
+  ]) {
+    const host = new ChildCardHost(container, allowed, platform);
+    assert.equal(await host.setConfig({ type: "tile" }), "unavailable");
+    assert.deepEqual(children, []);
+  }
+});
+
+test("clearing or replacing a pending mount invalidates stale async work", async () => {
+  const { container, children } = fixture();
+  type Helpers = Awaited<
+    ReturnType<NonNullable<ChildCardPlatform["loadCardHelpers"]>>
+  >;
+  const pending: ((helpers: Helpers) => void)[] = [];
+  const host = new ChildCardHost(container, allowed, {
+    loadCardHelpers: () => new Promise((resolve) => pending.push(resolve)),
+  });
+  const old = host.setConfig({ type: "tile", entity: "light.old" });
+  const current = host.setConfig({ type: "tile", entity: "light.new" });
+  pending[1](asHelpers(() => card("hui-tile-card")));
+  assert.equal(await current, "mounted");
+  pending[0](asHelpers(() => assert.fail("do not build stale children")));
+  assert.equal(await old, "superseded");
+  assert.equal(children.length, 1);
+
+  const disconnected = host.setConfig({ type: "tile" });
+  host.clear();
+  pending[2](asHelpers(() => assert.fail("do not build after clear")));
+  assert.equal(await disconnected, "superseded");
+  assert.deepEqual(children, []);
+});
