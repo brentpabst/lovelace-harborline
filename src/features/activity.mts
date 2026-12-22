@@ -1,3 +1,12 @@
+import {
+  asObjectField,
+  choice,
+  entity,
+  form,
+  number,
+  records,
+  text,
+} from "../ui/editor-schema.mjs";
 import { escapeHtml as escape } from "../ui/markup.mjs";
 import type { HomeAssistant, EntityStates } from "../types.js";
 import { asset } from "../ui/assets.mjs";
@@ -515,10 +524,65 @@ export class HarborlineSecurityTimeline extends Base {
       }
     });
   }
+  static getConfigForm() {
+    return form(
+      [
+        text("title"),
+        records(
+          "sources",
+          {
+            entity: asObjectField(
+              entity(
+                "entity",
+                [...new Set(Object.values(ROLE_DOMAINS).flat())],
+                true,
+              ),
+              "Entity",
+            ),
+            role: asObjectField(
+              choice(
+                "role",
+                Object.keys(ROLE_DOMAINS).map((value) => ({
+                  value,
+                  label: value[0].toUpperCase() + value.slice(1),
+                })),
+                true,
+              ),
+              "Event role",
+            ),
+            label: asObjectField(
+              { ...text("label"), required: true },
+              "Display label",
+            ),
+            point: asObjectField(text("point"), "Related location"),
+          },
+          "label",
+          true,
+        ),
+        number("page_size", 4, 30),
+        choice(
+          "range_hours",
+          RANGE_HOURS.map((hours) => ({
+            value: String(hours),
+            label: hours + " hours",
+          })),
+        ),
+      ],
+      { range_hours: "Default history hours" },
+      {
+        range_hours: "Supported ranges: 6, 12, 24 and 48 hours.",
+        sources:
+          "Choose compatible entities and roles. The display is read-only.",
+      },
+    );
+  }
+  static getStubConfig() {
+    return { sources: [] };
+  }
   setConfig(config: {
     sources: unknown;
     page_size?: number;
-    range_hours?: number;
+    range_hours?: number | string;
     title?: string;
     presentation?: string;
   }) {
@@ -532,9 +596,8 @@ export class HarborlineSecurityTimeline extends Base {
       pageSize,
       embedded: config?.presentation === "drawer",
     };
-    this._range = RANGE_HOURS.includes(config?.range_hours)
-      ? config.range_hours
-      : 24;
+    const range = Number(config?.range_hours);
+    this._range = RANGE_HOURS.includes(range) ? range : 24;
     this._partition = {
       state: sources.filter((x) => !x.event),
       event: sources.filter((x) => x.event),

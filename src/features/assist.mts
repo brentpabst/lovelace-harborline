@@ -1,3 +1,4 @@
+import { field, flag, form, text } from "../ui/editor-schema.mjs";
 import {
   HarborlineCard as NavyCard,
   registerStandardHomeCard,
@@ -6,6 +7,16 @@ import {
 /* A shared-styled Home pill backed by the same HA action as the native shortcut card. */
 class NavyAssistPill extends NavyCard {
   static rows = 1;
+  static getConfigForm() {
+    return form(
+      [
+        text("title"),
+        field("pipeline_id", { assist_pipeline: { include_last_used: true } }),
+        flag("start_listening"),
+      ],
+      { pipeline_id: "Assist pipeline" },
+    );
+  }
   static getStubConfig() {
     return { pipeline_id: "preferred", start_listening: false };
   }

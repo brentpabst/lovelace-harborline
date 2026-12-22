@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parse, stringify } from "yaml";
 
 type ApplianceCardClass = {
   getConfigForm(): {
-    schema: Array<{ name: string; required?: boolean; selector: object }>;
+    schema: Array<{
+      name: string;
+      required?: boolean;
+      selector?: object;
+      schema?: Array<{ name: string; selector: object }>;
+    }>;
   };
   prototype: { getGridOptions(): object };
 };
@@ -28,7 +32,15 @@ test("appliance form requires an explicit type and status entity, without auto-b
   const { schema } = card.getConfigForm();
   assert.deepEqual(
     schema.map(({ name }) => name),
-    ["title", "kind", "entity"],
+    [
+      "title",
+      "kind",
+      "entity",
+      "icon",
+      "cycle_mapping",
+      "supplies",
+      "controls",
+    ],
   );
   assert.deepEqual(
     schema.find(({ name }) => name === "entity"),
@@ -61,27 +73,39 @@ test("appliance form requires an explicit type and status entity, without auto-b
   });
 });
 
-test("editor fields do not model advanced appliance mappings as mutable UI values", () => {
-  const yaml = {
-    kind: "washer",
-    entity: "sensor.demo_washer",
-    phase_entity: "sensor.demo_phase",
-    remaining_entity: "sensor.demo_remaining",
-    supplies: [{ entity: "sensor.demo_detergent" }],
-    controls: { pause: { entity: "button.demo_pause" } },
-    grid_options: { columns: 6 },
-  };
-  const schemaNames = new Set(
-    card.getConfigForm().schema.map(({ name }) => name),
+test("appliance editor exposes every supported optional mapping and keeps command domains explicit", () => {
+  const form = card.getConfigForm();
+  const field = (name: string) =>
+    form.schema.find((item) => item.name === name);
+  assert.deepEqual(
+    field("cycle_mapping")?.schema?.map((item) => item.name),
+    [
+      "phase_entity",
+      "program_entity",
+      "completed_entity",
+      "start_entity",
+      "remaining_entity",
+      "end_entity",
+      "elapsed_entity",
+      "water_entity",
+      "energy_entity",
+      "time_zone",
+    ],
   );
-  for (const key of [
-    "phase_entity",
-    "remaining_entity",
-    "supplies",
-    "controls",
-    "grid_options",
-  ])
-    assert(!schemaNames.has(key));
-  const reopened = parse(stringify({ ...yaml, title: "Edited fixture" }));
-  assert.deepEqual(reopened, { ...yaml, title: "Edited fixture" });
+  assert.deepEqual(
+    field("supplies")?.schema?.map((item) => item.name),
+    ["rinse_aid", "powerdisk"],
+  );
+  assert.deepEqual(
+    field("controls")?.schema?.map((item) => [item.name, item.selector]),
+    [
+      ["course", { entity: { filter: [{ domain: "select" }] } }],
+      ["start", { entity: { filter: [{ domain: "button" }] } }],
+      ["pause", { entity: { filter: [{ domain: "button" }] } }],
+    ],
+  );
+  assert(
+    !form.schema.some((item) => item.name === "grid_options"),
+    "Leave native layout in HA",
+  );
 });
