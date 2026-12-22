@@ -50,6 +50,14 @@ jobs:
           npm run package
           node tests/portable-cards.ts --zip release/harborline.zip
           printf 'sha256=%s\n' "$(sha256sum release/harborline.zip | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - name: Gate release on the disposable Home Assistant dashboard
+        run: npm run test:ha:disposable
+        env:
+          HARBORLINE_NATIVE_LAYOUT: "1"
+      - name: Verify the validated archive is unchanged
+        env:
+          VALIDATED_SHA: ${{ steps.package.outputs.sha256 }}
+        run: printf '%s  release/harborline.zip\n' "$VALIDATED_SHA" | sha256sum --check -
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: harborline-marketplace

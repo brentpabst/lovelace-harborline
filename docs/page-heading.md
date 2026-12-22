@@ -45,7 +45,7 @@ clock:
 
 A configured clock uses Home Assistant’s time zone, a 12-hour time with seconds, and the same date and sunrise/sunset labels as the legacy Live Heading. It is hidden at widths of 700 px or less; the title and available quote remain visible. `greeting: true` uses the signed-in user’s first name when available, otherwise the configured title. `eyebrow` is an optional desktop label. Quote and author attributes default to `q` and `a`; override them with `quote_attribute` and `author_attribute`. Missing quotes or unavailable/past solar events are omitted.
 
-Existing `custom:harborline-ui-live-heading` and `custom:harborline-page` with `presentation: home` keep accepting their old top-level settings. There is no automatic update of saved views. The fictional Home view uses this clock configuration. Weather and Appliances use title-only headings.
+Existing `custom:harborline-ui-live-heading` and `custom:harborline-page` with `presentation: home` keep accepting their old top-level settings. There is no automatic update of saved views. The fictional Home view uses this clock configuration. Appliances uses a title-only heading; Weather uses the same heading with an optional native status Tile and explicit even Sections gutters. The status slot can target any appropriate station entity without binding the header to Weather.
 
 ## Optional Activity drawer
 
@@ -70,3 +70,5 @@ The full Harborline suite already registers the timeline. With the standalone he
 Run `npm run build`, then `node tests/page-heading-browser.ts` with Playwright Chromium installed. This checks modeled native and custom children. For clock and legacy-tag parity, run `node scripts/package-card.ts` and `node tests/page-heading-clock-browser.ts`. The disposable Home Assistant job additionally follows the native dashboard tabs in desktop and phone layouts and stores fictional screenshots.
 
 For real native Home Assistant validation, use `HARBORLINE_DISPOSABLE_PROFILE=header npm run test:ha:disposable` or the **Standalone heading in Home Assistant** GitHub workflow. The runner requires a local Docker engine, creates a fresh synthetic HA, and registers only the standalone heading resource. It exercises native controls and fallback text over two differently named views with no optional resources loaded. The fixture uses an unsupported radar type only to verify a scoped “Radar unavailable” label beside an independent native forecast; it does not add or claim header support for the Radar Card.
+
+Set `sections_style: even-gutters` on the shared heading only when that native Sections view intentionally uses 16px row and column spacing. Unconfigured views retain Home Assistant defaults. The existing Security activity launcher retains its compatible spacing.

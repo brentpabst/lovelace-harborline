@@ -183,7 +183,21 @@ export function makeDemo(): Demo {
     page(
       "Weather",
       section(
-        titleOnlyHeading("Weather"),
+        place(
+          card("harborline-page-heading", {
+            title: "Weather",
+            sections_style: "even-gutters",
+            slots: {
+              status: {
+                type: "tile",
+                name: "Station battery",
+                entity: eid("sensor", "station_battery"),
+                tap_action: { action: "more-info" },
+                icon_tap_action: { action: "more-info" },
+              },
+            },
+          }),
+        ),
         ...paired("observations"),
         ...paired("wind"),
         place(
@@ -232,6 +246,10 @@ export function makeDemo(): Demo {
             icon: "mdi:dishwasher",
             entity: eid("sensor", "dishwasher"),
             phase_entity: eid("sensor", "dishwasher_phase"),
+            supplies: {
+              rinse_aid: eid("sensor", "rinse_aid"),
+              powerdisk: eid("sensor", "powerdisk"),
+            },
           }),
         ),
         {

@@ -5,6 +5,12 @@ on:
     paths:
       - examples/native-layout-comparison.yaml
       - tests/ha-disposable.ts
+      - tests/browser.ts
+      - tests/ha-fixtures.ts
+      - dashboards/**
+      - scripts/make-demo.ts
+      - src/styles/**
+      - src/assets/dashboard/styles/**
       - tests/ha-*-editor*.ts
       - src/features/**
       - src/ui/**

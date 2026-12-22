@@ -1,14 +1,32 @@
+/* Capture the active theme outside drawers, so local overrides cannot create cycles. */
+:host {
+  --sheet-base-surface: var(--ha-card-background, var(--card-background-color));
+  --sheet-base-tile: var(--secondary-background-color);
+  --sheet-base-text: var(--primary-text-color);
+  --sheet-base-muted: var(--secondary-text-color);
+  --sheet-base-line: var(--ha-card-border-color);
+  --sheet-base-accent: var(--primary-color);
+}
 /* Harborline Appliance Sheets. Scoped to the dialog mounted in the browser's top layer. */
 :is(dialog.harborline-appliance-sheet, dialog.harborline-detail-drawer) {
   --sheet-surface: var(
-    --ha-card-background,
-    var(--card-background-color, #142135)
+    --harborline-drawer-surface,
+    var(--sheet-base-surface, #142135)
   );
-  --sheet-tile: var(--secondary-background-color, #1a2a40);
-  --sheet-text: var(--primary-text-color, #eff4fb);
-  --sheet-muted: var(--secondary-text-color, #b6c3d3);
-  --sheet-line: var(--ha-card-border-color, #384b65);
-  --sheet-accent: var(--primary-color, #8bc7ff);
+  --sheet-tile: var(
+    --harborline-drawer-raised,
+    var(--sheet-base-tile, #1a2a40)
+  );
+  --sheet-text: var(--harborline-drawer-ink, var(--sheet-base-text, #eff4fb));
+  --sheet-muted: var(
+    --harborline-drawer-muted,
+    var(--sheet-base-muted, #b6c3d3)
+  );
+  --sheet-line: var(--harborline-drawer-line, var(--sheet-base-line, #384b65));
+  --sheet-accent: var(
+    --harborline-drawer-accent,
+    var(--sheet-base-accent, #8bc7ff)
+  );
   --sheet-on-accent: #0d2034;
   --sheet-track: #425771;
   --sheet-font: var(
@@ -75,15 +93,24 @@ dialog.harborline-appliance-sheet[data-kind="dishwasher"] {
   dialog.harborline-detail-drawer[data-harborline-palette="light"]
 ) {
   --sheet-surface: var(
-    --ha-card-background,
-    var(--card-background-color, #f6f8fc)
+    --harborline-drawer-surface,
+    var(--sheet-base-surface, #f6f8fc)
   );
-  --sheet-tile: var(--secondary-background-color, #e8eff7);
-  --sheet-text: var(--primary-text-color, #132740);
-  --sheet-muted: var(--secondary-text-color, #485f79);
-  --sheet-line: var(--ha-card-border-color, #b7cade);
+  --sheet-tile: var(
+    --harborline-drawer-raised,
+    var(--sheet-base-tile, #e8eff7)
+  );
+  --sheet-text: var(--harborline-drawer-ink, var(--sheet-base-text, #132740));
+  --sheet-muted: var(
+    --harborline-drawer-muted,
+    var(--sheet-base-muted, #485f79)
+  );
+  --sheet-line: var(--harborline-drawer-line, var(--sheet-base-line, #b7cade));
   --sheet-track: #c9d5e4;
-  --sheet-accent: var(--primary-color, #1b5e9b);
+  --sheet-accent: var(
+    --harborline-drawer-accent,
+    var(--sheet-base-accent, #1b5e9b)
+  );
   --sheet-on-accent: #fff;
 }
 dialog.harborline-appliance-sheet[data-palette="light"],
@@ -462,12 +489,6 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]
 }
 @media (max-width: 600px) {
   dialog.harborline-detail-drawer[open]:not([data-harborline-shared-drawer]) {
-    --harborline-drawer-surface: var(--sheet-surface);
-    --harborline-drawer-line: var(--sheet-line);
-    --harborline-drawer-text: var(--sheet-text);
-    --harborline-drawer-tile: var(--sheet-tile);
-    --harborline-drawer-muted: var(--sheet-muted);
-    --harborline-drawer-accent: var(--sheet-accent);
     font: 400 var(--sheet-body-size)/1.35 var(--sheet-font);
     box-sizing: border-box;
     position: fixed;
@@ -481,11 +502,11 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]
     max-height: calc(100dvh - 12px);
     max-block-size: calc(100dvh - 12px);
     padding: 18px 16px max(16px, env(safe-area-inset-bottom));
-    border: 1px solid var(--harborline-drawer-line);
+    border: 1px solid var(--sheet-line);
     border-block-end: 0;
     border-radius: var(--sheet-mobile-corner) var(--sheet-mobile-corner) 0 0;
-    background: var(--harborline-drawer-surface);
-    color: var(--harborline-drawer-text);
+    background: var(--sheet-surface);
+    color: var(--sheet-text);
     box-shadow: 0 22px 75px #0007;
     overflow: auto;
     overscroll-behavior: contain;
@@ -538,10 +559,10 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]
     min-width: 44px;
     padding: 0;
     margin: 0;
-    border: 1px solid var(--harborline-drawer-line);
+    border: 1px solid var(--sheet-line);
     border-radius: 11px;
-    color: var(--harborline-drawer-text);
-    background: var(--harborline-drawer-tile);
+    color: var(--sheet-text);
+    background: var(--sheet-tile);
     font:
       400 26px/1 system-ui,
       sans-serif;
@@ -566,10 +587,10 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]
     > button {
     min-height: 44px;
     padding-inline: 14px;
-    border: 1px solid var(--harborline-drawer-line);
+    border: 1px solid var(--sheet-line);
     border-radius: 11px;
-    background: var(--harborline-drawer-tile);
-    color: var(--harborline-drawer-text);
+    background: var(--sheet-tile);
+    color: var(--sheet-text);
     font: 700 var(--sheet-body-size)/1.35 var(--sheet-font);
   }
 
@@ -655,9 +676,10 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]
 /* Editorial typography belongs to mobile detail drawers, not dashboard cards. */
 @media (max-width: 600px) {
   :is(dialog.harborline-appliance-sheet, dialog.harborline-detail-drawer) {
-    --harborline-drawer-display:
-      "Libre Baskerville", "Palatino Linotype", Palatino, P052, "Book Antiqua",
-      Georgia, serif;
+    --harborline-drawer-display: var(
+      --harborline-font-display,
+      var(--ha-font-family-body, system-ui, sans-serif)
+    );
     --harborline-drawer-title-size: clamp(21px, 6vw, 26px);
   }
   dialog:is(
@@ -777,5 +799,18 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer]
       );
     letter-spacing: normal;
     text-transform: none;
+  }
+}
+
+/* Calendar detail labels belong to the drawer palette, not the navy hero. */
+dialog.harborline-detail-drawer[open]
+  > .agenda.dialog-rows
+  :is(.event-date, .event-date small, .event-time, .empty) {
+  color: var(--sheet-muted);
+}
+@media (min-width: 601px) {
+  /* Reserve the same scrollbar space in every shared drawer. */
+  dialog:is(.harborline-appliance-sheet, .harborline-detail-drawer)[open] {
+    scrollbar-gutter: stable;
   }
 }

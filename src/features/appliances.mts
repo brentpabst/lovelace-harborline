@@ -1206,10 +1206,9 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     const open = head.querySelector("button");
     const body = el("div", "body");
     const left = el("div", "status");
-    left.append(
-      el("div", "eyebrow", v.course || "Status"),
-      el("div", "phase", v.phase),
-    );
+    if (!["off", "idle", "finished"].includes(v.mode))
+      left.append(el("div", "eyebrow", v.course || "Status"));
+    left.append(el("div", "phase", v.phase));
     if (v.next) left.append(el("div", "next-stage", `Next: ${v.next}`));
     body.append(left);
     if (v.eta) {
