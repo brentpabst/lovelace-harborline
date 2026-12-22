@@ -19,6 +19,20 @@ test("the example uses one shared heading on all four native Sections views", ()
         assert.deepEqual(first, {
           type: "custom:harborline-page-heading",
           title: view.title,
+          ...(view.path === "weather"
+            ? {
+                sections_style: "even-gutters",
+                slots: {
+                  status: {
+                    type: "tile",
+                    name: "Station battery",
+                    entity: "sensor.harborline_example_station_battery",
+                    tap_action: { action: "more-info" },
+                    icon_tap_action: { action: "more-info" },
+                  },
+                },
+              }
+            : {}),
           grid_options: { columns: "full", rows: "auto" },
         });
         assert.equal(

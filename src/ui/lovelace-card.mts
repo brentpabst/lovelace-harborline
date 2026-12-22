@@ -1,7 +1,7 @@
 // Shared Lovelace rendering and focus behavior; importing this defines no cards.
 import { escapeHtml as html } from "./markup.mjs";
 import { isEntityId as entityId } from "../entity-id.mjs";
-import { asset } from "./assets.mjs";
+import { asset, attachSectionsSpacing } from "./assets.mjs";
 import { connect, cardHeader, pill } from "./chrome.mjs";
 import {
   attachHarborlineCardType,
@@ -57,46 +57,16 @@ const icon = (name) =>
 export const homeAsset = (path) =>
   new URL(path, new URL(asset("dashboard/"))).href;
 
-const activeSectionStyles = new WeakMap<
-  ShadowRoot,
-  { link: HTMLLinkElement; owners: Set<HarborlineCard> }
->();
 export function syncSectionStyles(card: HarborlineCard) {
   if (!card.isConnected || card.cfg?.sections_style !== "even-gutters") {
     clearSectionStyles(card);
     return;
   }
-  if (card.sectionStylesRoot) return;
-  for (
-    let root = card.getRootNode();
-    root instanceof ShadowRoot;
-    root = root.host.getRootNode()
-  ) {
-    if (root.host.localName !== "hui-sections-view") continue;
-    let entry = activeSectionStyles.get(root);
-    if (!entry) {
-      const link = document.createElement("link");
-      link.rel = "stylesheet";
-      link.href = homeAsset("styles/theme/sections-gutters.css");
-      entry = { link, owners: new Set() };
-      activeSectionStyles.set(root, entry);
-      root.append(link);
-    }
-    entry.owners.add(card);
-    card.sectionStylesRoot = root;
-    break;
-  }
+  card.releaseSectionSpacing ??= attachSectionsSpacing(card);
 }
 export function clearSectionStyles(card: HarborlineCard) {
-  const root = card.sectionStylesRoot;
-  if (!root) return;
-  const entry = activeSectionStyles.get(root);
-  entry?.owners.delete(card);
-  if (entry && entry.owners.size === 0) {
-    entry.link.remove();
-    activeSectionStyles.delete(root);
-  }
-  card.sectionStylesRoot = undefined;
+  card.releaseSectionSpacing?.();
+  card.releaseSectionSpacing = undefined;
 }
 
 export function shadowStyles(root, paths) {
@@ -122,7 +92,7 @@ export class HarborlineCard extends HTMLElement {
   declare static extraStylesheets?: string[];
   declare static cardSurface?: boolean;
   declare static getStubConfig?: () => object;
-  declare sectionStylesRoot: ShadowRoot;
+  declare releaseSectionSpacing: (() => void) | undefined;
   declare content: HTMLDivElement;
   declare dialog: HTMLDialogElement;
   declare cfg: Record<string, any>;

@@ -24,6 +24,6 @@ This is the source map, not a recommendation to install every listed library. Na
 
 ## Page headings in the example
 
-The fictional Weather and Appliances views use the same reusable Harborline heading as Home, configured with only a title. That keeps the view titles in the same display type, without requesting weather-station status, a clock, or any child controls. Native Sections, navigation and subsection headings are independent of the view title and stay native. Existing private dashboards that use older Harborline wrappers keep their current behavior.
+The fictional Weather and Appliances views use the same reusable Harborline heading as Home. Appliances has only a title; Weather optionally nests a native station status Tile and opts into even Sections gutters. Neither needs its own heading type or clock. Native Sections, navigation and subsection headings are independent of the view title and stay native. Existing private dashboards that use older Harborline wrappers keep their current behavior.
 
 Home uses the one existing [reusable Harborline heading](page-heading.md) with its clock and greeting explicitly enabled. The old Home and Live Heading tags remain compatible adapters; the example no longer needs either. The fictional Security view uses the same heading with the existing timeline in its optional action slot. The Activity drawer, Security cards and native Sections are retained; old Security configuration still works.

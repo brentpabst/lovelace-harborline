@@ -82,7 +82,11 @@ function findDishwasherFinish(
     start = now - 7 * 86400000;
   const marker = state.last_changed;
   const prior = dishwasherHistory.get(entity);
-  if (prior?.marker === marker && (prior.running || prior.retryAt > now))
+  if (
+    prior &&
+    prior.marker === marker &&
+    (prior.running || prior.retryAt > now)
+  )
     return prior.work;
   const item: FinishLookup = { marker, running: true, retryAt: Infinity };
   const url = recorderHistoryPath(start, [entity], {
@@ -1206,10 +1210,9 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     const open = head.querySelector("button");
     const body = el("div", "body");
     const left = el("div", "status");
-    left.append(
-      el("div", "eyebrow", v.course || "Status"),
-      el("div", "phase", v.phase),
-    );
+    if (!["off", "idle", "finished"].includes(v.mode))
+      left.append(el("div", "eyebrow", v.course || "Status"));
+    left.append(el("div", "phase", v.phase));
     if (v.next) left.append(el("div", "next-stage", `Next: ${v.next}`));
     body.append(left);
     if (v.eta) {

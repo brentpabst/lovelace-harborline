@@ -1,11 +1,11 @@
 import { sharedStylesheet, styles } from "./chrome.mjs";
+import { attachSectionsSpacing } from "./assets.mjs";
 import { HeadingClockContent } from "./page-heading-clock.mjs";
 import type { HeadingClockConfig } from "./page-heading-clock.mjs";
 import { ChildCardHost } from "./child-card-host.mjs";
 import {
   ActivityDrawerLauncher,
   activityTimelineReady,
-  attachActivitySectionsSpacing,
   isActivityConfig,
 } from "./activity-drawer-launcher.mjs";
 import type { ChildSlotResult } from "./child-card-host.mjs";
@@ -34,6 +34,7 @@ type HeadingConfig = {
   title?: string;
   subtitle?: string;
   clock?: HeadingClockConfig;
+  sections_style?: "even-gutters";
   slots?: Partial<Record<SlotName, unknown>>;
   fallbacks?: Partial<Record<SlotName, { card?: unknown; label?: string }>>;
 };
@@ -81,7 +82,8 @@ export class PageHeadingSurface extends HTMLElement {
   #clock?: HeadingClockContent;
   #appearance?: HTMLLinkElement;
   #activity?: ActivityDrawerLauncher;
-  #activitySpacing?: HTMLLinkElement;
+  #explicitSpacing = false;
+  #releaseSpacing?: () => void;
   #hass?: HomeAssistant;
 
   constructor() {
@@ -98,6 +100,8 @@ export class PageHeadingSurface extends HTMLElement {
 
   setConfig(config: HeadingConfig): void {
     this.#clearActivity();
+    this.#explicitSpacing = config.sections_style === "even-gutters";
+    this.#syncSpacing();
     const title = this.resolveHeadingTitle(config.title);
     const subtitle =
       typeof config.subtitle === "string" ? config.subtitle.trim() : "";
@@ -141,6 +145,7 @@ export class PageHeadingSurface extends HTMLElement {
 
   connectedCallback(): void {
     this.#clock?.connect();
+    this.#syncSpacing();
     this.#mountSlots();
   }
 
@@ -148,6 +153,7 @@ export class PageHeadingSurface extends HTMLElement {
     this.#clock?.disconnect();
     this.#generation++;
     this.#clearActivity();
+    this.#syncSpacing();
     this.#syncAppearance();
     for (const name of names) {
       const { slot, host } = this.#slots[name];
@@ -207,9 +213,17 @@ export class PageHeadingSurface extends HTMLElement {
     this.#activity.disconnect();
     this.#activity.dialog.remove();
     this.#slots.actions.target.replaceChildren();
-    this.#activitySpacing?.remove();
-    this.#activitySpacing = undefined;
     this.#activity = undefined;
+    this.#syncSpacing();
+  }
+
+  #syncSpacing(): void {
+    if (this.isConnected && (this.#explicitSpacing || this.#activity)) {
+      this.#releaseSpacing ??= attachSectionsSpacing(this);
+    } else {
+      this.#releaseSpacing?.();
+      this.#releaseSpacing = undefined;
+    }
   }
 
   #syncAppearance(): void {
@@ -249,7 +263,7 @@ export class PageHeadingSurface extends HTMLElement {
         if (this.#hass) activity.hass = this.#hass;
         target.replaceChildren(activity.trigger, activity.status);
         this.shadowRoot.append(activity.dialog);
-        this.#activitySpacing = attachActivitySectionsSpacing(this);
+        this.#syncSpacing();
         this.#syncAppearance();
         slot.hidden = false;
         return;

@@ -278,6 +278,20 @@
               {
                 "type": "custom:harborline-page-heading",
                 "title": "Weather",
+                "sections_style": "even-gutters",
+                "slots": {
+                  "status": {
+                    "type": "tile",
+                    "name": "Station battery",
+                    "entity": "sensor.harborline_example_station_battery",
+                    "tap_action": {
+                      "action": "more-info"
+                    },
+                    "icon_tap_action": {
+                      "action": "more-info"
+                    }
+                  }
+                },
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"
@@ -453,6 +467,10 @@
                 "icon": "mdi:dishwasher",
                 "entity": "sensor.harborline_example_dishwasher",
                 "phase_entity": "sensor.harborline_example_dishwasher_phase",
+                "supplies": {
+                  "rinse_aid": "sensor.harborline_example_rinse_aid",
+                  "powerdisk": "sensor.harborline_example_powerdisk"
+                },
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"
