@@ -1,8 +1,8 @@
 import { renderCardShell } from "../ui/chrome.mjs";
 import type { HomeAssistant, EntityState } from "../types.js";
 import { asset } from "../ui/assets.mjs";
+import { isCalmWind, weatherNumber as numeric } from "../weather-reading.mjs";
 const { atmosphere } = await import(asset("dashboard/weather-ambient.js"));
-export const isCalmWind = (value) => value === 0;
 const fields = [
   {
     key: "entity",
@@ -113,8 +113,6 @@ const available = (value) =>
   value !== undefined &&
   value !== null &&
   !["", "unknown", "unavailable"].includes(value);
-const numeric = (value) =>
-  available(value) && Number.isFinite(Number(value)) ? Number(value) : null;
 const get = (obj, ...keys) => keys.map((k) => obj?.[k]).find(available);
 const dateValue = (value) => (available(value) ? Date.parse(value) : NaN);
 const rank = (value, order) =>
