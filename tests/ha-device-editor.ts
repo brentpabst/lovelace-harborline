@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { realpath } from "node:fs/promises";
 import { resolve, sep } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { chromium, type Locator, type Page } from "playwright";
 import {
   deviceFixtures,
@@ -123,28 +124,45 @@ async function checkAssignment(
     id,
     String(fixtureDeviceStates[id].attributes.friendly_name),
   ]);
-  try {
-    await dashboardStatus.waitFor({ state: "visible", timeout: 5000 });
-    const dashboardStatusText = await dashboardStatus.textContent();
-    assert(
-      assignment.some((name) => (dashboardStatusText ?? "").includes(name)),
-      proof + " did not preview the selected device: " + dashboardStatusText,
-    );
-  } catch (error) {
-    throw new Error(proof + " has no effective device preview", {
-      cause: error,
-    });
-  }
+  await dashboardStatus.waitFor({ state: "visible", timeout: 5000 });
+  await waitUntil(
+    async () => {
+      const copy = await dashboardStatus.textContent();
+      return assignment.some((name) => (copy ?? "").includes(name));
+    },
+    true,
+    proof + " must preview the selected device",
+  );
 }
 const selectorValue = (selector: Locator) =>
   selector.evaluate((node) => (node as HTMLElement & { value: unknown }).value);
+
+async function waitUntil<T>(
+  read: () => Promise<T>,
+  expected: T,
+  proof: string,
+) {
+  // Native HA Device Picker dispatches the selected value during its
+  // close animation. Wait for the exact value, not merely a hidden search.
+  const deadline = Date.now() + 5000;
+  let observed = await read();
+  while (!Object.is(observed, expected) && Date.now() < deadline) {
+    await delay(40);
+    observed = await read();
+  }
+  assert.equal(observed, expected, proof);
+}
 
 async function choose(form: Locator, choice: Choice) {
   const native = (await field(form, choice.field)).ui.locator(
     "ha-selector-select",
   );
   await native.getByText(choice.label, { exact: true }).first().click();
-  assert.equal(await selectorValue(native), choice.value);
+  await waitUntil(
+    () => selectorValue(native),
+    choice.value,
+    "Selected " + choice.field,
+  );
 }
 
 async function chooseDevice(
@@ -163,7 +181,11 @@ async function chooseDevice(
     .last()
     .click();
   await search.waitFor({ state: "hidden" });
-  assert.equal(await selectorValue(control), owner.id);
+  await waitUntil(
+    () => selectorValue(control),
+    owner.id,
+    "Selected device " + owner.name,
+  );
 }
 
 async function rowForm(
