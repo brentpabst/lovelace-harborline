@@ -258,15 +258,18 @@ export async function verifyCardShellParity(
   ]);
   assert.equal(wrapper.declaredActions, 1);
   if (themed) assert.match(wrapper.titleFont[0], /Harborline Lato/);
-  const frame = await shell
-    .locator("ha-card[data-harborline-card]")
-    .first()
-    .boundingBox();
+  const [frame, applianceFrame] = await Promise.all([
+    surface(shell).boundingBox(),
+    surface(washer).boundingBox(),
+  ]);
   const trace = await svg.boundingBox();
   const reading = await state.boundingBox();
   const unitBox = await unit.boundingBox();
-  assert(frame && trace && reading && unitBox);
-  assert(Math.abs(frame.width - 342) < 2, "POC width");
+  assert(frame && applianceFrame && trace && reading && unitBox);
+  assert(
+    Math.abs(frame.width - 342) < 2 && Math.abs(applianceFrame.width - 342) < 2,
+    `Both surfaces must honor the 342px host width (generic ${frame.width}px, appliance ${applianceFrame.width}px)`,
+  );
   assert(
     trace.width >= frame.width - 4,
     "No duplicate child chrome or side inset on the SVG",

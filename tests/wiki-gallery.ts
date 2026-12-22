@@ -124,6 +124,15 @@ export async function captureWikiGallery(
             example.config.presentation === "pill") ||
           card.tag.endsWith("-alert-banner");
         const width = compact ? 390 : 1366;
+        const actualNativeScene =
+          native &&
+          (card.tag === "harborline-card" && example.label === "Native tile"
+            ? "wiki-native-tile"
+            : card.tag === "harborline-page-heading" &&
+                example.label === "Nested status and action"
+              ? "wiki-native-heading"
+              : null);
+
         const page = await browser.newPage({
           viewport: { width, height: 950 },
           colorScheme: dark ? "dark" : "light",
@@ -156,7 +165,12 @@ export async function captureWikiGallery(
           return route.continue();
         });
         if (native) {
-          await page.goto(new URL("/" + native.route + "/home", origin).href);
+          await page.goto(
+            new URL(
+              "/" + native.route + "/" + (actualNativeScene || "home"),
+              origin,
+            ).href,
+          );
           await page.waitForFunction(
             (tag) =>
               Boolean(
@@ -171,24 +185,19 @@ export async function captureWikiGallery(
             card.tag,
             { timeout: 30_000 },
           );
-          await page.evaluate(() => {
-            // Native HA leaf elements consume entity and formatters through
-            // the root Lit context. Keep the real context provider visible and
-            // mount the isolated surface within its shadow tree; only the
-            // existing dashboard backdrop is hidden (no private HA data).
-            const app = document.querySelector<HTMLElement>("home-assistant")!;
-            const tree = app.shadowRoot!;
-            for (const node of tree.children) {
-              if (!(node instanceof HTMLElement)) continue;
-              node.style.visibility = "hidden";
-              node.style.opacity = "0";
-              node.style.pointerEvents = "none";
-            }
-            const main = document.createElement("main");
-            main.id = "wiki-capture";
-            main.style.visibility = "visible";
-            tree.append(main);
-          });
+
+          if (!actualNativeScene)
+            await page.evaluate(() => {
+              const app =
+                document.querySelector<HTMLElement>("home-assistant")!;
+              app.style.visibility = "hidden";
+              app.style.opacity = "0";
+              app.style.pointerEvents = "none";
+              const main = document.createElement("main");
+              main.id = "wiki-capture";
+              main.style.visibility = "visible";
+              document.body.append(main);
+            });
         } else
           await page.goto(new URL("/ordinary-dashboard/wiki", origin).href);
         await page.addScriptTag({
@@ -230,512 +239,565 @@ export async function captureWikiGallery(
             (entry): entry is [string, string] => typeof entry[1] === "string",
           ),
         );
-        await page.evaluate(
-          async ({ tag, config, dark, compact, palette, native, scenario }) => {
-            const main = native
-              ? document
-                  .querySelector("home-assistant")!
-                  .shadowRoot!.querySelector<HTMLElement>("#wiki-capture")!
-              : document.querySelector<HTMLElement>("main")!;
-            // Exact theme values from the committed public YAML; no approximated palette.
-            for (const [name, value] of Object.entries(palette)) {
-              document.documentElement.style.setProperty("--" + name, value);
-              main.style.setProperty("--" + name, value);
-            }
-            document.body.style.margin = "0";
-            document.body.style.background = "var(--primary-background-color)";
-            document.body.style.color = "var(--primary-text-color)";
-            document.body.style.fontFamily = "var(--ha-font-family-body)";
-            const wideHeading =
-              tag === "harborline-page-heading" ||
-              tag === "harborline-ui-live-heading" ||
-              tag === "harborline-page";
-            main.style.cssText =
-              "max-width:" +
-              (compact ? "374" : wideHeading ? "1200" : "760") +
-              "px;margin:16px auto;border:0;";
-            if (native)
-              main.style.cssText +=
-                ";position:absolute;z-index:2147483647;inset-inline:0;top:0;width:calc(100% - 32px);background:var(--primary-background-color);visibility:visible;";
-            main.style.fontFamily = "var(--ha-font-family-body)";
-            main.style.color = "var(--primary-text-color)";
-            for (const [name, value] of Object.entries(palette))
-              main.style.setProperty("--" + name, value);
-            const now = new Date(),
-              stamp = now.toISOString();
-            const times = (by: number) =>
-              new Date(now.getTime() + by * 60000).toISOString();
-            const id = (domain: string, name: string) =>
-              domain + ".harborline_example_" + name;
-            const states: Record<string, EntityState> = {};
-            const state = (
-              domain: string,
-              name: string,
-              value: string,
-              attributes: Record<string, unknown> = {},
-            ) => {
-              const entity_id = id(domain, name);
-              states[entity_id] = {
-                entity_id,
-                state: value,
-                attributes,
-                last_changed: stamp,
-                last_updated: stamp,
-              };
-            };
-            state("weather", "forecast", "partlycloudy", {
-              friendly_name: "Demo forecast",
-              temperature: 18,
-              temperature_unit: "°C",
-              humidity: 63,
-              pressure: 1015,
-              wind_speed: 12,
-              wind_speed_unit: "km/h",
-              wind_bearing: 240,
-            });
-            for (const [name, value] of [
-              ["station_data", "on"],
-              ["station_rain", "off"],
-              ["station_freezing", "off"],
-              ["station_lightning", "off"],
-            ])
-              state("binary_sensor", name, value);
-            state("sun", "daylight", "above_horizon", {
-              next_rising: times(1000),
-              next_setting: times(250),
-            });
-            for (const [name, value, unit] of [
-              ["station_temperature", 18.4, "°C"],
-              ["wind_speed", 12.8, "km/h"],
-              ["wind_gust", 21.2, "km/h"],
-              ["wind_lull", 7.6, "km/h"],
-              ["wind_direction", 240, "°"],
-              ["wind_cardinal", "WSW", ""],
-              ["humidity", 63, "%"],
-              ["dew_point", 10.5, "°C"],
-              ["pressure", 1015, "hPa"],
-              ["uv_index", 3.2, ""],
-              ["solar", 420, "W/m²"],
-              ["light", 48000, "lx"],
-              ["cloud_base", 830, "m"],
-              ["rain_rate", 0, "mm/h"],
-              ["rain_today", 2.4, "mm"],
-              ["rain_yesterday", 1.8, "mm"],
-              ["station_battery", 91, "%"],
-              ["lightning_hour", 0, ""],
-              ["lightning_3h", 0, ""],
-              ["lightning_distance", 15, "km"],
-              ["lightning_time", times(-180), ""],
-            ])
-              state("sensor", String(name), String(value), {
-                friendly_name: String(name).replaceAll("_", " "),
-                unit_of_measurement: unit,
-              });
-            state("sensor", "alert_feed", "1", {
-              Alerts: [
-                {
-                  ID: "fictional-alert",
-                  Event: "Demo Wind Advisory",
-                  Status: "Actual",
-                  Urgency: "Expected",
-                  Severity: "Moderate",
-                  Ends: times(180),
-                  Headline: "Fictional example only",
-                  Description: "This is simulated demonstration data.",
-                },
-              ],
-            });
-            state("binary_sensor", "lightning", "off");
-            state("calendar", "events", "off", {
-              friendly_name: "Demo calendar",
-            });
-            state("climate", "studio", "heat", {
-              friendly_name: "Demo thermostat",
-              current_temperature: 19.2,
-              temperature: 20.5,
-              min_temp: 5,
-              max_temp: 35,
-              target_temp_step: 0.5,
-              hvac_modes: ["off", "heat", "cool"],
-              supported_features: 1,
-            });
-            state("climate", "upper", "heat", {
-              friendly_name: "Demo upper thermostat",
-              current_temperature: 20.4,
-              temperature: 21,
-              min_temp: 5,
-              max_temp: 35,
-              target_temp_step: 0.5,
-              hvac_modes: ["off", "heat", "cool"],
-              supported_features: 1,
-            });
-            state("climate", "garage", "off", {
-              friendly_name: "Demo garage thermostat",
-              current_temperature: 16.4,
-              temperature: 17,
-              min_temp: 5,
-              max_temp: 35,
-              target_temp_step: 0.5,
-              hvac_modes: ["off", "heat", "cool"],
-              supported_features: 1,
-            });
-            state("alarm_control_panel", "panel", "disarmed", {
-              friendly_name: "Demo alarm",
-              supported_features: 0,
-              code_arm_required: false,
-              code_format: null,
-            });
-            state("lock", "entry", "locked", { friendly_name: "Demo lock" });
-            state("binary_sensor", "contact", "off", {
-              friendly_name: "Demo entry",
-              device_class: "door",
-            });
-            state("binary_sensor", "window", "on", {
-              friendly_name: "Demo window",
-              device_class: "window",
-            });
-            state("binary_sensor", "motion", "off", { device_class: "motion" });
-            state("event", "detection", stamp, { event_type: "motion" });
-            state("camera", "optional", "unavailable", {
-              friendly_name: "Unavailable demo camera",
-            });
-            state("sensor", "scoreboard", "IN", {
-              team_name: "Demo Owls",
-              opponent_name: "Demo Foxes",
-              team_abbr: "OWL",
-              opponent_abbr: "FOX",
-              team_score: 3,
-              opponent_score: 2,
-              team_homeaway: "home",
-              date: times(-65),
-              clock: "04:32",
-              quarter: 3,
-              venue: "Demo arena",
-              team_colors: ["#2d5074", "#f5e7bb"],
-              opponent_colors: ["#8d4731", "#f4c7af"],
-            });
-            for (const kind of ["washer", "dryer", "dishwasher"]) {
-              const phase =
-                kind === "washer"
-                  ? "washing"
-                  : kind === "dryer"
-                    ? "drying"
-                    : "main wash";
-              state("sensor", kind, kind === "dishwasher" ? "in_use" : "on", {
-                friendly_name: "Demo " + kind,
-                run_state: phase,
-                current_course: "Normal",
-                start_time: times(-20),
-                end_time: times(25),
-                remain_time: "00:25:00",
-                initial_time: "00:45:00",
-                water_temp: "Warm",
-                spin_speed: "Medium",
-                dry_level: "Normal",
-              });
-              state("sensor", kind + "_phase", phase);
-              state("sensor", kind + "_program", "Normal");
-              if (kind !== "dishwasher")
-                state("binary_sensor", kind + "_completed", "off");
-            }
-            if (
-              tag === "harborline-appliance-cycle-card" &&
-              scenario !== "active"
-            ) {
-              const kind = String(config.kind);
-              const previous = states[id("sensor", kind)];
-              if (scenario === "idle") {
-                state("sensor", kind, "off", { friendly_name: "Demo " + kind });
-                state("sensor", kind + "_phase", "idle");
-                state("sensor", kind + "_program", "Normal");
-                if (kind !== "dishwasher") {
-                  state("binary_sensor", kind + "_completed", "on");
-                  states[
-                    id("binary_sensor", kind + "_completed")
-                  ].last_changed = times(-120);
-                }
-              } else {
-                state("sensor", kind, "on", {
-                  ...previous.attributes,
-                  run_state: "Delay Set",
-                  reserve_time: "07:00:00",
-                  start_time: stamp,
-                  end_time: times(465),
-                  remain_time: "00:45:00",
-                });
-                state("sensor", kind + "_phase", "Delay Set");
+        if (actualNativeScene) {
+          const actual = page.locator(card.tag).first();
+          await actual.waitFor({ state: "visible" });
+          await actual.evaluate(
+            (host, values) => {
+              const el = host as HTMLElement;
+              el.style.display = "block";
+              el.style.maxWidth = values.maxWidth;
+              el.style.marginInline = "auto";
+              for (const [name, value] of Object.entries(values.palette))
+                el.style.setProperty("--" + name, value);
+            },
+            {
+              palette,
+              maxWidth: card.tag === "harborline-card" ? "760px" : "1200px",
+            },
+          );
+        } else
+          await page.evaluate(
+            async ({
+              tag,
+              config,
+              dark,
+              compact,
+              palette,
+              native,
+              scenario,
+            }) => {
+              const main = document.querySelector<HTMLElement>(
+                native ? "#wiki-capture" : "main",
+              )!;
+              // Exact theme values from the committed public YAML; no approximated palette.
+              for (const [name, value] of Object.entries(palette)) {
+                document.documentElement.style.setProperty("--" + name, value);
+                main.style.setProperty("--" + name, value);
               }
-            }
-            state("sensor", "dishwasher_start", times(-20));
-            state("sensor", "dishwasher_end", times(25));
-            state("sensor", "dishwasher_remaining", "25", {
-              unit_of_measurement: "min",
-            });
-            state("sensor", "rinse_aid", "71", { unit_of_measurement: "%" });
-            state("sensor", "powerdisk", "42", { unit_of_measurement: "%" });
-            const generateForecast = (period: string) =>
-              Array.from({ length: period === "hourly" ? 12 : 7 }, (_, i) => ({
-                datetime: times((i + 1) * (period === "hourly" ? 60 : 1440)),
-                temperature: 18 + i / 2,
-                templow: 12 + i / 3,
-                condition: i % 3 ? "partlycloudy" : "sunny",
-                precipitation_probability: 10 + i * 3,
-              }));
-            const historyRows = (
-              entity: string,
-              start?: string,
-              end?: string,
-            ) => {
-              const startMs = start ? Date.parse(start) : -Infinity;
-              const endMs = end ? Date.parse(end) : Infinity;
-              if (entity === id("sensor", "dishwasher") && scenario === "idle")
-                return [
-                  ["in_use", -180],
-                  ["program_ended", -130],
-                  ["off", -120],
-                ]
-                  .map(([value, minutes]) => ({
-                    entity_id: entity,
-                    state: String(value),
-                    last_changed: times(Number(minutes)),
-                    last_updated: times(Number(minutes)),
-                  }))
-                  .filter(
-                    (row) =>
-                      Date.parse(row.last_updated) >= startMs &&
-                      Date.parse(row.last_updated) <= endMs,
-                  );
-              return Array.from({ length: 49 }, (_, i) => {
-                const reading = entity.endsWith("_wind_gust")
-                  ? i === 42
-                    ? 32.8
-                    : 17 + 5 * Math.sin(i / 6)
-                  : entity.endsWith("_wind_speed")
-                    ? 10 + 3 * Math.sin(i / 8)
-                    : entity.endsWith("_solar")
-                      ? Math.max(0, 420 * Math.sin((i - 15) / 12))
-                      : 13 + 4 * Math.sin(i / 8) + (i % 3) * 0.6;
-                return {
-                  entity_id: entity,
-                  state: entity.startsWith("binary_sensor.")
-                    ? i % 2
-                      ? "on"
-                      : "off"
-                    : String(Math.round(reading * 10) / 10),
-                  last_changed: times(-1440 + i * 30),
-                  last_updated: times(-1440 + i * 30),
-                };
-              }).filter(
-                (row) =>
-                  Date.parse(row.last_updated) >= startMs &&
-                  Date.parse(row.last_updated) <= endMs,
-              );
-            };
-            const deviceId = (name: string) =>
-              "harborline_example_" + name + "_device";
-            const devices: NonNullable<HomeAssistant["devices"]> = {};
-            const entities: NonNullable<HomeAssistant["entities"]> = {};
-            for (const [entity, value] of Object.entries(states)) {
-              const name = entity
-                .split(".")[1]
-                .replace("harborline_example_", "");
-              const domain = entity.split(".")[0];
-              const owner =
-                domain === "climate"
-                  ? name
-                  : domain === "camera" ||
-                      name === "motion" ||
-                      name === "detection"
-                    ? "camera"
-                    : domain === "alarm_control_panel"
-                      ? "alarm"
-                      : domain === "lock"
-                        ? "lock"
-                        : name === "contact"
-                          ? "entry"
-                          : name === "window"
-                            ? "window"
-                            : domain === "binary_sensor" &&
-                                name.startsWith("station_")
-                              ? "station_status"
-                              : name.startsWith("washer")
-                                ? "washer"
-                                : name.startsWith("dryer")
-                                  ? "dryer"
-                                  : name.startsWith("dishwasher") ||
-                                      name === "rinse_aid" ||
-                                      name === "powerdisk"
-                                    ? "dishwasher"
-                                    : domain === "sensor" &&
-                                        name !== "scoreboard"
-                                      ? "station"
-                                      : undefined;
-              if (!owner) continue;
-              const device = deviceId(owner);
-              devices[device] = { id: device, name: "Demo " + owner };
-              entities[entity] = {
-                entity_id: entity,
-                device_id: device,
-                original_name: value.attributes.friendly_name
-                  ? String(value.attributes.friendly_name)
-                  : name.replaceAll("_", " "),
-              };
-            }
-            const nativeHass = native
-              ? (
-                  document.querySelector("home-assistant") as
-                    (HTMLElement & { hass?: HomeAssistant }) | null
-                )?.hass
-              : undefined;
-            const hass: HomeAssistant = {
-              ...nativeHass,
-              // Synthetic fixed-date forecast/history requests must not reuse
-              // the live disposable dashboard's separate connection-keyed cache.
-              ...{ connection: undefined },
-              states,
-              entities,
-              devices,
-              themes: { ...nativeHass?.themes, darkMode: dark },
-              config: {
-                ...nativeHass?.config,
-                time_zone: "UTC",
-                unit_system: {
-                  ...nativeHass?.config?.unit_system,
-                  temperature: "°C",
-                },
-              },
-              locale: { ...nativeHass?.locale, language: "en" },
-              user: { ...nativeHass?.user, name: "Demo" },
-              callApi: async <T>(
-                method: string,
-                path: string,
-                params?: object,
+              document.body.style.margin = "0";
+              document.body.style.background =
+                "var(--primary-background-color)";
+              document.body.style.color = "var(--primary-text-color)";
+              document.body.style.fontFamily = "var(--ha-font-family-body)";
+              const wideHeading =
+                tag === "harborline-page-heading" ||
+                tag === "harborline-ui-live-heading" ||
+                tag === "harborline-page";
+              main.style.cssText =
+                "max-width:" +
+                (compact ? "374" : wideHeading ? "1200" : "760") +
+                "px;margin:16px auto;border:0;";
+              if (native)
+                main.style.cssText +=
+                  ";position:absolute;z-index:2147483647;inset-inline:0;top:0;width:calc(100% - 32px);background:var(--primary-background-color);visibility:visible;";
+              main.style.fontFamily = "var(--ha-font-family-body)";
+              main.style.color = "var(--primary-text-color)";
+              for (const [name, value] of Object.entries(palette))
+                main.style.setProperty("--" + name, value);
+              const now = new Date(),
+                stamp = now.toISOString();
+              const times = (by: number) =>
+                new Date(now.getTime() + by * 60000).toISOString();
+              const id = (domain: string, name: string) =>
+                domain + ".harborline_example_" + name;
+              const states: Record<string, EntityState> = {};
+              const state = (
+                domain: string,
+                name: string,
+                value: string,
+                attributes: Record<string, unknown> = {},
               ) => {
-                if (method === "GET" && path.startsWith("calendars/")) {
-                  const date = (delta: number) =>
-                    new Date(now.getTime() + delta * 86400000)
-                      .toISOString()
-                      .slice(0, 10);
-                  return [
-                    {
-                      summary: "Demo meeting",
-                      start: { date: date(0) },
-                      end: { date: date(1) },
-                    },
-                    {
-                      summary: "Fictional appointment",
-                      start: { date: date(1) },
-                      end: { date: date(2) },
-                    },
-                  ] as T;
-                }
-                if (path.startsWith("services/weather/get_forecasts"))
-                  return {
-                    service_response: {
-                      [id("weather", "forecast")]: {
-                        forecast: generateForecast(
-                          String(
-                            (params as { type?: string })?.type ?? "daily",
-                          ),
-                        ),
-                      },
-                    },
-                  } as T;
-                if (path.startsWith("history/period/")) {
-                  const request = new URL(path, "http://localhost");
-                  const csv =
-                    request.searchParams.get("filter_entity_id") ?? "";
-                  const start = decodeURIComponent(
-                    request.pathname.split("/").pop() ?? "",
-                  );
-                  const end = request.searchParams.get("end_time") ?? undefined;
-                  return csv
-                    .split(",")
-                    .filter(Boolean)
-                    .map((entity) => historyRows(entity, start, end)) as T;
-                }
-                return [] as T;
-              },
-              callWS: async <T>(message: Record<string, unknown>) => {
-                if (message.type === "history/history_during_period") {
-                  const ids = Array.isArray(message.entity_ids)
-                    ? message.entity_ids
-                    : message.entity_id
-                      ? [message.entity_id]
-                      : [];
-                  return Object.fromEntries(
-                    ids.map((entity) => [
-                      entity,
-                      historyRows(
-                        String(entity),
-                        typeof message.start_time === "string"
-                          ? message.start_time
-                          : undefined,
-                        typeof message.end_time === "string"
-                          ? message.end_time
-                          : undefined,
-                      ).map((row) => ({
-                        s: row.state,
-                        lc: row.last_changed,
-                        lu: row.last_updated,
-                      })),
-                    ]),
-                  ) as T;
-                }
-                return {} as T;
-              },
-              callService: async () => {
-                throw Error("Wiki fixture attempted a service call");
-              },
-            };
-            await customElements.whenDefined(tag);
-            const card = document.createElement(tag) as LovelaceCard;
-            card.setConfig({ ...config });
-            card.hass = hass;
-            main.append(card);
-          },
-          {
-            tag: card.tag,
-            config: example.config,
-            dark,
-            compact,
-            palette,
-            native: Boolean(native),
-            scenario: example.scenario,
-          },
-        );
-        await page.waitForFunction(() => {
-          const host =
-            document
-              .querySelector("home-assistant")
-              ?.shadowRoot?.querySelector("#wiki-capture > *") ??
-            document.querySelector("main > *");
-          function ready(root: Element | ShadowRoot): boolean {
-            const importsDone = (sheet: CSSStyleSheet): boolean => {
-              try {
-                return [...sheet.cssRules].every(
-                  (rule) =>
-                    !(rule instanceof CSSImportRule) ||
-                    Boolean(rule.styleSheet && importsDone(rule.styleSheet)),
-                );
-              } catch {
-                return false;
+                const entity_id = id(domain, name);
+                states[entity_id] = {
+                  entity_id,
+                  state: value,
+                  attributes,
+                  last_changed: stamp,
+                  last_updated: stamp,
+                };
+              };
+              state("weather", "forecast", "partlycloudy", {
+                friendly_name: "Demo forecast",
+                temperature: 18,
+                temperature_unit: "°C",
+                humidity: 63,
+                pressure: 1015,
+                wind_speed: 12,
+                wind_speed_unit: "km/h",
+                wind_bearing: 240,
+              });
+              for (const [name, value] of [
+                ["station_data", "on"],
+                ["station_rain", "off"],
+                ["station_freezing", "off"],
+                ["station_lightning", "off"],
+              ])
+                state("binary_sensor", name, value);
+              state("sun", "daylight", "above_horizon", {
+                next_rising: times(1000),
+                next_setting: times(250),
+              });
+              for (const [name, value, unit] of [
+                ["station_temperature", 18.4, "°C"],
+                ["wind_speed", 12.8, "km/h"],
+                ["wind_gust", 21.2, "km/h"],
+                ["wind_lull", 7.6, "km/h"],
+                ["wind_direction", 240, "°"],
+                ["wind_cardinal", "WSW", ""],
+                ["humidity", 63, "%"],
+                ["dew_point", 10.5, "°C"],
+                ["pressure", 1015, "hPa"],
+                ["uv_index", 3.2, ""],
+                ["solar", 420, "W/m²"],
+                ["light", 48000, "lx"],
+                ["cloud_base", 830, "m"],
+                ["rain_rate", 0, "mm/h"],
+                ["rain_today", 2.4, "mm"],
+                ["rain_yesterday", 1.8, "mm"],
+                ["station_battery", 91, "%"],
+                ["lightning_hour", 0, ""],
+                ["lightning_3h", 0, ""],
+                ["lightning_distance", 15, "km"],
+                ["lightning_time", times(-180), ""],
+              ])
+                state("sensor", String(name), String(value), {
+                  friendly_name: String(name).replaceAll("_", " "),
+                  unit_of_measurement: unit,
+                });
+              state("sensor", "alert_feed", "1", {
+                Alerts: [
+                  {
+                    ID: "fictional-alert",
+                    Event: "Demo Wind Advisory",
+                    Status: "Actual",
+                    Urgency: "Expected",
+                    Severity: "Moderate",
+                    Ends: times(180),
+                    Headline: "Fictional example only",
+                    Description: "This is simulated demonstration data.",
+                  },
+                ],
+              });
+              state("binary_sensor", "lightning", "off");
+              state("calendar", "events", "off", {
+                friendly_name: "Demo calendar",
+              });
+              state("climate", "studio", "heat", {
+                friendly_name: "Demo thermostat",
+                current_temperature: 19.2,
+                temperature: 20.5,
+                min_temp: 5,
+                max_temp: 35,
+                target_temp_step: 0.5,
+                hvac_modes: ["off", "heat", "cool"],
+                supported_features: 1,
+              });
+              state("climate", "upper", "heat", {
+                friendly_name: "Demo upper thermostat",
+                current_temperature: 20.4,
+                temperature: 21,
+                min_temp: 5,
+                max_temp: 35,
+                target_temp_step: 0.5,
+                hvac_modes: ["off", "heat", "cool"],
+                supported_features: 1,
+              });
+              state("climate", "garage", "off", {
+                friendly_name: "Demo garage thermostat",
+                current_temperature: 16.4,
+                temperature: 17,
+                min_temp: 5,
+                max_temp: 35,
+                target_temp_step: 0.5,
+                hvac_modes: ["off", "heat", "cool"],
+                supported_features: 1,
+              });
+              state("alarm_control_panel", "panel", "disarmed", {
+                friendly_name: "Demo alarm",
+                supported_features: 0,
+                code_arm_required: false,
+                code_format: null,
+              });
+              state("lock", "entry", "locked", { friendly_name: "Demo lock" });
+              state("binary_sensor", "contact", "off", {
+                friendly_name: "Demo entry",
+                device_class: "door",
+              });
+              state("binary_sensor", "window", "on", {
+                friendly_name: "Demo window",
+                device_class: "window",
+              });
+              state("binary_sensor", "motion", "off", {
+                device_class: "motion",
+              });
+              state("event", "detection", stamp, { event_type: "motion" });
+              state("camera", "optional", "unavailable", {
+                friendly_name: "Unavailable demo camera",
+              });
+              state("sensor", "scoreboard", "IN", {
+                team_name: "Demo Owls",
+                opponent_name: "Demo Foxes",
+                team_abbr: "OWL",
+                opponent_abbr: "FOX",
+                team_score: 3,
+                opponent_score: 2,
+                team_homeaway: "home",
+                date: times(-65),
+                clock: "04:32",
+                quarter: 3,
+                venue: "Demo arena",
+                team_colors: ["#2d5074", "#f5e7bb"],
+                opponent_colors: ["#8d4731", "#f4c7af"],
+              });
+              for (const kind of ["washer", "dryer", "dishwasher"]) {
+                const phase =
+                  kind === "washer"
+                    ? "washing"
+                    : kind === "dryer"
+                      ? "drying"
+                      : "main wash";
+                state("sensor", kind, kind === "dishwasher" ? "in_use" : "on", {
+                  friendly_name: "Demo " + kind,
+                  run_state: phase,
+                  current_course: "Normal",
+                  start_time: times(-20),
+                  end_time: times(25),
+                  remain_time: "00:25:00",
+                  initial_time: "00:45:00",
+                  water_temp: "Warm",
+                  spin_speed: "Medium",
+                  dry_level: "Normal",
+                });
+                state("sensor", kind + "_phase", phase);
+                state("sensor", kind + "_program", "Normal");
+                if (kind !== "dishwasher")
+                  state("binary_sensor", kind + "_completed", "off");
               }
-            };
-            return (
-              [...root.querySelectorAll("link[rel=stylesheet]")].every(
-                (link) => {
-                  const sheet = (link as HTMLLinkElement).sheet;
-                  return Boolean(sheet && importsDone(sheet));
+              if (
+                tag === "harborline-appliance-cycle-card" &&
+                scenario !== "active"
+              ) {
+                const kind = String(config.kind);
+                const previous = states[id("sensor", kind)];
+                if (scenario === "idle") {
+                  state("sensor", kind, "off", {
+                    friendly_name: "Demo " + kind,
+                  });
+                  state("sensor", kind + "_phase", "idle");
+                  state("sensor", kind + "_program", "Normal");
+                  if (kind !== "dishwasher") {
+                    state("binary_sensor", kind + "_completed", "on");
+                    states[
+                      id("binary_sensor", kind + "_completed")
+                    ].last_changed = times(-120);
+                  }
+                } else {
+                  state("sensor", kind, "on", {
+                    ...previous.attributes,
+                    run_state: "Delay Set",
+                    reserve_time: "07:00:00",
+                    start_time: stamp,
+                    end_time: times(465),
+                    remain_time: "00:45:00",
+                  });
+                  state("sensor", kind + "_phase", "Delay Set");
+                }
+              }
+              state("sensor", "dishwasher_start", times(-20));
+              state("sensor", "dishwasher_end", times(25));
+              state("sensor", "dishwasher_remaining", "25", {
+                unit_of_measurement: "min",
+              });
+              state("sensor", "rinse_aid", "71", { unit_of_measurement: "%" });
+              state("sensor", "powerdisk", "42", { unit_of_measurement: "%" });
+              const generateForecast = (period: string) =>
+                Array.from(
+                  { length: period === "hourly" ? 12 : 7 },
+                  (_, i) => ({
+                    datetime: times(
+                      (i + 1) * (period === "hourly" ? 60 : 1440),
+                    ),
+                    temperature: 18 + i / 2,
+                    templow: 12 + i / 3,
+                    condition: i % 3 ? "partlycloudy" : "sunny",
+                    precipitation_probability: 10 + i * 3,
+                  }),
+                );
+              const historyRows = (
+                entity: string,
+                start?: string,
+                end?: string,
+              ) => {
+                const startMs = start ? Date.parse(start) : -Infinity;
+                const endMs = end ? Date.parse(end) : Infinity;
+                if (
+                  entity === id("sensor", "dishwasher") &&
+                  scenario === "idle"
+                )
+                  return [
+                    ["in_use", -180],
+                    ["program_ended", -130],
+                    ["off", -120],
+                  ]
+                    .map(([value, minutes]) => ({
+                      entity_id: entity,
+                      state: String(value),
+                      last_changed: times(Number(minutes)),
+                      last_updated: times(Number(minutes)),
+                    }))
+                    .filter(
+                      (row) =>
+                        Date.parse(row.last_updated) >= startMs &&
+                        Date.parse(row.last_updated) <= endMs,
+                    );
+                return Array.from({ length: 49 }, (_, i) => {
+                  const reading = entity.endsWith("_wind_gust")
+                    ? i === 42
+                      ? 32.8
+                      : 17 + 5 * Math.sin(i / 6)
+                    : entity.endsWith("_wind_speed")
+                      ? 10 + 3 * Math.sin(i / 8)
+                      : entity.endsWith("_solar")
+                        ? Math.max(0, 420 * Math.sin((i - 15) / 12))
+                        : 13 + 4 * Math.sin(i / 8) + (i % 3) * 0.6;
+                  return {
+                    entity_id: entity,
+                    state: entity.startsWith("binary_sensor.")
+                      ? i % 2
+                        ? "on"
+                        : "off"
+                      : String(Math.round(reading * 10) / 10),
+                    last_changed: times(-1440 + i * 30),
+                    last_updated: times(-1440 + i * 30),
+                  };
+                }).filter(
+                  (row) =>
+                    Date.parse(row.last_updated) >= startMs &&
+                    Date.parse(row.last_updated) <= endMs,
+                );
+              };
+              const deviceId = (name: string) =>
+                "harborline_example_" + name + "_device";
+              const devices: NonNullable<HomeAssistant["devices"]> = {};
+              const entities: NonNullable<HomeAssistant["entities"]> = {};
+              for (const [entity, value] of Object.entries(states)) {
+                const name = entity
+                  .split(".")[1]
+                  .replace("harborline_example_", "");
+                const domain = entity.split(".")[0];
+                const owner =
+                  domain === "climate"
+                    ? name
+                    : domain === "camera" ||
+                        name === "motion" ||
+                        name === "detection"
+                      ? "camera"
+                      : domain === "alarm_control_panel"
+                        ? "alarm"
+                        : domain === "lock"
+                          ? "lock"
+                          : name === "contact"
+                            ? "entry"
+                            : name === "window"
+                              ? "window"
+                              : domain === "binary_sensor" &&
+                                  name.startsWith("station_")
+                                ? "station_status"
+                                : name.startsWith("washer")
+                                  ? "washer"
+                                  : name.startsWith("dryer")
+                                    ? "dryer"
+                                    : name.startsWith("dishwasher") ||
+                                        name === "rinse_aid" ||
+                                        name === "powerdisk"
+                                      ? "dishwasher"
+                                      : domain === "sensor" &&
+                                          name !== "scoreboard"
+                                        ? "station"
+                                        : undefined;
+                if (!owner) continue;
+                const device = deviceId(owner);
+                devices[device] = { id: device, name: "Demo " + owner };
+                entities[entity] = {
+                  entity_id: entity,
+                  device_id: device,
+                  original_name: value.attributes.friendly_name
+                    ? String(value.attributes.friendly_name)
+                    : name.replaceAll("_", " "),
+                };
+              }
+              const nativeHass = native
+                ? (
+                    document.querySelector("home-assistant") as
+                      (HTMLElement & { hass?: HomeAssistant }) | null
+                  )?.hass
+                : undefined;
+              const hass: HomeAssistant = {
+                ...nativeHass,
+                // Synthetic fixed-date forecast/history requests must not reuse
+                // the live disposable dashboard's separate connection-keyed cache.
+                ...{ connection: undefined },
+                states,
+                entities,
+                devices,
+                themes: { ...nativeHass?.themes, darkMode: dark },
+                config: {
+                  ...nativeHass?.config,
+                  time_zone: "UTC",
+                  unit_system: {
+                    ...nativeHass?.config?.unit_system,
+                    temperature: "°C",
+                  },
                 },
-              ) &&
-              [...root.querySelectorAll("*")].every(
-                (node) => !node.shadowRoot || ready(node.shadowRoot),
-              )
-            );
-          }
-          return host?.shadowRoot?.children.length && ready(host.shadowRoot);
-        });
+                locale: { ...nativeHass?.locale, language: "en" },
+                user: { ...nativeHass?.user, name: "Demo" },
+                callApi: async <T>(
+                  method: string,
+                  path: string,
+                  params?: object,
+                ) => {
+                  if (method === "GET" && path.startsWith("calendars/")) {
+                    const date = (delta: number) =>
+                      new Date(now.getTime() + delta * 86400000)
+                        .toISOString()
+                        .slice(0, 10);
+                    return [
+                      {
+                        summary: "Demo meeting",
+                        start: { date: date(0) },
+                        end: { date: date(1) },
+                      },
+                      {
+                        summary: "Fictional appointment",
+                        start: { date: date(1) },
+                        end: { date: date(2) },
+                      },
+                    ] as T;
+                  }
+                  if (path.startsWith("services/weather/get_forecasts"))
+                    return {
+                      service_response: {
+                        [id("weather", "forecast")]: {
+                          forecast: generateForecast(
+                            String(
+                              (params as { type?: string })?.type ?? "daily",
+                            ),
+                          ),
+                        },
+                      },
+                    } as T;
+                  if (path.startsWith("history/period/")) {
+                    const request = new URL(path, "http://localhost");
+                    const csv =
+                      request.searchParams.get("filter_entity_id") ?? "";
+                    const start = decodeURIComponent(
+                      request.pathname.split("/").pop() ?? "",
+                    );
+                    const end =
+                      request.searchParams.get("end_time") ?? undefined;
+                    return csv
+                      .split(",")
+                      .filter(Boolean)
+                      .map((entity) => historyRows(entity, start, end)) as T;
+                  }
+                  return [] as T;
+                },
+                callWS: async <T>(message: Record<string, unknown>) => {
+                  if (message.type === "history/history_during_period") {
+                    const ids = Array.isArray(message.entity_ids)
+                      ? message.entity_ids
+                      : message.entity_id
+                        ? [message.entity_id]
+                        : [];
+                    return Object.fromEntries(
+                      ids.map((entity) => [
+                        entity,
+                        historyRows(
+                          String(entity),
+                          typeof message.start_time === "string"
+                            ? message.start_time
+                            : undefined,
+                          typeof message.end_time === "string"
+                            ? message.end_time
+                            : undefined,
+                        ).map((row) => ({
+                          s: row.state,
+                          lc: row.last_changed,
+                          lu: row.last_updated,
+                        })),
+                      ]),
+                    ) as T;
+                  }
+                  return {} as T;
+                },
+                callService: async () => {
+                  throw Error("Wiki fixture attempted a service call");
+                },
+              };
+              await customElements.whenDefined(tag);
+              const card = document.createElement(tag) as LovelaceCard;
+              card.setConfig({ ...config });
+              card.hass = hass;
+              main.append(card);
+            },
+            {
+              tag: card.tag,
+              config: example.config,
+              dark,
+              compact,
+              palette,
+              native: Boolean(native),
+              scenario: example.scenario,
+            },
+          );
+        await page.waitForFunction(
+          ({ actual, tag }) => {
+            const locate = (
+              root: Document | ShadowRoot,
+            ): Element | undefined => {
+              const direct = root.querySelector(tag);
+              if (direct) return direct;
+              for (const child of root.querySelectorAll("*")) {
+                if (child.shadowRoot) {
+                  const found = locate(child.shadowRoot);
+                  if (found) return found;
+                }
+              }
+              return undefined;
+            };
+            const host = actual
+              ? locate(document)
+              : (document.querySelector("#wiki-capture > *") ??
+                document.querySelector("main > *"));
+            function ready(root: Element | ShadowRoot): boolean {
+              const importsDone = (sheet: CSSStyleSheet): boolean => {
+                try {
+                  return [...sheet.cssRules].every(
+                    (rule) =>
+                      !(rule instanceof CSSImportRule) ||
+                      Boolean(rule.styleSheet && importsDone(rule.styleSheet)),
+                  );
+                } catch {
+                  return false;
+                }
+              };
+              return (
+                [...root.querySelectorAll("link[rel=stylesheet]")].every(
+                  (link) => {
+                    const sheet = (link as HTMLLinkElement).sheet;
+                    return Boolean(sheet && importsDone(sheet));
+                  },
+                ) &&
+                [...root.querySelectorAll("*")].every(
+                  (node) => !node.shadowRoot || ready(node.shadowRoot),
+                )
+              );
+            }
+            return host?.shadowRoot?.children.length && ready(host.shadowRoot);
+          },
+          { actual: Boolean(actualNativeScene), tag: card.tag },
+        );
         await page.evaluate(async () => {
           await document.fonts.ready;
           await new Promise<void>((resolve) =>
@@ -743,7 +805,13 @@ export async function captureWikiGallery(
           );
         });
         const surface = page
-          .locator(native ? "#wiki-capture > *" : "main > *")
+          .locator(
+            actualNativeScene
+              ? card.tag
+              : native
+                ? "#wiki-capture > *"
+                : "main > *",
+          )
           .first();
         await surface.waitFor({ state: "visible" });
         if (
@@ -767,18 +835,79 @@ export async function captureWikiGallery(
         }
         if (
           native &&
-          card.tag === "harborline-card" &&
-          example.label === "Native tile"
-        )
-          await surface
-            .getByText(/66(?:[.,]0+)?\s*°F/)
-            .waitFor({ state: "visible" });
-        if (
-          native &&
-          card.tag === "harborline-page-heading" &&
-          example.label === "Nested status and action"
-        )
-          await surface.getByText(/63\s*%/).waitFor({ state: "visible" });
+          ((card.tag === "harborline-card" &&
+            example.label === "Native tile") ||
+            (card.tag === "harborline-page-heading" &&
+              example.label === "Nested status and action"))
+        ) {
+          const expected =
+            card.tag === "harborline-card" ? /66(?:[.,]0+)?\s*°F/ : /63\s*%/;
+          const tile = surface.locator("hui-tile-card");
+          await tile.waitFor({ state: "visible" });
+          const proof = await tile.evaluate(async (host, wanted) => {
+            function textOf(root: Element | ShadowRoot): string {
+              if (root instanceof Element) {
+                const computed = getComputedStyle(root);
+                if (
+                  ["STYLE", "SCRIPT"].includes(root.tagName) ||
+                  computed.display === "none" ||
+                  computed.visibility === "hidden"
+                )
+                  return "";
+              }
+              const own = [...root.childNodes]
+                .filter((node) => node.nodeType === Node.TEXT_NODE)
+                .map((node) => node.textContent ?? "")
+                .join(" ");
+              const children = [...root.children]
+                .map((node) => textOf(node))
+                .join(" ");
+              const nested =
+                root instanceof Element && root.shadowRoot
+                  ? textOf(root.shadowRoot)
+                  : "";
+              return [own, children, nested].join(" ");
+            }
+            const stateRegex = new RegExp(wanted);
+            const end = performance.now() + 10_000;
+            let rendered = textOf(host).replace(/\s+/g, " ").trim();
+            while (!stateRegex.test(rendered) && performance.now() < end) {
+              await new Promise((done) => setTimeout(done, 100));
+              rendered = textOf(host).replace(/\s+/g, " ").trim();
+            }
+            if (stateRegex.test(rendered)) return { ok: true, rendered };
+            const config = (
+              host as Element & {
+                _config?: { entity?: string };
+                _stateObj?: EntityState;
+              }
+            )._config;
+            const state = (host as Element & { _stateObj?: EntityState })
+              ._stateObj;
+            const app = document.querySelector(
+              "home-assistant",
+            ) as HTMLElement & { hass?: HomeAssistant };
+            return {
+              ok: false,
+              rendered,
+              configuredEntity: config?.entity,
+              tileState: state?.state,
+              nativeState: config?.entity
+                ? app.hass?.states[config.entity]?.state
+                : undefined,
+            };
+          }, expected.source);
+          if (!proof.ok)
+            await surface.screenshot({
+              path: resolve(directory, "failed-native-tile-diagnostic.png"),
+              animations: "disabled",
+            });
+          assert(
+            proof.ok,
+            "Native Tile must visibly paint the synthetic state: " +
+              JSON.stringify(proof),
+          );
+        }
         if (native)
           await surface.evaluate(async (host) => {
             // Native HA icon assets are asynchronous; ensure visible mdi icons have

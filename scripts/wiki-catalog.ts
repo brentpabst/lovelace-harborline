@@ -730,3 +730,29 @@ export const genericCaptureExamples: DocCard["examples"] = [
     },
   }),
 ];
+
+/** Use genuine Lovelace-native context for the two scenes with native Tile children. */
+export function nativeWikiViews() {
+  const generic = genericCaptureExamples.find(
+    (example) => example.label === "Native tile",
+  )!;
+  const heading = wikiCards
+    .find((card) => card.tag === "harborline-page-heading")!
+    .examples.find((example) => example.label === "Nested status and action")!;
+  return [
+    {
+      type: "panel",
+      path: "wiki-native-tile",
+      title: "Synthetic tile",
+      subview: true,
+      cards: [{ type: "custom:harborline-card", ...generic.config }],
+    },
+    {
+      type: "panel",
+      path: "wiki-native-heading",
+      title: "Synthetic heading",
+      subview: true,
+      cards: [{ type: "custom:harborline-page-heading", ...heading.config }],
+    },
+  ];
+}

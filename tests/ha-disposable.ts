@@ -399,8 +399,12 @@ try {
     !JSON.stringify(exportedDashboard).includes('"$binding"'),
     "Unresolved fixture card binding",
   );
+  const wikiNativeViews = process.env.HARBORLINE_WIKI_ARTIFACTS
+    ? (await import("../scripts/wiki-catalog.ts")).nativeWikiViews()
+    : [];
   const views = [
     ...exportedDashboard.views,
+    ...wikiNativeViews,
     ...(embeddedGraphModule && !standalone ? [shellParityView()] : []),
   ];
   // The themed fixture should not depend on asynchronous account defaults.
