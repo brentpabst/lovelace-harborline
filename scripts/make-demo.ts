@@ -87,7 +87,12 @@ export function makeDemo(): Demo {
     page(
       "Home",
       section(
-        heading("home", { sun_entity: eid("sun", "daylight") }),
+        place(
+          card("harborline-page-heading", {
+            title: "Home",
+            clock: { greeting: true, sun_entity: eid("sun", "daylight") },
+          }),
+        ),
         mobile(
           card("harborline-ui-home-weather-alert-banner", { nws, ...station }),
         ),

@@ -1,0 +1,375 @@
+/** Clock parity through the default resource and standalone artifact. Fictional inputs only. */
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { resolve } from "node:path";
+import { unzipSync } from "fflate";
+import { chromium } from "playwright";
+import type { Locator, Page, Route } from "playwright";
+import type { HomeAssistant, LovelaceCard } from "../src/types.js";
+
+const archive = unzipSync(
+  await readFile(process.argv[2] ?? "release/harborline-page-heading.zip"),
+);
+const reference = process.env.HARBORLINE_CLOCK_BASELINE_DIST;
+const roots = {
+  suite: resolve("dist"),
+  original: reference && resolve(reference),
+};
+const server = createServer(async (request, response) => {
+  const url = new URL(request.url ?? "/", "http://127.0.0.1");
+  const parts = url.pathname.split("/").slice(1);
+  const [mode, ...rest] = parts;
+  if (mode !== "heading" && mode !== "suite" && mode !== "original") {
+    response.writeHead(404).end();
+    return;
+  }
+  const path = rest.join("/");
+  if (path.startsWith("files/")) {
+    const file = path.slice(6);
+    if (
+      !file
+        .split("/")
+        .every((part) => /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/.test(part))
+    ) {
+      response.writeHead(404).end();
+      return;
+    }
+    try {
+      const base = mode === "heading" ? undefined : roots[mode];
+      const bytes =
+        mode === "heading" && Object.hasOwn(archive, file)
+          ? archive[file]
+          : base
+            ? await readFile(resolve(base, file))
+            : undefined;
+      if (!bytes) {
+        response.writeHead(404).end();
+        return;
+      }
+      response
+        .writeHead(200, {
+          "Content-Type": file.endsWith(".css")
+            ? "text/css"
+            : "text/javascript",
+        })
+        .end(bytes);
+    } catch {
+      response.writeHead(404).end();
+    }
+    return;
+  }
+  const entry = mode === "heading" ? "ui/page-heading.mjs" : "harborline.js";
+  const token =
+    url.searchParams.get("tokens") === "harborline"
+      ? "--harborline-font-display: Georgia, serif;"
+      : "";
+  response
+    .writeHead(200, { "Content-Type": "text/html" })
+    .end(
+      '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">' +
+        "<style>body{margin:0;font-family:system-ui;--ha-font-family-body:system-ui,sans-serif;" +
+        "--primary-text-color:#181818;--secondary-text-color:#444444;--primary-color:#20436a;--divider-color:#dddddd;" +
+        token +
+        "}@media(prefers-color-scheme:dark){body{--primary-text-color:#eee;--secondary-text-color:#bbb;--primary-color:#9bc4f0;--divider-color:#555}}</style>" +
+        '<main></main><script type="module" src="/' +
+        mode +
+        "/files/" +
+        entry +
+        '"></script>',
+    );
+});
+
+const now = new Date("2026-12-21T07:04:56.250Z");
+const canonical = "harborline-page-heading";
+const legacy = "harborline-ui-live-heading";
+const variant = "harborline-page";
+const options = {
+  greeting: true,
+  eyebrow: "Fictional overview",
+  sun_entity: "sun.harborline_example_daylight",
+  quote_entity: "sensor.harborline_example_heading_quote",
+  quote_attribute: "copy",
+  author_attribute: "source",
+};
+const afterSunrise = "2026-12-21T16:07:00.000Z";
+const fixture: HomeAssistant = {
+  config: { time_zone: "Pacific/Honolulu" },
+  user: { name: "  Ada   Lovelace " },
+  states: {
+    [options.sun_entity]: {
+      state: "above_horizon",
+      attributes: {
+        next_rising: afterSunrise,
+        next_setting: "2026-12-21T07:20:00.000Z",
+      },
+    },
+    [options.quote_entity]: {
+      state: "ready",
+      attributes: {
+        copy: "Small things make a good day.",
+        source: "Fixture author",
+      },
+    },
+  },
+};
+
+async function mount(page: Page, tag: string, clock = true) {
+  await page.evaluate(
+    async ({ tag, options, fixture, clock }) => {
+      await customElements.whenDefined(tag);
+      const element = document.createElement(tag) as LovelaceCard;
+      if (tag === "harborline-page-heading") {
+        element.setConfig({
+          title: "Home fallback",
+          ...(clock ? { clock: options } : {}),
+        });
+      } else {
+        element.setConfig({
+          title: "Home fallback",
+          presentation: "home",
+          ...options,
+        });
+      }
+      element.hass = fixture;
+      document.querySelector("main")!.append(element);
+    },
+    { tag, options, fixture, clock },
+  );
+  return page.locator(tag).last();
+}
+
+async function inspect(card: Locator) {
+  const frame = card.locator("header");
+  await frame.waitFor({ state: "visible" });
+  return frame.evaluate((element) => {
+    const value = (sel: string) => element.querySelector(sel)?.textContent;
+    const solar = (kind: string) => {
+      const time = element.querySelector<HTMLTimeElement>(kind + " time");
+      return [
+        time?.textContent,
+        time?.dateTime,
+        time?.getAttribute("aria-label"),
+      ];
+    };
+    const readBox = (node: Element) => {
+      const { x, y, width, height } = node.getBoundingClientRect();
+      const root = element.getBoundingClientRect();
+      return [x - root.x, y - root.y, width, height].map(
+        (v) => Math.round(v * 100) / 100,
+      );
+    };
+    const heading = element.querySelector("h1")!;
+    const type = getComputedStyle(heading);
+    const clock = element.querySelector<HTMLElement>(".clock")!;
+    const eyebrow = element.querySelector<HTMLElement>(".eyebrow")!;
+    return {
+      content: {
+        title: value("h1"),
+        byline: value(".author"),
+        quote: value(".quote"),
+        date: value(".date"),
+        minute: value(".minute"),
+        seconds: value(".seconds"),
+        period: value(".period"),
+        eyebrow: value(".eyebrow"),
+        rise: solar(".sunrise"),
+        set: solar(".sunset"),
+        clockHidden: clock.hidden,
+        eyebrowHidden: eyebrow.hidden,
+        titles: element.querySelectorAll("h1").length,
+      },
+      geometry: {
+        frame: readBox(element),
+        title: readBox(heading),
+        clock: readBox(clock),
+        quote: readBox(element.querySelector("blockquote")!),
+        font: [
+          type.fontFamily,
+          type.fontSize,
+          type.lineHeight,
+          type.letterSpacing,
+        ],
+      },
+    };
+  });
+}
+
+await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+try {
+  const address = server.address();
+  assert(address && typeof address !== "string");
+  const origin = "http://127.0.0.1:" + address.port;
+  const browser = await chromium.launch({
+    executablePath:
+      process.env.HARBORLINE_CHROMIUM_PATH || process.env.HARBORLINE_CHROMIUM,
+  });
+  try {
+    for (const [width, palette, tokens] of [
+      [390, "light", "default"],
+      [390, "dark", "harborline"],
+      [700, "light", "default"],
+      [701, "dark", "default"],
+      [1440, "light", "harborline"],
+      [1440, "dark", "default"],
+    ] as const) {
+      const page = await browser.newPage({
+        viewport: { width, height: 900 },
+        colorScheme: palette,
+        timezoneId: "UTC",
+      });
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      page.on("response", (response) => {
+        if (response.status() >= 400) errors.push(response.url());
+      });
+      await page.route("**/*", (route) =>
+        new URL(route.request().url()).origin === origin
+          ? route.continue()
+          : route.abort(),
+      );
+      await page.clock.setFixedTime(now);
+      const query = "?tokens=" + tokens;
+      await page.goto(origin + "/heading/studio" + query);
+      const card = await mount(page, canonical);
+      const actual = await inspect(card);
+      assert.deepEqual(actual.content, {
+        title: "Hello, Ada!",
+        byline: "— Fixture author",
+        quote: "Small things make a good day.",
+        date: "Sunday, December 20",
+        minute: "9:04",
+        seconds: ":56",
+        period: "PM",
+        eyebrow: "Fictional overview",
+        rise: ["Mon 6:07 AM", afterSunrise, "Sunrise: Mon 6:07 AM"],
+        set: ["9:20 PM", "2026-12-21T07:20:00.000Z", "Sunset: 9:20 PM"],
+        clockHidden: width <= 700,
+        eyebrowHidden: width <= 700,
+        titles: 1,
+      });
+      assert.equal(await page.locator(canonical).count(), 1);
+      assert.equal(await card.locator(".clock").isVisible(), width > 700);
+      assert.equal(
+        await page.evaluate(() =>
+          Boolean(customElements.get("harborline-ui-live-heading")),
+        ),
+        false,
+        "The standalone header must not register a legacy tag",
+      );
+      assert(
+        await card.evaluate((el) => el.scrollWidth <= el.clientWidth + 2),
+        "No header overflow",
+      );
+
+      // The timer advances without another HA state update.
+      await page.clock.setFixedTime(new Date("2026-12-21T07:04:57.300Z"));
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector("harborline-page-heading")
+            ?.shadowRoot?.querySelector(".seconds")?.textContent === ":57",
+      );
+      await card.evaluate((el, hass) => {
+        const header = el as LovelaceCard;
+        header.hass = {
+          ...hass,
+          config: { time_zone: "UTC" },
+          user: undefined,
+          states: {
+            "sun.harborline_example_daylight": {
+              state: "unavailable",
+              attributes:
+                hass.states["sun.harborline_example_daylight"]!.attributes,
+            },
+          },
+        };
+      }, fixture);
+      assert.equal(await card.locator("h1").textContent(), "Home fallback");
+      assert.equal(await card.locator(".minute").textContent(), "7:04");
+      assert(await card.locator(".sun-times").isHidden());
+      assert(await card.locator("blockquote").isHidden());
+      await card.evaluate((el) =>
+        (el as LovelaceCard).setConfig({ title: "Ordinary heading" }),
+      );
+      assert.equal(await card.locator("h1").textContent(), "Ordinary heading");
+      assert.equal(await card.locator(".clock").count(), 0);
+
+      await page.clock.setFixedTime(now);
+      await page.goto(origin + "/heading/empty" + query);
+      await page.evaluate(() =>
+        customElements.whenDefined("harborline-page-heading"),
+      );
+      assert.equal(
+        await page.locator("header,h1").count(),
+        0,
+        "No header without that view’s config",
+      );
+      await page.goto(origin + "/suite/home" + query);
+      const alias = await mount(page, legacy);
+      const compatibility = await inspect(alias);
+      assert.deepEqual(
+        compatibility,
+        actual,
+        "Shared content and layout still back the old Live Heading tag",
+      );
+      assert.deepEqual(
+        (await inspect(await mount(page, variant))).content,
+        actual.content,
+        "The old presentation: home YAML remains compatible",
+      );
+      await alias.evaluate((el) =>
+        (el as LovelaceCard).setConfig({
+          title: "Legacy title",
+          greeting: false,
+        }),
+      );
+      assert.equal(await alias.locator("h1").textContent(), "Legacy title");
+      assert(await alias.locator(".sun-times").isHidden());
+
+      if (reference) {
+        await page.goto(origin + "/original/home" + query);
+        const before = await inspect(await mount(page, legacy));
+        assert.deepEqual(
+          actual,
+          before,
+          "Original layout and exact values must match",
+        );
+      }
+      assert.deepEqual(errors, []);
+      await page.close();
+      console.log(
+        "PASS clock",
+        width,
+        palette,
+        tokens,
+        reference
+          ? "original and shared parity"
+          : "standalone and compatibility",
+      );
+    }
+
+    // A slow stylesheet must not expose the masthead before readiness and cannot hide it forever.
+    const phone = await browser.newPage({
+      viewport: { width: 390, height: 840 },
+    });
+    let stalled: Route | undefined;
+    await phone.route("**/live-heading-clock-colon.css", (route) => {
+      stalled = route;
+    });
+    await phone.goto(origin + "/heading/cold");
+    const card = await mount(phone, canonical);
+    assert(await card.locator("header").isHidden());
+    await card.locator("header").waitFor({ state: "visible", timeout: 2500 });
+    assert(await card.locator(".clock").isHidden());
+    await stalled?.abort();
+    await phone.close();
+    console.log(
+      "PASS cold mobile header: no unstyled clock; finite style timeout",
+    );
+  } finally {
+    await browser.close();
+  }
+} finally {
+  server.close();
+}

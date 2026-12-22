@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { makeDemo } from "../scripts/make-demo.ts";
 import { isObject } from "../scripts/release-model.ts";
 
-test("the example uses native plain headings and retains behavior-linked wrappers", () => {
+test("the example uses native plain headings and the shared Home clock without moving Security", () => {
   const views = makeDemo().dashboard.views;
   assert(Array.isArray(views));
   for (const view of views) {
@@ -28,9 +28,27 @@ test("the example uses native plain headings and retains behavior-linked wrapper
         );
         break;
       case "home":
-        assert.equal(first.type, "custom:harborline-page");
-        assert.equal(first.presentation, "home");
-        assert.equal(first.sun_entity, "sun.harborline_example_daylight");
+        assert.deepEqual(first, {
+          type: "custom:harborline-page-heading",
+          title: "Home",
+          clock: {
+            greeting: true,
+            sun_entity: "sun.harborline_example_daylight",
+          },
+          grid_options: { columns: "full", rows: "auto" },
+        });
+        assert.equal(
+          section.cards.filter(
+            (card) =>
+              isObject(card) && card.type === "custom:harborline-page-heading",
+          ).length,
+          1,
+        );
+        assert(
+          !section.cards.some(
+            (card) => isObject(card) && card.type === "custom:harborline-page",
+          ),
+        );
         break;
       case "security":
         assert.equal(first.type, "custom:harborline-page");

@@ -35,10 +35,12 @@
             "type": "grid",
             "cards": [
               {
-                "type": "custom:harborline-page",
+                "type": "custom:harborline-page-heading",
                 "title": "Home",
-                "presentation": "home",
-                "sun_entity": "sun.harborline_example_daylight",
+                "clock": {
+                  "greeting": true,
+                  "sun_entity": "sun.harborline_example_daylight"
+                },
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"
