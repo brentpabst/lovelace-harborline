@@ -153,11 +153,12 @@ test("JavaScript and offline release regenerate byte-for-byte", async () => {
 test("Marketplace entry and its literal module imports ship as Prettier-formatted browser JavaScript", async () => {
   const dist = resolve(root, "dist");
   assert(statSync(join(dist, "harborline.js")).isFile());
+  // The shared SVG viewport replaces the old Station-only breakpoint sheet.
   assert.equal(
     filesIn(resolve(root, "src/styles/extracted")).filter((file) =>
       file.endsWith(".css"),
     ).length,
-    14,
+    13,
   );
   for (const path of filesIn(dist).filter((file) => file.endsWith(".css"))) {
     const css = readFileSync(path, "utf8");
