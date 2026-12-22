@@ -2,7 +2,7 @@ name: Actual Harborline header theme proof
 
 on:
   pull_request:
-    branches: ["feat/35-shared-home-masthead"]
+    branches: ["main", "feat/35-shared-home-masthead"]
     paths:
       - ".github/workflows/header-theme-proof.yaml"
       - "tests/ha-disposable.ts"
@@ -53,7 +53,7 @@ jobs:
         run: |
           test "$(git -C .local/proof-cards rev-parse HEAD)" = "$HARBORLINE_HEADER_REVISION"
           test "$(git -C .local/proof-theme rev-parse HEAD)" = "$HARBORLINE_HEADER_THEME_REVISION"
-          cmp package-lock.json .local/proof-cards/package-lock.json
+          npm --prefix .local/proof-cards ci
           npm --prefix .local/proof-cards run build
       - run: npm run setup:chromium
       - run: node tests/ha-disposable.ts
