@@ -464,3 +464,11 @@ ha-card[data-harborline-card][data-harborline-activation="header"]
 .embedded-card[data-harborline-inset="full-bleed"] .micro {
   padding-inline: var(--ds-card-inline-inset);
 }
+.embedded-card > [data-harborline-card-content] > .embedded-card-description {
+  margin-block-end: var(--ds-card-content-gap, 8px);
+}
+.embedded-card[data-harborline-inset="full-bleed"]
+  > [data-harborline-card-content]
+  > .micro[role="status"] {
+  padding-block: var(--ds-card-block-inset);
+}
