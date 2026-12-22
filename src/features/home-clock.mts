@@ -23,7 +23,7 @@ class NavyLiveHeading extends PageHeadingSurface {
   }
 
   static getConfigForm() {
-    return form([text("title"), ...headingClockFields()]);
+    return form([text("title"), ...headingClockFields(true)]);
   }
   static getStubConfig() {
     return { title: "Home", eyebrow: "Household overview" };

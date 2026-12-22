@@ -87,3 +87,59 @@ test("flattened versus nested fields retain untouched settings and support remov
     },
   );
 });
+
+test("nested activity uses the exact same range and entity-role schema as its standalone card", () => {
+  const timeline = api.timelineEditorFields();
+  const nested = api
+    .actionCardFields()
+    .filter((field) => timeline.some((node) => node.name === field.name));
+  assert.deepEqual(
+    nested.map(({ required: _required, ...field }) => field),
+    timeline.map(({ required: _required, ...field }) => field),
+  );
+  assert.deepEqual(api.timelineRangeHours, [6, 12, 24, 48]);
+  const original = {
+    slots: { actions: { range_hours: 24, sources: [], future: true } },
+    title: "Before",
+  };
+  const schema = [
+    api.text("title"),
+    api.section("slots", "Slots", [
+      api.section("actions", "Actions", api.actionCardFields()),
+    ]),
+  ];
+  const adapters = [
+    api.timelineRangeAdapter(["slots", "actions", "range_hours"]),
+  ];
+  const projected = api.projectEditorConfig(original, adapters);
+  assert.deepEqual(projected.slots, {
+    actions: { range_hours: "24", sources: [], future: true },
+  });
+  const edited = {
+    ...projected,
+    slots: { actions: { range_hours: "6", sources: [], future: true } },
+  };
+  assert.deepEqual(
+    api.commitEditorConfig(original, projected, edited, schema, adapters),
+    {
+      ...original,
+      slots: { actions: { range_hours: 6, sources: [], future: true } },
+    },
+  );
+  assert(
+    api.statusCardFields().some((field) => field.name === "icon_tap_action"),
+  );
+});
+
+test("clock greeting uses the correct default for each presentation", () => {
+  assert.equal(
+    api.headingClockFields().find((field) => field.name === "greeting")
+      ?.default,
+    false,
+  );
+  assert.equal(
+    api.headingClockFields(true).find((field) => field.name === "greeting")
+      ?.default,
+    true,
+  );
+});

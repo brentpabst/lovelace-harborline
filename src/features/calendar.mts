@@ -224,7 +224,7 @@ class NavyCalendar extends NavyCard {
             flag("show_heading", true),
             flag("show_time", true),
             flag("show_location", true),
-            flag("whole_card_action", true),
+            flag("whole_card_action", false),
             text("label"),
             choice("sections_style", [
               { value: "even-gutters", label: "Even Sections gutters" },

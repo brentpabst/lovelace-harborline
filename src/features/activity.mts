@@ -1,12 +1,11 @@
 import {
-  asObjectField,
-  choice,
-  entity,
   form,
-  number,
   normalizedEditor,
-  records,
   text,
+  timelineEditorFields,
+  timelineRangeAdapter,
+  timelineRangeHours as RANGE_HOURS,
+  timelineRoleDomains as ROLE_DOMAINS,
 } from "../ui/editor-schema.mjs";
 import { escapeHtml as escape } from "../ui/markup.mjs";
 import type { HomeAssistant, EntityStates } from "../types.js";
@@ -21,18 +20,6 @@ import {
 } from "../ui/drawers.mjs";
 import { choiceButton, connect, renderCardShell } from "../ui/chrome.mjs";
 /* Reusable read-only Home Assistant Security activity card. */
-const RANGE_HOURS = [6, 12, 24, 48];
-const ROLE_DOMAINS = Object.freeze({
-  alarm: ["alarm_control_panel"],
-  lock: ["lock"],
-  garage: ["cover"],
-  door: ["binary_sensor"],
-  window: ["binary_sensor"],
-  smart: ["event"],
-  motion: ["event", "binary_sensor"],
-  doorbell: ["event", "binary_sensor"],
-  package: ["event"],
-});
 const FILTERS = Object.freeze({
   all: "All events",
   alarm: "Alarm",
@@ -527,48 +514,7 @@ export class HarborlineSecurityTimeline extends Base {
   }
   static getConfigForm() {
     return form(
-      [
-        text("title"),
-        records(
-          "sources",
-          {
-            entity: asObjectField(
-              entity(
-                "entity",
-                [...new Set(Object.values(ROLE_DOMAINS).flat())],
-                true,
-              ),
-              "Entity",
-            ),
-            role: asObjectField(
-              choice(
-                "role",
-                Object.keys(ROLE_DOMAINS).map((value) => ({
-                  value,
-                  label: value[0].toUpperCase() + value.slice(1),
-                })),
-                true,
-              ),
-              "Event role",
-            ),
-            label: asObjectField(
-              { ...text("label"), required: true },
-              "Display label",
-            ),
-            point: asObjectField(text("point"), "Related location"),
-          },
-          "label",
-          true,
-        ),
-        number("page_size", 4, 30),
-        choice(
-          "range_hours",
-          RANGE_HOURS.map((hours) => ({
-            value: String(hours),
-            label: hours + " hours",
-          })),
-        ),
-      ],
+      [text("title"), ...timelineEditorFields()],
       { range_hours: "Default history hours" },
       {
         range_hours: "Supported ranges: 6, 12, 24 and 48 hours.",
@@ -578,13 +524,7 @@ export class HarborlineSecurityTimeline extends Base {
     );
   }
   static getEditorAdapters() {
-    return [
-      {
-        path: ["range_hours"],
-        project: (value: unknown) => String(value),
-        restore: (value: unknown) => Number(value),
-      },
-    ];
+    return [timelineRangeAdapter(["range_hours"])];
   }
   static getConfigElement() {
     return normalizedEditor(this.getConfigForm(), this.getEditorAdapters());

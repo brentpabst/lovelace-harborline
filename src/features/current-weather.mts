@@ -60,7 +60,7 @@ export function weatherEditorFields(extraStation: string[] = []) {
         flag("ambient_motion", true),
         flag("show_heading", true),
         flag("show_alert_badges", true),
-        flag("whole_card_action", true),
+        flag("whole_card_action", false),
         field("details_path", { navigation: {} }),
       ],
       true,

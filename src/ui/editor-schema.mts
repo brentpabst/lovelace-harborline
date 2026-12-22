@@ -303,14 +303,82 @@ export function normalizedEditor(
   return editor;
 }
 
-export const headingClockFields = () => [
-  flag("greeting"),
+export const headingClockFields = (greeting = false) => [
+  flag("greeting", greeting),
   text("eyebrow"),
   entity("sun_entity", ["sun"]),
   entity("quote_entity", ["sensor", "input_text"]),
   text("quote_attribute"),
   text("author_attribute"),
 ];
+// Reuse the same read-only action choices wherever a native child is embedded.
+const safeChildAction = (name: string) =>
+  field(name, {
+    ui_action: {
+      actions: ["none", "more-info", "navigate"],
+      default_action: "more-info",
+    },
+  });
+
+export const timelineRangeHours = [6, 12, 24, 48];
+export const timelineRoleDomains = Object.freeze({
+  alarm: ["alarm_control_panel"],
+  lock: ["lock"],
+  garage: ["cover"],
+  door: ["binary_sensor"],
+  window: ["binary_sensor"],
+  smart: ["event"],
+  motion: ["event", "binary_sensor"],
+  doorbell: ["event", "binary_sensor"],
+  package: ["event"],
+});
+export const timelineRangeAdapter = (path: FormPath): EditorAdapter => ({
+  path,
+  project: (value) => String(value),
+  restore: (value) => (value === undefined ? undefined : Number(value)),
+});
+export const timelineEditorFields = () => [
+  records(
+    "sources",
+    {
+      entity: asObjectField(
+        entity(
+          "entity",
+          [...new Set(Object.values(timelineRoleDomains).flat())],
+          true,
+        ),
+        "Entity",
+      ),
+      role: asObjectField(
+        choice(
+          "role",
+          Object.keys(timelineRoleDomains).map((value) => ({
+            value,
+            label: value[0].toUpperCase() + value.slice(1),
+          })),
+          true,
+        ),
+        "Event role",
+      ),
+      label: asObjectField(
+        { ...text("label"), required: true },
+        "Display label",
+      ),
+      point: asObjectField(text("point"), "Related location"),
+    },
+    "label",
+    true,
+  ),
+  number("page_size", 4, 30),
+  choice(
+    "range_hours",
+    timelineRangeHours.map((hours) => ({
+      value: String(hours),
+      label: hours + " hours",
+    })),
+  ),
+];
+
 export const statusCardFields = () => [
   choice("type", [
     { value: "tile", label: "Native Tile" },
@@ -319,12 +387,10 @@ export const statusCardFields = () => [
   entity("entity"),
   text("name"),
   field("icon", { icon: {} }),
-  field("tap_action", {
-    ui_action: {
-      actions: ["none", "more-info", "navigate"],
-      default_action: "more-info",
-    },
-  }),
+  safeChildAction("tap_action"),
+  safeChildAction("icon_tap_action"),
+  safeChildAction("hold_action"),
+  safeChildAction("double_tap_action"),
 ];
 export const actionCardFields = () => [
   choice("type", [
@@ -338,48 +404,10 @@ export const actionCardFields = () => [
   text("name"),
   entity("entity"),
   field("icon", { icon: {} }),
-  field("tap_action", {
-    ui_action: {
-      actions: ["none", "more-info", "navigate"],
-      default_action: "more-info",
-    },
-  }),
-  records(
-    "sources",
-    {
-      entity: asObjectField(
-        entity(
-          "entity",
-          ["alarm_control_panel", "lock", "cover", "binary_sensor", "event"],
-          true,
-        ),
-      ),
-      role: asObjectField(
-        choice(
-          "role",
-          [
-            "alarm",
-            "lock",
-            "garage",
-            "door",
-            "window",
-            "smart",
-            "motion",
-            "doorbell",
-            "package",
-          ].map((value) => ({
-            value,
-            label: value[0].toUpperCase() + value.slice(1),
-          })),
-          true,
-        ),
-      ),
-      label: asObjectField({ ...text("label"), required: true }),
-      point: asObjectField(text("point")),
-    },
-    "label",
-  ),
-  number("page_size", 4, 30),
+  safeChildAction("tap_action"),
+  safeChildAction("hold_action"),
+  safeChildAction("double_tap_action"),
+  ...timelineEditorFields().map((field) => ({ ...field, required: false })),
 ];
 
 export const mapRows = (

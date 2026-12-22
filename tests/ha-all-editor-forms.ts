@@ -149,11 +149,24 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
     // Native ha-form can be HA's generic editor or Harborline's normalized adapter.
     const native = editor.locator("ha-form").first();
     await native.waitFor({ state: "visible" });
-    const count = await native.evaluate(
+    const schema = await native.evaluate(
       (node) =>
-        (node as HTMLElement & { schema?: unknown[] }).schema?.length ?? 0,
+        (
+          node as HTMLElement & {
+            schema?: Array<{
+              name: string;
+              type?: string;
+              schema?: unknown[];
+              selector?: object;
+            }>;
+          }
+        ).schema ?? [],
     );
+    const count = schema.length;
     assert(count > 0, "Missing editable native form for " + card.type);
+    const title = schema.find((field) => field.name === "title");
+    const activity = schema.find((field) => field.name === "activity");
+    const fixtureTitle = "Editor round trip " + index;
     const nativeSelectors = editor
       .locator(
         "ha-selector-entity, ha-selector-object, ha-selector-text, ha-selector-select, ha-selector-boolean, ha-form-expandable",
@@ -164,8 +177,78 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
       path: resolve(".local/render-proof/editor-" + index + ".png"),
       animations: "disabled",
     });
-    // Do not change unknown configuration in the generic sweep. Targeted tests
-    // exercise selectors and nested rows on the device-specific cards.
+    // Write via the real native controls and reopen each saved configuration.
+    // The alert banner has no title; its NWS binding already has a dedicated
+    // native picker round-trip in verifyReadOnlyEditors.
+    if (title || activity) {
+      if (activity && !title)
+        await native
+          .getByText("Recent activity", { exact: true })
+          .first()
+          .click();
+      const textInput = native
+        .locator("ha-selector-text input")
+        .filter({ visible: true })
+        .first();
+      await textInput.fill(fixtureTitle);
+      await editor.getByRole("button", { name: "Save", exact: true }).click();
+      await dialog.waitFor({ state: "hidden" });
+      const expected = structuredClone(card);
+      if (title) expected.title = fixtureTitle;
+      else (expected.activity as Config).title = fixtureTitle;
+      const saved = await page.evaluate(
+        async ({ route, index }) => {
+          const app = document.querySelector(
+            "home-assistant",
+          ) as HTMLElement & {
+            hass: {
+              callWS: (
+                message: object,
+              ) => Promise<{
+                views: Array<{ sections: Array<{ cards: Config[] }> }>;
+              }>;
+            };
+          };
+          const result = await app.hass.callWS({
+            type: "lovelace/config",
+            url_path: route,
+            force: true,
+          });
+          return result.views[index].sections[0].cards[0];
+        },
+        { route, index },
+      );
+      for (const [key, value] of Object.entries(expected)) {
+        assert.deepEqual(
+          saved[key],
+          value,
+          "Unrelated property changed: " + card.type + "/" + key,
+        );
+      }
+      await controls.first().press("Space");
+      await dialog.waitFor({ state: "visible" });
+      if (activity && !title)
+        await native
+          .getByText("Recent activity", { exact: true })
+          .first()
+          .click();
+      assert.equal(
+        await textInput.inputValue(),
+        fixtureTitle,
+        "Saved text did not reopen: " + card.type,
+      );
+      console.log(
+        "PASS native save and reopen",
+        card.type,
+        card.presentation ?? card.kind ?? card.period ?? "default",
+      );
+    } else {
+      assert.equal(
+        card.type,
+        "custom:harborline-ui-home-weather-alert-banner",
+        "Missing editable fixture for " + card.type,
+      );
+    }
     await editor.getByRole("button", { name: "Cancel", exact: true }).click();
     await dialog.waitFor({ state: "hidden" });
     console.log(

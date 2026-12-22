@@ -3,6 +3,8 @@ import {
   choice,
   form,
   headingClockFields,
+  normalizedEditor,
+  timelineRangeAdapter,
   section,
   statusCardFields,
   text,
@@ -336,7 +338,10 @@ class HarborlinePageHeading extends PageHeadingSurface {
             "Native fallback",
             actionCardFields()
               .filter(
-                (item) => !["type", "sources", "page_size"].includes(item.name),
+                (item) =>
+                  !["type", "sources", "page_size", "range_hours"].includes(
+                    item.name,
+                  ),
               )
               .concat([
                 choice("type", [{ value: "button", label: "Native button" }]),
@@ -345,6 +350,12 @@ class HarborlinePageHeading extends PageHeadingSurface {
         ]),
       ]),
     ]);
+  }
+  static getEditorAdapters() {
+    return [timelineRangeAdapter(["slots", "actions", "range_hours"])];
+  }
+  static getConfigElement() {
+    return normalizedEditor(this.getConfigForm(), this.getEditorAdapters());
   }
   static getStubConfig() {
     return { title: "Dashboard" };
