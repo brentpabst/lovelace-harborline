@@ -1,3 +1,12 @@
+import {
+  entity,
+  flag,
+  form,
+  mapRows,
+  normalizedEditor,
+  teamColorFields,
+  text,
+} from "../ui/editor-schema.mjs";
 // Shared Team Tracker behavior. Importing this does not register picker entries or public tags.
 import { escapeHtml as html } from "../ui/markup.mjs";
 import { isEntityId as entityId } from "../entity-id.mjs";
@@ -36,6 +45,23 @@ export class NavyTeamTracker extends HarborlineCard {
   declare scoreboardDetailsStyled: boolean;
   static stylesheet = "__HARBORLINE_CSS__home-03.css__";
   static rows = 1;
+  static getConfigForm() {
+    return form(
+      [
+        text("title"),
+        entity("entity", ["sensor"], true),
+        flag("start_row"),
+        ...teamColorFields(),
+      ],
+      { entity: "Team Tracker sensor" },
+    );
+  }
+  static getEditorAdapters() {
+    return [mapRows(["color_overrides"], "abbreviation", "color")];
+  }
+  static getConfigElement() {
+    return normalizedEditor(this.getConfigForm(), this.getEditorAdapters());
+  }
   static getStubConfig() {
     return { entity: "sensor.harborline_example_team" };
   }

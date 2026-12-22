@@ -6,6 +6,7 @@ import { chromium } from "playwright";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 import type { Locator, Page } from "playwright";
 import { parse } from "yaml";
+import { demoCalendar } from "./ha-fixtures.ts";
 
 const localRoot = await realpath(resolve(".local"));
 const state = await realpath(
@@ -287,6 +288,20 @@ async function recordThemedHeading(
   if (!proofTheme) return;
   const heading = host.getByRole("heading", { level: 1, name, exact: true });
   await heading.waitFor({ state: "visible" });
+  // HA resolves theme variables asynchronously on a cold context. Do not
+  // sample the palette while the stock theme is still being initialized.
+  const expectedCanvas =
+    proofTheme.Harborline.modes[palette]["harborline-canvas"].toLowerCase();
+  await page.waitForFunction(
+    ({ element, expected }) =>
+      element?.isConnected &&
+      getComputedStyle(element)
+        .getPropertyValue("--harborline-canvas")
+        .trim()
+        .toLowerCase() === expected,
+    { element: await heading.elementHandle(), expected: expectedCanvas },
+    { timeout: 30_000 },
+  );
   await page.waitForFunction(() => {
     const families = [...document.fonts].map((font) =>
       font.family.replace(/["']/g, ""),
@@ -498,6 +513,11 @@ try {
       const proof = `${view}-${width}-${colorScheme}`;
       const canonical = page.locator("harborline-page-heading");
       if (view === "home") {
+        if (process.env.HARBORLINE_DISPOSABLE_HA === "1") {
+          await visibleCard
+            .getByText(demoCalendar.allDaySummary, { exact: true })
+            .waitFor({ state: "visible" });
+        }
         if (nativeNavigation) {
           assert.equal(
             await canonical.count(),

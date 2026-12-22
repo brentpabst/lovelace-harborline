@@ -1,3 +1,15 @@
+import type { EditorAdapter } from "../ui/editor-schema.mjs";
+import {
+  asObjectField,
+  choice,
+  entity,
+  field,
+  flag,
+  form,
+  normalizedEditor,
+  records,
+  text,
+} from "../ui/editor-schema.mjs";
 import { isEntityId as id } from "../entity-id.mjs";
 import type { HomeAssistant, EntityState, LovelaceCard } from "../types.js";
 import { asset } from "../ui/assets.mjs";
@@ -73,50 +85,139 @@ class HarborlineSecurityCameras extends HTMLElement {
     return { cameras: firstCamera ? [firstCamera] : [] };
   }
   static getConfigForm() {
-    return {
-      schema: [
-        { name: "title", selector: { text: {} } },
-        {
-          name: "cameras",
-          required: true,
-          selector: {
-            entity: { filter: [{ domain: "camera" }], multiple: true },
-          },
-        },
-        {
-          name: "event_hold_seconds",
-          selector: {
-            number: {
-              min: 5,
-              max: 300,
-              step: 1,
-              mode: "box",
-              unit_of_measurement: "s",
+    const detection = records(
+      "detections",
+      {
+        entity: asObjectField(
+          entity("entity", ["event", "binary_sensor"], true),
+          "Detection entity",
+        ),
+        label: asObjectField(text("label"), "Display label"),
+        priority: asObjectField(
+          choice("priority", [
+            { value: "ring", label: "Doorbell ring" },
+            { value: "detection", label: "Normal detection" },
+          ]),
+          "Priority",
+        ),
+        labels: asObjectField(
+          records(
+            "labels",
+            {
+              event: asObjectField(
+                { ...text("event"), required: true },
+                "Event type",
+              ),
+              label: asObjectField(
+                { ...text("label"), required: true },
+                "Display label",
+              ),
             },
-          },
-        },
-      ],
-      computeLabel: ({ name }: { name: string }) =>
-        ({
-          cameras: "Cameras",
-          event_hold_seconds: "Detection hold time",
-        })[name],
-      computeHelper: ({ name }: { name: string }) =>
-        ({
-          cameras: "Automatic camera selection is on unless disabled in YAML.",
-          event_hold_seconds: "Defaults to 40 seconds.",
-        })[name],
-      assertConfig: (config: Partial<CameraConfig>) => {
-        if (
-          config.cameras !== undefined &&
-          (!Array.isArray(config.cameras) ||
-            !config.cameras.every((camera) => id(camera, "camera")))
-        )
-          throw new Error(
-            "Use the YAML editor for camera names, motion sensors, or detections.",
-          );
+            "event",
+          ),
+          "Event type labels",
+        ),
       },
-    };
+      "entity",
+    );
+    return form(
+      [
+        text("title"),
+        records(
+          "cameras",
+          {
+            entity: asObjectField(entity("entity", ["camera"], true), "Camera"),
+            name: asObjectField(text("name"), "Display name"),
+            motion: asObjectField(
+              entity("motion", ["binary_sensor"], false, true),
+              "Motion sensors",
+            ),
+            detections: asObjectField(detection, "Detection sources"),
+          },
+          "entity",
+          true,
+        ),
+        flag("auto_select", true),
+        field("event_hold_seconds", {
+          number: {
+            min: 5,
+            max: 300,
+            step: 1,
+            mode: "box",
+            unit_of_measurement: "s",
+          },
+        }),
+      ],
+      {
+        event_hold_seconds: "Detection hold time",
+        auto_select: "Automatic camera selection",
+      },
+    );
+  }
+  static getEditorAdapters(): EditorAdapter[] {
+    return [
+      {
+        path: ["cameras"],
+        project: (value) =>
+          Array.isArray(value)
+            ? value.map((entry) => {
+                if (typeof entry === "string") return { entity: entry };
+                return {
+                  ...entry,
+                  ...(typeof entry.motion === "string"
+                    ? { motion: [entry.motion] }
+                    : {}),
+                  ...(Array.isArray(entry.detections)
+                    ? {
+                        detections: entry.detections.map((d) =>
+                          typeof d === "string"
+                            ? { entity: d, label: "Detection" }
+                            : {
+                                ...d,
+                                ...(d.labels &&
+                                typeof d.labels === "object" &&
+                                !Array.isArray(d.labels)
+                                  ? {
+                                      labels: Object.entries(d.labels).map(
+                                        ([event, label]) => ({ event, label }),
+                                      ),
+                                    }
+                                  : {}),
+                              },
+                        ),
+                      }
+                    : {}),
+                };
+              })
+            : value,
+        restore: (value) =>
+          Array.isArray(value)
+            ? value.map((entry) => ({
+                ...entry,
+                ...(Array.isArray(entry.detections)
+                  ? {
+                      detections: entry.detections.map((d) => ({
+                        ...d,
+                        ...(Array.isArray(d.labels)
+                          ? {
+                              labels: Object.fromEntries(
+                                d.labels.map((pair) => [
+                                  pair.event,
+                                  pair.label,
+                                ]),
+                              ),
+                            }
+                          : {}),
+                      })),
+                    }
+                  : {}),
+              }))
+            : value,
+      },
+    ];
+  }
+  static getConfigElement() {
+    return normalizedEditor(this.getConfigForm(), this.getEditorAdapters());
   }
   setConfig(config: CameraConfig) {
     const keys = new Set();

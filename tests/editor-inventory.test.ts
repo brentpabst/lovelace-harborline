@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { standaloneArtifacts } from "../scripts/package-card.ts";
+
+type Editable = {
+  getConfigForm?: () => {
+    schema: Array<{ name: string; schema?: unknown[]; selector?: object }>;
+  };
+  getConfigElement?: () => HTMLElement;
+};
+test("every registered Harborline card and compatibility presentation has a visual editor", async () => {
+  const elements = new Map<string, Editable>();
+  const cards: { type: string }[] = [];
+  Object.defineProperties(globalThis, {
+    HTMLElement: { configurable: true, value: class {} },
+    window: { configurable: true, value: { customCards: cards } },
+    customCards: { configurable: true, value: cards },
+    document: { configurable: true, value: { getElementById: () => true } },
+    customElements: {
+      configurable: true,
+      value: {
+        get: (name: string) => elements.get(name),
+        define: (name: string, value: Editable) => elements.set(name, value),
+        whenDefined: (name: string) => Promise.resolve(elements.get(name)),
+      },
+    },
+  });
+  await import(new URL("../dist/harborline.js", import.meta.url).href);
+  const expected = new Set([
+    ...standaloneArtifacts.map((artifact) => artifact.tag),
+    ...cards.map((card) => card.type),
+    "harborline-page",
+    "harborline-weather-feature",
+    "harborline-hockey-feature",
+    "harborline-ui-live-heading",
+    "harborline-ui-station-heading",
+    "harborline-ui-security-navigation",
+    "harborline-ui-home-section-title",
+  ]);
+  assert(expected.size >= 23);
+  for (const tag of expected) {
+    const type = elements.get(tag);
+    assert(type, "Missing registered card: " + tag);
+    assert(
+      typeof type.getConfigForm === "function" ||
+        typeof type.getConfigElement === "function",
+      "YAML-only card: " + tag,
+    );
+    if (type.getConfigForm)
+      assert(type.getConfigForm().schema.length > 0, "Empty editor: " + tag);
+  }
+});

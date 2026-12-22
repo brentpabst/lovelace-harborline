@@ -1,3 +1,14 @@
+import {
+  actionCardFields,
+  choice,
+  form,
+  headingClockFields,
+  normalizedEditor,
+  timelineRangeAdapter,
+  section,
+  statusCardFields,
+  text,
+} from "./editor-schema.mjs";
 import { sharedStylesheet, styles } from "./chrome.mjs";
 import { attachSectionsSpacing } from "./assets.mjs";
 import { HeadingClockContent } from "./page-heading-clock.mjs";
@@ -296,7 +307,55 @@ export class PageHeadingSurface extends HTMLElement {
 
 class HarborlinePageHeading extends PageHeadingSurface {
   static getConfigForm() {
-    return { schema: [{ name: "title", selector: { text: {} } }] };
+    return form([
+      text("title"),
+      text("subtitle"),
+      choice("sections_style", [
+        { value: "even-gutters", label: "Even Sections gutters" },
+      ]),
+      section("clock", "Clock and greeting", headingClockFields()),
+      section("slots", "Optional nested cards", [
+        section("status", "Status card", statusCardFields()),
+        section("actions", "Actions card", actionCardFields()),
+      ]),
+      section("fallbacks", "Dependency fallbacks", [
+        section("status", "Status fallback", [
+          text("label"),
+          section(
+            "card",
+            "Native fallback",
+            statusCardFields()
+              .filter((item) => item.name !== "type")
+              .concat([
+                choice("type", [{ value: "tile", label: "Native Tile" }]),
+              ]),
+          ),
+        ]),
+        section("actions", "Actions fallback", [
+          text("label"),
+          section(
+            "card",
+            "Native fallback",
+            actionCardFields()
+              .filter(
+                (item) =>
+                  !["type", "sources", "page_size", "range_hours"].includes(
+                    item.name,
+                  ),
+              )
+              .concat([
+                choice("type", [{ value: "button", label: "Native button" }]),
+              ]),
+          ),
+        ]),
+      ]),
+    ]);
+  }
+  static getEditorAdapters() {
+    return [timelineRangeAdapter(["slots", "actions", "range_hours"])];
+  }
+  static getConfigElement() {
+    return normalizedEditor(this.getConfigForm(), this.getEditorAdapters());
   }
   static getStubConfig() {
     return { title: "Dashboard" };

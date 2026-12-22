@@ -1,3 +1,10 @@
+import {
+  asObjectField,
+  entity,
+  form,
+  records,
+  text,
+} from "../ui/editor-schema.mjs";
 import { escapeHtml as h } from "../ui/markup.mjs";
 import { renderCardShell } from "../ui/chrome.mjs";
 import { HarborlineCard } from "../ui/lovelace-card.mjs";
@@ -26,6 +33,26 @@ class NavyDesktopClimate extends HarborlineCard {
   declare feedback: Map<string, string>;
   static stylesheet = "__HARBORLINE_CSS__climate-01.css__";
   static rows = 3;
+  static getConfigForm() {
+    return form([
+      text("title"),
+      records(
+        "zones",
+        {
+          entity: asObjectField(
+            entity("entity", ["climate"], true),
+            "Thermostat",
+          ),
+          label: asObjectField(text("label"), "Display label"),
+        },
+        "label",
+        true,
+      ),
+    ]);
+  }
+  static getStubConfig() {
+    return { zones: [] };
+  }
   setConfig(cfg) {
     const zones = (cfg.zones ?? []).filter(
       (z) =>

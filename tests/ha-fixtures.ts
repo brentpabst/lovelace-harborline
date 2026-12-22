@@ -2,6 +2,12 @@
 import { stringify } from "yaml";
 export const image = "ghcr.io/home-assistant/home-assistant:2026.12.3";
 export const route = "lovelace-harborline";
+export const demoCalendar = {
+  entity: "calendar.harborline_example_events",
+  name: "Harborline Example Events",
+  allDaySummary: "Fixture all-day event",
+  timedSummary: "Fixture timed event",
+};
 const station = "sensor.harborline_example_station_";
 const sensor = "sensor.harborline_example_";
 export type State = { state: string; attributes: Record<string, unknown> };
@@ -15,7 +21,10 @@ export function fixtures(now = Date.now()): Record<string, State> {
       state: "running",
       attributes: { friendly_name: "Demo washer", remaining_time: 32 },
     },
-    [sensor + "washer_phase"]: { state: "wash", attributes: {} },
+    [sensor + "washer_phase"]: {
+      state: "wash",
+      attributes: { friendly_name: "Demo washer phase" },
+    },
     [sensor + "washer_program"]: { state: "Normal", attributes: {} },
     [sensor + "dryer"]: {
       state: "off",
@@ -71,10 +80,6 @@ export function fixtures(now = Date.now()): Record<string, State> {
         next_rising: new Date(now + 15 * 3600000).toISOString(),
         next_setting: new Date(now + 3 * 3600000).toISOString(),
       },
-    },
-    "calendar.harborline_example_events": {
-      state: "off",
-      attributes: { friendly_name: "Demo calendar" },
     },
     [sensor + "heading_quote"]: {
       state: "ready",

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import type { Page } from "playwright";
+import { demoCalendar } from "./ha-fixtures.ts";
 
 export async function verifyCalendarEditor(
   page: Page,
@@ -9,7 +10,7 @@ export async function verifyCalendarEditor(
   const name = "Navy Home · Calendar";
   const tag = "harborline-ui-home-calendar";
   const label = "Calendar editor fixture";
-  const entity = "calendar.harborline_example_events";
+  const entity = demoCalendar.entity;
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(dashboardUrl + "?edit=1");
   const section = page.locator("hui-grid-section");
@@ -25,21 +26,61 @@ export async function verifyCalendarEditor(
   const editor = page.locator("hui-dialog-edit-card");
   const dialog = editor.locator("wa-dialog dialog[open]");
   await dialog.waitFor({ state: "visible" });
-  const title = editor.locator("ha-form ha-selector-text input");
+  const title = editor.locator("ha-form ha-selector-text input").first();
   await title.fill(label);
-  const entities = editor.locator("ha-selector-entity");
-  await entities.locator("ha-entity-picker").last().click();
-  const search = page
+  // Exercise the native structured binding row instead of the legacy single picker.
+  const entities = editor.locator("ha-selector-object").first();
+  await entities.getByRole("button", { name: "Add", exact: true }).click();
+  const rowEditor = page.locator("dialog-form").last();
+  const field = rowEditor.locator("ha-selector-entity").first();
+  const pickerField = field.locator("ha-entity-picker");
+  const search = field
     .locator("ha-generic-picker input")
-    .filter({ visible: true })
-    .last();
+    .filter({ visible: true });
+  // A different HA form instance can be rendered after selecting the
+  // entity. Read the current form data via a live Locator (not a captured
+  // ElementHandle), then prove the row actually persists below.
+  const selected = () =>
+    rowEditor
+      .locator("ha-form")
+      .first()
+      .evaluate(
+        (element) =>
+          (element as HTMLElement & { data?: { entity?: string } }).data
+            ?.entity,
+      );
+  await pickerField.click();
   await search.fill(entity);
-  await page
-    .getByText("Demo calendar", { exact: true })
-    .filter({ visible: true })
-    .last()
+  await field
+    .locator("ha-picker-combo-box ha-list-item-option")
+    .filter({ hasText: demoCalendar.name })
+    .first()
     .click();
   await search.waitFor({ state: "hidden" });
+  const selectionDeadline = Date.now() + 5000;
+  let actual: string | undefined;
+  do {
+    actual = await selected();
+    if (actual === entity) break;
+    await page.waitForTimeout(100);
+  } while (Date.now() < selectionDeadline);
+  assert.equal(
+    actual,
+    entity,
+    "Native calendar dialog form must contain the selected entity before save",
+  );
+  const rowAdd = rowEditor.getByRole("button", { name: "Add", exact: true });
+  await rowAdd.click();
+  await rowAdd.waitFor({ state: "hidden" });
+  const bindings = await entities.evaluate(
+    (element) =>
+      (element as HTMLElement & { value?: Array<{ entity: string }> }).value,
+  );
+  assert.equal(
+    bindings?.[0]?.entity,
+    entity,
+    "Calendar row must retain selected registered entity",
+  );
 
   const layoutTab = () => editor.getByText("Layout", { exact: true }).click();
   await layoutTab();
@@ -89,7 +130,9 @@ export async function verifyCalendarEditor(
     { route, tag },
   );
   assert.equal(saved?.title, "Updated calendar fixture");
-  assert.deepEqual(saved?.entities, [entity]);
+  const sources = saved?.entities as Array<{ entity: string }>;
+  assert.equal(sources.length, 1);
+  assert.equal(sources[0].entity, entity);
   assert.equal(
     (saved?.grid_options as { columns?: number } | undefined)?.columns,
     6,

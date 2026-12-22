@@ -1,3 +1,10 @@
+import {
+  actionCardFields,
+  form,
+  section,
+  normalizedEditor,
+  timelineRangeAdapter,
+} from "../ui/editor-schema.mjs";
 import type { HomeAssistant } from "../types.js";
 import {
   ActivityDrawerLauncher,
@@ -21,6 +28,15 @@ class NavySecurityNavigation extends HTMLElement {
   #hass?: HomeAssistant;
   #sectionGap?: () => void;
 
+  static getConfigForm() {
+    return form([section("activity", "Recent activity", actionCardFields())]);
+  }
+  static getEditorAdapters() {
+    return [timelineRangeAdapter(["activity", "range_hours"])];
+  }
+  static getConfigElement() {
+    return normalizedEditor(this.getConfigForm(), this.getEditorAdapters());
+  }
   constructor() {
     super();
     this.attachShadow({ mode: "open" });

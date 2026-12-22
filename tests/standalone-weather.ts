@@ -115,7 +115,7 @@ try {
           };
           return ctor.getConfigElement?.().localName;
         }, artifact.tag);
-        assert.equal(editor, artifact.tag + "-editor");
+        assert.equal(editor, "harborline-normalized-editor");
       }
       await page.evaluate(
         ({ tag, dark }) => {

@@ -1,3 +1,12 @@
+import { weatherEditorForm } from "./current-weather.mjs";
+import {
+  choice,
+  entity,
+  flag,
+  form,
+  section,
+  text,
+} from "../ui/editor-schema.mjs";
 import {
   recorderHistoryGroups,
   recorderHistoryPath,
@@ -418,7 +427,51 @@ export function registerStationCards(
       })
       .join("");
   };
+  const stationFields = () => [
+    text("title"),
+    entity("station_entity", ["sensor"]),
+    section("entities", "Override station readings", [
+      ...[
+        "temperature",
+        "feels_like",
+        "humidity",
+        "dew_point",
+        "sea_level_pressure",
+        "pressure_trend",
+        "wind_speed",
+        "wind_gust",
+        "wind_direction",
+        "wind_cardinal",
+        "precipitation_rate",
+        "precipitation_today",
+        "precipitation_yesterday",
+        "lightning_strikes_last_hour",
+        "lightning_strikes_last_3_hours",
+        "distance_last_lightning_strike",
+        "time_of_last_lightning_strike",
+        "uv_index",
+        "illuminance",
+        "solar_radiation",
+        "cloud_base",
+        "visibility",
+        "battery",
+        "voltage",
+      ].map((name) => entity(name, ["sensor"])),
+    ]),
+    section(
+      "binary_entities",
+      "Override station status",
+      ["data_available", "is_raining", "is_freezing", "lightning"].map((name) =>
+        entity(name, ["binary_sensor"]),
+      ),
+    ),
+    entity("sun_entity", ["sun"]),
+  ];
   class StationCard extends Base {
+    static getConfigForm() {
+      return form(stationFields());
+    }
+
     static stylesheet = cardCSS;
     static getStubConfig() {
       return {};
@@ -557,6 +610,15 @@ export function registerStationCards(
     }
   }
   class StationHeader extends StationCard {
+    static getConfigForm() {
+      return form([
+        ...stationFields(),
+        text("eyebrow"),
+        text("location"),
+        flag("show_voltage"),
+      ]);
+    }
+
     connectedCallback() {
       super.connectedCallback();
       syncSectionStyles(this);
@@ -916,6 +978,20 @@ export function registerStationCards(
     );
   }
   class StationTrend extends MiniTrend {
+    static getConfigForm() {
+      return form([
+        ...stationFields(),
+        choice(
+          "presentation",
+          [
+            { value: "wind", label: "Wind" },
+            { value: "sky", label: "Sky and sunlight" },
+          ],
+          true,
+        ),
+      ]);
+    }
+
     setConfig(c) {
       if (!["wind", "sky"].includes(c?.presentation))
         throw Error("Select wind or sky for the station trend.");
@@ -928,6 +1004,10 @@ export function registerStationCards(
     }
   }
   class CameraStation extends StationCard {
+    static getConfigForm() {
+      return form([text("title"), entity("entity", ["camera"], true)]);
+    }
+
     constructor() {
       super();
       this.mountVersion = 0;
@@ -1056,6 +1136,29 @@ export function registerStationCards(
     static getConfigElement() {
       return undefined;
     }
+    static getConfigForm() {
+      const base = weatherEditorForm([
+        "dew_point",
+        "humidity",
+        "sea_level_pressure",
+        "pressure_trend",
+        "visibility",
+        "cloud_base",
+      ]);
+      return {
+        ...base,
+        schema: [
+          ...base.schema,
+          section(
+            "binary_entities",
+            "Station status",
+            ["data_available", "is_raining", "is_freezing", "is_lightning"].map(
+              (name) => entity(name, ["binary_sensor"]),
+            ),
+          ),
+        ],
+      };
+    }
     render() {
       if (!this.cfg) return "";
       const w = this.weatherData(),
@@ -1144,6 +1247,17 @@ export function registerStationCards(
     static extraStylesheets = [cardCSS];
     static getConfigElement() {
       return undefined;
+    }
+    static getConfigForm() {
+      return form([
+        text("title"),
+        entity("entity", ["weather"], true),
+        entity("forecast_entity", ["weather"]),
+        choice("period", [
+          { value: "hourly", label: "Hourly" },
+          { value: "daily", label: "Daily" },
+        ]),
+      ]);
     }
     render() {
       const now = Date.now(),

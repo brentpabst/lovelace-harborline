@@ -1,4 +1,12 @@
 import {
+  choice,
+  entity,
+  field,
+  form,
+  section,
+  text,
+} from "../ui/editor-schema.mjs";
+import {
   recorderHistoryGroups,
   recorderHistoryPath,
 } from "../recorder-history.mjs";
@@ -705,32 +713,62 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     );
   }
   static getConfigForm() {
-    return {
-      schema: [
-        { name: "title", selector: { text: {} } },
-        {
-          name: "kind",
-          required: true,
-          selector: {
-            select: {
-              mode: "list",
-              options: [
-                { value: "washer", label: "Washer" },
-                { value: "dryer", label: "Dryer" },
-                { value: "dishwasher", label: "Dishwasher" },
-              ],
-            },
-          },
-        },
-        { name: "entity", required: true, selector: { entity: {} } },
+    return form(
+      [
+        text("title"),
+        choice(
+          "kind",
+          [
+            { value: "washer", label: "Washer" },
+            { value: "dryer", label: "Dryer" },
+            { value: "dishwasher", label: "Dishwasher" },
+          ],
+          true,
+        ),
+        entity("entity", [], true),
+        field("icon", { icon: {} }),
+        section(
+          "cycle_mapping",
+          "Cycle entities",
+          [
+            entity("phase_entity", ["sensor"]),
+            entity("program_entity", ["sensor", "select"]),
+            entity("completed_entity", ["binary_sensor", "sensor"]),
+            entity("start_entity", ["sensor", "input_datetime"]),
+            entity("remaining_entity", ["sensor"]),
+            entity("end_entity", ["sensor", "input_datetime"]),
+            entity("elapsed_entity", ["sensor"]),
+            entity("water_entity", ["sensor"]),
+            entity("energy_entity", ["sensor"]),
+            field("time_zone", { timezone: {} }),
+          ],
+          true,
+        ),
+        section("supplies", "Dishwasher supplies", [
+          entity("rinse_aid", ["sensor"]),
+          entity("powerdisk", ["sensor"]),
+        ]),
+        section("controls", "Optional remote controls", [
+          entity("course", ["select"]),
+          entity("start", ["button"]),
+          entity("pause", ["button"]),
+        ]),
       ],
-      computeLabel: ({ name }: { name: string }) =>
-        ({ kind: "Appliance type", entity: "Status entity" })[name],
-      computeHelper: ({ name }: { name: string }) =>
-        name === "entity"
-          ? "Choose the entity that reports the cycle state. Configure optional readings and device controls in YAML."
-          : undefined,
-    };
+      {
+        kind: "Appliance type",
+        entity: "Status entity",
+        course: "Cycle selector",
+        start: "Start or resume button",
+        pause: "Pause button",
+        powerdisk: "PowerDisk",
+      },
+      {
+        entity: "Choose the entity that reports the cycle state.",
+        start:
+          "Optional explicit remote command. Existing availability, capability and confirmation checks still apply.",
+        pause: "Optional explicit remote command. No button is inferred.",
+      },
+    );
   }
   setConfig(c: ApplianceConfig) {
     if (!c.entity || !["washer", "dryer", "dishwasher"].includes(c.kind))

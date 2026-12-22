@@ -6,6 +6,7 @@ import { chromium } from "playwright";
 import { verifyApplianceEditor } from "./ha-appliance-editor.ts";
 import { verifyReadOnlyEditors } from "./ha-read-only-editors.ts";
 import { verifyCalendarEditor } from "./ha-calendar-editor.ts";
+import { verifyAllEditorForms } from "./ha-all-editor-forms.ts";
 
 const origin = new URL(process.env.HARBORLINE_TEST_ORIGIN ?? "");
 assert(origin.protocol === "http:" && origin.hostname === "127.0.0.1");
@@ -117,12 +118,35 @@ try {
   const titleInput = editor.locator("ha-form ha-selector-text input");
   await titleInput.fill(title);
   // Check the actual native picker proposes the one synthetic camera.
-  const cameraSelector = editor.locator("ha-selector-entity");
+  const cameraSelector = editor.locator("ha-selector-object").first();
   await cameraSelector.waitFor({ state: "visible" });
   const selectedCameras = await cameraSelector.evaluate(
-    (selector) => (selector as HTMLElement & { value: string[] }).value,
+    (selector) =>
+      (selector as HTMLElement & { value: { entity: string }[] }).value,
   );
-  assert.deepEqual(selectedCameras, [camera]);
+  assert.deepEqual(selectedCameras, [{ entity: camera }]);
+  await cameraSelector
+    .getByRole("button", { name: "Edit", exact: true })
+    .click();
+  // The dialog host itself can have a zero-size box even while its
+  // native overlay and fields are visibly open. Scope to visible children.
+  const rowEditor = page.locator("dialog-form").last();
+  await rowEditor
+    .locator("ha-selector-text input")
+    .filter({ visible: true })
+    .first()
+    .fill("Edited synthetic camera");
+  const rowSave = rowEditor
+    .getByRole("button", { name: "Save", exact: true })
+    .filter({ visible: true });
+  await rowSave.click();
+  await rowSave.waitFor({ state: "hidden" });
+  assert.deepEqual(
+    await cameraSelector.evaluate(
+      (selector) => (selector as HTMLElement & { value: unknown }).value,
+    ),
+    [{ entity: camera, name: "Edited synthetic camera" }],
+  );
 
   await editor.getByRole("button", { name: "Save", exact: true }).click();
   await editor.locator("wa-dialog dialog[open]").waitFor({ state: "hidden" });
@@ -157,6 +181,7 @@ try {
   await verifyApplianceEditor(page, dashboardUrl);
   await verifyReadOnlyEditors(page, dashboardUrl, route);
   await verifyCalendarEditor(page, dashboardUrl, route);
+  await verifyAllEditorForms(page, origin);
   assert.deepEqual(
     serviceCalls,
     [],

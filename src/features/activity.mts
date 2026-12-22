@@ -1,3 +1,12 @@
+import {
+  form,
+  normalizedEditor,
+  text,
+  timelineEditorFields,
+  timelineRangeAdapter,
+  timelineRangeHours as RANGE_HOURS,
+  timelineRoleDomains as ROLE_DOMAINS,
+} from "../ui/editor-schema.mjs";
 import { escapeHtml as escape } from "../ui/markup.mjs";
 import type { HomeAssistant, EntityStates } from "../types.js";
 import { asset } from "../ui/assets.mjs";
@@ -11,18 +20,6 @@ import {
 } from "../ui/drawers.mjs";
 import { choiceButton, connect, renderCardShell } from "../ui/chrome.mjs";
 /* Reusable read-only Home Assistant Security activity card. */
-const RANGE_HOURS = [6, 12, 24, 48];
-const ROLE_DOMAINS = Object.freeze({
-  alarm: ["alarm_control_panel"],
-  lock: ["lock"],
-  garage: ["cover"],
-  door: ["binary_sensor"],
-  window: ["binary_sensor"],
-  smart: ["event"],
-  motion: ["event", "binary_sensor"],
-  doorbell: ["event", "binary_sensor"],
-  package: ["event"],
-});
 const FILTERS = Object.freeze({
   all: "All events",
   alarm: "Alarm",
@@ -515,10 +512,30 @@ export class HarborlineSecurityTimeline extends Base {
       }
     });
   }
+  static getConfigForm() {
+    return form(
+      [text("title"), ...timelineEditorFields()],
+      { range_hours: "Default history hours" },
+      {
+        range_hours: "Supported ranges: 6, 12, 24 and 48 hours.",
+        sources:
+          "Choose compatible entities and roles. The display is read-only.",
+      },
+    );
+  }
+  static getEditorAdapters() {
+    return [timelineRangeAdapter(["range_hours"])];
+  }
+  static getConfigElement() {
+    return normalizedEditor(this.getConfigForm(), this.getEditorAdapters());
+  }
+  static getStubConfig() {
+    return { sources: [] };
+  }
   setConfig(config: {
     sources: unknown;
     page_size?: number;
-    range_hours?: number;
+    range_hours?: number | string;
     title?: string;
     presentation?: string;
   }) {
@@ -532,9 +549,8 @@ export class HarborlineSecurityTimeline extends Base {
       pageSize,
       embedded: config?.presentation === "drawer",
     };
-    this._range = RANGE_HOURS.includes(config?.range_hours)
-      ? config.range_hours
-      : 24;
+    const range = Number(config?.range_hours);
+    this._range = RANGE_HOURS.includes(range) ? range : 24;
     this._partition = {
       state: sources.filter((x) => !x.event),
       event: sources.filter((x) => x.event),

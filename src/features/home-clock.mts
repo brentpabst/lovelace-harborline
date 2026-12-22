@@ -1,3 +1,4 @@
+import { form, headingClockFields, text } from "../ui/editor-schema.mjs";
 // Bounded compatibility adapter for existing Home and Live Heading YAML.
 import { PageHeadingSurface } from "../ui/page-heading.mjs";
 import type { HeadingClockConfig } from "../ui/page-heading-clock.mjs";
@@ -21,6 +22,9 @@ class NavyLiveHeading extends PageHeadingSurface {
     });
   }
 
+  static getConfigForm() {
+    return form([text("title"), ...headingClockFields(true)]);
+  }
   static getStubConfig() {
     return { title: "Home", eyebrow: "Household overview" };
   }

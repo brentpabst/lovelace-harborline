@@ -1,45 +1,17 @@
+import {
+  entity,
+  field,
+  flag,
+  form,
+  normalizedEditor,
+  section,
+  text,
+} from "../ui/editor-schema.mjs";
 import { renderCardShell } from "../ui/chrome.mjs";
 import type { HomeAssistant, EntityState } from "../types.js";
 import { asset } from "../ui/assets.mjs";
 import { isCalmWind, weatherNumber as numeric } from "../weather-reading.mjs";
 const { atmosphere } = await import(asset("dashboard/weather-ambient.js"));
-const fields = [
-  {
-    key: "entity",
-    label: "Weather entity",
-    domain: "weather",
-    list: "weather",
-    placeholder: "Choose a WeatherFlow Forecast entity",
-  },
-  {
-    key: "station_entity",
-    label: "Station readings",
-    domain: "sensor",
-    list: "station",
-    placeholder: "Optional WeatherFlow precipitation rate sensor",
-  },
-  {
-    key: "nws",
-    label: "NWS alerts",
-    domain: "sensor",
-    list: "alerts",
-    placeholder: "Optional alert sensor",
-  },
-  {
-    key: "summary_entity",
-    label: "AI outlook",
-    domain: "sensor",
-    list: "outlook",
-    placeholder: "Optional forecast outlook sensor",
-  },
-  {
-    key: "forecast_entity",
-    label: "Separate forecast source",
-    domain: "weather",
-    list: "weather",
-    placeholder: "Defaults to the weather entity above",
-  },
-];
 const stationSuffix = /(?:temperature|precipitation_rate)$/;
 const stationFields = {
   temperature: "temperature",
@@ -52,6 +24,57 @@ const stationFields = {
   lightning_time: "time_of_last_lightning_strike",
   lightning_distance: "distance_last_lightning_strike",
 };
+export function weatherEditorFields(extraStation: string[] = []) {
+  return [
+    text("title"),
+    entity("entity", ["weather"]),
+    entity("forecast_entity", ["weather"]),
+    entity("station_entity", ["sensor"]),
+    entity("nws", ["sensor"]),
+    entity("summary_entity", ["sensor"]),
+    entity("sun_entity", ["sun"]),
+    section(
+      "reading_overrides",
+      "Individual reading entities",
+      [
+        ...Object.keys(stationFields).map((key) => entity(key, ["sensor"])),
+        ...["data_available", "is_raining", "is_freezing", "is_lightning"].map(
+          (key) => entity(key, ["binary_sensor"]),
+        ),
+      ],
+      true,
+    ),
+    section(
+      "entities",
+      "Station entity mappings",
+      [...new Set([...Object.values(stationFields), ...extraStation])].map(
+        (key) => entity(key, ["sensor"]),
+      ),
+    ),
+    section(
+      "display",
+      "Display",
+      [
+        flag("compact"),
+        flag("hide_forecast"),
+        flag("ambient_motion", true),
+        flag("show_heading", true),
+        flag("show_alert_badges", true),
+        flag("whole_card_action", false),
+        field("details_path", { navigation: {} }),
+      ],
+      true,
+    ),
+  ];
+}
+export function weatherEditorForm(extraStation: string[] = []) {
+  return form(weatherEditorFields(extraStation), {
+    entity: "Current conditions",
+    forecast_entity: "Separate forecast source",
+    summary_entity: "AI outlook",
+    nws: "Weather alert entity",
+  });
+}
 const conditions = {
   "clear-night": ["Clear night", "moon"],
   sunny: ["Sunny", "sun"],
@@ -273,166 +296,6 @@ export function createCurrentWeather(
   { html, localDate, entityId }: WeatherDependencies,
 ) {
   const windText = (s, d) => [s, d].filter(Boolean).join(" ");
-  class WeatherEditor extends HTMLElement {
-    #cfg: WeatherConfig = {};
-    #hass: string[];
-    #inputs = new Map<string, HTMLInputElement>();
-    #lists = new Map<string, HTMLDataListElement>();
-    #root: ShadowRoot;
-    #disable: HTMLInputElement;
-    #panel: HTMLDivElement;
-    #yamlNote: HTMLParagraphElement;
-    constructor() {
-      super();
-      this.#root = this.attachShadow({ mode: "open" });
-      const css = document.createElement("link");
-      css.rel = "stylesheet";
-      css.href = asset("dashboard/styles/cards/weather-editor.css");
-      this.#root.append(css);
-      const panel = (this.#panel = document.createElement("div"));
-      panel.className = "weather-editor";
-      this.#yamlNote = document.createElement("p");
-      this.#yamlNote.textContent =
-        "Use the code editor for the local station layout.";
-      this.#yamlNote.hidden = true;
-      this.#root.append(this.#yamlNote);
-      for (const id of new Set(fields.map((f) => f.list))) {
-        const list = document.createElement("datalist");
-        list.id = "options-" + id;
-        panel.append(list);
-        this.#lists.set(id, list);
-      }
-      const help = document.createElement("p");
-      help.textContent =
-        "One WeatherFlow entity supplies current conditions and the forecast. Station readings, alerts, and AI outlook are optional.";
-      const details = document.createElement("details");
-      details.className = "weather-editor-advanced";
-      const summary = document.createElement("summary");
-      summary.textContent = "Advanced options";
-      details.append(summary);
-      const advanced = document.createElement("div");
-      advanced.className = "weather-editor-options";
-      details.append(advanced);
-      for (const f of fields) {
-        const { key, label, domain, list, placeholder } = f;
-        const container = document.createElement("label");
-        container.textContent = label;
-        const input = document.createElement("input");
-        input.id = "setting-" + key;
-        input.setAttribute("list", "options-" + list);
-        input.placeholder = placeholder;
-        input.setAttribute("autocomplete", "off");
-        container.append(input);
-        (key === "entity" ? panel : advanced).append(container);
-        this.#inputs.set(key, input);
-        if (key === "entity") panel.append(help);
-        input.addEventListener("input", () => input.setCustomValidity(""));
-        input.addEventListener("change", () => {
-          const v = input.value.trim();
-          if (
-            v &&
-            (!entityId(v, domain) ||
-              (key === "station_entity" && !stationSuffix.test(v)))
-          ) {
-            input.setCustomValidity(
-              key === "station_entity"
-                ? "Choose the WeatherFlow station precipitation rate sensor."
-                : "Choose a " + domain + " entity ID.",
-            );
-            input.reportValidity();
-            return;
-          }
-          input.setCustomValidity("");
-          const next = { ...this.#cfg };
-          if (key === "entity" && next.forecast_entity === next.entity)
-            delete next.forecast_entity;
-          if (v) next[key] = v;
-          else delete next[key];
-          if (next.forecast_entity && next.forecast_entity === next.entity)
-            delete next.forecast_entity;
-          this.#commit(next);
-        });
-      }
-      const toggle = document.createElement("label");
-      toggle.className = "weather-editor-toggle";
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      this.#disable = checkbox;
-      toggle.append(
-        checkbox,
-        document.createTextNode("Hide forecast and outlook"),
-      );
-      advanced.append(toggle);
-      checkbox.addEventListener("change", () => {
-        const next = { ...this.#cfg };
-        if (checkbox.checked) next.hide_forecast = true;
-        else delete next.hide_forecast;
-        this.#commit(next);
-      });
-      panel.append(details);
-      this.#root.append(panel);
-    }
-    #commit(next: WeatherConfig) {
-      this.setConfig(next);
-      this.dispatchEvent(
-        new CustomEvent("config-changed", {
-          detail: { config: next },
-          bubbles: true,
-          composed: true,
-        }),
-      );
-    }
-    setConfig(cfg: WeatherConfig) {
-      this.#cfg = { ...cfg };
-      const yamlOnly = cfg.presentation === "local";
-      this.#panel.hidden = yamlOnly;
-      this.#yamlNote.hidden = !yamlOnly;
-      for (const [k, input] of this.#inputs) {
-        const value =
-          k === "forecast_entity" && cfg[k] === cfg.entity ? "" : cfg[k];
-        if (this.#root.activeElement !== input)
-          input.value = (value as string) || "";
-      }
-      this.#disable.checked = cfg.hide_forecast === true;
-    }
-    set hass(hass: HomeAssistant) {
-      const states = hass?.states ?? {};
-      const keys = Object.keys(states).filter(
-        (id) => id.startsWith("weather.") || id.startsWith("sensor."),
-      );
-      if (
-        this.#hass?.length === keys.length &&
-        this.#hass.every((k, i) => k === keys[i])
-      )
-        return;
-      this.#hass = keys;
-      const candidates = {
-        weather: (id) => id.startsWith("weather."),
-        station: (id) =>
-          id.startsWith("sensor.") && id.endsWith("_precipitation_rate"),
-        alerts: (id) =>
-          id.startsWith("sensor.") &&
-          (Array.isArray(states[id]?.attributes?.Alerts) ||
-            id.includes("nws_alert")),
-        outlook: (id) =>
-          id.startsWith("sensor.") &&
-          (states[id]?.attributes?.forecast_entity ||
-            id.endsWith("_forecast_outlook")),
-      };
-      for (const [type, list] of this.#lists)
-        list.replaceChildren(
-          ...keys
-            .filter(candidates[type])
-            .sort()
-            .map((id) => {
-              const o = document.createElement("option");
-              o.value = id;
-              o.label = states[id]?.attributes?.friendly_name ?? id;
-              return o;
-            }),
-        );
-    }
-  }
   return class CurrentWeather extends Base {
     declare forecasts: Record<
       "daily" | "hourly",
@@ -443,10 +306,11 @@ export function createCurrentWeather(
     declare next: number;
     static stylesheet = "styles/cards/current-weather-day-night.css";
     static extraStylesheets = ["styles/cards/weather-ambient-glimpse-hit.css"];
+    static getConfigForm() {
+      return weatherEditorForm();
+    }
     static getConfigElement() {
-      const tag = "harborline-ui-home-weather-editor";
-      if (!customElements.get(tag)) customElements.define(tag, WeatherEditor);
-      return document.createElement(tag);
+      return normalizedEditor(this.getConfigForm(), []);
     }
     static getStubConfig(): WeatherConfig {
       return { title: "Current Weather" };
@@ -641,7 +505,11 @@ export function createCurrentWeather(
           ? directions[Math.round(bearing / 22.5) % 16]
           : "";
       const providerCondition = this.state(c.entity),
-        sunState = this.state("sun.sun");
+        sunState = this.state(
+          entityId(this.cfg.sun_entity, "sun")
+            ? this.cfg.sun_entity
+            : "sun.sun",
+        );
       const stationOn = (key) =>
         stationOnline && this.state(this.binaryId(key)) === "on";
       const raining = stationOn("is_raining"),

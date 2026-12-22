@@ -1,3 +1,10 @@
+import {
+  entity,
+  flag,
+  form,
+  teamColorFields,
+  text,
+} from "../ui/editor-schema.mjs";
 import { escapeHtml as html } from "../ui/markup.mjs";
 import { renderCardShell } from "../ui/chrome.mjs";
 /* Desktop Team Tracker shares the mobile pill's data, logo validation and details dialog. */
@@ -16,22 +23,15 @@ class NavyTeamScoreboard extends TeamTracker {
     return { entity: "" };
   }
   static getConfigForm() {
-    return {
-      schema: [
-        { name: "title", selector: { text: {} } },
-        {
-          name: "entity",
-          required: true,
-          selector: { entity: { filter: [{ domain: "sensor" }] } },
-        },
+    return form(
+      [
+        text("title"),
+        entity("entity", ["sensor"], true),
+        flag("show_details", true),
+        ...teamColorFields(),
       ],
-      computeLabel: ({ name }: { name: string }) =>
-        name === "entity" ? "Team Tracker sensor" : undefined,
-      computeHelper: ({ name }: { name: string }) =>
-        name === "entity"
-          ? "Choose the sensor for the team you want to follow. Optional color and detail settings remain in YAML."
-          : undefined,
-    };
+      { entity: "Team Tracker sensor" },
+    );
   }
   render() {
     const g = this.game(),
