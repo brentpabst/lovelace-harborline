@@ -8,6 +8,8 @@ import { parseArgs } from "node:util";
 import { unzipSync } from "fflate";
 import { chromium } from "playwright";
 import type { Browser } from "playwright";
+import { verifyApplianceDeviceFixtures } from "./appliance-device-browser.ts";
+import { verifySecurityDeviceFixtures } from "./security-device-browser.ts";
 import { checkDrawerScrollFixtures } from "./drawer-scroll-fixtures.ts";
 import { checkWeatherAmbientFixtures } from "./weather-ambient-browser.ts";
 import { checkAppliancePresentation } from "./appliance-presentation-browser.ts";
@@ -20,6 +22,15 @@ const hacs = "/hacsfiles/lovelace-harborline/";
 const manual = "/local/harborline-test/";
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
+  if (pathname === "/cache-proof-old" || pathname === "/cache-proof-new") {
+    response.setHeader("Content-Type", "text/html");
+    response.end(
+      pathname.endsWith("-old")
+        ? `<link rel="stylesheet" href="${hacs}styles/theme.css"><script type="module" src="${hacs}ui/drawers.mjs"></script>`
+        : `<script type="module" src="${hacs}harborline.js?v=upgraded"></script>`,
+    );
+    return;
+  }
   const prefix = [hacs, manual].find((candidate) =>
     pathname.startsWith(candidate),
   );
@@ -38,6 +49,25 @@ const server = createServer(async (request, response) => {
   }
   try {
     const asset = pathname.slice(prefix.length);
+    if (
+      archive &&
+      [hacs + "ui/drawers.mjs", hacs + "styles/theme.css"].includes(pathname)
+    ) {
+      response.setHeader(
+        "Cache-Control",
+        "public, max-age=31536000, immutable",
+      );
+      response.setHeader(
+        "Content-Type",
+        asset.endsWith(".css") ? "text/css" : "text/javascript",
+      );
+      response.end(
+        asset.endsWith(".css")
+          ? ":root { --stale-harborline: yes; }"
+          : "window.harborlineOldDrawer = true; export const obsolete = true;",
+      );
+      return;
+    }
     const body = archive
       ? Object.hasOwn(archive, asset)
         ? archive[asset]
@@ -123,6 +153,52 @@ try {
   browser = await chromium.launch({
     executablePath: process.env.HARBORLINE_CHROMIUM || undefined,
   });
+  if (archive) {
+    const page = await browser.newPage();
+    await page.goto(new URL("/cache-proof-old", origin).href);
+    assert.equal(
+      await page.evaluate(() =>
+        getComputedStyle(document.documentElement)
+          .getPropertyValue("--stale-harborline")
+          .trim(),
+      ),
+      "yes",
+      "The old stylesheet must be loaded into the browser cache",
+    );
+    assert.equal(
+      await page.evaluate(() => Reflect.get(window, "harborlineOldDrawer")),
+      true,
+      "The old module must be loaded into the browser cache",
+    );
+    const errors: string[] = [];
+    const urls: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("request", (request) => urls.push(request.url()));
+    // Same browser context and origin. Do not install request routing: it disables the cache.
+    await page.goto(new URL("/cache-proof-new", origin).href);
+    await page.waitForFunction(() =>
+      customElements.get("harborline-ui-home-calendar"),
+    );
+    assert.deepEqual(errors, []);
+    const modules = urls
+      .map((url) => new URL(url).pathname)
+      .filter((url) => url.startsWith(hacs));
+    assert(modules.includes(hacs + "harborline.js"));
+    const children = modules.filter((url) => url !== hacs + "harborline.js");
+    assert(children.some((url) => url.endsWith("/ui/drawers.mjs")));
+    assert(children.some((url) => url.endsWith("/styles/theme.css")));
+    assert(
+      children.every((url) =>
+        /^runtime-[a-f0-9]{24}\//.test(url.slice(hacs.length)),
+      ),
+    );
+    assert.equal(
+      await page.evaluate(() => Reflect.get(window, "harborlineOldDrawer")),
+      undefined,
+    );
+    console.log("PASS upgraded ZIP bypasses warm legacy drawer module and CSS");
+    await page.close();
+  }
   for (const route of ["lovelace-harborline", "ordinary-dashboard"]) {
     const cases: Array<readonly [...(typeof matrix)[number], boolean]> =
       matrix.map((item) => [...item, false] as const);
@@ -872,6 +948,8 @@ try {
     }
   }
   await checkDrawerScrollFixtures(browser, origin);
+  await verifyApplianceDeviceFixtures(browser, origin);
+  await verifySecurityDeviceFixtures(browser, origin);
 
   // Instantiate every public dashboard card/variant, not just the drawer subset above.
   const example = JSON.parse(

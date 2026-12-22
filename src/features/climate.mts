@@ -1,13 +1,21 @@
 import {
   asObjectField,
+  device,
   entity,
   form,
+  normalizedEditor,
   records,
   text,
 } from "../ui/editor-schema.mjs";
 import { escapeHtml as h } from "../ui/markup.mjs";
 import { renderCardShell } from "../ui/chrome.mjs";
 import { HarborlineCard } from "../ui/lovelace-card.mjs";
+import {
+  deviceForEntity,
+  describeDeviceRoles,
+  resolveDeviceRoles,
+} from "../device-entities.mjs";
+import type { HomeAssistant } from "../types.js";
 /* Desktop Climate uses HA entity capabilities and native climate service calls. */
 const modeNames = {
   off: "Off",
@@ -21,6 +29,42 @@ const modeNames = {
 const sleepMs = 20000;
 const finite = (x) => typeof x === "number" && Number.isFinite(x);
 const getName = (s) => modeNames[s] || s;
+export interface ClimateZone {
+  device?: string;
+  entity?: string;
+  label?: string;
+  icon?: string;
+}
+type ResolvedZone = ClimateZone & { controlAllowed: boolean };
+const climateEntity = (id: unknown): id is string =>
+  typeof id === "string" && /^climate\.[a-z0-9_]+$/.test(id);
+
+export function resolveClimateZones(
+  zones: ClimateZone[],
+  hass?: HomeAssistant,
+): ResolvedZone[] {
+  return (zones ?? []).map((zone) => {
+    if (!zone.device)
+      return {
+        ...zone,
+        entity: climateEntity(zone.entity) ? zone.entity : undefined,
+        controlAllowed: climateEntity(zone.entity),
+      };
+    const resolved = resolveDeviceRoles(hass, {
+      device: zone.device,
+      roles: { entity: { domains: ["climate"] } },
+      overrides: { entity: zone.entity },
+    }).entity;
+    return {
+      ...zone,
+      entity: climateEntity(resolved) ? resolved : undefined,
+      controlAllowed:
+        climateEntity(resolved) &&
+        deviceForEntity(hass, resolved) === zone.device,
+    };
+  });
+}
+
 class NavyDesktopClimate extends HarborlineCard {
   declare pending: Map<
     string,
@@ -39,9 +83,13 @@ class NavyDesktopClimate extends HarborlineCard {
       records(
         "zones",
         {
+          device: asObjectField(
+            device("device", [{ domain: "climate" }]),
+            "Thermostat device",
+          ),
           entity: asObjectField(
-            entity("entity", ["climate"], true),
-            "Thermostat",
+            entity("entity", ["climate"]),
+            "Thermostat entity override (optional)",
           ),
           label: asObjectField(text("label"), "Display label"),
         },
@@ -50,15 +98,50 @@ class NavyDesktopClimate extends HarborlineCard {
       ),
     ]);
   }
+  static getDeviceEditorOptions() {
+    return {
+      describe: (config: Record<string, unknown>, hass?: HomeAssistant) =>
+        (Array.isArray(config.zones) ? config.zones : []).flatMap(
+          (zone: ClimateZone, index) => {
+            if (!zone?.device) return [];
+            const binding = {
+              device: zone.device,
+              roles: { entity: { domains: ["climate"] } },
+              overrides: { entity: zone.entity },
+            };
+            const label = zone.label || "Zone " + (index + 1);
+            const descriptions = describeDeviceRoles(hass, binding, {
+              entity: label,
+            });
+            const effective = resolveClimateZones([zone], hass)[0];
+            if (effective.entity && !effective.controlAllowed)
+              descriptions.push(
+                label + ": Controls unavailable for this device",
+              );
+            return descriptions;
+          },
+        ),
+    };
+  }
+  static getConfigElement() {
+    return normalizedEditor(
+      this.getConfigForm(),
+      [],
+      this.getDeviceEditorOptions(),
+    );
+  }
   static getStubConfig() {
     return { zones: [] };
   }
   setConfig(cfg) {
-    const zones = (cfg.zones ?? []).filter(
+    const zones: ClimateZone[] = (cfg.zones ?? []).filter(
       (z) =>
-        typeof z?.entity === "string" && /^climate\.[a-z0-9_]+$/.test(z.entity),
+        climateEntity(z?.entity) ||
+        (typeof z?.device === "string" && !!z.device),
     );
-    if (!zones.length) throw Error("Set at least one climate zone.");
+    if (!zones.length)
+      throw Error("Choose at least one climate zone device or entity.");
+    this.clearRemovedZones(zones, this.hass);
     super.setConfig({ ...cfg, zones });
   }
   constructor() {
@@ -72,7 +155,26 @@ class NavyDesktopClimate extends HarborlineCard {
       if (select) this.command(select.dataset.zoneMode, "mode", select.value);
     });
   }
+  private clearRemovedZones(zones: ClimateZone[], hass?: HomeAssistant) {
+    const active = new Set(
+      resolveClimateZones(zones, hass)
+        .filter((z) => z.controlAllowed)
+        .map((z) => z.entity),
+    );
+    for (const [id, pending] of this.pending) {
+      if (active.has(id)) continue;
+      clearTimeout(pending.timer);
+      this.pending.delete(id);
+    }
+    for (const id of this.feedback.keys()) {
+      if (!active.has(id)) this.feedback.delete(id);
+    }
+  }
+  resolvedZones() {
+    return resolveClimateZones(this.cfg?.zones ?? [], this.hass);
+  }
   set hass(value) {
+    this.clearRemovedZones(this.cfg?.zones ?? [], value);
     for (const [id, p] of this.pending) {
       const e = value?.states?.[id];
       if (
@@ -146,12 +248,12 @@ class NavyDesktopClimate extends HarborlineCard {
             : getName(s);
     return { online, a, s, modes, range, adjustable, step, display, action };
   }
-  tile(z) {
+  tile(z: ResolvedZone) {
     const id = z.entity,
       x = this.zone(id),
       u = this.unit(),
       p = this.pending.has(id);
-    const label = z.label || x.a.friendly_name || id;
+    const label = z.label || x.a.friendly_name || id || "Unassigned thermostat";
     const icon =
       typeof z.icon === "string" && /^mdi:[a-z0-9-]+$/.test(z.icon)
         ? z.icon
@@ -180,9 +282,10 @@ class NavyDesktopClimate extends HarborlineCard {
       '" aria-hidden="true"></ha-icon><span>' +
       h(label) +
       "</span>";
-    const nameBox = x.online
-      ? this.action("detail:" + id, name, "desk-climate-name")
-      : '<span class="desk-climate-name">' + name + "</span>";
+    const nameBox =
+      x.online && z.controlAllowed
+        ? this.action("detail:" + id, name, "desk-climate-name")
+        : '<span class="desk-climate-name">' + name + "</span>";
     const step = (dir, word, btn) =>
       this.action(
         "set:" + dir + ":" + id,
@@ -200,7 +303,7 @@ class NavyDesktopClimate extends HarborlineCard {
       '<span class="desk-climate-blank">' +
       (x.online && x.s === "off" ? "System off" : "—") +
       "</span>";
-    if (x.adjustable)
+    if (x.adjustable && z.controlAllowed)
       set =
         '<div class="desk-climate-stepper">' +
         step("down", "Lower setpoint", "−") +
@@ -209,7 +312,7 @@ class NavyDesktopClimate extends HarborlineCard {
         "°</strong>" +
         step("up", "Raise setpoint", "+") +
         "</div>";
-    if (x.range)
+    if (x.range && z.controlAllowed)
       set = this.action(
         "detail:" + id,
         finite(x.a.target_temp_low) && finite(x.a.target_temp_high)
@@ -222,7 +325,7 @@ class NavyDesktopClimate extends HarborlineCard {
         p,
       );
     const mode =
-      x.online && x.modes.length
+      x.online && x.modes.length && z.controlAllowed
         ? '<select aria-label="Mode for ' +
           h(label) +
           '" data-zone-mode="' +
@@ -274,7 +377,9 @@ class NavyDesktopClimate extends HarborlineCard {
       { className: "card desk-climate", label: title },
       this.cardHeader({ title, kind: "eyebrow" }) +
         '<div class="desk-climate-grid">' +
-        this.cfg.zones.map((z) => this.tile(z)).join("") +
+        this.resolvedZones()
+          .map((z) => this.tile(z))
+          .join("") +
         "</div>",
     );
   }
@@ -282,14 +387,17 @@ class NavyDesktopClimate extends HarborlineCard {
     const [kind, arg, id] = key.split(":");
     if (
       kind === "detail" &&
-      this.cfg.zones.some((z) => z.entity === arg) &&
+      this.resolvedZones().some((z) => z.entity === arg && z.controlAllowed) &&
       this.zone(arg).online
     )
       this.moreInfo(arg);
     if (kind === "set") this.command(id, "temperature", arg);
   }
   async command(id, kind, target) {
-    if (!this.cfg.zones.some((z) => z.entity === id) || this.pending.has(id))
+    if (
+      !this.resolvedZones().some((z) => z.entity === id && z.controlAllowed) ||
+      this.pending.has(id)
+    )
       return;
     const x = this.zone(id);
     if (!x.online || !this.hass?.callService) return;

@@ -1,8 +1,10 @@
 import {
   choice,
+  device,
   entity,
   field,
   form,
+  normalizedEditor,
   section,
   text,
 } from "../ui/editor-schema.mjs";
@@ -26,6 +28,12 @@ import {
   sharedStylesheet,
 } from "../ui/chrome.mjs";
 import type { HomeAssistant } from "../types.js";
+import {
+  deviceForEntity,
+  describeDeviceRoles,
+  resolveDeviceRoles,
+  type DeviceRole,
+} from "../device-entities.mjs";
 import type {
   ApplianceConfig,
   ApplianceEntity,
@@ -65,6 +73,172 @@ interface PhaseRecord {
   queried?: boolean;
 }
 type Stage = [phase: string, label: string, icon: string];
+
+const applianceNames = {
+  washer: "Washer",
+  dryer: "Dryer",
+  dishwasher: "Dishwasher",
+};
+const dishwasherRoles = {
+  // Miele core publishes these stable, translated role keys in its registry.
+  // "start_time" is a duration; only "start" represents the timestamp.
+  entity: {
+    domains: ["sensor"],
+    platforms: ["miele"],
+    match: ({ entry, device }) =>
+      entry?.translation_key === "status" &&
+      device?.model?.toLowerCase() === "dishwasher",
+  },
+  phase_entity: mieleRole("program_phase"),
+  program_entity: mieleRole("program_id"),
+  start_entity: mieleRole("start", ["timestamp"]),
+  end_entity: mieleRole("finish", ["timestamp"]),
+  remaining_entity: mieleRole(
+    "remaining_time",
+    ["duration"],
+    ["min", "h", "s"],
+  ),
+  elapsed_entity: mieleRole("elapsed_time", ["duration"], ["min", "h", "s"]),
+  water_entity: mieleRole("water_consumption", ["water"], ["L", "gal"]),
+  energy_entity: mieleRole("energy_consumption", ["energy"], ["kWh", "Wh"]),
+  rinse_aid: mieleRole("rinse_aid_level", undefined, ["%"]),
+  powerdisk: mieleRole("power_disk_level", undefined, ["%"]),
+} satisfies Record<string, DeviceRole>;
+function mieleRole(
+  key: string,
+  deviceClasses?: string[],
+  units?: string[],
+): DeviceRole {
+  return {
+    domains: ["sensor"],
+    platforms: ["miele"],
+    ...(deviceClasses ? { deviceClasses } : {}),
+    ...(units ? { units } : {}),
+    match: ({ entry }) => entry?.translation_key === key,
+  };
+}
+function laundryStatus(kind: "washer" | "dryer"): DeviceRole {
+  // The legacy ThinQ aggregate provides cycle metadata as state attributes.
+  // Independent counters and generic current-state enums are not aggregates.
+  return {
+    domains: ["sensor"],
+    match: ({ state }) => {
+      const attrs = state.attributes ?? {};
+      const has = (key: string) => Object.hasOwn(attrs, key);
+      const typeEvidence =
+        kind === "washer"
+          ? has("water_temp") || has("spin_speed")
+          : has("dry_level") || has("temp_control");
+      return (
+        has("run_state") &&
+        (has("current_course") || has("remain_time")) &&
+        typeEvidence &&
+        ["on", "off", "unknown", "unavailable"].includes(state.state)
+      );
+    },
+  };
+}
+
+function applianceBinding(config: ApplianceConfig) {
+  const roles: Record<string, DeviceRole> =
+    config.kind === "dishwasher"
+      ? dishwasherRoles
+      : { entity: laundryStatus(config.kind) };
+  return {
+    device: config.device,
+    roles,
+    overrides: { ...config, ...config.supplies },
+  };
+}
+
+/** Device defaults are resolved transiently against the current HA registry.
+ * Authored overrides remain authoritative and are never copied from inferred IDs. */
+export function resolveApplianceConfig(
+  config: ApplianceConfig,
+  hass?: HomeAssistant,
+): ApplianceConfig {
+  if (!config.device) return config;
+  const binding = applianceBinding(config);
+  const resolved = resolveDeviceRoles(hass, binding);
+  const result: ApplianceConfig = { ...config };
+  for (const key of Object.keys(binding.roles)) {
+    if (key === "rinse_aid" || key === "powerdisk") continue;
+    if (resolved[key]) result[key] = resolved[key];
+    else delete result[key];
+  }
+  if (config.kind === "dishwasher") {
+    const supplies = { ...config.supplies };
+    for (const key of ["rinse_aid", "powerdisk"] as const) {
+      if (resolved[key]) supplies[key] = resolved[key];
+      else delete supplies[key];
+    }
+    if (Object.keys(supplies).length) result.supplies = supplies;
+    else delete result.supplies;
+  }
+  if (!result.title) result.title = applianceNames[result.kind];
+  // No remote operation may combine evidence from separate/unknown devices.
+  if (result.controls) {
+    const ids = [
+      result.entity,
+      result.phase_entity,
+      result.program_entity,
+      result.completed_entity,
+      ...Object.values(result.controls),
+    ].filter(Boolean);
+    if (
+      !result.entity ||
+      ids.some((id) => deviceForEntity(hass, id) !== result.device)
+    )
+      delete result.controls;
+  }
+  return result;
+}
+
+function describeApplianceConfig(
+  config: Record<string, unknown>,
+  hass?: HomeAssistant,
+) {
+  if (
+    !config.device ||
+    !["washer", "dryer", "dishwasher"].includes(String(config.kind))
+  )
+    return [];
+  const c = config as unknown as ApplianceConfig;
+  const descriptions = describeDeviceRoles(hass, applianceBinding(c), {
+    entity: "Status",
+    phase_entity: "Phase",
+    program_entity: "Program",
+    start_entity: "Started",
+    end_entity: "Estimated finish",
+    remaining_entity: "Remaining",
+    elapsed_entity: "Elapsed",
+    water_entity: "Water used",
+    energy_entity: "Energy used",
+    rinse_aid: "Rinse aid",
+    powerdisk: "PowerDisk",
+  });
+  if (c.controls && !resolveApplianceConfig(c, hass).controls)
+    descriptions.push(
+      "Remote controls need verified bindings on the selected device.",
+    );
+  return descriptions;
+}
+
+export function applianceEditorCommit({
+  original,
+  next,
+}: {
+  original: Record<string, unknown>;
+  next: Record<string, unknown>;
+}): Record<string, unknown> {
+  if (original.device !== next.device || original.kind !== next.kind) {
+    // Device/kind selection is not consent to move existing command bindings.
+    const safe = { ...next };
+    delete safe.controls;
+    return safe;
+  }
+  return next;
+}
 
 const css = new URL("../styles/appliance-card.css", import.meta.url);
 const detailsCss = new URL("../styles/appliance-drawer.css", import.meta.url);
@@ -329,8 +503,12 @@ export function applianceState(
   const anc = Date.parse(
     dishwasher ? remaining.last_changed : unit.last_updated,
   );
+  const remainingUnit = remaining.attributes?.unit_of_measurement ?? "min";
   const duration = dishwasher
-    ? number(remaining.state) * 60000
+    ? ["min", "h", "s"].includes(remainingUnit)
+      ? number(remaining.state) *
+        { min: 60000, h: 3600000, s: 1000 }[remainingUnit]
+      : NaN
     : msOfDuration(a.remain_time);
   const end = Number.isFinite(endPrimary)
     ? endPrimary
@@ -699,6 +877,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
   declare root: HTMLElement;
   declare cssLink: HTMLLinkElement;
   declare config: ApplianceConfig;
+  private authoredConfig?: ApplianceConfig;
   declare _hass: ApplianceHass;
   declare ticker: ReturnType<typeof setInterval>;
   declare sheet: HTMLDialogElement | null;
@@ -738,10 +917,27 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       this.root,
     );
   }
-  static getConfigForm() {
+  static getConfigForm(config: Record<string, unknown> = {}) {
+    const deviceFirst = typeof config.device === "string" && !!config.device;
+    const selectedKind = config.kind;
+    const dishwasher = selectedKind === "dishwasher";
+    const kindKnown = ["washer", "dryer", "dishwasher"].includes(
+      String(selectedKind),
+    );
+    const phaseFields = [
+      entity("phase_entity", ["sensor"]),
+      entity("program_entity", ["sensor", "select"]),
+    ];
+    const timingFields = [
+      entity("start_entity", ["sensor", "input_datetime"]),
+      entity("remaining_entity", ["sensor"]),
+      entity("end_entity", ["sensor", "input_datetime"]),
+      entity("elapsed_entity", ["sensor"]),
+      entity("water_entity", ["sensor"]),
+      entity("energy_entity", ["sensor"]),
+    ];
     return form(
       [
-        text("title"),
         choice(
           "kind",
           [
@@ -751,70 +947,114 @@ class HarborlineApplianceCycleCard extends HTMLElement {
           ],
           true,
         ),
-        entity("entity", [], true),
+        device("device", [
+          { domain: "sensor", ...(dishwasher ? { integration: "miele" } : {}) },
+        ]),
+        entity("entity", [], !deviceFirst),
+        text("title"),
         field("icon", { icon: {} }),
         section(
           "cycle_mapping",
           "Cycle entities",
           [
-            entity("phase_entity", ["sensor"]),
-            entity("program_entity", ["sensor", "select"]),
-            entity("completed_entity", ["binary_sensor", "sensor"]),
-            entity("start_entity", ["sensor", "input_datetime"]),
-            entity("remaining_entity", ["sensor"]),
-            entity("end_entity", ["sensor", "input_datetime"]),
-            entity("elapsed_entity", ["sensor"]),
-            entity("water_entity", ["sensor"]),
-            entity("energy_entity", ["sensor"]),
+            ...phaseFields,
+            ...(!dishwasher || !deviceFirst
+              ? [entity("completed_entity", ["binary_sensor", "sensor"])]
+              : []),
+            ...(!deviceFirst || dishwasher || !kindKnown ? timingFields : []),
             field("time_zone", { timezone: {} }),
           ],
           true,
         ),
-        section("supplies", "Dishwasher supplies", [
-          entity("rinse_aid", ["sensor"]),
-          entity("powerdisk", ["sensor"]),
-        ]),
-        section("controls", "Optional remote controls", [
-          entity("course", ["select"]),
-          entity("start", ["button"]),
-          entity("pause", ["button"]),
-        ]),
+        ...(!deviceFirst || dishwasher || !kindKnown
+          ? [
+              section("supplies", "Dishwasher supplies", [
+                entity("rinse_aid", ["sensor"]),
+                entity("powerdisk", ["sensor"]),
+              ]),
+            ]
+          : []),
+        ...(!deviceFirst || !dishwasher
+          ? [
+              section("controls", "Optional remote controls", [
+                entity("course", ["select"]),
+                entity("start", ["button"]),
+                entity("pause", ["button"]),
+              ]),
+            ]
+          : []),
       ],
       {
         kind: "Appliance type",
-        entity: "Status entity",
+        device: "Appliance device",
+        entity: deviceFirst
+          ? "Status entity override (optional)"
+          : "Status entity (or choose a device)",
         course: "Cycle selector",
         start: "Start or resume button",
         pause: "Pause button",
         powerdisk: "PowerDisk",
       },
       {
-        entity: "Choose the entity that reports the cycle state.",
+        device:
+          "Compatible readings are found from the selected device when available. Explicit mappings take priority.",
+        entity:
+          "Only set a status override if automatic selection is unavailable or unsuitable.",
         start:
-          "Optional explicit remote command. Existing availability, capability and confirmation checks still apply.",
+          "Optional explicit remote command. Existing availability, capability and confirmation checks still apply. With a device selected, all command bindings must belong to it.",
         pause: "Optional explicit remote command. No button is inferred.",
       },
     );
   }
+  static getDeviceEditorOptions() {
+    return { commit: applianceEditorCommit, describe: describeApplianceConfig };
+  }
+  static getConfigElement() {
+    return normalizedEditor(
+      (config) => this.getConfigForm(config),
+      [],
+      this.getDeviceEditorOptions(),
+    );
+  }
   setConfig(c: ApplianceConfig) {
-    if (!c.entity || !["washer", "dryer", "dishwasher"].includes(c.kind))
-      throw Error("Appliance kind and status entity are required.");
     if (
-      this.config &&
-      (c.entity !== this.config.entity || c.kind !== this.config.kind)
-    ) {
+      (!c.entity && !c.device) ||
+      !["washer", "dryer", "dishwasher"].includes(c.kind)
+    )
+      throw Error("Choose an appliance kind and a device or status entity.");
+    this.authoredConfig = structuredClone(c);
+    this.refreshBindings();
+    this.paint();
+  }
+  private refreshBindings() {
+    if (!this.authoredConfig) return;
+    const c = resolveApplianceConfig(
+      this.authoredConfig,
+      this._hass as unknown as HomeAssistant,
+    );
+    if (JSON.stringify(c) === JSON.stringify(this.config)) return;
+    if (this.config) {
+      if (
+        c.kind !== this.config.kind ||
+        c.device !== this.config.device ||
+        (c.entity && this.config.entity && c.entity !== this.config.entity)
+      )
+        this.sheet?.close();
       this.washerWater.clear();
       this.dishwasherHistory.clear();
       this.waterRequest = undefined;
       this.finishRequest = undefined;
       this.recordedEnd = NaN;
       this.runPhases = null;
+      this.sheetToast = "";
+      this.sheetLockUntil = 0;
     }
+    this.sig = "";
     this.config = c;
-    this.paint();
   }
   set hass(h: ApplianceHass) {
     this._hass = h;
+    this.refreshBindings();
     this.paint();
   }
   connectedCallback() {
@@ -866,6 +1106,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
   openHistory() {
     const id = this.config.entity;
     this.sheet?.close();
+    if (!id) return;
     this.dispatchEvent(
       new CustomEvent("hass-more-info", {
         bubbles: true,
@@ -905,6 +1146,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       v.mode === "running" &&
       this.runPhases &&
       this.runPhases.run === run &&
+      !!c.phase_entity &&
       !this.runPhases.queried &&
       t < Date.now() &&
       t > Date.now() - 86400000 &&
@@ -939,7 +1181,12 @@ class HarborlineApplianceCycleCard extends HTMLElement {
   async sendSheetAction(action: "course" | SheetAction, value?: string) {
     if (this.sheetBusy || !this.sheet?.open) return;
     const h = this._hass,
-      c = this.config;
+      c = this.authoredConfig
+        ? resolveApplianceConfig(
+            this.authoredConfig,
+            h as unknown as HomeAssistant,
+          )
+        : this.config;
     const current = applianceState(
       c,
       h.states,
@@ -960,6 +1207,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     this.sheetToast = "Sending request…";
     this.updateSheet(this.latest);
     const target = action === "course" ? allowed.course : allowed.target;
+    const commandConfig = this.config;
     try {
       if (action === "course")
         await h.callService(
@@ -969,11 +1217,21 @@ class HarborlineApplianceCycleCard extends HTMLElement {
           { entity_id: target },
         );
       else await h.callService("button", "press", {}, { entity_id: target });
+      if (commandConfig !== this.config) {
+        this.sheetBusy = false;
+        this.updateSheet(this.latest);
+        return;
+      }
       this.sheetToast =
         action === "course"
           ? "Cycle selection sent."
           : "Request sent. Waiting for the appliance to update.";
     } catch {
+      if (commandConfig !== this.config) {
+        this.sheetBusy = false;
+        this.updateSheet(this.latest);
+        return;
+      }
       this.sheetToast =
         "Couldn’t send the request. Check the appliance and try again.";
     }
@@ -1266,7 +1524,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     const head = makeCardHeader({
       title: c.title,
       icon: c.icon,
-      onDetails: () => this.openDetails(),
+      onDetails: c.entity ? () => this.openDetails() : undefined,
     });
     head
       .querySelector("h2,h3")
@@ -1340,7 +1598,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       "card-surface__trigger",
     );
     this.root.replaceChildren(head, body, foot);
-    if (focus) open.focus({ preventScroll: true });
+    if (focus) open?.focus({ preventScroll: true });
   }
 }
 const tag = "harborline-appliance-cycle-card";

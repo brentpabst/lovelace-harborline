@@ -2,6 +2,7 @@ import type { EditorAdapter } from "../ui/editor-schema.mjs";
 import {
   asObjectField,
   choice,
+  device,
   entity,
   field,
   flag,
@@ -10,6 +11,12 @@ import {
   records,
   text,
 } from "../ui/editor-schema.mjs";
+import {
+  describeDeviceRoles,
+  deviceForEntity,
+  resolveDeviceRoles,
+  type DeviceRole,
+} from "../device-entities.mjs";
 import { isEntityId as id } from "../entity-id.mjs";
 import type { HomeAssistant, EntityState, LovelaceCard } from "../types.js";
 import { asset } from "../ui/assets.mjs";
@@ -33,10 +40,98 @@ const el: CameraNodeFactory = (tag, className, text) => {
 const available = (state: EntityState) =>
   state && !["unavailable", "unknown", "off"].includes(state.state);
 const list = (c) => (Array.isArray(c) ? c : []);
+const eventRole = (
+  types: readonly string[],
+  deviceClass?: string,
+): DeviceRole => ({
+  domains: ["event"],
+  match: ({ state }) => {
+    const declared = state.attributes.event_types;
+    return (
+      Array.isArray(declared) &&
+      declared.length > 0 &&
+      declared.every(
+        (value) => typeof value === "string" && types.includes(value),
+      ) &&
+      (!deviceClass ||
+        !state.attributes.device_class ||
+        state.attributes.device_class === deviceClass)
+    );
+  },
+});
+const cameraRoles = {
+  camera: { domains: ["camera"] },
+  motion: { domains: ["binary_sensor"], deviceClasses: ["motion"] },
+  ring: eventRole(["ring"], "doorbell"),
+  motionEvent: eventRole(["motion"], "motion"),
+  smart: eventRole(["person", "vehicle", "car", "animal", "pet", "package"]),
+} satisfies Record<string, DeviceRole>;
+
+/** Read-only, device-scoped discovery; explicit detector mappings remain authoritative. */
+export function discoverCameraEntries(
+  config: CameraConfig,
+  hass?: HomeAssistant,
+) {
+  const keys = new Set<string>();
+  let unresolved = 0;
+  const entries: CameraEntry[] = [];
+  for (const row of list(config?.cameras)) {
+    const x: CameraBinding = typeof row === "string" ? { entity: row } : row;
+    if (!x) continue;
+    const detected = x.device
+      ? resolveDeviceRoles(hass, {
+          device: x.device,
+          roles: cameraRoles,
+          overrides: { camera: x.entity },
+        })
+      : {};
+    const entity = detected.camera ?? x.entity;
+    if (!id(entity, "camera") || keys.has(entity)) {
+      if (x.device) unresolved++;
+      continue;
+    }
+    keys.add(entity);
+    const sameDevice = x.device && deviceForEntity(hass, entity) === x.device;
+    const implicit = !sameDevice
+      ? []
+      : ([
+          detected.ring && { entity: detected.ring, priority: "ring" },
+          detected.motionEvent && {
+            entity: detected.motionEvent,
+            label: "Motion",
+            priority: "motion",
+          },
+          detected.smart && { entity: detected.smart },
+        ].filter(Boolean) as CameraDetection[]);
+    const detections = list(x.detections ?? implicit)
+      .map((d) =>
+        typeof d === "string" ? { entity: d, label: "Detection" } : d,
+      )
+      .filter((d) => id(d?.entity, "binary_sensor") || id(d?.entity, "event"))
+      .map((d) => ({
+        entity: d.entity,
+        label: d.label,
+        labels: d.labels,
+        priority: d.priority === "ring" ? 3 : d.priority === "motion" ? 1 : 2,
+      }));
+    const motion =
+      x.motion ?? (sameDevice && detected.motion ? [detected.motion] : []);
+    entries.push({
+      entity,
+      name: x.name,
+      motion: list(Array.isArray(motion) ? motion : [motion]).filter((k) =>
+        id(k, "binary_sensor"),
+      ),
+      detections,
+    });
+  }
+  return { entries, unresolved };
+}
 class HarborlineSecurityCameras extends HTMLElement {
   declare _hass: HomeAssistant;
   declare config: CameraConfig;
   declare entries: CameraEntry[];
+  declare unresolvedCameras: number;
   declare observer: IntersectionObserver;
   declare ranking: string[];
   declare views: Map<
@@ -75,14 +170,21 @@ class HarborlineSecurityCameras extends HTMLElement {
     this.views = new Map();
   }
   static getStubConfig(
-    _hass: HomeAssistant,
+    hass: HomeAssistant,
     entities: string[] = [],
     entitiesFallback: string[] = [],
   ) {
     const firstCamera = [...entities, ...entitiesFallback].find((entity) =>
       id(entity, "camera"),
     );
-    return { cameras: firstCamera ? [firstCamera] : [] };
+    const assigned = deviceForEntity(hass, firstCamera);
+    return {
+      cameras: assigned
+        ? [{ device: assigned }]
+        : firstCamera
+          ? [firstCamera]
+          : [],
+    };
   }
   static getConfigForm() {
     const detection = records(
@@ -126,7 +228,14 @@ class HarborlineSecurityCameras extends HTMLElement {
         records(
           "cameras",
           {
-            entity: asObjectField(entity("entity", ["camera"], true), "Camera"),
+            device: asObjectField(
+              device("device", [{ domain: "camera" }]),
+              "Camera device",
+            ),
+            entity: asObjectField(
+              entity("entity", ["camera"]),
+              "Camera entity override",
+            ),
             name: asObjectField(text("name"), "Display name"),
             motion: asObjectField(
               entity("motion", ["binary_sensor"], false, true),
@@ -151,6 +260,10 @@ class HarborlineSecurityCameras extends HTMLElement {
       {
         event_hold_seconds: "Detection hold time",
         auto_select: "Automatic camera selection",
+      },
+      {
+        cameras:
+          "Choose each camera device. A unique stream is assigned automatically; select an entity override for multiple streams. Optional motion and known event detections are discovered from registry metadata where unambiguous.",
       },
     );
   }
@@ -217,41 +330,59 @@ class HarborlineSecurityCameras extends HTMLElement {
     ];
   }
   static getConfigElement() {
-    return normalizedEditor(this.getConfigForm(), this.getEditorAdapters());
+    return normalizedEditor(this.getConfigForm(), this.getEditorAdapters(), {
+      describe(config, hass) {
+        return list(config.cameras).flatMap((row, index) => {
+          if (!row?.device) return [];
+          const stream = resolveDeviceRoles(hass, {
+            device: row.device,
+            roles: { camera: cameraRoles.camera },
+            overrides: { camera: row.entity },
+          });
+          const own =
+            stream.camera &&
+            deviceForEntity(hass, stream.camera) === row.device;
+          return describeDeviceRoles(
+            hass,
+            {
+              device: row.device,
+              roles: {
+                camera: cameraRoles.camera,
+                ...(own && row.motion === undefined
+                  ? { motion: cameraRoles.motion }
+                  : {}),
+                ...(own && row.detections === undefined
+                  ? {
+                      ring: cameraRoles.ring,
+                      motionEvent: cameraRoles.motionEvent,
+                      smart: cameraRoles.smart,
+                    }
+                  : {}),
+              },
+              overrides: { camera: row.entity },
+            },
+            {
+              camera: "Camera " + (index + 1),
+              motion: "Motion sensor",
+              ring: "Doorbell event",
+              motionEvent: "Motion event",
+              smart: "Smart detection",
+            },
+          );
+        });
+      },
+    });
   }
   setConfig(config: CameraConfig) {
-    const keys = new Set();
-    const entries = list(config.cameras)
-      .map((x) => (typeof x === "string" ? { entity: x } : x))
-      .filter((x) => {
-        if (!id(x?.entity, "camera") || keys.has(x.entity)) return false;
-        keys.add(x.entity);
-        return true;
-      })
-      .map((x) => ({
-        entity: x.entity,
-        name: x.name,
-        motion: list(Array.isArray(x.motion) ? x.motion : [x.motion]).filter(
-          (k) => id(k, "binary_sensor"),
-        ),
-        detections: list(x.detections)
-          .map((d) =>
-            typeof d === "string" ? { entity: d, label: "Detection" } : d,
-          )
-          .filter(
-            (d) => id(d?.entity, "binary_sensor") || id(d?.entity, "event"),
-          )
-          .map((d) => ({
-            entity: d.entity,
-            label: d.label,
-            labels: d.labels,
-            priority: d.priority === "ring" ? 3 : 2,
-          })),
-      }));
-    if (!entries.length)
-      throw new Error("Configure at least one camera entity.");
-    this.entries = entries;
+    const assigned = discoverCameraEntries(config, this._hass);
+    if (!assigned.entries.length && !assigned.unresolved)
+      throw new Error("Configure at least one camera device or entity.");
     this.config = config;
+    this.applyEntries(assigned);
+  }
+  applyEntries(assigned: ReturnType<typeof discoverCameraEntries>) {
+    this.entries = assigned.entries;
+    this.unresolvedCameras = assigned.unresolved;
     this.manual = false;
     this.active = null;
     this.paused = false;
@@ -270,6 +401,20 @@ class HarborlineSecurityCameras extends HTMLElement {
       "harborline-ui-dark",
       value?.themes?.darkMode === true,
     );
+    if (
+      this.config?.cameras?.some(
+        (row) => typeof row === "object" && row?.device,
+      )
+    ) {
+      const assigned = discoverCameraEntries(this.config, value);
+      if (
+        this.unresolvedCameras !== assigned.unresolved ||
+        JSON.stringify(this.entries) !== JSON.stringify(assigned.entries)
+      ) {
+        this.applyEntries(assigned);
+        return;
+      }
+    }
     this.update();
   }
   connectedCallback() {
@@ -337,13 +482,24 @@ class HarborlineSecurityCameras extends HTMLElement {
     });
     const foot = el("div", "foot");
     foot.append(
-      el("span", "", "Choose a camera to open its live feed"),
+      el(
+        "span",
+        "",
+        this.unresolvedCameras
+          ? "Some camera devices need a compatible camera entity override."
+          : "Choose a camera to open its live feed",
+      ),
       this.resume,
     );
     card.append(head, feature, choices, foot);
     const base = el("link");
     base.rel = "stylesheet";
     base.href = asset("dashboard/styles/cards/base-refined.css");
+    if (!this.entries.length) {
+      this.featureStatus.textContent = "Camera unavailable";
+      this.featureName.textContent = "Select a compatible camera entity.";
+      this.resume.hidden = true;
+    }
     this.shadowRoot.replaceChildren(base, style, card);
     attachHarborlineCardType(this.shadowRoot);
   }
@@ -387,7 +543,7 @@ class HarborlineSecurityCameras extends HTMLElement {
         return {
           label: mapped || d.label || (ring ? "Doorbell rang" : word),
           time,
-          priority: ring ? 3 : 2,
+          priority: ring ? 3 : d.priority === 1 ? 1 : 2,
           expires: time + eventWindow,
         };
       }
@@ -592,7 +748,8 @@ interface CameraDetection {
   priority?: string;
 }
 interface CameraBinding {
-  entity: string;
+  device?: string;
+  entity?: string;
   name?: string;
   motion?: string | string[];
   detections?: Array<string | CameraDetection>;

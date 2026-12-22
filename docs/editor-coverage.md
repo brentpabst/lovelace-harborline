@@ -19,6 +19,8 @@ A work-in-progress inventory for every public card and compatibility presentatio
 | Legacy Home live header, section title, Security navigation and station heading         | Shared/native editor forms for compatible configuration                                                                | Verify legacy saved YAML remains unchanged on unrelated edits                          |
 | Legacy page/weather/hockey wrappers                                                     | Presentation-aware shared native form adapter delegates to the existing editor schemas                                 | Test switching presentation, keeping untouched fields and saved nested mappings        |
 
+See the [device assignment inventory](device-assignment.md) for the default selector and ownership rule for every card and presentation.
+
 ## Native form design
 
 Use the [Home Assistant custom card form API](https://contributors.home-assistant.io/frontend/custom-ui/card-editor/) and [native selector definitions](https://github.com/home-assistant/frontend/blob/dev/src/data/selector.ts). Prefer typed selectors; address mixed string/object lists through a reusable normalization adapter before rendering the form. Preserve original YAML shape when an unrelated field changes. New structured fields must have a documented legacy migration and round-trip test. Never auto-bind command entities or allow editor configuration to bypass runtime capability checks or confirmations.
