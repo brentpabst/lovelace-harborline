@@ -215,13 +215,12 @@ try {
           },
         });
       });
-      await page.goto(new URL("/header-editor-fixture/editor", origin).href);
+      await page.goto(
+        new URL("/header-editor-fixture/editor?edit=1", origin).href,
+      );
       await page
         .getByRole("heading", { name: "Before visual edit", exact: true })
         .waitFor();
-      await page
-        .getByRole("button", { name: "Edit dashboard", exact: true })
-        .click();
       await page
         .getByRole("button", { name: "Edit", exact: true })
         .last()
@@ -229,7 +228,7 @@ try {
       const title = page.getByRole("textbox", { name: "Title", exact: true });
       await title.fill("After visual edit");
       await page.getByRole("button", { name: "Save", exact: true }).click();
-      await page.reload();
+      await page.goto(new URL("/header-editor-fixture/editor", origin).href);
       await page
         .getByRole("heading", { name: "After visual edit", exact: true })
         .waitFor();
