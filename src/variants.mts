@@ -166,7 +166,7 @@ export function registerVariants() {
       window.customCards.push({
         type: tag,
         ...pickerCopy[tag],
-        preview: tag === "harborline-weather-feature",
+        preview: true,
       });
     }
   }

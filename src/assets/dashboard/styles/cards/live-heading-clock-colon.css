@@ -171,3 +171,29 @@ header[data-heading-clock] > h1 {
   color: var(--primary-color);
   flex: none;
 }
+
+/* A heading in a narrow column must not reserve a desktop-width clock. */
+:host {
+  container-type: inline-size;
+}
+@media (min-width: 701px) {
+  @container (max-width: 560px) {
+    header[data-heading-clock] {
+      display: block;
+      padding-inline: 14px;
+    }
+    header[data-heading-clock] > h1 {
+      max-inline-size: none;
+      font-size: clamp(30px, 11cqi, 48px);
+    }
+    [data-heading-clock] .clock {
+      position: static;
+      margin-block: 0 8px;
+      text-align: start;
+    }
+    [data-heading-clock] .clock-row {
+      justify-content: flex-start;
+      font-size: clamp(28px, 9cqi, 48px);
+    }
+  }
+}

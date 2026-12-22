@@ -540,7 +540,12 @@ export class HarborlineSecurityTimeline extends Base {
     title?: string;
     presentation?: string;
   }) {
-    const sources = normalizeSources(config?.sources);
+    const sources =
+      config?.presentation !== "drawer" &&
+      Array.isArray(config?.sources) &&
+      config.sources.length === 0
+        ? []
+        : normalizeSources(config?.sources);
     const pageSize = Number.isInteger(config?.page_size)
       ? Math.min(30, Math.max(4, config.page_size))
       : INITIAL_LIMIT;
@@ -745,7 +750,7 @@ export class HarborlineSecurityTimeline extends Base {
   async _refresh(force = false) {
     if (
       !this.isConnected ||
-      !this._config ||
+      !this._config?.sources.length ||
       this._fetching ||
       (!force && Date.now() < this._nextRefresh)
     )
@@ -1074,7 +1079,7 @@ if (
     name: "Harborline Security Timeline",
     description:
       "Read-only security activity from explicitly configured Home Assistant Recorder sources.",
-    preview: false,
+    preview: true,
   });
 }
 
