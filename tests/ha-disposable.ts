@@ -267,6 +267,17 @@ try {
                       ambient_motion: false,
                     }),
                   },
+                  ...(standalone.tag === "harborline-weather-trend"
+                    ? [
+                        {
+                          type: "custom:" + standalone.tag,
+                          presentation: "sky",
+                          entities: {
+                            illuminance: "sensor.harborline_example_sky_light",
+                          },
+                        },
+                      ]
+                    : []),
                 ],
               },
             ],
@@ -416,6 +427,10 @@ try {
   }
   const fixtureStates = {
     ...fixtures(),
+    "sensor.harborline_example_sky_light": {
+      state: "125",
+      attributes: { unit_of_measurement: "lx" },
+    },
     "sensor.harborline_example_active_alerts": {
       state: "1",
       attributes: {},

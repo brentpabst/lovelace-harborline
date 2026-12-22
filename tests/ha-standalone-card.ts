@@ -64,7 +64,8 @@ try {
         errors.push(String(response.status()) + " " + response.url());
     });
     await page.goto(new URL("/" + route + "/home", origin).href);
-    const card = page.locator(artifact.tag);
+    const cards = page.locator(artifact.tag);
+    const card = cards.first();
     await card.waitFor({ state: "visible", timeout: 45000 });
     if (weatherArtifacts.some(({ tag }) => tag === artifact.tag)) {
       const temp = card.locator(current ? ".wx-now .temp" : ".wx-main-temp");
@@ -149,6 +150,9 @@ try {
         (await chart.locator(".wx-mini-line").getAttribute("d")) ?? "",
         /L/,
       );
+      assert.equal(await cards.count(), 2);
+      const sky = cards.nth(1).locator(".wx-sky-grid");
+      await sky.getByText("125 lx", { exact: true }).waitFor();
     } else if (artifact.tag === "harborline-ui-station-camera") {
       await card.locator(".wx-camera-mount hui-picture-entity-card").waitFor();
     } else if (artifact.tag === "harborline-ui-station-rain") {
