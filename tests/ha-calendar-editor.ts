@@ -37,42 +37,50 @@ export async function verifyCalendarEditor(
   const search = field
     .locator("ha-generic-picker input")
     .filter({ visible: true });
+  // A different HA form instance can be rendered after selecting the
+  // entity. Read the current form data via a live Locator (not a captured
+  // ElementHandle), then prove the row actually persists below.
   const selected = () =>
-    field.evaluate(
-      (element) => (element as HTMLElement & { value?: string }).value,
-    );
-  // Target the native picker option, not a page-wide matching label.
-  // If the popover closes before HA commits the selection, reopen and select
-  // via the real UI; never submit the required row until its value is verified.
-  for (let attempt = 0; attempt < 2; attempt++) {
-    await pickerField.click();
-    await search.fill(entity);
-    await field
-      .locator("ha-picker-combo-box ha-list-item-option")
-      .filter({ hasText: demoCalendar.name })
+    rowEditor
+      .locator("ha-form")
       .first()
-      .click();
-    await search.waitFor({ state: "hidden" });
-    try {
-      await page.waitForFunction(
-        ({ field, entity }) =>
-          (field as HTMLElement & { value?: string }).value === entity,
-        { field: await field.elementHandle(), entity },
-        { timeout: 3000 },
+      .evaluate(
+        (element) =>
+          (element as HTMLElement & { data?: { entity?: string } }).data
+            ?.entity,
       );
-      break;
-    } catch (error) {
-      if (attempt === 1) throw error;
-    }
-  }
+  await pickerField.click();
+  await search.fill(entity);
+  await field
+    .locator("ha-picker-combo-box ha-list-item-option")
+    .filter({ hasText: demoCalendar.name })
+    .first()
+    .click();
+  await search.waitFor({ state: "hidden" });
+  const selectionDeadline = Date.now() + 5000;
+  let actual: string | undefined;
+  do {
+    actual = await selected();
+    if (actual === entity) break;
+    await page.waitForTimeout(100);
+  } while (Date.now() < selectionDeadline);
   assert.equal(
-    await selected(),
+    actual,
     entity,
-    "Native calendar row must contain the selected entity before save",
+    "Native calendar dialog form must contain the selected entity before save",
   );
   const rowAdd = rowEditor.getByRole("button", { name: "Add", exact: true });
   await rowAdd.click();
   await rowAdd.waitFor({ state: "hidden" });
+  const bindings = await entities.evaluate(
+    (element) =>
+      (element as HTMLElement & { value?: Array<{ entity: string }> }).value,
+  );
+  assert.equal(
+    bindings?.[0]?.entity,
+    entity,
+    "Calendar row must retain selected registered entity",
+  );
 
   const layoutTab = () => editor.getByText("Layout", { exact: true }).click();
   await layoutTab();
