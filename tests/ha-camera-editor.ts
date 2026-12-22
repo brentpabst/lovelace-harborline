@@ -7,6 +7,7 @@ import { verifyApplianceEditor } from "./ha-appliance-editor.ts";
 import { verifyReadOnlyEditors } from "./ha-read-only-editors.ts";
 import { verifyCalendarEditor } from "./ha-calendar-editor.ts";
 import { verifyAllEditorForms } from "./ha-all-editor-forms.ts";
+import { verifyNativePicker } from "./ha-picker-previews.ts";
 
 const origin = new URL(process.env.HARBORLINE_TEST_ORIGIN ?? "");
 assert(origin.protocol === "http:" && origin.hostname === "127.0.0.1");
@@ -182,6 +183,7 @@ try {
   await verifyReadOnlyEditors(page, dashboardUrl, route);
   await verifyCalendarEditor(page, dashboardUrl, route);
   await verifyAllEditorForms(page, origin);
+  await verifyNativePicker(page, dashboardUrl);
   assert.deepEqual(
     serviceCalls,
     [],

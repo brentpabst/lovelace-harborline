@@ -540,7 +540,12 @@ export class HarborlineSecurityTimeline extends Base {
     title?: string;
     presentation?: string;
   }) {
-    const sources = normalizeSources(config?.sources);
+    const sources =
+      config?.presentation !== "drawer" &&
+      Array.isArray(config?.sources) &&
+      config.sources.length === 0
+        ? []
+        : normalizeSources(config?.sources);
     const pageSize = Number.isInteger(config?.page_size)
       ? Math.min(30, Math.max(4, config.page_size))
       : INITIAL_LIMIT;
@@ -745,7 +750,7 @@ export class HarborlineSecurityTimeline extends Base {
   async _refresh(force = false) {
     if (
       !this.isConnected ||
-      !this._config ||
+      !this._config?.sources.length ||
       this._fetching ||
       (!force && Date.now() < this._nextRefresh)
     )
@@ -884,7 +889,9 @@ export class HarborlineSecurityTimeline extends Base {
     const all = this._visibleEvents(now);
     const errors = this._errors.size;
     const status = entryStatus(this._config.sources, this._hass?.states);
-    const text = digestFor(status, all, this._done, errors);
+    const text = this._config.sources.length
+      ? digestFor(status, all, this._done, errors)
+      : "Choose activity sources in the editor.";
     const selectable = supportedFilter(this._filter, this._config.sources);
     const filtered = all.filter(
       (e) => this._filter === "all" || this._filter === e.kind,
@@ -1074,6 +1081,7 @@ if (
     name: "Harborline Security Timeline",
     description:
       "Read-only security activity from explicitly configured Home Assistant Recorder sources.",
+    preview: true,
   });
 }
 

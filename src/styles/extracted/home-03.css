@@ -2,7 +2,10 @@
 @media (max-width: 700px) {
   :host(:not([native-pill-width])) #content button.home-status-pill {
     --team-pill-gap: var(--ha-section-grid-column-gap, 8px);
-    inline-size: calc((100% + var(--team-pill-gap)) * 6 / var(--grid-column-count, 12) - var(--team-pill-gap));
+    inline-size: calc(
+      (100% + var(--team-pill-gap)) * 6 / var(--grid-column-count, 12) -
+        var(--team-pill-gap)
+    );
   }
   #content .home-pill-title {
     max-inline-size: 100%;
@@ -32,10 +35,27 @@
     block-size: 16px;
     object-fit: contain;
   }
-
 }
 
 @media (max-width: 350px) {
-  #content .team-matchup { font-size: 9.5px; gap: 2px; }
-  #content .team-mark img { inline-size: 12px; block-size: 12px; }
+  #content .team-matchup {
+    font-size: 9.5px;
+    gap: 2px;
+  }
+  #content .team-mark img {
+    inline-size: 12px;
+    block-size: 12px;
+  }
+}
+/* The unchanged pill stack also fits a narrow column on a desktop. */
+:host {
+  container-type: inline-size;
+}
+@media (min-width: 701px) {
+  @container (max-width: 420px) {
+    #content .home-status-pill .home-pill-copy {
+      display: grid;
+      text-align: start;
+    }
+  }
 }

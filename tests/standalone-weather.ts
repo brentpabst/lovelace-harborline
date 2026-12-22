@@ -71,9 +71,26 @@ try {
     executablePath: process.env.HARBORLINE_CHROMIUM || undefined,
   });
   for (const artifact of weatherBrowserArtifacts) {
-    for (const colorScheme of ["light", "dark"] as const) {
+    const affected =
+      artifact === currentWeatherArtifact ||
+      artifact.tag === "harborline-weather-trend" ||
+      artifact.tag === "harborline-ui-station-history";
+    const caseMatrix = (["light", "dark"] as const).flatMap((colorScheme) =>
+      affected
+        ? [390, 1366].flatMap((width) =>
+            [false, true].map((themed) => ({ colorScheme, width, themed })),
+          )
+        : [
+            {
+              colorScheme,
+              width: colorScheme === "dark" ? 390 : 1366,
+              themed: false,
+            },
+          ],
+    );
+    for (const { colorScheme, width, themed } of caseMatrix) {
       const page = await browser.newPage({
-        viewport: { width: colorScheme === "dark" ? 390 : 1366, height: 850 },
+        viewport: { width, height: 850 },
         colorScheme,
       });
       const errors: string[] = [];
@@ -118,10 +135,40 @@ try {
         assert.equal(editor, "harborline-normalized-editor");
       }
       await page.evaluate(
-        ({ tag, dark }) => {
+        ({ tag, dark, themed }) => {
+          if (themed) {
+            for (const [name, value] of Object.entries({
+              "--harborline-radius-card": "22px",
+              "--ha-card-background": dark ? "#1b283a" : "#fffdfa",
+              "--primary-text-color": dark ? "#f5f3ee" : "#17263a",
+              "--secondary-text-color": dark ? "#bfcee0" : "#4b5c74",
+              "--harborline-drawer-surface": dark ? "#142135" : "#f6f8fc",
+              "--harborline-drawer-raised": dark ? "#1a2a40" : "#e8eff7",
+              "--harborline-drawer-ink": dark ? "#eff4fb" : "#132740",
+              "--harborline-drawer-muted": dark ? "#b6c3d3" : "#485f79",
+              "--harborline-drawer-line": dark ? "#384b65" : "#b7cade",
+              "--harborline-drawer-accent": dark ? "#8bc7ff" : "#1b5e9b",
+            }))
+              document.documentElement.style.setProperty(name, value);
+          }
           const card = document.createElement(tag) as LovelaceCard;
           const id = "weather.harborline_example_weather";
           const camera = "camera.harborline_example_station";
+          const speed = "sensor.harborline_example_wind_speed";
+          const gust = "sensor.harborline_example_wind_gust";
+          const lull = "sensor.harborline_example_wind_lull";
+          const bearing = "sensor.harborline_example_wind_bearing";
+          const cardinal = "sensor.harborline_example_wind_cardinal";
+          const wind =
+            tag === "harborline-weather-trend" ||
+            tag === "harborline-ui-station-history";
+          const readings = {
+            wind_speed: speed,
+            wind_gust: gust,
+            wind_lull: lull,
+            wind_direction: bearing,
+            wind_cardinal: cardinal,
+          };
           card.setConfig(
             Object.freeze({
               entity: tag === "harborline-ui-station-camera" ? camera : id,
@@ -129,6 +176,7 @@ try {
                 tag === "harborline-weather-trend" ? "wind" : undefined,
               ambient_motion: false,
               title: "Current weather fixture",
+              ...(wind ? { entities: readings } : {}),
             }),
           );
           const states = Object.freeze({
@@ -137,14 +185,57 @@ try {
               attributes: Object.freeze({
                 temperature: 20,
                 temperature_unit: "°C",
+                wind_speed: 2.99,
+                wind_speed_unit: "kn",
+                wind_bearing: 270,
               }),
             }),
+            [speed]: Object.freeze({
+              state: "3.45",
+              attributes: Object.freeze({ unit_of_measurement: "mph" }),
+            }),
+            [gust]: Object.freeze({
+              entity_id: gust,
+              state: "3.45",
+              last_updated: new Date().toISOString(),
+              attributes: Object.freeze({ unit_of_measurement: "mph" }),
+            }),
+            [lull]: Object.freeze({
+              state: "0",
+              attributes: Object.freeze({ unit_of_measurement: "mph" }),
+            }),
+            [bearing]: Object.freeze({ state: "270", attributes: {} }),
+            [cardinal]: Object.freeze({ state: "W", attributes: {} }),
           });
           const hass: HomeAssistant = {
             states,
             themes: { darkMode: dark },
             config: { time_zone: "UTC", unit_system: { temperature: "°C" } },
-            callApi: async <T>() => ({}) as T,
+            callApi: async <T>(method: string, path: string) => {
+              if (
+                wind &&
+                method === "GET" &&
+                path.startsWith("history/period/")
+              ) {
+                const ids =
+                  new URLSearchParams(path.split("?")[1])
+                    .get("filter_entity_id")
+                    ?.split(",") ?? [];
+                const today = Date.parse(new Date().toISOString().slice(0, 10));
+                return ids.map((entity_id) =>
+                  [1, 2].map((reading, index) => ({
+                    entity_id,
+                    state: String(reading),
+                    last_changed: new Date(
+                      index
+                        ? Date.now() - 1000
+                        : Math.min(today, Date.now() - 2000),
+                    ).toISOString(),
+                  })),
+                ) as T;
+              }
+              return {} as T;
+            },
             callWS: async <T>() => ({}) as T,
             callService: async () => {
               throw Error("Device operation is outside this fixture");
@@ -153,7 +244,7 @@ try {
           card.hass = Object.freeze(hass);
           document.querySelector("main")?.append(card);
         },
-        { tag: artifact.tag, dark: colorScheme === "dark" },
+        { tag: artifact.tag, dark: colorScheme === "dark", themed },
       );
       if (isCurrent || artifact.tag === "harborline-ui-station-local") {
         const temp = page.locator(
@@ -172,6 +263,11 @@ try {
           .waitFor({ state: "visible" });
       }
       if (isCurrent) {
+        const calm = page.locator(
+          '.weather-readings [aria-label="Wind: calm"]',
+        );
+        await calm.waitFor();
+        assert.equal(await calm.innerText(), "Calm");
         const trigger = page.getByRole("button", {
           name: "Weather details",
           exact: true,
@@ -179,12 +275,92 @@ try {
         await trigger.click();
         const dialog = page.getByRole("dialog");
         await dialog.waitFor({ state: "visible" });
+        await dialog.locator('[aria-label="Wind: calm"]').waitFor();
         await page.keyboard.press("Escape");
         await dialog.waitFor({ state: "hidden" });
+        await page.evaluate((tag) => {
+          const card = document.querySelector(tag) as LovelaceCard;
+          const hass = card.hass!;
+          const id = "weather.harborline_example_weather";
+          const current = hass.states[id]!;
+          card.hass = {
+            ...hass,
+            states: {
+              ...hass.states,
+              [id]: {
+                ...current,
+                attributes: { ...current.attributes, wind_speed: 3 },
+              },
+            },
+          };
+        }, artifact.tag);
+        const atThreshold = page.locator(
+          '.weather-readings [aria-label="Wind 3.0 kn from W"]',
+        );
+        await atThreshold.waitFor();
+      } else if (artifact.tag === "harborline-weather-trend") {
+        await page
+          .locator(".wx-mid")
+          .getByText("Calm", { exact: true })
+          .waitFor();
+        assert.equal(await page.locator(".wx-needle").count(), 0);
+        await page
+          .locator(".wx-reading")
+          .filter({ hasText: "Max Gust" })
+          .getByText("Calm", { exact: true })
+          .waitFor();
+        const chart = page.getByRole("img", {
+          name: "Wind speed over 6 hours",
+        });
+        await chart.waitFor();
+        const points = (
+          await chart.locator(".wx-mini-line").getAttribute("d")
+        )?.match(/-?[\d.]+,-?[\d.]+/g);
+        assert.equal(points?.length, 2);
+        assert.notEqual(
+          points?.[0]?.split(",")[1],
+          points?.[1]?.split(",")[1],
+          "Raw sub-threshold history points still differ vertically",
+        );
+        await chart.press("End");
+        await page
+          .getByRole("tooltip")
+          .getByText("Calm", { exact: true })
+          .waitFor();
+      } else if (artifact.tag === "harborline-ui-station-history") {
+        await page
+          .getByRole("button", { name: "Wind & gusts", exact: true })
+          .click();
+        await page
+          .locator(".wx-legend-0")
+          .getByText("Calm", { exact: true })
+          .waitFor();
+        await page
+          .locator(".wx-legend-1")
+          .getByText("Calm", { exact: true })
+          .waitFor();
+        const chart = page.getByRole("img", {
+          name: "Wind & gusts · last 24 hours",
+        });
+        await chart.waitFor();
+        await chart.press("End");
+        assert.equal(
+          await page
+            .getByRole("tooltip")
+            .getByText("Calm", { exact: true })
+            .count(),
+          2,
+        );
       }
-      assert.deepEqual(errors, [], artifact.tag + " " + colorScheme);
+      const proof = [
+        artifact.tag,
+        width,
+        colorScheme,
+        themed ? "Harborline fixture palette" : "stock",
+      ].join(" ");
+      assert.deepEqual(errors, [], proof);
       await page.close();
-      console.log("PASS standalone artifact", artifact.tag, colorScheme);
+      console.log("PASS standalone artifact", proof);
     }
   }
 } finally {

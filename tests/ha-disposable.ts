@@ -334,6 +334,7 @@ try {
   // Ask Lovelace itself to apply the installed theme to its synthetic views.
   if (themeRoot && !headerProof && !profile) {
     for (const view of exportedDashboard.views) {
+      assert(view && typeof view === "object" && !Array.isArray(view));
       Object.assign(view, { theme: "Harborline" });
     }
   }
