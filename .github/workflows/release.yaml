@@ -44,16 +44,17 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npx playwright install --with-deps chromium
+      # The disposable HA test rebuilds and replaces release/. Run it before packaging.
+      - name: Gate release on the disposable Home Assistant dashboard
+        run: npm run test:ha:disposable
+        env:
+          HARBORLINE_NATIVE_LAYOUT: "1"
       - name: Build and test the exact Marketplace ZIP
         id: package
         run: |
           npm run package
           node tests/portable-cards.ts --zip release/harborline.zip
           printf 'sha256=%s\n' "$(sha256sum release/harborline.zip | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
-      - name: Gate release on the disposable Home Assistant dashboard
-        run: npm run test:ha:disposable
-        env:
-          HARBORLINE_NATIVE_LAYOUT: "1"
       - name: Verify the validated archive is unchanged
         env:
           VALIDATED_SHA: ${{ steps.package.outputs.sha256 }}

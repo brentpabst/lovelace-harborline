@@ -113,6 +113,34 @@ test("release publication is limited to validated tags and manual main runs", ()
   const validation = document.jobs.validate_package.steps
     .filter(isObject)
     .map((step) => step.run ?? "");
+  // Disposable HA invokes the build, which replaces the release directory.
+  // The final validated ZIP must therefore be created after the last rebuild.
+  const steps = document.jobs.validate_package.steps.filter(isObject);
+  const checkIndex = steps.findIndex((step) => step.run === "npm run check");
+  const haIndex = steps.findIndex(
+    (step) => step.run === "npm run test:ha:disposable",
+  );
+  const packageIndex = steps.findIndex((step) => step.id === "package");
+  const verifyIndex = steps.findIndex(
+    (step) =>
+      typeof step.run === "string" && step.run.includes("sha256sum --check"),
+  );
+  const uploadIndex = steps.findIndex(
+    (step) =>
+      typeof step.uses === "string" &&
+      step.uses.startsWith("actions/upload-artifact@"),
+  );
+  assert(
+    checkIndex >= 0 &&
+      haIndex > checkIndex &&
+      packageIndex > haIndex &&
+      verifyIndex === packageIndex + 1 &&
+      uploadIndex === verifyIndex + 1,
+    "Build and disposable HA gates must precede final ZIP validation, checksum and upload",
+  );
+  assert(isObject(steps[uploadIndex].with));
+  assert.equal(steps[uploadIndex].with.path, "release/harborline.zip");
+  assert.equal(steps[uploadIndex].with["if-no-files-found"], "error");
   const publication = document.jobs.publish.steps
     .filter(isObject)
     .map((step) => step.run ?? "");
