@@ -46,7 +46,7 @@ export async function verifyCalendarEditor(
   const recommended = editor
     .locator("ha-list-item-switch")
     .filter({ hasText: "Use recommended size" });
-  await recommended.getByRole("switch").click();
+  await recommended.getByRole("switch").press("Space");
   const columns = editor.locator("ha-grid-layout-slider#columns");
   await columns.waitFor({ state: "visible" });
   await columns.press("Home");
