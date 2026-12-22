@@ -166,20 +166,25 @@ async function choose(form: Locator, choice: Choice) {
 }
 
 async function chooseDevice(
-  page: Page,
   form: Locator,
   key: string,
   owner: { id: string; name: string },
 ) {
   const control = (await field(form, key)).ui.locator("ha-selector-device");
   await control.locator("ha-device-picker").click();
-  const search = page.locator("ha-generic-picker input:visible").last();
+  const picker = control.locator("ha-generic-picker ha-picker-combo-box");
+  const search = picker.locator("input:visible").last();
   await search.fill(owner.name);
-  await page
-    .getByText(owner.name, { exact: true })
-    .filter({ visible: true })
-    .last()
-    .click();
+  // Use HA's native keyboard selection after the exact filtered option is
+  // ready. Clicking a virtual row's text during the opening animation can
+  // blur/close the popover before its selection event reaches the form.
+  const topOption = picker.locator("ha-list-item-option:visible").first();
+  await waitUntil(
+    () => selectorValue(topOption),
+    owner.id,
+    "Exact first picker result " + owner.name,
+  );
+  await search.press("Enter");
   await search.waitFor({ state: "hidden" });
   await waitUntil(
     () => selectorValue(control),
@@ -492,7 +497,6 @@ try {
           value: item.roleLabel.toLowerCase(),
         });
       await chooseDevice(
-        page,
         add.form,
         fieldName(item),
         deviceFixtures[item.group][0],
@@ -507,7 +511,6 @@ try {
     } else {
       const path = item.devicePath ?? [fieldName(item)];
       await chooseDevice(
-        page,
         await through(root, path.slice(0, -1)),
         path.at(-1)!,
         deviceFixtures[item.group][0],
@@ -535,7 +538,7 @@ try {
         ),
         deviceFixtures[item.group][0].id,
       );
-      await chooseDevice(page, edit.form, fieldName(item), second);
+      await chooseDevice(edit.form, fieldName(item), second);
       await edit.row
         .getByRole("button", { name: "Save", exact: true })
         .filter({ visible: true })
@@ -553,7 +556,7 @@ try {
           ),
           deviceFixtures[item.group][0].id,
         );
-      await chooseDevice(page, container, path.at(-1)!, second);
+      await chooseDevice(container, path.at(-1)!, second);
     }
     await checkAssignment(editor, second, testLabel + " switched");
     await save();
