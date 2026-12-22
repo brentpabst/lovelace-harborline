@@ -1,13 +1,11 @@
 import { decorativeMdi as symbol } from "../ui/markup.mjs";
 import { renderCardShell } from "../ui/chrome.mjs";
 /* Contact summaries, confirmed locking and garage closing. Alarm PIN entry stays native. */
-export function registerSecurityCard({
+export function createHomeSecurityCard({
   Base,
   html,
   entityId,
 }: SecurityDependencies) {
-  const type = "harborline-ui-home-security";
-  if (customElements.get(type)) return;
   const groups = {
     locks: {
       name: "Locks",
@@ -554,9 +552,15 @@ export function registerSecurityCard({
         : null;
     }
   }
+  return NavySecurity;
+}
+
+export function registerSecurityCard(dependencies: SecurityDependencies) {
+  const type = "harborline-ui-home-security";
+  if (customElements.get(type)) return;
   customElements.define(
     type,
-    NavySecurity as unknown as CustomElementConstructor,
+    createHomeSecurityCard(dependencies) as unknown as CustomElementConstructor,
   );
   ((
     window as typeof window & {
