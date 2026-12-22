@@ -3,8 +3,8 @@ const css = new URL("../styles/theme.css", import.meta.url).href;
 const rootStyles = new WeakMap<ParentNode, HTMLLinkElement>();
 export const styles = (root: ParentNode): HTMLLinkElement | undefined => {
   if (!root || typeof root.append !== "function") return;
-  if (rootStyles.has(root) && rootStyles.get(root).parentNode === root)
-    return rootStyles.get(root);
+  const existing = rootStyles.get(root);
+  if (existing?.parentNode === root) return existing;
   const link = Object.assign(document.createElement("link"), {
     rel: "stylesheet",
     href: css,
@@ -14,55 +14,141 @@ export const styles = (root: ParentNode): HTMLLinkElement | undefined => {
   rootStyles.set(root, link);
   return link;
 };
+
+export type CardActivation = "button" | "header" | "card";
+export type CardInset = "inset" | "full-bleed";
 export interface CardShellOptions {
   className?: string;
   label?: string;
   variant?: "standard" | "hero" | "media";
-  opensOnClick?: boolean;
+  activation?: CardActivation;
+  inset?: CardInset;
+  header?: string;
+  leading?: string;
   data?: Record<`data-${string}`, string>;
 }
+
 function cardShellOpening({
   className = "",
   label,
   variant = "standard",
-  opensOnClick = false,
+  activation = "button",
+  inset = variant === "media" ? "full-bleed" : "inset",
   data = {},
 }: CardShellOptions): string {
-  return `<ha-card data-harborline-card data-harborline-surface="${variant}" class="${escape(className)}${opensOnClick ? " card-surface" : ""}"${label ? ` aria-label="${escape(label)}"` : ""}${Object.entries(
-    data,
-  )
-    .map(([k, value]) => ` ${k}="${escape(value)}"`)
-    .join("")}>`;
+  const names = [className, activation === "card" ? "card-surface" : ""]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    '<ha-card data-harborline-card data-harborline-surface="' +
+    variant +
+    '" data-harborline-activation="' +
+    activation +
+    '" data-harborline-inset="' +
+    inset +
+    '"' +
+    (names ? ' class="' + escape(names) + '"' : "") +
+    (label ? ' aria-label="' + escape(label) + '"' : "") +
+    Object.entries(data)
+      .map(([key, value]) => " " + key + '="' + escape(value) + '"')
+      .join("") +
+    ">"
+  );
 }
-// Feature renderers own the content. Both template and DOM callers use the same native shell.
+
+// Each feature supplies its trusted content; both rendering paths use one native shell and slot order.
 export function renderCardShell(
   options: CardShellOptions,
   content: string,
 ): string {
-  return cardShellOpening(options) + content + "</ha-card>";
+  return (
+    cardShellOpening(options) +
+    (options.leading ?? "") +
+    (options.header ?? "") +
+    "<div data-harborline-card-content>" +
+    content +
+    "</div></ha-card>"
+  );
 }
-export function createCardShell(options: CardShellOptions): HTMLElement {
+export function createCardShell(options: CardShellOptions = {}): HTMLElement {
   const template = document.createElement("template");
-  template.innerHTML = renderCardShell(options, "");
+  template.innerHTML = cardShellOpening(options) + "</ha-card>";
   return template.content.firstElementChild as HTMLElement;
+}
+export function cardContent(): HTMLDivElement {
+  const content = document.createElement("div");
+  content.dataset.harborlineCardContent = "";
+  return content;
+}
+export function mountCardShell(
+  shell: HTMLElement,
+  options: {
+    header?: HTMLElement | null;
+    content: Node[] | HTMLDivElement;
+    leading?: Node[];
+    activation?: CardActivation;
+    inset?: CardInset;
+  },
+): void {
+  const content = Array.isArray(options.content)
+    ? cardContent()
+    : options.content;
+  if (Array.isArray(options.content)) content.append(...options.content);
+  content.dataset.harborlineCardContent = "";
+  if (options.inset) shell.dataset.harborlineInset = options.inset;
+  const activation = options.activation ?? "button";
+  shell.dataset.harborlineActivation = activation;
+  shell.classList.toggle("card-surface", activation === "card");
+  shell.replaceChildren(
+    ...(options.leading ?? []),
+    ...(options.header ? [options.header] : []),
+    content,
+  );
 }
 export const cardChevron =
   '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
-export function cardTrigger(label: string, action?: string): string {
-  return `<button type="button" class="card-surface__trigger"${action ? ` data-action="${escape(action)}"` : ""} aria-label="${escape(label)}" aria-haspopup="dialog">${cardChevron}</button>`;
+
+interface CardDetails {
+  key?: string;
+  label: string;
+  popup?: boolean;
+  showChevron?: boolean;
+}
+function renderCardTrigger(
+  { key, label, popup = true, showChevron = true }: CardDetails,
+  titleText?: string,
+): string {
+  return (
+    '<button type="button" class="' +
+    (titleText ? "card-header__title-action" : "card-surface__trigger") +
+    '" data-harborline-action' +
+    (key ? ' data-action="' + escape(key) + '"' : "") +
+    (!titleText && !showChevron ? " data-harborline-action-text" : "") +
+    (titleText ? "" : ' aria-label="' + escape(label) + '"') +
+    (popup ? ' aria-haspopup="dialog"' : "") +
+    ">" +
+    (titleText
+      ? escape(titleText)
+      : showChevron
+        ? cardChevron
+        : escape(label)) +
+    "</button>"
+  );
 }
 type IconMarkup = (name: string) => string;
 interface ActionOwner {
   action(action: string, html: string, css: string, disabled?: boolean): string;
 }
-interface HeaderOptions {
+export interface HeaderOptions {
   title?: string | null;
   subtitle?: string;
-  kind?: string;
+  icon?: string;
+  kind?: "section" | "eyebrow";
   action?: string | null;
   actionLabel?: string;
   disabled?: boolean;
-  wholeCard?: boolean;
+  popup?: boolean;
+  showChevron?: boolean;
 }
 interface PillOptions {
   title: string;
@@ -81,44 +167,61 @@ interface ChoiceOptions {
   className?: string;
 }
 
-// Markup slots here accept only the existing trusted renderer's icon/label fragments.
-export function cardHeader(
-  owner: ActionOwner,
-  {
-    title,
-    subtitle,
-    kind = "section",
-    action,
-    actionLabel,
-    disabled = false,
-    wholeCard = false,
-  }: HeaderOptions = {},
-  icon?: IconMarkup,
+/** Canonical semantic header. DOM and template users share markup, typography and one action. */
+function renderCardHeader(
+  { title, icon, subtitle, kind = "section" }: HeaderOptions,
+  details?: CardDetails,
 ): string {
-  const role = kind === "eyebrow" ? "eyebrow" : "section",
-    h = role === "eyebrow" ? "h3" : "h2";
-  const titleMarkup = title
-    ? `<${h} class="${role === "eyebrow" ? "eyebrow " : ""}card-header__title card-header__title--${role}" data-harborline-title="${role}">${escape(title)}</${h}>`
+  const h = kind === "eyebrow" ? "h3" : "h2";
+  const titleAction = Boolean(title?.trim() && details?.showChevron === false);
+  const titleMarkup = title?.trim()
+    ? "<" +
+      h +
+      ' class="card-header__title" data-harborline-title="' +
+      kind +
+      '">' +
+      (titleAction && details
+        ? renderCardTrigger(details, title)
+        : escape(title)) +
+      "</" +
+      h +
+      ">"
     : "";
-  const button =
-    action && actionLabel
-      ? wholeCard && !disabled
-        ? cardTrigger(actionLabel, action)
-        : owner.action(
-            action,
-            `${escape(actionLabel)} ${icon("arrow")}`,
-            "link card-header__link",
-            disabled,
-          )
-      : "";
+  const glyph = icon?.trim()
+    ? '<ha-icon class="card-header__icon" icon="' +
+      escape(icon) +
+      '" aria-hidden="true"></ha-icon>'
+    : "";
   const description =
-    subtitle && titleMarkup
-      ? `<div>${titleMarkup}<p class="micro">${escape(subtitle)}</p></div>`
-      : titleMarkup;
-  return description || button
-    ? `<header data-harborline-pattern="card-header">${description}${button}</header>`
-    : "";
+    titleMarkup || subtitle
+      ? '<div class="card-header__copy">' +
+        titleMarkup +
+        (subtitle
+          ? '<p class="card-header__subtitle">' + escape(subtitle) + "</p>"
+          : "") +
+        "</div>"
+      : "";
+  if (!glyph && !description && !details) return "";
+  return (
+    '<header data-harborline-pattern="card-header">' +
+    (glyph || description
+      ? '<div class="card-header__identity">' + glyph + description + "</div>"
+      : "") +
+    (details && !titleAction ? renderCardTrigger(details) : "") +
+    "</header>"
+  );
 }
+
+export function cardHeader(options: HeaderOptions = {}): string {
+  const { action, actionLabel, disabled, popup, showChevron } = options;
+  return renderCardHeader(
+    options,
+    action && actionLabel?.trim() && !disabled
+      ? { key: action, label: actionLabel, popup, showChevron }
+      : undefined,
+  );
+}
+
 export function pill(
   owner: ActionOwner,
   action: string,
@@ -196,6 +299,51 @@ export function drawer(
   dialog.prepend(row);
 }
 
+const interactive =
+  'a[href], button, input, select, textarea, label, summary, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), [role="button"], [role="link"], [role="switch"], [role="slider"], [role="checkbox"], [role="radio"], [role="combobox"], [role="menuitem"], [role="tab"], [tabindex]:not([tabindex="-1"]), [data-harborline-stop-surface]';
+const clickRoots = new WeakSet<ShadowRoot>();
+
+/** One real focusable button controls the action; pointer clicks can delegate from its own shell. */
+export function registerCardShellInteraction(root: ShadowRoot): void {
+  if (clickRoots.has(root)) return;
+  clickRoots.add(root);
+  root.addEventListener("click", (event) => {
+    if (
+      !(event instanceof MouseEvent) ||
+      event.defaultPrevented ||
+      event.button !== 0
+    )
+      return;
+    const path = event.composedPath();
+    const index = path.findIndex(
+      (node) => node instanceof HTMLElement && node.matches("ha-card"),
+    );
+    if (index < 0) return;
+    const shell = path[index] as HTMLElement;
+    if (
+      !shell.hasAttribute("data-harborline-card") ||
+      shell.getRootNode() !== root
+    )
+      return;
+    const activation = shell.dataset.harborlineActivation;
+    if (activation !== "card" && activation !== "header") return;
+    const header = shell.querySelector(
+      ':scope > [data-harborline-pattern="card-header"]',
+    );
+    if (!header || (activation === "header" && !path.includes(header))) return;
+    if (
+      path
+        .slice(0, index)
+        .some((node) => node instanceof Element && node.matches(interactive))
+    )
+      return;
+    const trigger = header.querySelector<HTMLButtonElement>(
+      "button[data-harborline-action]:enabled",
+    );
+    trigger?.click();
+  });
+}
+
 const observed = new WeakSet<ShadowRoot>();
 export function connect(
   host: HTMLElement,
@@ -204,6 +352,7 @@ export function connect(
 ): void {
   if (!root || observed.has(root)) return;
   observed.add(root);
+  registerCardShellInteraction(root);
   queueMicrotask(() => {
     host.dataset.harborlineSystem = cardPattern;
   });
@@ -220,7 +369,6 @@ export function connect(
         "progress",
       ],
       ["[role=tooltip], .wx-mini, svg[role=img]", "trend"],
-      ["[data-harborline-cycle-title],ha-card.shell h2,h2.card-title", "title"],
     ])
       for (const e of root.querySelectorAll<HTMLElement | SVGElement>(selector))
         e.dataset.harborlinePattern = name;
@@ -272,38 +420,36 @@ export const sharedStylesheet = (): HTMLLinkElement => {
   link.href = cardShellStyles.href;
   return link;
 };
-interface CardHeaderOptions {
-  title: string;
-  icon?: string;
+
+export interface CardHeaderOptions extends HeaderOptions {
+  detailsLabel?: string;
+  detailPopup?: boolean;
+  showChevron?: boolean;
   onDetails?: (event: MouseEvent) => void;
 }
 export function makeCardHeader({
-  title,
-  icon,
+  detailsLabel,
+  detailPopup,
+  showChevron,
   onDetails,
-}: CardHeaderOptions): HTMLElement {
-  const header = document.createElement("header");
-  header.className = "card-head harborline-card-header";
-  const name = document.createElement("div");
-  name.className = "name";
-  if (icon) {
-    const glyph = document.createElement("ha-icon");
-    glyph.className = "appliance-icon";
-    glyph.setAttribute("icon", icon);
-    glyph.setAttribute("aria-hidden", "true");
-    name.append(glyph);
-  }
-  const heading = document.createElement("h2");
-  heading.className = "card-title";
-  heading.textContent = title;
-  name.append(heading);
-  header.append(name);
-  if (onDetails) {
-    const template = document.createElement("template");
-    template.innerHTML = cardTrigger(`Open ${title} details`);
-    const detail = template.content.firstElementChild as HTMLButtonElement;
-    detail.addEventListener("click", onDetails);
-    header.append(detail);
-  }
+  ...options
+}: CardHeaderOptions): HTMLElement | null {
+  const template = document.createElement("template");
+  const label =
+    detailsLabel?.trim() ||
+    (options.title?.trim()
+      ? "Open " + options.title + " details"
+      : "Open details");
+  template.innerHTML = renderCardHeader(
+    options,
+    onDetails && !options.disabled
+      ? { label, popup: detailPopup, showChevron }
+      : undefined,
+  );
+  const header = template.content.firstElementChild as HTMLElement | null;
+  if (onDetails && !options.disabled)
+    header
+      ?.querySelector<HTMLButtonElement>("[data-harborline-action]")
+      ?.addEventListener("click", onDetails);
   return header;
 }

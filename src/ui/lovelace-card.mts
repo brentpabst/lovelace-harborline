@@ -2,7 +2,7 @@
 import { escapeHtml as html } from "./markup.mjs";
 import { isEntityId as entityId } from "../entity-id.mjs";
 import { asset, attachSectionsSpacing } from "./assets.mjs";
-import { connect, cardHeader, pill } from "./chrome.mjs";
+import { connect, cardHeader, pill, type HeaderOptions } from "./chrome.mjs";
 import {
   attachHarborlineCardType,
   mobileLayoutReady,
@@ -115,7 +115,6 @@ export class HarborlineCard extends HTMLElement {
         "styles/cards/base-refined.css",
         (this.constructor as typeof HarborlineCard).stylesheet,
         ...((this.constructor as typeof HarborlineCard).extraStylesheets ?? []),
-        "styles/cards/card-header.css",
         "__HARBORLINE_CSS__home-01.css__",
         (this.constructor as typeof HarborlineCard).cardSurface &&
           "styles/cards/card-surface-v3.css",
@@ -202,8 +201,8 @@ export class HarborlineCard extends HTMLElement {
   homeStatusPill(action, config) {
     return pill(this, action, config, icon);
   }
-  cardHeader(config) {
-    return cardHeader(this, config, icon);
+  cardHeader(config: HeaderOptions) {
+    return cardHeader(config);
   }
   actionButton(key) {
     return [

@@ -43,7 +43,15 @@ test("every registered Harborline card and compatibility presentation has a visu
     new URL("../docs/device-assignment.md", import.meta.url),
     "utf8",
   );
+  const shellInventory = await readFile(
+    new URL("../docs/card-shell-contract.md", import.meta.url),
+    "utf8",
+  );
   for (const tag of expected) {
+    assert(
+      shellInventory.includes("`" + tag + "`"),
+      "CardShell role is not documented: " + tag,
+    );
     assert(
       assignmentInventory.includes("`" + tag + "`"),
       "Device assignment model is not documented: " + tag,

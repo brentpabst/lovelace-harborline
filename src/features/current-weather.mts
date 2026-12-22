@@ -917,8 +917,17 @@ export function createCurrentWeather(
         low !== null ||
         refs.length;
       const ambient = dialog ? null : this.ambient(w);
-      const content = `${this.alertMarkup(w)}
-        ${this.cardHeader({ title: this.cfg.show_heading !== false || dialog ? title : null, kind: "eyebrow", action: dialog ? null : "weather", actionLabel: this.detailsPath ? "Open Weather dashboard" : "Weather details", wholeCard })}
+      const leading = this.alertMarkup(w);
+      const header = this.cardHeader({
+        title: this.cfg.show_heading !== false || dialog ? title : null,
+        kind: "eyebrow",
+        action: dialog ? null : "weather",
+        actionLabel: this.detailsPath
+          ? "Open Weather dashboard"
+          : "Weather details",
+        popup: !this.detailsPath,
+      });
+      const content = `
         <div class="wx-glimpse-stage"><div class="wx-glimpse-main"><div class="wx-now"><div>${shortTemp ? `<div class="temp">${html(shortTemp)}<span>${html(w.temp.unit)}</span></div>` : ""}</div>
         </div>
         ${w.condition[0] ? `<div class="weather-condition">${html(w.condition[0])}</div>` : ""}
@@ -928,14 +937,16 @@ export function createCurrentWeather(
         ${!ready && !w.alerts.length && !w.lightning ? '<p class="micro">No current readings available.</p>' : ""}
       `;
       return dialog
-        ? `<section class="card weather weather-in-dialog" aria-label="${html(title)}">${content}</section>`
+        ? `<section class="card weather weather-in-dialog" aria-label="${html(title)}">${leading}${header}${content}</section>`
         : renderCardShell(
             {
               className: ambient
                 ? "card weather weather-ambient"
                 : "card weather",
               label: title,
-              opensOnClick: wholeCard,
+              activation: wholeCard ? "card" : "button",
+              header,
+              leading,
               data: ambient ? { "data-ambient-key": ambient.key } : undefined,
             },
             content,

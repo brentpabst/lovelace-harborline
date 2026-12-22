@@ -25,7 +25,12 @@ import {
   bindDrawerLifecycle,
   showDrawer,
 } from "../ui/drawers.mjs";
-import { choiceButton, connect, renderCardShell } from "../ui/chrome.mjs";
+import {
+  cardHeader,
+  choiceButton,
+  connect,
+  renderCardShell,
+} from "../ui/chrome.mjs";
 /* Reusable read-only Home Assistant Security activity card. */
 const FILTERS = Object.freeze({
   all: "All events",
@@ -1093,11 +1098,12 @@ export class HarborlineSecurityTimeline extends Base {
     const markup = embedded
       ? '<section aria-label="Recorded activity feed">' + content + "</section>"
       : renderCardShell(
-          { className: "card", label: this._config.title },
-          '<h2 class="label card-title">' +
-            escape(this._config.title) +
-            "</h2>" +
-            content,
+          {
+            className: "card activity-surface",
+            label: this._config.title,
+            header: cardHeader({ title: this._config.title }),
+          },
+          content,
         );
     const focus = this.shadowRoot.activeElement as HTMLElement;
     const eventToFocus = focus?.matches("[data-event-index]")

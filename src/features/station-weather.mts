@@ -370,12 +370,12 @@ export function registerStationCards(
     "</strong></div>";
   const shell = (card, title, sub, inside, cls = "") =>
     renderCardShell(
-      { className: "card wx-panel " + cls, label: title },
-      '<div class="wx-panel-heading">' +
-        card.cardHeader({ title }) +
-        (sub ? '<span class="micro wx-source">' + html(sub) + "</span>" : "") +
-        "</div>" +
-        inside,
+      {
+        className: "card wx-panel " + cls,
+        label: title,
+        header: card.cardHeader({ title, subtitle: sub }),
+      },
+      inside,
     );
   const station = (card, key: WeatherSensorRole) =>
     stationBindings(card.hass, card.cfg).sensors[key] ?? null;
@@ -1264,8 +1264,9 @@ export function registerStationCards(
           className: "wx-media-bleed wx-camera-panel",
           label: this.cfg?.title ?? "Skycam",
           variant: "media",
+          inset: "full-bleed",
         },
-        '<div class="wx-camera-mount"></div>',
+        '<div class="wx-camera-mount" data-harborline-stop-surface></div>',
       );
     }
   }

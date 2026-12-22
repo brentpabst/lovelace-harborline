@@ -1,13 +1,8 @@
-/* Give the outlook even outer gutters and a softer inner curve. */
-#content > .weather.card-surface{
-  --wx-edge:18px;
-  padding-inline:var(--wx-edge);
-  padding-block-end:var(--wx-edge);
-}
-#content > .weather.card-surface > .wx-outlook{
-  border-radius:var(--harborline-ui-radius-control,14px);
-  padding:9px 12px;
-}
-@container(max-width:350px){
-  #content > .weather.card-surface{--wx-edge:13px}
+/* Weather content rounding never changes the surrounding CardShell. */
+#content
+  > .weather.card-surface
+  > [data-harborline-card-content]
+  > .wx-outlook {
+  border-radius: var(--harborline-ui-radius-control, 14px);
+  padding: 9px 12px;
 }

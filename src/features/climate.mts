@@ -374,9 +374,12 @@ class NavyDesktopClimate extends HarborlineCard {
   render() {
     const title = this.cfg.title || "Climate";
     return renderCardShell(
-      { className: "card desk-climate", label: title },
-      this.cardHeader({ title, kind: "eyebrow" }) +
-        '<div class="desk-climate-grid">' +
+      {
+        className: "card desk-climate",
+        label: title,
+        header: this.cardHeader({ title, kind: "eyebrow" }),
+      },
+      '<div class="desk-climate-grid">' +
         this.resolvedZones()
           .map((z) => this.tile(z))
           .join("") +

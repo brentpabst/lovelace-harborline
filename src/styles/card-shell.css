@@ -21,26 +21,6 @@
   letter-spacing: -0.025em;
   color: var(--primary-text-color);
 }
-.harborline-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-}
-.harborline-card-header .name {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.harborline-card-header .card-title {
-  margin: 0;
-  font: 750 17px/1.24 var(--harborline-font-body, Lato, system-ui, sans-serif);
-  text-transform: none;
-  letter-spacing: normal;
-  color: var(--primary-text-color);
-}
 @media (max-width: 700px) {
   .harborline-page-heading {
     padding: 0 6px 4px;

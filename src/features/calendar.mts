@@ -450,9 +450,16 @@ class NavyCalendar extends NavyCard {
         className: `agenda ${this.compact ? "compact" : ""}`,
         variant: "hero",
         label,
-        opensOnClick: wholeCard,
+        activation: wholeCard ? "card" : "button",
+        header: this.cardHeader({
+          title: heading ? label : null,
+          kind: "eyebrow",
+          action: "calendar",
+          actionLabel: "View calendar",
+          disabled: !this.sources?.length,
+        }),
       },
-      `${this.cardHeader({ title: heading ? label : null, kind: "eyebrow", action: "calendar", actionLabel: "View calendar", disabled: !this.sources?.length, wholeCard })}${heading ? `<h2>${html(title)}</h2>` : ""}<div class="events">${this.notice()}${this.rows(previewDays, 3)}</div>`,
+      `${heading ? `<h2>${html(title)}</h2>` : ""}<div class="events">${this.notice()}${this.rows(previewDays, 3)}</div>`,
     );
   }
 }
