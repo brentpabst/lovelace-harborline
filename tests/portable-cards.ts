@@ -9,6 +9,7 @@ import { unzipSync } from "fflate";
 import { chromium } from "playwright";
 import type { Browser } from "playwright";
 import { checkDrawerScrollFixtures } from "./drawer-scroll-fixtures.ts";
+import { checkWeatherAmbientFixtures } from "./weather-ambient-browser.ts";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 
 const { values } = parseArgs({ options: { zip: { type: "string" } } });
@@ -888,6 +889,11 @@ try {
   );
   const visualProof = process.env.HARBORLINE_VISUAL_ARTIFACTS;
   if (visualProof) await mkdir(visualProof, { recursive: true });
+  await checkWeatherAmbientFixtures(
+    browser,
+    new URL("/ordinary-dashboard/ambient", origin),
+    visualProof,
+  );
   const coverage = new Set<string>();
   for (const { width, dark, themed } of sizes) {
     for (const viewConfig of example.views) {
