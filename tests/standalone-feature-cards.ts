@@ -16,6 +16,7 @@ import {
   securityDeviceArtifacts,
 } from "../scripts/package-card.ts";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
+import { checkAppliancePresentation } from "./appliance-presentation-browser.ts";
 
 for (const artifact of [
   cameraArtifact,
@@ -378,6 +379,10 @@ for (const artifact of [
         colorScheme,
       );
     }
+    if (artifact === applianceArtifact)
+      await checkAppliancePresentation(browser, new URL(origin), {
+        standalone: true,
+      });
   } finally {
     await browser?.close();
     await new Promise<void>((done, fail) =>
