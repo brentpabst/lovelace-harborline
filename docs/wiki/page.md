@@ -16,7 +16,7 @@ Compatibility wrapper for older Home, Security, Weather, Appliances and Section 
 
 ## Visual examples
 
-Draft illustrations: the checked-in images are pending exact-theme native HA recapture and must not be treated as final visual references. The data is deliberately fictional.
+Actual Harborline component renders in a disposable fictional Home Assistant using the committed public Harborline Theme YAML, its locally bundled Libre Baskerville and Lato font faces, and real native HA icon/card elements. Each screenshot waits for styles, fonts and visible native icons. These illustrations are not live device data or a guarantee of your camera feed or capabilities; another HA theme may look different.
 
 ### Home
 
@@ -50,7 +50,7 @@ Draft illustrations: the checked-in images are pending exact-theme native HA rec
 
 ## Examples
 
-Replace every fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Device-backed examples show advanced explicit mappings; most installations can start with the device selection and leave overrides empty. If a configuration includes an optional list or slot, remove it when not needed.
+Replace each fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Start with the device-first quick setup where applicable; the illustrated configurations include optional explicit mappings as advanced examples. If a configuration includes an optional list or slot, remove it when not needed.
 
 ### Home
 

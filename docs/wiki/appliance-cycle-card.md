@@ -18,7 +18,7 @@ One reusable card for washers, dryers and dishwashers, with progress and detail/
 
 ## Visual examples
 
-Draft illustrations: the checked-in images are pending exact-theme native HA recapture and must not be treated as final visual references. The data is deliberately fictional.
+Actual Harborline component renders in a disposable fictional Home Assistant using the committed public Harborline Theme YAML, its locally bundled Libre Baskerville and Lato font faces, and real native HA icon/card elements. Each screenshot waits for styles, fonts and visible native icons. These illustrations are not live device data or a guarantee of your camera feed or capabilities; another HA theme may look different.
 
 ### Washer
 
@@ -26,11 +26,29 @@ Draft illustrations: the checked-in images are pending exact-theme native HA rec
 
 ![Synthetic Washer dark](images/appliance-cycle-card-washer-dark.png)
 
+### Washer idle
+
+![Synthetic Washer idle light](images/appliance-cycle-card-washer-idle-light.png)
+
+![Synthetic Washer idle dark](images/appliance-cycle-card-washer-idle-dark.png)
+
+### Washer delayed
+
+![Synthetic Washer delayed light](images/appliance-cycle-card-washer-delayed-light.png)
+
+![Synthetic Washer delayed dark](images/appliance-cycle-card-washer-delayed-dark.png)
+
 ### Dryer
 
 ![Synthetic Dryer light](images/appliance-cycle-card-dryer-light.png)
 
 ![Synthetic Dryer dark](images/appliance-cycle-card-dryer-dark.png)
+
+### Dryer idle
+
+![Synthetic Dryer idle light](images/appliance-cycle-card-dryer-idle-light.png)
+
+![Synthetic Dryer idle dark](images/appliance-cycle-card-dryer-idle-dark.png)
 
 ### Dishwasher
 
@@ -38,9 +56,39 @@ Draft illustrations: the checked-in images are pending exact-theme native HA rec
 
 ![Synthetic Dishwasher dark](images/appliance-cycle-card-dishwasher-dark.png)
 
+### Dishwasher idle
+
+![Synthetic Dishwasher idle light](images/appliance-cycle-card-dishwasher-idle-light.png)
+
+![Synthetic Dishwasher idle dark](images/appliance-cycle-card-dishwasher-idle-dark.png)
+
 ## Examples
 
-Replace every fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Device-backed examples show advanced explicit mappings; most installations can start with the device selection and leave overrides empty. If a configuration includes an optional list or slot, remove it when not needed.
+Replace each fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Start with the device-first quick setup where applicable; the illustrated configurations include optional explicit mappings as advanced examples. If a configuration includes an optional list or slot, remove it when not needed. Active, idle and delayed illustrations use the same configuration with different fictional HA states; no additional card is needed.
+
+### Washer device-first quick setup
+
+```yaml
+type: custom:harborline-appliance-cycle-card
+kind: washer
+device: harborline_example_washer_device
+```
+
+### Dryer device-first quick setup
+
+```yaml
+type: custom:harborline-appliance-cycle-card
+kind: dryer
+device: harborline_example_dryer_device
+```
+
+### Dishwasher device-first quick setup
+
+```yaml
+type: custom:harborline-appliance-cycle-card
+kind: dishwasher
+device: harborline_example_dishwasher_device
+```
 
 ### Washer
 

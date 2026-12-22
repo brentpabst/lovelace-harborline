@@ -7,11 +7,7 @@ import { parse } from "yaml";
 import { resolve } from "node:path";
 import type { Browser } from "playwright";
 import type { HomeAssistant, LovelaceCard, EntityState } from "../src/types.js";
-import {
-  wikiCards,
-  wikiImageKey,
-  genericCaptureExamples,
-} from "../scripts/wiki-catalog.ts";
+import { wikiCards, wikiImageKey } from "../scripts/wiki-catalog.ts";
 
 export async function captureWikiGallery(
   browser: Browser,
@@ -89,29 +85,11 @@ export async function captureWikiGallery(
     encoding: "utf8",
   }).trim();
   const captures: object[] = [];
-  const examplesFor = (card: (typeof wikiCards)[number]) => {
-    const base = (
-      card.tag === "harborline-card" ? genericCaptureExamples : card.examples
-    ).map((example) => ({
+  const examplesFor = (card: (typeof wikiCards)[number]) =>
+    card.examples.map((example) => ({
       ...example,
-      scenario: "active",
+      scenario: example.scenario ?? "active",
     }));
-    if (!native || card.tag !== "harborline-appliance-cycle-card") return base;
-    const idle = card.examples.map((example) => ({
-      ...example,
-      label: example.label + " idle",
-      scenario: "idle",
-    }));
-    const washer = card.examples.find(
-      (example) => example.config.kind === "washer",
-    );
-    assert(washer);
-    return [
-      ...base,
-      ...idle,
-      { ...washer, label: "Washer delayed", scenario: "delayed" },
-    ];
-  };
 
   for (const card of wikiCards)
     for (const example of examplesFor(card))

@@ -1,5 +1,7 @@
 /** Generate wiki-ready pages from the actual public card/editor registry. */
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import {
   mkdir,
   readFile,
@@ -12,7 +14,11 @@ import { parseArgs } from "node:util";
 import { format } from "prettier";
 import { parse, stringify } from "yaml";
 import { standaloneArtifacts } from "./package-card.ts";
-import { wikiCards, wikiImageKey } from "./wiki-catalog.ts";
+import {
+  wikiCards,
+  wikiImageKey,
+  deviceQuickExamples,
+} from "./wiki-catalog.ts";
 
 type ObjectValue = Record<string, unknown>;
 type SelectorNode = {
@@ -76,12 +82,42 @@ const tableEscape = (value: string) =>
 const fallback = (x: unknown) =>
   x === undefined ? "Not set" : JSON.stringify(x);
 const fileName = (tag: string) => tag.replace(/^harborline-/, "") + ".md";
+const distinctExamples = <T extends { config: ObjectValue }>(
+  examples: readonly T[],
+): T[] => {
+  const seen = new Set<string>();
+  return examples.filter((example) => {
+    const key = JSON.stringify(example.config);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+const yamlExamples = (card: (typeof wikiCards)[number]) =>
+  distinctExamples([
+    ...(deviceQuickExamples[card.tag] ?? []),
+    ...card.examples,
+  ]);
 const nameFor = (tag: string) =>
   wikiCards.find((card) => card.tag === tag)?.name ?? tag;
 
 const descriptions: Record<string, string> = {
   title: "Display title for the card or heading.",
   subtitle: "Optional secondary heading text.",
+  details: "Optional explanatory text shown below the card title.",
+  details_entity:
+    "Optional entity whose native Home Assistant more-info dialog opens from the card header.",
+  "tap_action.action":
+    "Header or surface action: none, entity more-info, or same-origin navigation.",
+  "tap_action.entity":
+    "Entity opened by the more-info action; overrides the details entity when present.",
+  "tap_action.navigation_path":
+    "Same-origin dashboard route or fragment for navigation.",
+  content_inset:
+    "Padded child area or full bleed with preserved header padding.",
+  show_chevron:
+    "Show the corner action; when false the title retains the configured action.",
+  unavailable_text: "Message shown when the optional child cannot load.",
   label: "Display text or source label.",
   name: "Display name override.",
   entity:
@@ -387,7 +423,7 @@ for (const card of wikiCards) {
   if (schema)
     for (const [label, definition] of [
       ["Default or legacy", schema] as const,
-      ...card.examples.map(
+      ...distinctExamples(card.examples).map(
         (example) =>
           [example.label, ctor?.getConfigForm?.(example.config)] as const,
       ),
@@ -452,11 +488,14 @@ for (const card of wikiCards) {
       "## Setup and behavior",
       card.notes.map((note) => "- " + note).join("\n"),
       "## Visual examples",
-      "Draft illustrations: the checked-in images are pending exact-theme native HA recapture and must not be treated as final visual references. The data is deliberately fictional.",
+      "Actual Harborline component renders in a disposable fictional Home Assistant using the committed public Harborline Theme YAML, its locally bundled Libre Baskerville and Lato font faces, and real native HA icon/card elements. Each screenshot waits for styles, fonts and visible native icons. These illustrations are not live device data or a guarantee of your camera feed or capabilities; another HA theme may look different.",
       images,
       "## Examples",
-      "Replace every fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Device-backed examples show advanced explicit mappings; most installations can start with the device selection and leave overrides empty. If a configuration includes an optional list or slot, remove it when not needed.",
-      ...card.examples.map(
+      "Replace each fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Start with the device-first quick setup where applicable; the illustrated configurations include optional explicit mappings as advanced examples. If a configuration includes an optional list or slot, remove it when not needed." +
+        (card.tag === "harborline-appliance-cycle-card"
+          ? " Active, idle and delayed illustrations use the same configuration with different fictional HA states; no additional card is needed."
+          : ""),
+      ...yamlExamples(card).map(
         (example) =>
           "### " +
           example.label +
@@ -484,8 +523,7 @@ pages.set(
     "## Getting started",
     "1. Read [Install and roll back](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/install.md). Install Dashboard (not Theme) through native Marketplace, reload your browser, and start on a test dashboard. The ZIP is a multi-file Marketplace package, not a single-file legacy HACS resource. Keep the entire versioned dependency directory with its entry: replacing individual files can cause a mixed-version load.",
     "2. In your dashboard’s edit mode choose **Add card**, search for Harborline, and use the visual editor to bind your own devices/entities. Pick a presentation or appliance kind first where relevant, then select the device; compatible registry readings are derived without saving guessed IDs. Use explicit overrides for ambiguous roles or legacy configurations. [Device-first setup](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/device-assignment.md). Home Assistant shows the native unconfigured preview where safe, or a descriptive entry otherwise. It does not show both. No fictional entity is inserted into your real dashboard. [Card picker behavior](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/native-card-picker.md).",
-    "3. Choose native Sections for layout. Configure width, rows, and visibility in HA’s layout editor; those are not Harborline-specific fields. Test the same card at the sizes and theme modes you use.",
-    "Use one card configuration per dashboard placement across desktop and mobile. Let native Sections and the card’s responsive content adapt at smaller widths; do not duplicate entity mappings for each breakpoint. See the [responsive card guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/responsive-cards.md).",
+    "3. Choose native Sections for layout. Configure width, rows, and visibility in HA’s layout editor; those are not Harborline-specific fields. Test the same card at the sizes and theme modes you use. Use one card configuration per dashboard placement across desktop and mobile. Let native Sections and the card’s responsive content adapt at smaller widths; do not duplicate entity mappings for each breakpoint. See the [responsive card guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/responsive-cards.md).",
     "4. Where a card needs a data source, configure the integration separately and select its actual entities. Unavailable data stays unavailable. Keep equipment actions read-only until you have explicitly verified bindings, capability and confirmations. The screenshots and examples contain invented fixture data.",
     "This guide follows the per-card reference format of [Mushroom](https://github.com/piitaya/lovelace-mushroom), with appearance, setup, YAML examples and option tables. It uses Home Assistant’s [native custom card editor](https://contributors.home-assistant.io/frontend/custom-ui/card-editor/) and [Sections](https://www.home-assistant.io/dashboards/sections/); optional external cards are not required.",
     "## Card inventory",
@@ -502,7 +540,7 @@ pages.set(
     "## More help",
     "- [Home Assistant dashboard actions](https://www.home-assistant.io/dashboards/actions/)\n- [Standalone card manual resources and dependency map](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/standalone-cards.md)\n- [Optional integrations and dependency fallbacks](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/install.md#optional-dashboard-add-ons)\n- [Contributor and test guidance](https://github.com/brentpabst/lovelace-harborline/blob/main/AGENTS.md)",
     "## Documentation version",
-    "This reference reflects the source revision that produced it; consult the matching release tag for the version installed in your dashboard. It does not document unmerged features or imply that a future release has been published.",
+    "This reference reflects the source revision that produced it; consult the matching release tag for the version installed in your dashboard. [Illustration provenance](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/wiki/illustration-manifest.json) records the exact Theme revision and loaded fonts. It does not document unmerged features or imply that a future release has been published.",
   ].join("\n\n") + "\n",
 );
 pages.set(
@@ -529,7 +567,7 @@ for (const card of wikiCards) {
   );
   assert.deepEqual(
     configs,
-    card.examples.map((example) => ({
+    yamlExamples(card).map((example) => ({
       type: "custom:" + card.tag,
       ...example.config,
     })),
@@ -558,8 +596,63 @@ const assets = new Set(
   ),
 );
 if (values.check || values.stage) {
+  const manifest = JSON.parse(
+    await readFile(join(directory, "illustration-manifest.json"), "utf8"),
+  ) as {
+    themeRevision: string;
+    cardsRevision: string;
+    runtimeTree: string;
+    captureEnvironment: string;
+    fontAssets: Record<string, string>;
+    captures: Array<{
+      file: string;
+      hash: string;
+      loadedFonts: Array<Array<{ status: string }>>;
+    }>;
+  };
+  assert.match(manifest.themeRevision, /^[a-f0-9]{40,64}$/);
+  assert.match(manifest.cardsRevision, /^[a-f0-9]{40,64}$/);
+  assert.match(manifest.runtimeTree, /^[a-f0-9]{40,64}$/);
+  if (values.stage)
+    assert.equal(
+      execFileSync("git", ["rev-parse", "HEAD:src"], {
+        encoding: "utf8",
+      }).trim(),
+      manifest.runtimeTree,
+      "Re-capture the current card runtime before publishing the Wiki",
+    );
+  assert.equal(
+    manifest.captureEnvironment,
+    "disposable-home-assistant",
+    "Published illustrations must use actual native HA elements",
+  );
+  assert.equal(
+    Object.keys(manifest.fontAssets).length,
+    6,
+    "Exact offline font assets required",
+  );
+  assert.deepEqual(
+    manifest.captures.map((capture) => capture.file).sort(),
+    [...assets].sort(),
+    "Illustration provenance must cover every screenshot",
+  );
   for (const name of assets) {
     const png = await readFile(join(directory, "images", name));
+    const capture = manifest.captures.find(
+      (snapshot) => snapshot.file === name,
+    )!;
+    assert.equal(
+      createHash("sha256").update(png).digest("hex"),
+      capture.hash,
+      name + " screenshot does not match its verified capture",
+    );
+    assert(
+      capture.loadedFonts.length === 5 &&
+        capture.loadedFonts.every((faces) =>
+          faces.some((face) => face.status === "loaded"),
+        ),
+      name + " did not prove all five font roles",
+    );
     assert(
       png.length > 100 &&
         png
@@ -596,6 +689,10 @@ if (values.stage) {
   }
   for (const name of assets)
     await copyFile(join(directory, "images", name), join(out, "images", name));
+  await copyFile(
+    join(directory, "illustration-manifest.json"),
+    join(out, "illustration-manifest.json"),
+  );
 }
 console.log(
   "Wiki reference:",

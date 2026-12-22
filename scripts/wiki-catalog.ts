@@ -138,12 +138,37 @@ export const wikiCards: DocCard[] = [
     "Layout and Home",
     "A reusable surface for a native or installed third-party Lovelace card.",
     [
-      "Draft illustration pending native fixture capture. Choose a title, optional details/icon and the nested card configuration. The nested card owns its controls and data; the shell does not execute service calls or toggle entities.",
+      "Choose a title, optional details/icon and the nested card configuration. The nested card owns its controls and data; the shell does not execute service calls or toggle entities.",
       "Supported native child types are Tile, Button, Markdown, Entities, Entity, History Graph, Statistic, Sensor and Gauge. Installed custom child cards are optional; Harborline children are rejected to avoid recursion. This does not install any dependency.",
       "The default padded content inset is suitable for most controls. Full-bleed retains header padding but extends the child to the shell edges. For example, Mini Graph Card can be installed separately and configured with group: false. See the [embedded-card guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/embedded-card.md) for the full example. If a child cannot load, the shell preserves its header and shows unavailable_text.",
       "Use details_entity for native more-info, or tap_action for same-origin navigation, more-info, or none; show_chevron: false places the action on the title. Critical-action confirmations belong to the child. The editor accepts the nested YAML object, not the child’s own visual editor.",
     ],
-    [],
+    [
+      shape("Native tile", {
+        title: "Room temperature",
+        details: "Current reading",
+        icon: "mdi:thermometer",
+        details_entity: id("sensor", "station_temperature"),
+        card: {
+          type: "tile",
+          entity: id("sensor", "station_temperature"),
+          name: "Demo room",
+          icon: "mdi:thermometer",
+          state_content: ["state"],
+          tap_action: { action: "more-info" },
+        },
+      }),
+      shape("Missing optional child", {
+        title: "Temperature trend",
+        details: "Last 24 hours",
+        content_inset: "full-bleed",
+        unavailable_text: "Trend chart unavailable",
+        card: {
+          type: "custom:mini-graph-card",
+          entities: [id("sensor", "station_temperature")],
+        },
+      }),
+    ],
   ),
   card(
     "page-heading",
@@ -464,7 +489,7 @@ export const wikiCards: DocCard[] = [
       "Optional remote controls must be explicitly selected and remain subject to availability, capability and confirmation checks. Switching device or kind invalidates earlier remote setup; omit controls for read-only use and do not guess command button IDs. Dishwasher supply mappings are optional.",
       "Completion and history require the appropriate status and Recorder data. After a detected completion, Done is held for up to 30 minutes; the washer delayed-start state shows available schedule and settings without claiming an active countdown. No notification or automation is installed by this card.",
     ],
-    ["washer", "dryer", "dishwasher"].map((kind) => {
+    ["washer", "dryer", "dishwasher"].flatMap((kind) => {
       const config = {
         kind,
         device: device(kind),
@@ -485,7 +510,13 @@ export const wikiCards: DocCard[] = [
           : { completed_entity: id("binary_sensor", kind + "_completed") }),
       };
       const name = kind[0].toUpperCase() + kind.slice(1);
-      return shape(name, config);
+      return [
+        shape(name, config),
+        shape(name + " idle", config, "idle"),
+        ...(kind === "washer"
+          ? [shape("Washer delayed", config, "delayed")]
+          : []),
+      ];
     }),
   ),
   card(
@@ -703,39 +734,11 @@ export const deviceQuickExamples: Record<
   ]),
 );
 
-/** Native capture-only generic examples, pending verified image upload in this draft. */
-export const genericCaptureExamples: DocCard["examples"] = [
-  shape("Native tile", {
-    title: "Room temperature",
-    details: "Current reading",
-    icon: "mdi:thermometer",
-    details_entity: id("sensor", "station_temperature"),
-    card: {
-      type: "tile",
-      entity: id("sensor", "station_temperature"),
-      name: "Demo room",
-      icon: "mdi:thermometer",
-      state_content: ["state"],
-      tap_action: { action: "more-info" },
-    },
-  }),
-  shape("Missing optional child", {
-    title: "Temperature trend",
-    details: "Last 24 hours",
-    content_inset: "full-bleed",
-    unavailable_text: "Trend chart unavailable",
-    card: {
-      type: "custom:mini-graph-card",
-      entities: [id("sensor", "station_temperature")],
-    },
-  }),
-];
-
 /** Use genuine Lovelace-native context for the two scenes with native Tile children. */
 export function nativeWikiViews() {
-  const generic = genericCaptureExamples.find(
-    (example) => example.label === "Native tile",
-  )!;
+  const generic = wikiCards
+    .find((card) => card.tag === "harborline-card")!
+    .examples.find((example) => example.label === "Native tile")!;
   const heading = wikiCards
     .find((card) => card.tag === "harborline-page-heading")!
     .examples.find((example) => example.label === "Nested status and action")!;

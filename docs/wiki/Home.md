@@ -10,9 +10,7 @@ Harborline is a collection of reusable Lovelace dashboard controls. Install the 
 
 2. In your dashboard’s edit mode choose **Add card**, search for Harborline, and use the visual editor to bind your own devices/entities. Pick a presentation or appliance kind first where relevant, then select the device; compatible registry readings are derived without saving guessed IDs. Use explicit overrides for ambiguous roles or legacy configurations. [Device-first setup](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/device-assignment.md). Home Assistant shows the native unconfigured preview where safe, or a descriptive entry otherwise. It does not show both. No fictional entity is inserted into your real dashboard. [Card picker behavior](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/native-card-picker.md).
 
-3. Choose native Sections for layout. Configure width, rows, and visibility in HA’s layout editor; those are not Harborline-specific fields. Test the same card at the sizes and theme modes you use.
-
-Use one card configuration per dashboard placement across desktop and mobile. Let native Sections and the card’s responsive content adapt at smaller widths; do not duplicate entity mappings for each breakpoint. See the [responsive card guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/responsive-cards.md).
+3. Choose native Sections for layout. Configure width, rows, and visibility in HA’s layout editor; those are not Harborline-specific fields. Test the same card at the sizes and theme modes you use. Use one card configuration per dashboard placement across desktop and mobile. Let native Sections and the card’s responsive content adapt at smaller widths; do not duplicate entity mappings for each breakpoint. See the [responsive card guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/responsive-cards.md).
 
 4. Where a card needs a data source, configure the integration separately and select its actual entities. Unavailable data stays unavailable. Keep equipment actions read-only until you have explicitly verified bindings, capability and confirmations. The screenshots and examples contain invented fixture data.
 
@@ -75,4 +73,4 @@ This guide follows the per-card reference format of [Mushroom](https://github.co
 
 ## Documentation version
 
-This reference reflects the source revision that produced it; consult the matching release tag for the version installed in your dashboard. It does not document unmerged features or imply that a future release has been published.
+This reference reflects the source revision that produced it; consult the matching release tag for the version installed in your dashboard. [Illustration provenance](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/wiki/illustration-manifest.json) records the exact Theme revision and loaded fonts. It does not document unmerged features or imply that a future release has been published.

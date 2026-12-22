@@ -12,18 +12,63 @@ A reusable surface for a native or installed third-party Lovelace card.
 
 ## Setup and behavior
 
-- Draft illustration pending native fixture capture. Choose a title, optional details/icon and the nested card configuration. The nested card owns its controls and data; the shell does not execute service calls or toggle entities.
+- Choose a title, optional details/icon and the nested card configuration. The nested card owns its controls and data; the shell does not execute service calls or toggle entities.
 - Supported native child types are Tile, Button, Markdown, Entities, Entity, History Graph, Statistic, Sensor and Gauge. Installed custom child cards are optional; Harborline children are rejected to avoid recursion. This does not install any dependency.
 - The default padded content inset is suitable for most controls. Full-bleed retains header padding but extends the child to the shell edges. For example, Mini Graph Card can be installed separately and configured with group: false. See the [embedded-card guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/embedded-card.md) for the full example. If a child cannot load, the shell preserves its header and shows unavailable_text.
 - Use details_entity for native more-info, or tap_action for same-origin navigation, more-info, or none; show_chevron: false places the action on the title. Critical-action confirmations belong to the child. The editor accepts the nested YAML object, not the child’s own visual editor.
 
 ## Visual examples
 
-Draft illustrations: the checked-in images are pending exact-theme native HA recapture and must not be treated as final visual references. The data is deliberately fictional.
+Actual Harborline component renders in a disposable fictional Home Assistant using the committed public Harborline Theme YAML, its locally bundled Libre Baskerville and Lato font faces, and real native HA icon/card elements. Each screenshot waits for styles, fonts and visible native icons. These illustrations are not live device data or a guarantee of your camera feed or capabilities; another HA theme may look different.
+
+### Native tile
+
+![Synthetic Native tile light](images/card-native-tile-light.png)
+
+![Synthetic Native tile dark](images/card-native-tile-dark.png)
+
+### Missing optional child
+
+![Synthetic Missing optional child light](images/card-missing-optional-child-light.png)
+
+![Synthetic Missing optional child dark](images/card-missing-optional-child-dark.png)
 
 ## Examples
 
-Replace every fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Device-backed examples show advanced explicit mappings; most installations can start with the device selection and leave overrides empty. If a configuration includes an optional list or slot, remove it when not needed.
+Replace each fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Start with the device-first quick setup where applicable; the illustrated configurations include optional explicit mappings as advanced examples. If a configuration includes an optional list or slot, remove it when not needed.
+
+### Native tile
+
+```yaml
+type: custom:harborline-card
+title: Room temperature
+details: Current reading
+icon: mdi:thermometer
+details_entity: sensor.harborline_example_station_temperature
+card:
+  type: tile
+  entity: sensor.harborline_example_station_temperature
+  name: Demo room
+  icon: mdi:thermometer
+  state_content:
+    - state
+  tap_action:
+    action: more-info
+```
+
+### Missing optional child
+
+```yaml
+type: custom:harborline-card
+title: Temperature trend
+details: Last 24 hours
+content_inset: full-bleed
+unavailable_text: Trend chart unavailable
+card:
+  type: custom:mini-graph-card
+  entities:
+    - sensor.harborline_example_station_temperature
+```
 
 ## Configuration
 
@@ -32,15 +77,15 @@ All fields below are derived from the native editor schema. Dot paths indicate n
 | YAML key                     | Type / accepted values                  | Editor default or requirement | What it does                                                                                          |
 | ---------------------------- | --------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `title`                      | string                                  | Not set                       | Display title for the card or heading.                                                                |
-| `details`                    | string                                  | Not set                       | Details.                                                                                              |
+| `details`                    | string                                  | Not set                       | Optional explanatory text shown below the card title.                                                 |
 | `icon`                       | icon ID                                 | Not set                       | Optional Material Design icon ID.                                                                     |
-| `details_entity`             | entity ID                               | Not set                       | Details entity (optional).                                                                            |
-| `show_chevron`               | boolean                                 | true                          | Show chevron.                                                                                         |
-| `tap_action.action`          | choice: `none`, `more-info`, `navigate` | Not set                       | Action.                                                                                               |
-| `tap_action.entity`          | entity ID                               | Not set                       | Primary entity whose state or attributes provide this feature’s data.                                 |
-| `tap_action.navigation_path` | string                                  | Not set                       | Navigation path.                                                                                      |
-| `content_inset`              | choice: `padded`, `full-bleed`          | Not set                       | Content inset.                                                                                        |
+| `details_entity`             | entity ID                               | Not set                       | Optional entity whose native Home Assistant more-info dialog opens from the card header.              |
+| `show_chevron`               | boolean                                 | true                          | Show the corner action; when false the title retains the configured action.                           |
+| `tap_action.action`          | choice: `none`, `more-info`, `navigate` | Not set                       | Header or surface action: none, entity more-info, or same-origin navigation.                          |
+| `tap_action.entity`          | entity ID                               | Not set                       | Entity opened by the more-info action; overrides the details entity when present.                     |
+| `tap_action.navigation_path` | string                                  | Not set                       | Same-origin dashboard route or fragment for navigation.                                               |
+| `content_inset`              | choice: `padded`, `full-bleed`          | Not set                       | Padded child area or full bleed with preserved header padding.                                        |
 | `card`                       | object                                  | Not set                       | Nested card configuration. Paste the configuration for one supported native or installed custom card. |
-| `unavailable_text`           | string                                  | Not set                       | Unavailable message.                                                                                  |
+| `unavailable_text`           | string                                  | Not set                       | Message shown when the optional child cannot load.                                                    |
 
 [All cards and installation](Home.md)
