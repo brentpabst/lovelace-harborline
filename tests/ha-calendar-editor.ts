@@ -43,6 +43,10 @@ export async function verifyCalendarEditor(
 
   const layoutTab = () => editor.getByText("Layout", { exact: true }).click();
   await layoutTab();
+  const recommended = editor
+    .locator("ha-list-item-switch")
+    .filter({ hasText: "Use recommended size" });
+  await recommended.getByRole("switch").click();
   const columns = editor.locator("ha-grid-layout-slider#columns");
   await columns.waitFor({ state: "visible" });
   await columns.press("Home");
