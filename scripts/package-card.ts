@@ -1,0 +1,72 @@
+/** Pilot standalone dashboard resource. It does not change Marketplace publication. */
+import assert from "node:assert/strict";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { buildRelease } from "./build.ts";
+import {
+  createRuntimeArchive,
+  verifyRuntimeArchive,
+} from "./package-release.ts";
+import { root, runningAsScript } from "./release-model.ts";
+
+export const currentWeatherArtifact = {
+  entry: "card-entries/current-weather.mjs",
+  file: "harborline-current-weather.zip",
+  tag: "harborline-ui-home-weather",
+  files: [
+    "LICENSE",
+    "assets/dashboard/styles/cards/base-refined.css",
+    "assets/dashboard/styles/cards/card-header.css",
+    "assets/dashboard/styles/cards/card-surface-v3.css",
+    "assets/dashboard/styles/cards/current-weather-day-night.css",
+    "assets/dashboard/styles/cards/weather-ambient-glimpse-hit.css",
+    "assets/dashboard/styles/cards/weather-editor.css",
+    "assets/dashboard/weather-ambient.js",
+    "card-entries/current-weather.mjs",
+    "entity-id.mjs",
+    "features/current-weather.mjs",
+    "features/weather-factory.mjs",
+    "styles/drawers.css",
+    "styles/theme.css",
+    "ui/assets.mjs",
+    "ui/chrome.mjs",
+    "ui/drawers.mjs",
+    "ui/lovelace-card.mjs",
+    "ui/markup.mjs",
+  ],
+} as const;
+
+export async function packageCurrentWeather(directory = root) {
+  const manifest = await buildRelease(directory);
+  const staging = mkdtempSync(join(tmpdir(), "harborline-card-"));
+  try {
+    const card = currentWeatherArtifact;
+    const expected: Record<string, string> = {};
+    // The weather-helper branch adds one pure module. Older suite bases inline it.
+    const sharedReading = "weather-reading.mjs";
+    const files = manifest.sha256[sharedReading]
+      ? [...card.files, sharedReading]
+      : card.files;
+    for (const file of files) {
+      const checksum = manifest.sha256[file];
+      assert(checksum, "Missing compiled input: " + file);
+      expected[file] = checksum;
+      const to = join(staging, file);
+      mkdirSync(dirname(to), { recursive: true });
+      cpSync(resolve(directory, "dist", file), to);
+    }
+    const bytes = createRuntimeArchive(staging, card.entry);
+    const count = verifyRuntimeArchive(bytes, card.entry, expected);
+    const output = join(directory, "release", card.file);
+    writeFileSync(output, bytes);
+    return { output, count };
+  } finally {
+    rmSync(staging, { recursive: true, force: true });
+  }
+}
+
+if (runningAsScript(import.meta.url)) {
+  const artifact = await packageCurrentWeather();
+  console.log(`${artifact.output}: ${artifact.count} files`);
+}

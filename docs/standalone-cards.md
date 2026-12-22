@@ -1,0 +1,27 @@
+# Standalone cards (pilot)
+
+Harborline's all-cards Marketplace item remains supported. The Current Weather
+pilot is a separately built **manual resource**. It does not register Station
+Weather, Climate, Calendar, the suite's variant wrapper, or a theme. A card and
+its own editor are both packaged with the resource. Installing a Harborline
+theme is optional.
+
+1. From this source checkout, run `npm ci` and
+   `node scripts/package-card.ts`. Do not commit the generated ZIP.
+2. Extract the contents of `release/harborline-current-weather.zip` into a single
+   versioned folder inside Home Assistant's `www/` directory, retaining relative
+   paths. For example, choose `www/harborline-weather/pilot-1/`.
+3. Add `/local/harborline-weather/pilot-1/card-entries/current-weather.mjs` as a
+   **JavaScript Module** resource in Home Assistant. Use a new version directory
+   when updating so relative module URLs change together.
+4. Add a card with `type: custom:harborline-ui-home-weather` and a weather entity
+   from your own installation. The existing card picker/editor is supported.
+   Do not use the suite-only `custom:harborline-weather-feature` wrapper without
+   the suite.
+
+This is not a separate Marketplace listing or release yet. Do not register
+the same card from two different versions. To roll back, remove just this
+resource, restore the prior resource URL, and reload the dashboard. No other
+card's resources need to change. The scripted browser check tests the ZIP alone
+with synthetic Home Assistant inputs; isolated end-to-end Home Assistant
+installation and separate Station Weather packaging remain follow-up checks.
