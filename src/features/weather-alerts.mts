@@ -1,6 +1,13 @@
-import { entity, form, section } from "../ui/editor-schema.mjs";
+import {
+  device,
+  entity,
+  form,
+  normalizedEditor,
+  section,
+} from "../ui/editor-schema.mjs";
 import { escapeHtml as html } from "../ui/markup.mjs";
 import { composedElements } from "../ui/chrome.mjs";
+import { stationEditorOptions } from "./weather-device-roles.mjs";
 import type {
   createCurrentWeather,
   WeatherConfig,
@@ -20,20 +27,40 @@ export function registerWeatherAlert(
     static cardSurface = false;
     static rows = 1;
     declare gridItem: Element;
-    static getConfigElement = undefined;
+    static getDeviceEditorOptions() {
+      return stationEditorOptions(
+        ["time_of_last_lightning_strike", "distance_last_lightning_strike"],
+        ["data_available", "is_lightning"],
+        true,
+      );
+    }
+    static getConfigElement() {
+      return normalizedEditor(
+        this.getConfigForm(),
+        [],
+        this.getDeviceEditorOptions(),
+      );
+    }
     static getStubConfig() {
       return {};
     }
     static getConfigForm() {
       return form(
         [
+          device("station_device", [
+            {
+              domain: "sensor",
+              device_class: ["temperature", "timestamp", "distance"],
+            },
+          ]),
           entity("nws", ["sensor"]),
-          entity("is_lightning", ["binary_sensor"]),
-          entity("station_entity", ["sensor"]),
           section(
             "reading_overrides",
             "Local lightning readings",
             [
+              device("station_status_device", [{ domain: "binary_sensor" }]),
+              entity("station_entity", ["sensor"]),
+              entity("is_lightning", ["binary_sensor"]),
               entity("lightning_time", ["sensor"]),
               entity("lightning_distance", ["sensor"]),
               entity("data_available", ["binary_sensor"]),
@@ -44,8 +71,18 @@ export function registerWeatherAlert(
             entity("time_of_last_lightning_strike", ["sensor"]),
             entity("distance_last_lightning_strike", ["sensor"]),
           ]),
+          section("binary_entities", "Station status mappings", [
+            entity("data_available", ["binary_sensor"]),
+            entity("is_lightning", ["binary_sensor"]),
+          ]),
         ],
-        { nws: "NWS alert sensor", is_lightning: "Local lightning sensor" },
+        {
+          station_device: "Weather station device",
+          station_status_device: "Separate station status device (optional)",
+          station_entity: "Legacy station anchor (optional)",
+          nws: "NWS alert sensor",
+          is_lightning: "Local lightning sensor override",
+        },
       );
     }
     setConfig(cfg: WeatherConfig) {

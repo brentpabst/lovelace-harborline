@@ -1,9 +1,11 @@
 import { weatherEditorForm } from "./current-weather.mjs";
 import {
   choice,
+  device,
   entity,
   flag,
   form,
+  normalizedEditor,
   section,
   text,
 } from "../ui/editor-schema.mjs";
@@ -13,6 +15,20 @@ import {
 } from "../recorder-history.mjs";
 import { choiceButton, renderCardShell } from "../ui/chrome.mjs";
 import { isCalmWind, weatherNumber as n } from "../weather-reading.mjs";
+import {
+  describeDeviceRoles,
+  resolveDeviceRoles,
+} from "../device-entities.mjs";
+import {
+  stationBindings,
+  stationEditorOptions,
+  currentWeatherRoleKeys,
+  allWeatherSensorRoles,
+  allWeatherStatusRoles,
+  weatherSensorRoles,
+  type WeatherSensorRole,
+  type WeatherStatusRole,
+} from "./weather-device-roles.mjs";
 type Point = [timestamp: number, value: number | null];
 type HistoryRecord = {
   all: Record<string, Point[]>;
@@ -343,7 +359,6 @@ export function registerStationCards(
       "</div></div></div>"
     );
   }
-  const stationSuffix = /_sensors_(?:precipitation_rate|temperature)$/;
   const cardCSS = "styles/cards/weather-station-tooltip-colors.css";
   const decorate = (label, value, mark = "") =>
     '<div class="wx-reading">' +
@@ -362,27 +377,22 @@ export function registerStationCards(
         "</div>" +
         inside,
     );
-  const station = (card, suffix) => {
-    const id = card.cfg?.entities?.[suffix],
-      anchor = card.cfg?.station_entity;
-    return entityId(id)
-      ? id
-      : entityId(anchor, "sensor") && stationSuffix.test(anchor)
-        ? anchor.replace(stationSuffix, "_sensors_" + suffix)
-        : null;
+  const station = (card, key: WeatherSensorRole) =>
+    stationBindings(card.hass, card.cfg).sensors[key] ?? null;
+  const binary = (card, key: WeatherStatusRole) =>
+    card.state(stationBindings(card.hass, card.cfg).status[key]);
+  const value = (card, key) => {
+    const bindings = stationBindings(card.hass, card.cfg);
+    if (
+      ["unavailable", "ambiguous", "invalid-override"].includes(
+        bindings.dataAvailability.status,
+      ) ||
+      (bindings.status.data_available &&
+        card.state(bindings.status.data_available) !== "on")
+    )
+      return undefined;
+    return card.entity(station(card, key));
   };
-  const binary = (card, key) => {
-    const explicit = card.cfg?.binary_entities?.[key],
-      a = card.cfg?.station_entity;
-    if (entityId(explicit, "binary_sensor")) return card.state(explicit);
-    const id =
-      typeof a === "string" &&
-      /^sensor\.(.+)_sensors_(?:precipitation_rate|temperature)$/.exec(a);
-    return id
-      ? card.state("binary_sensor." + id[1] + "_binary_sensors_" + key)
-      : undefined;
-  };
-  const value = (card, key) => card.entity(station(card, key));
   const number = (card, key) => n(value(card, key)?.state);
   function measure(card, key, d = 1, { short = false } = {}) {
     const v = value(card, key),
@@ -434,49 +444,107 @@ export function registerStationCards(
       })
       .join("");
   };
-  const stationFields = () => [
-    text("title"),
-    entity("station_entity", ["sensor"]),
-    section("entities", "Override station readings", [
-      ...[
-        "temperature",
-        "feels_like",
-        "humidity",
-        "dew_point",
-        "sea_level_pressure",
-        "pressure_trend",
-        "wind_speed",
-        "wind_gust",
-        "wind_direction",
-        "wind_cardinal",
-        "precipitation_rate",
-        "precipitation_today",
-        "precipitation_yesterday",
-        "lightning_strikes_last_hour",
-        "lightning_strikes_last_3_hours",
-        "distance_last_lightning_strike",
-        "time_of_last_lightning_strike",
-        "uv_index",
-        "illuminance",
-        "solar_radiation",
-        "cloud_base",
-        "visibility",
-        "battery",
-        "voltage",
-      ].map((name) => entity(name, ["sensor"])),
-    ]),
-    section(
-      "binary_entities",
-      "Override station status",
-      ["data_available", "is_raining", "is_freezing", "lightning"].map((name) =>
-        entity(name, ["binary_sensor"]),
+  const stationFields = (
+    readings: readonly WeatherSensorRole[] = allWeatherSensorRoles,
+    statuses: readonly WeatherStatusRole[] = allWeatherStatusRoles,
+    sun = false,
+  ) => {
+    const classes = [
+      ...new Set(
+        readings.flatMap(
+          (role) => weatherSensorRoles[role].deviceClasses ?? [],
+        ),
+      ),
+    ];
+    return [
+      device("station_device", [
+        {
+          domain: "sensor",
+          ...(classes.length ? { device_class: classes } : {}),
+        },
+      ]),
+      text("title"),
+      section(
+        "station_advanced",
+        "Advanced station assignments",
+        [
+          entity("station_entity", ["sensor"]),
+          ...(statuses.length
+            ? [device("station_status_device", [{ domain: "binary_sensor" }])]
+            : []),
+        ],
+        true,
+      ),
+      ...(readings.length
+        ? [
+            section(
+              "entities",
+              "Override station readings",
+              readings.map((name) => entity(name, ["sensor"])),
+            ),
+          ]
+        : []),
+      ...(statuses.length
+        ? [
+            section(
+              "binary_entities",
+              "Override station status",
+              statuses.map((name) => entity(name, ["binary_sensor"])),
+            ),
+          ]
+        : []),
+      ...(sun ? [entity("sun_entity", ["sun"])] : []),
+    ];
+  };
+  const stationForm = (schema) =>
+    form(schema, {
+      station_device: "Weather station device",
+      station_status_device: "Separate station status device (optional)",
+      station_entity: "Legacy station anchor (optional)",
+    });
+  const windRoles = [
+    "wind_speed",
+    "wind_gust",
+    "wind_lull",
+    "wind_direction",
+    "wind_cardinal",
+  ] as const;
+  const skyRoles = [
+    "uv_index",
+    "solar_radiation",
+    "illuminance",
+    "cloud_base",
+    "visibility",
+  ] as const;
+  const rainRoles = [
+    "precipitation_today",
+    "precipitation_yesterday",
+    "precipitation_rate",
+    "lightning_strikes_last_hour",
+    "lightning_strikes_last_3_hours",
+    "distance_last_lightning_strike",
+    "time_of_last_lightning_strike",
+  ] as const;
+  const historyRoles = [
+    ...new Set(
+      Object.values(series).flatMap(([, readings]) =>
+        (readings as string[][]).map(([role]) => role),
       ),
     ),
-    entity("sun_entity", ["sun"]),
-  ];
+  ] as WeatherSensorRole[];
+
   class StationCard extends Base {
-    static getConfigForm() {
-      return form(stationFields());
+    static getConfigForm(_config = {}) {
+      return stationForm(stationFields());
+    }
+    static getDeviceEditorOptions(_config = {}) {
+      return stationEditorOptions(allWeatherSensorRoles, allWeatherStatusRoles);
+    }
+
+    static getConfigElement() {
+      return normalizedEditor((config) => this.getConfigForm(config), [], {
+        forConfig: (config) => this.getDeviceEditorOptions(config),
+      });
     }
 
     static stylesheet = cardCSS;
@@ -618,12 +686,15 @@ export function registerStationCards(
   }
   class StationHeader extends StationCard {
     static getConfigForm() {
-      return form([
-        ...stationFields(),
+      return stationForm([
+        ...stationFields(["battery", "voltage"], ["data_available"]),
         text("eyebrow"),
         text("location"),
         flag("show_voltage"),
       ]);
+    }
+    static getDeviceEditorOptions() {
+      return stationEditorOptions(["battery", "voltage"], ["data_available"]);
     }
 
     connectedCallback() {
@@ -661,7 +732,7 @@ export function registerStationCards(
             '"><i></i>' +
             html(
               on === "on"
-                ? "Tempest online"
+                ? "Station online"
                 : on === "off"
                   ? "Station offline"
                   : "Station status unavailable",
@@ -709,8 +780,8 @@ export function registerStationCards(
   class MiniTrend extends CursorStation {
     get profile() {
       return this.cfg?.presentation === "sky"
-        ? { miniEntity: "illuminance", miniHours: 24 }
-        : { miniEntity: "wind_speed", miniHours: 6 };
+        ? { miniEntity: "illuminance" as const, miniHours: 24 }
+        : { miniEntity: "wind_speed" as const, miniHours: 6 };
     }
     setConfig(c) {
       if (c?.presentation !== this.cfg?.presentation) {
@@ -741,20 +812,25 @@ export function registerStationCards(
       const c = this.profile,
         id = station(this, c.miniEntity),
         hours = c.miniHours;
-      if (
-        !this.isConnected ||
-        !id ||
-        !this.hass?.callApi ||
-        this.miniKey === id
-      )
-        return;
-      this.miniKey = id;
       const g = c.miniEntity === "wind_speed" && station(this, "wind_gust");
+      const key = id ? [id, g || "", hours].join("|") : "";
+      if (!this.isConnected || !id || !this.hass?.callApi) {
+        this.miniKey = "";
+        this.mini = null;
+        this.gust = null;
+        clearTimeout(this.miniTimer);
+        return;
+      }
+      if (this.miniKey === key) return;
+      clearTimeout(this.miniTimer);
+      this.miniKey = key;
+      this.mini = null;
+      this.gust = null;
       const [record, gust] = await Promise.all([
         observedHistory(this.hass, [id], hours),
         g && observedHistory(this.hass, [g], 25),
       ]);
-      if (this.miniKey !== id || !this.isConnected) return;
+      if (this.miniKey !== key || !this.isConnected) return;
       this.mini = record;
       this.gust = gust;
       this.update();
@@ -869,6 +945,14 @@ export function registerStationCards(
         Math.max(0, Math.min(100, (value / max) * 100)).toFixed(2) +
         '" height="6" rx="2"/></svg>';
   class RainStation extends StationCard {
+    static getConfigForm() {
+      return stationForm(
+        stationFields(rainRoles, ["data_available", "is_raining"]),
+      );
+    }
+    static getDeviceEditorOptions() {
+      return stationEditorOptions(rainRoles, ["data_available", "is_raining"]);
+    }
     render() {
       const a = number(this, "precipitation_today"),
         b = number(this, "precipitation_yesterday"),
@@ -986,9 +1070,9 @@ export function registerStationCards(
     static getStubConfig() {
       return { presentation: "wind" };
     }
-    static getConfigForm() {
-      return form([
-        ...stationFields(),
+    static getConfigForm(config: { presentation?: string } = {}) {
+      const sky = config.presentation === "sky";
+      return stationForm([
         choice(
           "presentation",
           [
@@ -997,7 +1081,14 @@ export function registerStationCards(
           ],
           true,
         ),
+        ...stationFields(sky ? skyRoles : windRoles, ["data_available"], sky),
       ]);
+    }
+    static getDeviceEditorOptions(config: { presentation?: string } = {}) {
+      return stationEditorOptions(
+        config.presentation === "sky" ? skyRoles : windRoles,
+        ["data_available"],
+      );
     }
 
     setConfig(c) {
@@ -1013,20 +1104,56 @@ export function registerStationCards(
   }
   class CameraStation extends StationCard {
     static getConfigForm() {
-      return form([text("title"), entity("entity", ["camera"], true)]);
+      return form(
+        [
+          device("device", [{ domain: "camera" }]),
+          text("title"),
+          section(
+            "advanced",
+            "Advanced camera assignment",
+            [entity("entity", ["camera"])],
+            true,
+          ),
+        ],
+        { device: "Camera device", entity: "Override camera entity" },
+      );
+    }
+    static getDeviceEditorOptions() {
+      return {
+        describe: (config, hass) =>
+          config.device
+            ? describeDeviceRoles(hass, {
+                device: config.device,
+                roles: { camera: { domains: ["camera"] } },
+                overrides: { camera: config.entity },
+              })
+            : [],
+      };
     }
 
     constructor() {
       super();
       this.mountVersion = 0;
     }
+    cameraEntity() {
+      return (
+        resolveDeviceRoles(this.hass, {
+          device: this.cfg?.device,
+          roles: { camera: { domains: ["camera"] } },
+          overrides: { camera: this.cfg?.entity },
+        }).camera ?? null
+      );
+    }
+    syncCamera() {
+      const next = this.cameraEntity();
+      if (this.cameraBinding === next) return;
+      this.cameraBinding = next;
+      this.player?.remove();
+      this.player = null;
+      this.mounting = false;
+      ++this.mountVersion;
+    }
     setConfig(c) {
-      if (this.cfg?.entity !== c.entity) {
-        this.player?.remove();
-        this.player = null;
-        this.mounting = false;
-        ++this.mountVersion;
-      }
       super.setConfig(c);
       void this.mountCamera();
     }
@@ -1038,12 +1165,14 @@ export function registerStationCards(
       return super.hass;
     }
     update() {
+      this.syncCamera();
       super.update();
       // On phone widths the shared paint gate can create the mount after connection.
       const target = this.content?.querySelector(".wx-camera-mount");
-      if (target && target !== this.mountTarget) {
+      if (target) {
         this.mountTarget = target;
-        void this.mountCamera();
+        if (!this.player || this.player.parentNode !== target)
+          void this.mountCamera();
       }
     }
     connectedCallback() {
@@ -1069,7 +1198,7 @@ export function registerStationCards(
     nativeConfig(ratio) {
       return {
         type: "picture-entity",
-        entity: this.cfg.entity,
+        entity: this.cameraEntity(),
         camera_view: "live",
         show_state: false,
         show_name: false,
@@ -1089,8 +1218,13 @@ export function registerStationCards(
     }
     async mountCamera() {
       const target = this.content.querySelector(".wx-camera-mount"),
-        id = this.cfg?.entity;
-      if (!this.isConnected || !target || !entityId(id, "camera")) return;
+        id = this.cameraEntity();
+      if (!this.isConnected || !target) return;
+      if (!entityId(id, "camera")) {
+        target.textContent =
+          "Choose a camera device or override the camera entity.";
+        return;
+      }
       if (this.player) {
         if (this.player.parentNode !== target)
           target.replaceChildren(this.player);
@@ -1138,10 +1272,29 @@ export function registerStationCards(
   class LocalConditions extends Weather {
     static extraStylesheets = [...Weather.extraStylesheets, cardCSS];
     static getConfigElement() {
-      return undefined;
+      return normalizedEditor(
+        this.getConfigForm(),
+        [],
+        this.getDeviceEditorOptions(),
+      );
+    }
+    static getDeviceEditorOptions() {
+      return stationEditorOptions(
+        [
+          ...Object.values(currentWeatherRoleKeys),
+          "humidity",
+          "dew_point",
+          "sea_level_pressure",
+          "pressure_trend",
+          "visibility",
+          "cloud_base",
+        ],
+        allWeatherStatusRoles,
+        true,
+      );
     }
     static getConfigForm() {
-      const base = weatherEditorForm([
+      return weatherEditorForm([
         "dew_point",
         "humidity",
         "sea_level_pressure",
@@ -1149,33 +1302,20 @@ export function registerStationCards(
         "visibility",
         "cloud_base",
       ]);
-      return {
-        ...base,
-        schema: [
-          ...base.schema,
-          section(
-            "binary_entities",
-            "Station status",
-            ["data_available", "is_raining", "is_freezing", "is_lightning"].map(
-              (name) => entity(name, ["binary_sensor"]),
-            ),
-          ),
-        ],
-      };
     }
     render() {
       if (!this.cfg) return "";
       const w = this.weatherData(),
-        offline = binary(this, "data_available") === "off";
+        offline = !this.stationOnline();
       const tempUnit = w.temp.unit;
       const temperature =
         offline || w.temp.value === null ? "—" : this.format(w.temp.value);
       const realized =
-        binary(this, "is_raining") === "on"
+        this.state(this.binaryId("is_raining")) === "on"
           ? "Raining"
-          : binary(this, "is_freezing") === "on"
+          : this.state(this.binaryId("is_freezing")) === "on"
             ? "Freezing at station"
-            : binary(this, "is_raining") === "off"
+            : this.state(this.binaryId("is_raining")) === "off"
               ? "Dry at station"
               : "";
       const state = w.rawCondition,
@@ -1205,7 +1345,11 @@ export function registerStationCards(
           html(titles[state] ?? "Conditions unavailable") +
           "</p>" +
           (offline
-            ? '<p class="micro">Station offline</p>'
+            ? '<p class="micro">' +
+              (this.state(this.binaryId("data_available")) === "off"
+                ? "Station offline"
+                : "Station status unavailable") +
+              "</p>"
             : w.apparent.value === null
               ? ""
               : '<p class="micro">' +
@@ -1254,13 +1398,13 @@ export function registerStationCards(
     }
     static getConfigForm() {
       return form([
-        text("title"),
-        entity("entity", ["weather"], true),
-        entity("forecast_entity", ["weather"]),
         choice("period", [
           { value: "hourly", label: "Hourly" },
           { value: "daily", label: "Daily" },
         ]),
+        entity("entity", ["weather"], true),
+        entity("forecast_entity", ["weather"]),
+        text("title"),
       ]);
     }
     render() {
@@ -1384,6 +1528,12 @@ export function registerStationCards(
     }
   }
   class History extends CursorStation {
+    static getConfigForm() {
+      return stationForm(stationFields(historyRoles, ["data_available"]));
+    }
+    static getDeviceEditorOptions() {
+      return stationEditorOptions(historyRoles, ["data_available"]);
+    }
     chartData() {
       return { record: this.record, keys: this.descriptors() };
     }
@@ -1396,6 +1546,8 @@ export function registerStationCards(
     }
     setConfig(config) {
       this.activeKey = "";
+      this.pending = null;
+      this.record = null;
       super.setConfig(config);
       void this.refresh();
     }
@@ -1441,13 +1593,19 @@ export function registerStationCards(
     }
     async refresh() {
       const ids = this.descriptors().map((d) => d[0]);
-      if (!this.isConnected || !this.hass?.callApi || !ids.length) return;
+      if (!this.isConnected || !this.hass?.callApi || !ids.length) {
+        this.activeKey = "";
+        this.pending = null;
+        this.record = null;
+        return;
+      }
       const key = this.tab + "|" + this.hours + "|" + ids.join(",");
       if (
         this.activeKey === key &&
         (this.pending || Date.now() < (this.nextCheck ?? 0))
       )
         return;
+      if (this.activeKey !== key) this.record = null;
       this.activeKey = key;
       const request = Symbol();
       this.pending = request;

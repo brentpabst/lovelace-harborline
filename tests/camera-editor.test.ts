@@ -46,6 +46,11 @@ test("camera picker uses native camera selection and content-height Sections siz
   assert.deepEqual(object.fields.entity.selector, {
     entity: { filter: [{ domain: "camera" }] },
   });
+  assert.deepEqual(Object.keys(object.fields).slice(0, 2), [
+    "device",
+    "entity",
+  ]);
+  assert("device" in object.fields.device.selector);
   assert(object.fields.detections);
   assert(form.schema.some((field) => field.name === "auto_select"));
   assert.deepEqual(

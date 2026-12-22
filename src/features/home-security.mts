@@ -1,6 +1,7 @@
 import {
   asObjectField,
   choice,
+  device,
   entity,
   entityRows,
   flag,
@@ -10,9 +11,86 @@ import {
   section,
   text,
 } from "../ui/editor-schema.mjs";
+import {
+  describeDeviceRoles,
+  deviceForEntity,
+  resolveDeviceRoles,
+  type DeviceRole,
+} from "../device-entities.mjs";
+import type { HomeAssistant } from "../types.js";
 import { decorativeMdi as symbol } from "../ui/markup.mjs";
 import { renderCardShell } from "../ui/chrome.mjs";
-/** Group sources are explicit entity bindings; the existing command guards remain authoritative. */
+const alarmRole: DeviceRole = { domains: ["alarm_control_panel"] };
+const lockRole: DeviceRole = { domains: ["lock"] };
+const contactRole: DeviceRole = {
+  domains: ["binary_sensor", "cover"],
+  match: ({ entity, state }) =>
+    entity.startsWith("cover.")
+      ? state.attributes.device_class === "garage"
+      : ["door", "opening", "garage_door"].includes(
+          state.attributes.device_class,
+        ),
+};
+const windowRole: DeviceRole = {
+  domains: ["binary_sensor"],
+  deviceClasses: ["window"],
+};
+const groupRoles = { locks: lockRole, doors: contactRole, windows: windowRole };
+
+type SecurityRecord = Record<string, any>;
+
+/** Device-only choices are monitoring sources. Explicit overrides preserve legacy
+ * controls, but only the selected device's own explicitly bound actuator is safe. */
+export function resolveSecurityConfig(
+  config: SecurityRecord,
+  hass?: HomeAssistant,
+): SecurityRecord {
+  const resolved = { ...config };
+  if (config.alarm_device) {
+    const { alarm } = resolveDeviceRoles(hass, {
+      device: config.alarm_device,
+      roles: { alarm: alarmRole },
+      overrides: { alarm: config.alarm },
+    });
+    resolved.alarm = alarm;
+  }
+  if (config.groups) {
+    resolved.groups = { ...config.groups };
+    for (const [group, role] of Object.entries(groupRoles)) {
+      if (!Array.isArray(config.groups[group])) continue;
+      resolved.groups[group] = config.groups[group].map((row) => {
+        if (!row || typeof row !== "object" || !row.device) return row;
+        const { entity } = resolveDeviceRoles(hass, {
+          device: row.device,
+          roles: { entity: role },
+          overrides: { entity: row.entity },
+        });
+        const lock =
+          row.lock &&
+          row.entity === entity &&
+          deviceForEntity(hass, entity) === row.device
+            ? row.lock
+            : undefined;
+        return { ...row, entity, lock };
+      });
+    }
+  }
+  return resolved;
+}
+export function explicitSecurityTarget(
+  entity: string | undefined,
+  row: string | SecurityRecord | undefined,
+  hass?: HomeAssistant,
+): boolean {
+  if (!entity || !row) return false;
+  if (typeof row === "string") return row === entity;
+  return (
+    row.entity === entity &&
+    (!row.device || deviceForEntity(hass, entity) === row.device)
+  );
+}
+
+/** Group sources use device first; explicit commands remain independently authorized. */
 export function securityEditorForm(
   presentation: "summary" | "alarm" | "entries" = "summary",
 ) {
@@ -20,7 +98,11 @@ export function securityEditorForm(
     records(
       key,
       {
-        entity: asObjectField(entity("entity", domains, true), "Entity"),
+        device: asObjectField(
+          device("device", [{ domain: domains }]),
+          "Device",
+        ),
+        entity: asObjectField(entity("entity", domains), "Entity override"),
         name: asObjectField(text("name"), "Display name"),
         health: asObjectField(
           entity("health", ["binary_sensor"], false, true),
@@ -42,7 +124,10 @@ export function securityEditorForm(
     [
       text("title"),
       ...(presentation !== "entries"
-        ? [entity("alarm", ["alarm_control_panel"])]
+        ? [
+            device("alarm_device", [{ domain: "alarm_control_panel" }]),
+            entity("alarm", ["alarm_control_panel"]),
+          ]
         : []),
       flag("read_only"),
       ...(presentation === "summary" ? [flag("compact")] : []),
@@ -63,10 +148,18 @@ export function securityEditorForm(
         members("windows", ["binary_sensor"]),
       ]),
     ],
-    { read_only: "Read-only" },
+    {
+      read_only: "Read-only",
+      alarm: "Alarm entity override",
+      alarm_device: "Alarm device",
+    },
     {
       read_only:
-        "Disable remote actions. Otherwise the card still requires capability checks and explicit confirmations.",
+        "Disable remote actions. Device-only assignments monitor status; explicit entity overrides on the selected device are required for commands, along with existing capability checks and confirmations.",
+      groups:
+        "Choose one device per monitored entry. If multiple entities match, select an override. Obstruction, health and paired locks remain explicit.",
+      alarm_device:
+        "Choose the physical alarm device. Select the alarm entity override to enable the existing PIN flow.",
     },
   );
 }
@@ -76,6 +169,46 @@ export function securityEditor(
   return normalizedEditor(
     securityEditorForm(presentation),
     ["locks", "doors", "windows"].map((key) => entityRows(["groups", key])),
+    {
+      describe(config, hass) {
+        const bindings = config as SecurityRecord;
+        return [
+          ...describeDeviceRoles(
+            hass,
+            {
+              device: bindings.alarm_device,
+              roles: { alarm: alarmRole },
+              overrides: { alarm: bindings.alarm },
+            },
+            { alarm: "Alarm panel" },
+          ),
+          ...Object.entries(groupRoles).flatMap(([group, role]) =>
+            (Array.isArray(bindings?.groups?.[group])
+              ? bindings.groups[group]
+              : []
+            ).flatMap((row, index) =>
+              row?.device
+                ? describeDeviceRoles(
+                    hass,
+                    {
+                      device: row.device,
+                      roles: { entity: role },
+                      overrides: { entity: row.entity },
+                    },
+                    {
+                      entity:
+                        group[0].toUpperCase() +
+                        group.slice(1) +
+                        " " +
+                        (index + 1),
+                    },
+                  )
+                : [],
+            ),
+          ),
+        ];
+      },
+    },
   );
 }
 
@@ -151,6 +284,7 @@ export function createHomeSecurityCard({
   // Home Assistant CoverEntityFeature.CLOSE.
   const coverClose = 2;
   class NavySecurity extends Base {
+    declare securityConfig: SecurityRecord;
     declare controlMessage: string;
     declare controlTarget: string;
     declare controlTicket: symbol;
@@ -181,6 +315,29 @@ export function createHomeSecurityCard({
         this.activate(key);
       });
     }
+    setConfig(config: SecurityRecord) {
+      this.securityConfig = config;
+      super.setConfig(resolveSecurityConfig(config, this.hass));
+    }
+    set hass(value: HomeAssistant) {
+      if (this.securityConfig)
+        this.cfg = resolveSecurityConfig(this.securityConfig, value);
+      super.hass = value;
+    }
+    get hass(): HomeAssistant {
+      return super.hass;
+    }
+    get alarmExplicitlyBound() {
+      const config = this.securityConfig ?? this.cfg;
+      return explicitSecurityTarget(
+        this.cfg?.alarm,
+        {
+          entity: config?.alarm,
+          device: config?.alarm_device,
+        },
+        this.hass,
+      );
+    }
     get groupData() {
       return Object.entries(groups).map(([key, config]) => {
         const items = [],
@@ -190,8 +347,16 @@ export function createHomeSecurityCard({
           : []) {
           const item = typeof record === "string" ? { entity: record } : record;
           const id = item?.entity;
-          if (!config.domains.some((d) => entityId(id, d)) || seen.has(id))
+          if (!config.domains.some((d) => entityId(id, d))) {
+            if (item?.device)
+              items.push({
+                name: item.name || "Selected device",
+                tone: "caution",
+                label: "Select a compatible entity",
+              });
             continue;
+          }
+          if (seen.has(id)) continue;
           seen.add(id);
           const e = this.entity(id),
             state = e?.state;
@@ -280,16 +445,17 @@ export function createHomeSecurityCard({
             : items.length || !seen.size
               ? "caution"
               : "clear",
-          summary: !seen.size
-            ? "Not monitored"
-            : items.length
-              ? [
-                  count ? count + " " + config.problem : "",
-                  attention ? attention + " to check" : "",
-                ]
-                  .filter(Boolean)
-                  .join(" · ")
-              : config.clear,
+          summary:
+            !seen.size && !items.length
+              ? "Not monitored"
+              : items.length
+                ? [
+                    count ? count + " " + config.problem : "",
+                    attention ? attention + " to check" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")
+                : config.clear,
         };
       });
     }
@@ -373,7 +539,11 @@ export function createHomeSecurityCard({
       );
     }
     alarmMarkup() {
-      if (!entityId(this.cfg?.alarm, "alarm_control_panel")) return "";
+      if (!entityId(this.cfg?.alarm, "alarm_control_panel")) {
+        return this.cfg?.alarm_device
+          ? '<div class="security-alarm"><strong class="security-tone-caution">Alarm device needs an entity override.</strong></div>'
+          : "";
+      }
       const a = this.alarmData;
       return (
         '<div class="security-alarm">' +
@@ -467,7 +637,33 @@ export function createHomeSecurityCard({
         e.attributes?.code_format
       )
         return false;
-      if (kind === "lock") return true;
+      const raw = (this.securityConfig ?? this.cfg)?.groups?.[
+        controls[kind].group
+      ];
+      if (
+        !Array.isArray(raw) ||
+        !raw.some((row) => explicitSecurityTarget(id, row, this.hass))
+      )
+        return false;
+      if (kind === "lock") {
+        // Do not lose the explicit contact guard merely because its new device
+        // selection could not resolve or points at an old entity override.
+        const doors = (this.securityConfig ?? this.cfg)?.groups?.doors;
+        const devicePairs = (Array.isArray(doors) ? doors : []).filter(
+          (row) => row?.device && row.lock === id,
+        );
+        return devicePairs.every(
+          (row) =>
+            entityId(row.entity, "binary_sensor") &&
+            explicitSecurityTarget(row.entity, row, this.hass) &&
+            this.state(row.entity) === "off" &&
+            (Array.isArray(row.health) ? row.health : []).every(
+              (sensor) =>
+                entityId(sensor, "binary_sensor") &&
+                this.state(sensor) === "off",
+            ),
+        );
+      }
       const health = (Array.isArray(item.health) ? item.health : []).filter(
         (x) => entityId(x, "binary_sensor"),
       );
@@ -475,6 +671,8 @@ export function createHomeSecurityCard({
         e.attributes?.device_class === "garage" &&
         Boolean(e.attributes.supported_features & coverClose) &&
         entityId(item.obstruction, "binary_sensor") &&
+        (!item.device ||
+          deviceForEntity(this.hass, item.obstruction) === item.device) &&
         this.state(item.obstruction) === "off" &&
         health.every((x) => this.state(x) === "off")
       );
@@ -534,6 +732,7 @@ export function createHomeSecurityCard({
       if (
         key === "security-alarm" &&
         this.cfg?.read_only !== true &&
+        this.alarmExplicitlyBound &&
         this.alarmData.pin &&
         this.alarmData.available
       ) {
@@ -609,9 +808,11 @@ export function createHomeSecurityCard({
             '">' +
             html(a.label) +
             '</p><p class="security-dialog-copy">' +
-            (a.pin
-              ? "The panel is unavailable. No controls were enabled."
-              : "Set a code in your alarm integration to enable the keypad. No code-free controls are available here.") +
+            (this.cfg?.read_only === true || !this.alarmExplicitlyBound
+              ? "The alarm is monitored in read-only mode."
+              : a.pin
+                ? "The panel is unavailable. No controls were enabled."
+                : "Set a code in your alarm integration to enable the keypad. No code-free controls are available here.") +
             "</p>",
         };
       }
