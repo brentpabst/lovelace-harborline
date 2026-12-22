@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parse, stringify } from "yaml";
+import type { EditorAdapter, EditorNode } from "../src/ui/editor-schema.mjs";
 
 type CameraCardClass = {
   prototype: { getGridOptions(): unknown };
@@ -9,9 +10,9 @@ type CameraCardClass = {
     entities?: string[],
     fallback?: string[],
   ): unknown;
+  getEditorAdapters(): EditorAdapter[];
   getConfigForm(): {
-    schema: Array<{ name: string; required?: boolean; selector: object }>;
-    assertConfig(config: object): void;
+    schema: EditorNode[];
   };
 };
 
@@ -35,14 +36,18 @@ assert(card);
 
 test("camera picker uses native camera selection and content-height Sections sizing", () => {
   const form = card.getConfigForm();
-  assert.deepEqual(
-    form.schema.find(({ name }) => name === "cameras"),
-    {
-      name: "cameras",
-      required: true,
-      selector: { entity: { filter: [{ domain: "camera" }], multiple: true } },
-    },
-  );
+  const cameras = form.schema.find(({ name }) => name === "cameras");
+  assert(cameras && "selector" in cameras);
+  const object = cameras.selector.object as {
+    multiple: boolean;
+    fields: Record<string, { selector: object }>;
+  };
+  assert(object.multiple);
+  assert.deepEqual(object.fields.entity.selector, {
+    entity: { filter: [{ domain: "camera" }] },
+  });
+  assert(object.fields.detections);
+  assert(form.schema.some((field) => field.name === "auto_select"));
   assert.deepEqual(
     card.getStubConfig(
       {},
@@ -62,7 +67,11 @@ test("camera picker uses native camera selection and content-height Sections siz
   });
 });
 
-test("camera editor accepts simple configs without changing other fields", () => {
+const editor = (await import(
+  new URL("../dist/ui/editor-schema.mjs", import.meta.url).href
+)) as typeof import("../src/ui/editor-schema.mjs");
+
+test("camera editor preserves legacy string rows on unrelated edits", () => {
   const original = Object.freeze({
     type: "custom:harborline-security-cameras",
     cameras: Object.freeze(["camera.demo_patio"]),
@@ -70,20 +79,22 @@ test("camera editor accepts simple configs without changing other fields", () =>
     grid_options: Object.freeze({ columns: 6 }),
     example_metadata: Object.freeze({ keep: true }),
   });
-  const form = card.getConfigForm();
-  form.assertConfig(original);
-  const saved = { ...original, title: "Patio" };
-  const reopened = parse(stringify(saved));
-  form.assertConfig(reopened);
-  assert.deepEqual(reopened, saved);
-  assert.throws(
-    () => form.assertConfig({ cameras: ["sensor.demo"] }),
-    /YAML editor/,
+  const adapters = card.getEditorAdapters();
+  const projected = editor.projectEditorConfig(original, adapters);
+  assert.deepEqual(projected.cameras, [{ entity: "camera.demo_patio" }]);
+  const saved = editor.commitEditorConfig(
+    original,
+    projected,
+    { ...projected, title: "Patio" },
+    card.getConfigForm().schema,
+    adapters,
   );
+  assert.deepEqual(saved, { ...original, title: "Patio" });
+  assert.deepEqual(parse(stringify(saved)), saved);
 });
 
-test("legacy object bindings stay in YAML rather than being lossy in a flat picker", () => {
-  const legacy = {
+test("rich camera detections and label mapping round-trip through native object selectors", () => {
+  const original = {
     cameras: [
       "camera.demo_patio",
       {
@@ -100,8 +111,41 @@ test("legacy object bindings stay in YAML rather than being lossy in a flat pick
       },
     ],
   };
-  const serialized = stringify(legacy);
-  assert.throws(() => card.getConfigForm().assertConfig(legacy), /YAML editor/);
-  assert.equal(stringify(legacy), serialized);
-  assert.deepEqual(parse(serialized), legacy);
+  const adapters = card.getEditorAdapters();
+  const projected = editor.projectEditorConfig(original, adapters);
+  const cameras = projected.cameras as Array<{
+    entity: string;
+    name?: string;
+    motion?: string[];
+    detections?: Array<{ labels?: Array<{ event: string; label: string }> }>;
+  }>;
+  assert.deepEqual(cameras[1].motion, ["binary_sensor.demo_motion"]);
+  assert.deepEqual(cameras[1].detections?.[0].labels, [
+    { event: "ring", label: "Visitor" },
+  ]);
+  cameras[1].name = "New door";
+  const previous = editor.projectEditorConfig(original, adapters);
+  const saved = editor.commitEditorConfig(
+    original,
+    previous,
+    projected,
+    card.getConfigForm().schema,
+    adapters,
+  );
+  assert.deepEqual(saved.cameras, [
+    { entity: "camera.demo_patio" },
+    {
+      entity: "camera.demo_door",
+      name: "New door",
+      motion: ["binary_sensor.demo_motion"],
+      detections: [
+        {
+          entity: "event.demo_doorbell",
+          priority: "ring",
+          labels: { ring: "Visitor" },
+        },
+      ],
+    },
+  ]);
+  assert.equal(typeof original.cameras[0], "string");
 });

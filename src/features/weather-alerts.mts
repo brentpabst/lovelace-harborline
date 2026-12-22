@@ -1,3 +1,4 @@
+import { entity, form, section } from "../ui/editor-schema.mjs";
 import { escapeHtml as html } from "../ui/markup.mjs";
 import { composedElements } from "../ui/chrome.mjs";
 import type {
@@ -24,30 +25,29 @@ export function registerWeatherAlert(
       return {};
     }
     static getConfigForm() {
-      return {
-        schema: [
-          {
-            name: "nws",
-            selector: { entity: { filter: [{ domain: "sensor" }] } },
-          },
-          {
-            name: "is_lightning",
-            selector: { entity: { filter: [{ domain: "binary_sensor" }] } },
-          },
+      return form(
+        [
+          entity("nws", ["sensor"]),
+          entity("is_lightning", ["binary_sensor"]),
+          entity("station_entity", ["sensor"]),
+          section(
+            "reading_overrides",
+            "Local lightning readings",
+            [
+              entity("lightning_time", ["sensor"]),
+              entity("lightning_distance", ["sensor"]),
+              entity("data_available", ["binary_sensor"]),
+            ],
+            true,
+          ),
+          section("entities", "Station mappings", [
+            entity("time_of_last_lightning_strike", ["sensor"]),
+            entity("distance_last_lightning_strike", ["sensor"]),
+          ]),
         ],
-        computeLabel: ({ name }: { name: string }) =>
-          ({ nws: "NWS alert sensor", is_lightning: "Local lightning sensor" })[
-            name
-          ],
-        computeHelper: ({ name }: { name: string }) =>
-          ({
-            nws: "Optional. Choose a sensor that reports National Weather Service alerts.",
-            is_lightning:
-              "Optional. Choose a binary sensor that turns on for nearby lightning. Advanced station bindings remain in YAML.",
-          })[name],
-      };
+        { nws: "NWS alert sensor", is_lightning: "Local lightning sensor" },
+      );
     }
-
     setConfig(cfg: WeatherConfig) {
       super.setConfig({ ...cfg, hide_forecast: true });
     }

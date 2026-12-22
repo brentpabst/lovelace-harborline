@@ -1,5 +1,84 @@
+import {
+  asObjectField,
+  choice,
+  entity,
+  entityRows,
+  flag,
+  form,
+  normalizedEditor,
+  records,
+  section,
+  text,
+} from "../ui/editor-schema.mjs";
 import { decorativeMdi as symbol } from "../ui/markup.mjs";
 import { renderCardShell } from "../ui/chrome.mjs";
+/** Group sources are explicit entity bindings; the existing command guards remain authoritative. */
+export function securityEditorForm(
+  presentation: "summary" | "alarm" | "entries" = "summary",
+) {
+  const members = (key: string, domains: string[]) =>
+    records(
+      key,
+      {
+        entity: asObjectField(entity("entity", domains, true), "Entity"),
+        name: asObjectField(text("name"), "Display name"),
+        health: asObjectField(
+          entity("health", ["binary_sensor"], false, true),
+          "Health sensors",
+        ),
+        ...(key === "doors"
+          ? {
+              obstruction: asObjectField(
+                entity("obstruction", ["binary_sensor"]),
+                "Obstruction sensor",
+              ),
+              lock: asObjectField(entity("lock", ["lock"]), "Paired lock"),
+            }
+          : {}),
+      },
+      "entity",
+    );
+  return form(
+    [
+      text("title"),
+      ...(presentation !== "entries"
+        ? [entity("alarm", ["alarm_control_panel"])]
+        : []),
+      flag("read_only"),
+      ...(presentation === "summary" ? [flag("compact")] : []),
+      ...(presentation === "entries"
+        ? [
+            choice("default_filter", [
+              { value: "attention", label: "Needs attention" },
+              { value: "doors", label: "Doors" },
+              { value: "locks", label: "Locks" },
+              { value: "windows", label: "Windows" },
+              { value: "all", label: "All" },
+            ]),
+          ]
+        : []),
+      section("groups", "Entry point groups", [
+        members("locks", ["lock"]),
+        members("doors", ["binary_sensor", "cover"]),
+        members("windows", ["binary_sensor"]),
+      ]),
+    ],
+    { read_only: "Read-only" },
+    {
+      read_only:
+        "Disable remote actions. Otherwise the card still requires capability checks and explicit confirmations.",
+    },
+  );
+}
+export function securityEditor(
+  presentation: "summary" | "alarm" | "entries" = "summary",
+) {
+  return normalizedEditor(
+    securityEditorForm(presentation),
+    ["locks", "doors", "windows"].map((key) => entityRows(["groups", key])),
+  );
+}
+
 /* Contact summaries, confirmed locking and garage closing. Alarm PIN entry stays native. */
 export function createHomeSecurityCard({
   Base,
@@ -78,6 +157,12 @@ export function createHomeSecurityCard({
     static stylesheet = "styles/cards/security-lock-actions.css";
     static extraStylesheets = ["__HARBORLINE_CSS__home-security-01.css__"];
     static rows = 4;
+    static getConfigForm() {
+      return securityEditorForm();
+    }
+    static getConfigElement() {
+      return securityEditor();
+    }
     constructor() {
       super();
       this.dialog.addEventListener("click", (e) => {

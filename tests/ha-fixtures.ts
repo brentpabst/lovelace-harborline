@@ -15,7 +15,10 @@ export function fixtures(now = Date.now()): Record<string, State> {
       state: "running",
       attributes: { friendly_name: "Demo washer", remaining_time: 32 },
     },
-    [sensor + "washer_phase"]: { state: "wash", attributes: {} },
+    [sensor + "washer_phase"]: {
+      state: "wash",
+      attributes: { friendly_name: "Demo washer phase" },
+    },
     [sensor + "washer_program"]: { state: "Normal", attributes: {} },
     [sensor + "dryer"]: {
       state: "off",
@@ -27,6 +30,9 @@ export function fixtures(now = Date.now()): Record<string, State> {
       attributes: { friendly_name: "Demo dishwasher" },
     },
     [sensor + "dishwasher_phase"]: { state: "idle", attributes: {} },
+    [sensor + "rinse_aid"]: numeric(71, "%"),
+    [sensor + "powerdisk"]: numeric(42, "%"),
+    [station + "battery"]: numeric(63, "%"),
     [sensor + "cold_storage_temperature"]: numeric(39, "°F"),
     [sensor + "freezer_temperature"]: numeric(0, "°F"),
     "climate.harborline_example_unavailable": {

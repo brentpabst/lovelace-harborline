@@ -1,3 +1,16 @@
+import {
+  asObjectField,
+  choice,
+  entity,
+  entityRows,
+  flag,
+  form,
+  normalizedEditor,
+  number,
+  records,
+  section,
+  text,
+} from "../ui/editor-schema.mjs";
 import { escapeHtml as html } from "../ui/markup.mjs";
 import { isEntityId as entityId } from "../entity-id.mjs";
 import { renderCardShell } from "../ui/chrome.mjs";
@@ -167,38 +180,111 @@ class NavyCalendar extends NavyCard {
   static rows = 6;
   static stylesheet = "styles/cards/calendar-swoosh.css";
   static getConfigForm() {
-    return {
-      schema: [
-        { name: "title", selector: { text: {} } },
-        {
-          name: "entities",
-          required: true,
-          selector: {
-            entity: { filter: [{ domain: "calendar" }], multiple: true },
+    return form(
+      [
+        text("title"),
+        entity("entity", ["calendar"]),
+        records(
+          "entities",
+          {
+            entity: asObjectField(
+              entity("entity", ["calendar"], true),
+              "Calendar",
+            ),
+            name: asObjectField(text("name"), "Display name"),
+            color: asObjectField(
+              { name: "color", selector: { text: { type: "color" } } },
+              "Color",
+            ),
+            show_time: asObjectField(
+              choice("show_time", [
+                { value: "inherit", label: "Use card setting" },
+                { value: "show", label: "Show" },
+                { value: "hide", label: "Hide" },
+              ]),
+              "Show time",
+            ),
+            show_location: asObjectField(
+              choice("show_location", [
+                { value: "inherit", label: "Use card setting" },
+                { value: "show", label: "Show" },
+                { value: "hide", label: "Hide" },
+              ]),
+              "Show location",
+            ),
           },
-        },
-        {
-          name: "days_to_show",
-          selector: { number: { min: 1, max: 31, step: 1, mode: "box" } },
-        },
+          "entity",
+        ),
+        number("days_to_show", 1, 31),
+        number("preview_days", 1, 31),
+        section(
+          "display",
+          "Display",
+          [
+            flag("show_heading", true),
+            flag("show_time", true),
+            flag("show_location", true),
+            flag("whole_card_action", true),
+            text("label"),
+            choice("sections_style", [
+              { value: "even-gutters", label: "Even Sections gutters" },
+            ]),
+          ],
+          true,
+        ),
       ],
-      computeLabel: ({ name }: { name: string }) =>
-        ({ entities: "Calendars", days_to_show: "Days to show" })[name],
-      computeHelper: ({ name }: { name: string }) =>
-        name === "days_to_show" ? "Defaults to 14 days." : undefined,
-      assertConfig: (cfg: Record<string, unknown>) => {
-        if (
-          cfg.entity !== undefined ||
-          (cfg.entities !== undefined &&
-            (!Array.isArray(cfg.entities) ||
-              !cfg.entities.every((source) => entityId(source, "calendar"))))
-        ) {
-          throw new Error(
-            "Use YAML to edit the legacy single calendar or per-calendar display options.",
-          );
-        }
+      {
+        entity: "Single calendar (fallback)",
+        entities: "Calendar sources",
+        days_to_show: "Days to show",
       },
-    };
+      {
+        entity:
+          "Used when no calendar sources are configured. Add sources below for per-calendar display options.",
+      },
+    );
+  }
+  static getEditorAdapters() {
+    return [
+      {
+        path: ["entities"],
+        project: (value: unknown) => {
+          const rows = entityRows(["entities"]).project(value);
+          return Array.isArray(rows)
+            ? rows.map((row) => ({
+                ...row,
+                show_time:
+                  typeof row.show_time === "boolean"
+                    ? row.show_time
+                      ? "show"
+                      : "hide"
+                    : "inherit",
+                show_location:
+                  typeof row.show_location === "boolean"
+                    ? row.show_location
+                      ? "show"
+                      : "hide"
+                    : "inherit",
+              }))
+            : rows;
+        },
+        restore: (value: unknown) =>
+          Array.isArray(value)
+            ? value.map((row) => {
+                const result = { ...row };
+                for (const key of ["show_time", "show_location"]) {
+                  if (row[key] === "show" || row[key] === "hide")
+                    result[key] = row[key] === "show";
+                  else delete result[key];
+                }
+                return result;
+              })
+            : value,
+      },
+    ];
+  }
+  static getConfigElement() {
+    return normalizedEditor(this.getConfigForm(), this.getEditorAdapters());
   }
   setConfig(c) {
     const sourceList = c?.entities ?? (c?.entity ? [c.entity] : []);

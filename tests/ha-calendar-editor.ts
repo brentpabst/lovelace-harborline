@@ -25,10 +25,16 @@ export async function verifyCalendarEditor(
   const editor = page.locator("hui-dialog-edit-card");
   const dialog = editor.locator("wa-dialog dialog[open]");
   await dialog.waitFor({ state: "visible" });
-  const title = editor.locator("ha-form ha-selector-text input");
+  const title = editor.locator("ha-form ha-selector-text input").first();
   await title.fill(label);
-  const entities = editor.locator("ha-selector-entity");
-  await entities.locator("ha-entity-picker").last().click();
+  // Exercise the native structured binding row instead of the legacy single picker.
+  const entities = editor.locator("ha-selector-object").first();
+  await entities.getByRole("button", { name: "Add", exact: true }).click();
+  const rowEditor = page
+    .locator("dialog-form")
+    .filter({ visible: true })
+    .last();
+  await rowEditor.locator("ha-entity-picker").click();
   const search = page
     .locator("ha-generic-picker input")
     .filter({ visible: true })
@@ -40,6 +46,8 @@ export async function verifyCalendarEditor(
     .last()
     .click();
   await search.waitFor({ state: "hidden" });
+  await rowEditor.getByRole("button", { name: "Add", exact: true }).click();
+  await rowEditor.waitFor({ state: "hidden" });
 
   const layoutTab = () => editor.getByText("Layout", { exact: true }).click();
   await layoutTab();
@@ -89,7 +97,9 @@ export async function verifyCalendarEditor(
     { route, tag },
   );
   assert.equal(saved?.title, "Updated calendar fixture");
-  assert.deepEqual(saved?.entities, [entity]);
+  const sources = saved?.entities as Array<{ entity: string }>;
+  assert.equal(sources.length, 1);
+  assert.equal(sources[0].entity, entity);
   assert.equal(
     (saved?.grid_options as { columns?: number } | undefined)?.columns,
     6,

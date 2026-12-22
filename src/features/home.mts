@@ -1,3 +1,4 @@
+import { form, text } from "../ui/editor-schema.mjs";
 import {
   HarborlineCard as NavyCard,
   registerStandardHomeCard,
@@ -13,6 +14,9 @@ import "../card-entries/security-summary.mjs";
 // A standalone title uses the same card-header CSS as Security and the other panels.
 class NavySectionTitle extends NavyCard {
   static rows = 1;
+  static getConfigForm() {
+    return form([text("title"), text("subtitle")]);
+  }
   static stylesheet = "__HARBORLINE_CSS__home-02.css__";
   render() {
     if (!this.cfg?.title) return "";

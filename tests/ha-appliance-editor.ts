@@ -52,6 +52,26 @@ export async function verifyApplianceEditor(page: Page, dashboardUrl: string) {
     statusEntity,
   );
 
+  await editor.getByText("Cycle entities", { exact: true }).click();
+  const phase = editor
+    .locator("ha-selector-entity")
+    .filter({ visible: true })
+    .nth(1);
+  await phase.locator("ha-entity-picker").click();
+  await search.fill("sensor.harborline_example_washer_phase");
+  await page
+    .getByText("Demo washer phase", { exact: true })
+    .filter({ visible: true })
+    .last()
+    .click();
+  await search.waitFor({ state: "hidden" });
+  assert.equal(
+    await phase.evaluate(
+      (selector) => (selector as HTMLElement & { value: string }).value,
+    ),
+    "sensor.harborline_example_washer_phase",
+  );
+
   const save = async () => {
     await editor.getByRole("button", { name: "Save", exact: true }).click();
     await dialog.waitFor({ state: "hidden" });

@@ -21,7 +21,6 @@ export const currentWeatherArtifact = {
     "assets/dashboard/styles/cards/card-surface-v3.css",
     "assets/dashboard/styles/cards/current-weather-day-night.css",
     "assets/dashboard/styles/cards/weather-ambient-glimpse-hit.css",
-    "assets/dashboard/styles/cards/weather-editor.css",
     "assets/dashboard/weather-ambient.js",
     "card-entries/current-weather.mjs",
     "entity-id.mjs",

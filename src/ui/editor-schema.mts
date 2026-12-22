@@ -7,6 +7,7 @@ export type EditorField = {
   name: string;
   selector: Selector;
   required?: boolean;
+  default?: unknown;
 };
 export type EditorSection = {
   name: string;
@@ -28,7 +29,10 @@ export const field = (
   ...(required ? { required: true } : {}),
 });
 export const text = (name: string) => field(name, { text: {} });
-export const flag = (name: string) => field(name, { boolean: {} });
+export const flag = (name: string, defaultValue?: boolean): EditorField => ({
+  ...field(name, { boolean: {} }),
+  ...(defaultValue === undefined ? {} : { default: defaultValue }),
+});
 export const entity = (
   name: string,
   domains: string[] = [],
@@ -100,5 +104,322 @@ export function records(
 export const asObjectField = (item: EditorField, label?: string) => ({
   selector: item.selector,
   ...(item.required ? { required: true } : {}),
+  ...("default" in item ? { default: item.default } : {}),
   ...(label ? { label } : {}),
 });
+
+type ConfigObject = Record<string, unknown>;
+type FormPath = readonly string[];
+export type EditorAdapter = {
+  path: FormPath;
+  project(value: unknown): unknown;
+  restore?(value: unknown): unknown;
+};
+type EditorDefinition = ReturnType<typeof form>;
+const own = (value: unknown): value is ConfigObject =>
+  !!value && typeof value === "object" && !Array.isArray(value);
+const get = (root: ConfigObject, path: FormPath): unknown =>
+  path.reduce<unknown>(
+    (value, key) => (own(value) ? value[key] : undefined),
+    root,
+  );
+const set = (root: ConfigObject, path: FormPath, value: unknown) => {
+  let parent = root;
+  for (const key of path.slice(0, -1)) {
+    if (!own(parent[key])) parent[key] = {};
+    parent = parent[key] as ConfigObject;
+  }
+  const key = path[path.length - 1];
+  if (value === undefined) delete parent[key];
+  else parent[key] = structuredClone(value);
+};
+function equals(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (Array.isArray(a) && Array.isArray(b))
+    return a.length === b.length && a.every((item, i) => equals(item, b[i]));
+  if (!own(a) || !own(b)) return false;
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => Object.hasOwn(b, key) && equals(a[key], b[key]))
+  );
+}
+function paths(schema: EditorNode[], prefix: FormPath = []): FormPath[] {
+  return schema.flatMap((node) =>
+    "schema" in node
+      ? paths(node.schema, node.flatten ? prefix : [...prefix, node.name])
+      : [[...prefix, node.name]],
+  );
+}
+
+/** Convert legacy shapes only for the editor. Never mutate the stored YAML. */
+function editorDefaults(
+  root: ConfigObject,
+  schema: EditorNode[],
+  prefix: FormPath = [],
+) {
+  for (const node of schema) {
+    if ("schema" in node) {
+      const next = node.flatten ? prefix : [...prefix, node.name];
+      if (node.flatten || own(get(root, next)))
+        editorDefaults(root, node.schema, next);
+    } else if (
+      "default" in node &&
+      get(root, [...prefix, node.name]) === undefined
+    ) {
+      set(root, [...prefix, node.name], node.default);
+    }
+  }
+}
+export function projectEditorConfig(
+  config: ConfigObject,
+  adapters: EditorAdapter[],
+) {
+  const projected = structuredClone(config);
+  for (const adapter of adapters) {
+    const value = get(config, adapter.path);
+    if (value !== undefined)
+      set(projected, adapter.path, adapter.project(value));
+  }
+  return projected;
+}
+
+/** Apply only changed modeled fields. Preserve unknown data and untouched legacy shapes. */
+export function commitEditorConfig(
+  original: ConfigObject,
+  previous: ConfigObject,
+  changed: ConfigObject,
+  schema: EditorNode[],
+  adapters: EditorAdapter[],
+) {
+  const next = structuredClone(original);
+  for (const path of paths(schema)) {
+    const before = get(previous, path);
+    const after = get(changed, path);
+    if (equals(before, after)) continue;
+    const adapter = adapters.find((entry) => equals(entry.path, path));
+    set(next, path, adapter?.restore ? adapter.restore(after) : after);
+  }
+  return next;
+}
+export const entityRows = (path: FormPath): EditorAdapter => ({
+  path,
+  project: (value) =>
+    Array.isArray(value)
+      ? value.map((entry) =>
+          typeof entry === "string" ? { entity: entry } : entry,
+        )
+      : value,
+});
+
+/** A single native HA form adapter for existing mixed/legacy config shapes.
+ * Native selectors remain responsible for rendering all field controls.
+ */
+export function normalizedEditor(
+  definition: EditorDefinition | ((config: ConfigObject) => EditorDefinition),
+  adapters: EditorAdapter[] | ((config: ConfigObject) => EditorAdapter[]),
+) {
+  const tag = "harborline-normalized-editor";
+  interface FormElement extends HTMLElement {
+    hass: unknown;
+    data: ConfigObject;
+    schema: EditorNode[];
+    computeLabel: EditorDefinition["computeLabel"];
+    computeHelper: EditorDefinition["computeHelper"];
+  }
+  class NativeEditor extends HTMLElement {
+    private fieldForm = document.createElement("ha-form") as FormElement;
+    private original: ConfigObject = {};
+    private projected: ConfigObject = {};
+    private definition?: EditorDefinition;
+    private definitionSource?:
+      EditorDefinition | ((config: ConfigObject) => EditorDefinition);
+    private adapterSource:
+      EditorAdapter[] | ((config: ConfigObject) => EditorAdapter[]) = [];
+    private adapters: EditorAdapter[] = [];
+    constructor() {
+      super();
+      this.attachShadow({ mode: "open" }).append(this.fieldForm);
+      this.fieldForm.addEventListener("value-changed", (event) => {
+        event.stopPropagation();
+        const data = (event as CustomEvent<{ value: ConfigObject }>).detail
+          .value;
+        if (!this.definition || !own(data)) return;
+        const next = commitEditorConfig(
+          this.original,
+          this.projected,
+          data,
+          this.definition.schema,
+          this.adapters,
+        );
+        if (equals(this.original, next)) return;
+        this.setConfig(next);
+        this.dispatchEvent(
+          new CustomEvent("config-changed", {
+            bubbles: true,
+            composed: true,
+            detail: { config: next },
+          }),
+        );
+      });
+    }
+    configure(
+      definition:
+        EditorDefinition | ((config: ConfigObject) => EditorDefinition),
+      adapters: EditorAdapter[] | ((config: ConfigObject) => EditorAdapter[]),
+    ) {
+      this.definitionSource = definition;
+      this.adapterSource = adapters;
+      this.setConfig(this.original);
+    }
+    setConfig(config: ConfigObject) {
+      this.original = structuredClone(config);
+      const definition =
+        typeof this.definitionSource === "function"
+          ? this.definitionSource(config)
+          : this.definitionSource;
+      this.adapters =
+        typeof this.adapterSource === "function"
+          ? this.adapterSource(config)
+          : this.adapterSource;
+      if (definition && definition !== this.definition) {
+        this.definition = definition;
+        this.fieldForm.schema = definition.schema;
+        this.fieldForm.computeLabel = definition.computeLabel;
+        this.fieldForm.computeHelper = definition.computeHelper;
+      }
+      this.projected = projectEditorConfig(config, this.adapters);
+      if (this.definition)
+        editorDefaults(this.projected, this.definition.schema);
+      this.fieldForm.data = this.projected;
+    }
+    set hass(value: unknown) {
+      this.fieldForm.hass = value;
+    }
+  }
+  if (!customElements.get(tag)) customElements.define(tag, NativeEditor);
+  const editor = document.createElement(tag) as NativeEditor;
+  editor.configure(definition, adapters);
+  return editor;
+}
+
+export const headingClockFields = () => [
+  flag("greeting"),
+  text("eyebrow"),
+  entity("sun_entity", ["sun"]),
+  entity("quote_entity", ["sensor", "input_text"]),
+  text("quote_attribute"),
+  text("author_attribute"),
+];
+export const statusCardFields = () => [
+  choice("type", [
+    { value: "tile", label: "Native Tile" },
+    { value: "custom:mushroom-entity-card", label: "Mushroom entity card" },
+  ]),
+  entity("entity"),
+  text("name"),
+  field("icon", { icon: {} }),
+  field("tap_action", {
+    ui_action: {
+      actions: ["none", "more-info", "navigate"],
+      default_action: "more-info",
+    },
+  }),
+];
+export const actionCardFields = () => [
+  choice("type", [
+    { value: "button", label: "Native button" },
+    {
+      value: "custom:harborline-security-timeline",
+      label: "Security activity",
+    },
+  ]),
+  text("title"),
+  text("name"),
+  entity("entity"),
+  field("icon", { icon: {} }),
+  field("tap_action", {
+    ui_action: {
+      actions: ["none", "more-info", "navigate"],
+      default_action: "more-info",
+    },
+  }),
+  records(
+    "sources",
+    {
+      entity: asObjectField(
+        entity(
+          "entity",
+          ["alarm_control_panel", "lock", "cover", "binary_sensor", "event"],
+          true,
+        ),
+      ),
+      role: asObjectField(
+        choice(
+          "role",
+          [
+            "alarm",
+            "lock",
+            "garage",
+            "door",
+            "window",
+            "smart",
+            "motion",
+            "doorbell",
+            "package",
+          ].map((value) => ({
+            value,
+            label: value[0].toUpperCase() + value.slice(1),
+          })),
+          true,
+        ),
+      ),
+      label: asObjectField({ ...text("label"), required: true }),
+      point: asObjectField(text("point")),
+    },
+    "label",
+  ),
+  number("page_size", 4, 30),
+];
+
+export const mapRows = (
+  path: FormPath,
+  key: string,
+  value: string,
+): EditorAdapter => ({
+  path,
+  project: (input) =>
+    own(input)
+      ? Object.entries(input).map(([k, v]) => ({ [key]: k, [value]: v }))
+      : input,
+  restore: (input) =>
+    Array.isArray(input)
+      ? Object.fromEntries(
+          input
+            .filter(
+              (entry) =>
+                own(entry) && typeof entry[key] === "string" && entry[key],
+            )
+            .map((entry) => [entry[key], entry[value]]),
+        )
+      : input,
+});
+export function teamColorFields() {
+  return [
+    flag("team_colors", true),
+    records(
+      "color_overrides",
+      {
+        abbreviation: asObjectField(
+          { ...text("abbreviation"), required: true },
+          "Team abbreviation",
+        ),
+        color: asObjectField(
+          field("color", { text: { type: "color" } }, true),
+          "Color",
+        ),
+      },
+      "abbreviation",
+    ),
+  ];
+}

@@ -1,10 +1,11 @@
+import { actionCardFields, form, section } from "../ui/editor-schema.mjs";
 import type { HomeAssistant } from "../types.js";
 import {
   ActivityDrawerLauncher,
-  attachActivitySectionsSpacing,
   isActivityConfig,
 } from "../ui/activity-drawer-launcher.mjs";
 import { connect } from "../ui/chrome.mjs";
+import { attachSectionsSpacing } from "../ui/assets.mjs";
 
 // Keep the original frame for existing presentation: security configurations.
 const layoutStyles = [
@@ -19,8 +20,11 @@ const layoutStyles = [
 class NavySecurityNavigation extends HTMLElement {
   #launcher?: ActivityDrawerLauncher;
   #hass?: HomeAssistant;
-  #sectionGap?: HTMLLinkElement;
+  #sectionGap?: () => void;
 
+  static getConfigForm() {
+    return form([section("activity", "Recent activity", actionCardFields())]);
+  }
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -65,12 +69,13 @@ class NavySecurityNavigation extends HTMLElement {
   }
 
   connectedCallback() {
-    this.#sectionGap = attachActivitySectionsSpacing(this);
+    this.#sectionGap = attachSectionsSpacing(this);
   }
 
   disconnectedCallback() {
     this.#launcher?.disconnect();
-    this.#sectionGap?.remove();
+    this.#sectionGap?.();
+    this.#sectionGap = undefined;
   }
 
   getCardSize() {

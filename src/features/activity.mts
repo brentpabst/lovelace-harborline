@@ -4,6 +4,7 @@ import {
   entity,
   form,
   number,
+  normalizedEditor,
   records,
   text,
 } from "../ui/editor-schema.mjs";
@@ -575,6 +576,18 @@ export class HarborlineSecurityTimeline extends Base {
           "Choose compatible entities and roles. The display is read-only.",
       },
     );
+  }
+  static getEditorAdapters() {
+    return [
+      {
+        path: ["range_hours"],
+        project: (value: unknown) => String(value),
+        restore: (value: unknown) => Number(value),
+      },
+    ];
+  }
+  static getConfigElement() {
+    return normalizedEditor(this.getConfigForm(), this.getEditorAdapters());
   }
   static getStubConfig() {
     return { sources: [] };

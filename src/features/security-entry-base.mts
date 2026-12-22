@@ -2,7 +2,11 @@ import { escapeHtml as h, decorativeMdi as icon } from "../ui/markup.mjs";
 import { isEntityId as valid } from "../entity-id.mjs";
 import { choiceButton, renderCardShell } from "../ui/chrome.mjs";
 import { HarborlineCard } from "../ui/lovelace-card.mjs";
-import { createHomeSecurityCard } from "./home-security.mjs";
+import {
+  createHomeSecurityCard,
+  securityEditor,
+  securityEditorForm,
+} from "./home-security.mjs";
 /* Harborline Security page only. The Home security card and its controls are untouched. */
 const SecurityBase = createHomeSecurityCard({
   Base: HarborlineCard,
@@ -182,6 +186,12 @@ const section = (card, title, style, body) =>
   );
 
 class NavySecurityAlarmPanel extends SecurityBase {
+  static getConfigForm() {
+    return securityEditorForm("alarm");
+  }
+  static getConfigElement() {
+    return securityEditor("alarm");
+  }
   static stylesheet = "__HARBORLINE_CSS__security-entry-01.css__";
   static extraStylesheets = ["styles/cards/security.css"];
   static rows = 4;
@@ -316,6 +326,12 @@ class NavySecurityAlarmPanel extends SecurityBase {
 }
 
 class NavySecurityEntryPoints extends SecurityBase {
+  static getConfigForm() {
+    return securityEditorForm("entries");
+  }
+  static getConfigElement() {
+    return securityEditor("entries");
+  }
   declare entryFilter: string;
   declare mobileQuery: MediaQueryList;
   declare resizeEntry: () => void;

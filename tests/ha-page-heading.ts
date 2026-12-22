@@ -280,6 +280,7 @@ try {
       const editor = page.locator("hui-dialog-edit-card");
       await editor
         .locator("ha-form ha-selector-text input")
+        .first()
         .fill("Added from picker");
       await editor.getByRole("button", { name: "Save", exact: true }).click();
       await editor

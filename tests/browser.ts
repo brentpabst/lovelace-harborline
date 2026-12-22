@@ -540,11 +540,30 @@ try {
           0,
           "Title-only view heading",
         );
-        assert.equal(
-          await canonical.locator(".page-heading-slot:not([hidden])").count(),
-          0,
-          "Unconfigured slots hidden",
-        );
+        if (view === "weather" && nativeNavigation) {
+          await canonical
+            .getByText("Station battery", { exact: true })
+            .waitFor();
+          assert.equal(
+            await canonical.locator(".page-heading-slot:not([hidden])").count(),
+            1,
+            "Weather retains a native station status slot",
+          );
+          const gap = await page
+            .locator("hui-sections-view")
+            .evaluate((node) =>
+              getComputedStyle(node)
+                .getPropertyValue("--ha-section-grid-column-gap")
+                .trim(),
+            );
+          assert.equal(gap, "16px", "Weather uses opt-in even gutters");
+        } else {
+          assert.equal(
+            await canonical.locator(".page-heading-slot:not([hidden])").count(),
+            0,
+            "Unconfigured slots hidden",
+          );
+        }
         await heading.waitFor({ state: "visible" });
         assert.equal(
           await heading.count(),
@@ -586,6 +605,34 @@ try {
           .first()
           .waitFor({ state: "visible" });
       }
+      if (nativeNavigation) {
+        const cards = page.locator("ha-card:visible");
+        const geometry = await cards.evaluateAll((elements) =>
+          elements.map((node) => {
+            const rect = node.getBoundingClientRect();
+            const style = getComputedStyle(node);
+            return {
+              width: rect.width,
+              height: rect.height,
+              left: rect.left,
+              right: rect.right,
+              radius: style.borderTopLeftRadius,
+            };
+          }),
+        );
+        assert(geometry.length > 0, proof + ": rendered cards");
+        for (const card of geometry) {
+          assert(
+            card.width > 0 && card.height > 0,
+            proof + ": positive card geometry",
+          );
+          assert(
+            card.left >= -2 && card.right <= width + 2,
+            proof + ": card within viewport",
+          );
+        }
+        console.log("VISUAL_CARD_GEOMETRY", proof, JSON.stringify(geometry));
+      }
       await page.screenshot({
         path: resolve(proofRoot, proof + ".png"),
         animations: "disabled",
@@ -600,6 +647,20 @@ try {
           await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 2),
           `${proof} ${name}: overflow`,
         );
+        if (nativeNavigation && name === "Open Demo dishwasher details") {
+          await dialog.getByText("Rinse aid", { exact: true }).waitFor();
+          await dialog.getByText("PowerDisk", { exact: true }).waitFor();
+        }
+        await page.screenshot({
+          path: resolve(
+            proofRoot,
+            proof +
+              "-" +
+              name.toLowerCase().replace(/[^a-z0-9]+/g, "-") +
+              ".png",
+          ),
+          animations: "disabled",
+        });
         await page.keyboard.press("Escape");
         await dialog.waitFor({ state: "hidden" });
       }

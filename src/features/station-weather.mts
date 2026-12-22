@@ -1,3 +1,4 @@
+import { weatherEditorForm } from "./current-weather.mjs";
 import {
   choice,
   entity,
@@ -1136,14 +1137,27 @@ export function registerStationCards(
       return undefined;
     }
     static getConfigForm() {
-      return form([
-        ...stationFields(),
-        entity("entity", ["weather"]),
-        entity("forecast_entity", ["weather"]),
-        entity("nws", ["sensor"]),
-        entity("outlook_entity", ["sensor"]),
-        flag("ambient_motion"),
+      const base = weatherEditorForm([
+        "dew_point",
+        "humidity",
+        "sea_level_pressure",
+        "pressure_trend",
+        "visibility",
+        "cloud_base",
       ]);
+      return {
+        ...base,
+        schema: [
+          ...base.schema,
+          section(
+            "binary_entities",
+            "Station status",
+            ["data_available", "is_raining", "is_freezing", "is_lightning"].map(
+              (name) => entity(name, ["binary_sensor"]),
+            ),
+          ),
+        ],
+      };
     }
     render() {
       if (!this.cfg) return "";

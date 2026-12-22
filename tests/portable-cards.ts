@@ -1,7 +1,7 @@
 /** Loopback browser smoke for the actual generated frontend entry, with fictional HA state. */
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
@@ -73,6 +73,8 @@ const controls = [
   ["Open security activity", "Activity / Security"],
   ["Weather details", "Weather"],
   ["Open Demo washer details", "Washer / Appliances"],
+  ["Open Demo dryer details", "Dryer / Appliances"],
+  ["Open Demo dishwasher details", "Dishwasher / Appliances"],
 ] as const;
 // Walk only the Lovelace composition keys, not arbitrary data or action objects.
 function nestedHarborlineCards(value: unknown): Record<string, unknown>[] {
@@ -164,8 +166,20 @@ try {
             "--primary-color": dark ? "#b9d3f9" : "#203a60",
           }))
             view.style.setProperty(name, value);
-          if (palette === "harborline")
-            view.style.setProperty("--harborline-radius-card", "22px");
+          if (palette === "harborline") {
+            const tokens = {
+              "--harborline-radius-card": "22px",
+              "--harborline-radius-hero": "24px",
+              "--harborline-drawer-surface": dark ? "#142135" : "#f6f8fc",
+              "--harborline-drawer-raised": dark ? "#1a2a40" : "#e8eff7",
+              "--harborline-drawer-ink": dark ? "#eff4fb" : "#132740",
+              "--harborline-drawer-muted": dark ? "#b6c3d3" : "#485f79",
+              "--harborline-drawer-line": dark ? "#384b65" : "#b7cade",
+              "--harborline-drawer-accent": dark ? "#8bc7ff" : "#1b5e9b",
+            };
+            for (const [key, value] of Object.entries(tokens))
+              view.style.setProperty(key, value);
+          }
           // The real HA shell styles direct children with its reserved header class.
           if (!customElements.get("ha-card")) {
             customElements.define(
@@ -195,6 +209,26 @@ try {
                 },
               },
               [contact]: { state: "on", attributes: { device_class: "door" } },
+              "sensor.harborline_example_washer": {
+                state: "off",
+                attributes: {},
+              },
+              "sensor.harborline_example_dryer": {
+                state: "off",
+                attributes: {},
+              },
+              "sensor.harborline_example_dishwasher": {
+                state: "off",
+                attributes: {},
+              },
+              "sensor.harborline_example_rinse_aid": {
+                state: "71",
+                attributes: { unit_of_measurement: "%" },
+              },
+              "sensor.harborline_example_powerdisk": {
+                state: "42",
+                attributes: { unit_of_measurement: "%" },
+              },
             },
             themes: { darkMode: dark },
             config: { time_zone: "UTC", unit_system: { temperature: "°C" } },
@@ -292,6 +326,26 @@ try {
                 entity: "sensor.harborline_example_washer",
               },
             ],
+            [
+              "harborline-appliance-cycle-card",
+              {
+                kind: "dryer",
+                title: "Demo dryer",
+                entity: "sensor.harborline_example_dryer",
+              },
+            ],
+            [
+              "harborline-appliance-cycle-card",
+              {
+                kind: "dishwasher",
+                title: "Demo dishwasher",
+                entity: "sensor.harborline_example_dishwasher",
+                supplies: {
+                  rinse_aid: "sensor.harborline_example_rinse_aid",
+                  powerdisk: "sensor.harborline_example_powerdisk",
+                },
+              },
+            ],
           ];
           for (const [tag, config] of cards) {
             await customElements.whenDefined(tag);
@@ -323,6 +377,42 @@ try {
           proof + " header rhythm " + tag,
         );
       }
+      await page.waitForFunction(() =>
+        [
+          ...document.querySelectorAll(
+            "main > harborline-appliance-cycle-card",
+          ),
+        ].every((host) => {
+          const link = host.shadowRoot?.querySelector<HTMLLinkElement>(
+            'link[href$="/styles/appliance-drawer.css"]',
+          );
+          return Boolean(link?.sheet);
+        }),
+      );
+      for (const kind of ["washer", "dryer", "dishwasher"]) {
+        const card = page.locator("ha-card.cycle-card[data-kind=" + kind + "]");
+        await card.waitFor({ state: "visible" });
+        assert.equal(await card.getAttribute("data-mode"), "off", proof);
+        const compact = await card.evaluate((el) => {
+          const label = el.querySelector(".eyebrow");
+          return {
+            height: el.getBoundingClientRect().height,
+            label: label ? getComputedStyle(label).display : "none",
+            divider: getComputedStyle(el.querySelector(".body")!)
+              .borderBottomWidth,
+          };
+        });
+        assert.equal(compact.label, "none", proof + " compact " + kind);
+        assert.equal(
+          compact.divider,
+          "0px",
+          proof + " compact divider " + kind,
+        );
+        assert(
+          compact.height <= 150,
+          proof + " compact card height " + kind + ": " + compact.height,
+        );
+      }
       const range = page.locator("harborline-weather-feature .weather-range");
       await range.waitFor({ state: "visible", timeout: 3500 });
       assert.equal(
@@ -350,17 +440,15 @@ try {
           );
           assert.equal(await trigger.getAttribute("aria-haspopup"), "dialog");
         }
-        if (
-          surface === "Calendar / Home" ||
-          surface === "Washer / Appliances"
-        ) {
+        if (surface === "Calendar / Home" || surface.endsWith("/ Appliances")) {
           const tag =
             surface === "Calendar / Home"
               ? "harborline-ui-home-calendar"
               : "harborline-appliance-cycle-card";
           const base = page
             .locator(tag)
-            .locator("ha-card[data-harborline-card]");
+            .locator("ha-card[data-harborline-card]")
+            .filter({ has: trigger });
           await base.waitFor({ state: "visible" });
           assert.equal(
             await base.locator(".card-surface__trigger").count(),
@@ -410,13 +498,26 @@ try {
           overflow: item.scrollWidth - item.clientWidth,
         }));
         assert(inline.styled, label);
-        const channels = color.slice(1).match(/../g);
+        const drawerColor =
+          palette === "harborline" ? (dark ? "#142135" : "#f6f8fc") : color;
+        const channels = drawerColor.slice(1).match(/../g);
         assert(channels);
         assert.equal(
           inline.color,
           `rgb(${channels.map((part) => parseInt(part, 16)).join(", ")})`,
           label,
         );
+        if (surface === "Dishwasher / Appliances") {
+          await dialog.getByText("Rinse aid", { exact: true }).waitFor();
+          await dialog.getByText("PowerDisk", { exact: true }).waitFor();
+        }
+        const close = dialog
+          .locator("button.close-sheet, button.harborline-drawer-dismiss")
+          .first();
+        const closeBox = await close.boundingBox();
+        if (closeBox && width > 700) {
+          assert.equal(Math.round(closeBox.width), 44, label + " close target");
+        }
         assert(inline.overflow <= 2, `${label}: horizontal overflow`);
         if (surface === "Activity / Security") {
           if (activityPaging) {
@@ -549,7 +650,7 @@ try {
         proof,
         brokenDrawerStyles
           ? "(Activity drawer with failed styles)"
-          : "(4 drawers, " +
+          : "(6 drawers, " +
               (legacySecurity ? "legacy" : "shared") +
               " Activity)",
       );
@@ -565,10 +666,15 @@ try {
     320, 390, 700, 701, 768, 1024, 1049, 1050, 1299, 1300, 1366,
   ];
   const sizes = galleryWidths.flatMap((width) =>
-    [false, true].map((dark) => ({ width, dark })),
+    [false, true].flatMap((dark) => [
+      { width, dark, themed: false },
+      ...([390, 1366].includes(width) ? [{ width, dark, themed: true }] : []),
+    ]),
   );
+  const visualProof = process.env.HARBORLINE_VISUAL_ARTIFACTS;
+  if (visualProof) await mkdir(visualProof, { recursive: true });
   const coverage = new Set<string>();
-  for (const { width, dark } of sizes) {
+  for (const { width, dark, themed } of sizes) {
     for (const viewConfig of example.views) {
       const page = await browser.newPage({
         viewport: { width, height: 900 },
@@ -612,10 +718,11 @@ try {
             String(card.presentation ?? card.kind ?? card.period ?? "default"),
         );
       }
-      const testIsolation = viewConfig.path === "home" && width === 390 && dark;
-      const pairFixtures = width === 390 && dark;
+      const testIsolation =
+        viewConfig.path === "home" && width === 390 && dark && !themed;
+      const pairFixtures = width === 390 && dark && !themed;
       const mounted = await page.evaluate(
-        async ({ cards, dark, pairFixtures, testIsolation }) => {
+        async ({ cards, dark, themed, pairFixtures, testIsolation }) => {
           const view = document.querySelector("main");
           if (!view) throw Error("Missing gallery mount");
           view.style.setProperty(
@@ -630,6 +737,24 @@ try {
             "--primary-color",
             dark ? "#b9d3f9" : "#203a60",
           );
+          view.style.setProperty(
+            "--ha-card-border-radius",
+            themed ? "22px" : "17px",
+          );
+          if (themed) {
+            for (const [name, value] of Object.entries({
+              "--harborline-radius-card": "22px",
+              "--harborline-radius-hero": "24px",
+              "--ha-card-background": dark ? "#1b283a" : "#fffdfa",
+              "--primary-text-color": dark ? "#f5f3ee" : "#17263a",
+              "--secondary-text-color": dark ? "#bfcee0" : "#4b5c74",
+              "--harborline-drawer-surface": dark ? "#142135" : "#f6f8fc",
+              "--harborline-drawer-raised": dark ? "#1a2a40" : "#e8eff7",
+              "--harborline-drawer-ink": dark ? "#eff4fb" : "#132740",
+              "--harborline-drawer-muted": dark ? "#b6c3d3" : "#485f79",
+            }))
+              view.style.setProperty(name, value);
+          }
           const states: HomeAssistant["states"] = {};
           const mock = (input: unknown): void => {
             if (
@@ -904,7 +1029,13 @@ try {
           }
           return view.childElementCount;
         },
-        { cards: [...byType.values()], dark, pairFixtures, testIsolation },
+        {
+          cards: [...byType.values()],
+          dark,
+          themed,
+          pairFixtures,
+          testIsolation,
+        },
       );
       assert.equal(mounted, byType.size, `${viewConfig.path} gallery ${width}`);
       await page.waitForFunction(() =>
@@ -912,6 +1043,80 @@ try {
           (element) => element.shadowRoot?.children.length,
         ),
       );
+      await page.waitForFunction(() => {
+        function ready(root: Document | ShadowRoot | HTMLElement): boolean {
+          return (
+            Array.from(root.querySelectorAll("link[rel=stylesheet]")).every(
+              (link) => Boolean((link as HTMLLinkElement).sheet),
+            ) &&
+            Array.from(root.querySelectorAll("*")).every(
+              (node) => !node.shadowRoot || ready(node.shadowRoot),
+            )
+          );
+        }
+        return ready(document.querySelector("main")!);
+      });
+      // Check the actual shared shells, not merely registered custom elements.
+      const surfaces = page.locator(
+        "main ha-card[data-harborline-surface]:visible",
+      );
+      const measured = await surfaces.evaluateAll((elements) =>
+        elements.map((element) => {
+          const style = getComputedStyle(element);
+          const bounds = element.getBoundingClientRect();
+          return {
+            surface: element.getAttribute("data-harborline-surface"),
+            radius: style.borderTopLeftRadius,
+            width: bounds.width,
+            right: bounds.right,
+            left: bounds.left,
+            padding: style.padding,
+          };
+        }),
+      );
+      for (const entry of measured) {
+        assert(
+          entry.width > 0 && entry.left >= -2 && entry.right <= width + 2,
+          viewConfig.path + " card overflows " + JSON.stringify(entry),
+        );
+        if (entry.surface === "standard")
+          assert.equal(
+            entry.radius,
+            themed ? "22px" : "17px",
+            viewConfig.path + " standard radius",
+          );
+      }
+      const actions = await page
+        .locator("main [data-harborline-card] .card-surface__trigger:visible")
+        .evaluateAll((elements) =>
+          elements.map((node) => {
+            const style = getComputedStyle(node);
+            return [style.width, style.height, style.borderRadius];
+          }),
+        );
+      for (const action of actions)
+        assert.deepEqual(
+          action,
+          ["34px", "34px", "8px"],
+          viewConfig.path + " shared details action",
+        );
+      if (visualProof && [390, 1366].includes(width)) {
+        await page.screenshot({
+          path: resolve(
+            visualProof,
+            viewConfig.path +
+              "-" +
+              width +
+              "-" +
+              (dark ? "dark" : "light") +
+              "-" +
+              (themed ? "harborline" : "default") +
+              ".png",
+          ),
+          animations: "disabled",
+          fullPage: true,
+        });
+      }
       if (testIsolation) {
         const first = page.locator("#weather-first .wx-now .temp");
         const second = page.locator("#weather-second .wx-now .temp");

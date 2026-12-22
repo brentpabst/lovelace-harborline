@@ -1,9 +1,0 @@
-.weather-editor,.weather-editor-options{display:grid;gap:10px;font:inherit}
-.weather-editor label{display:grid;gap:4px;font-weight:600}
-.weather-editor input:not([type=checkbox]){width:100%;box-sizing:border-box;min-height:42px;border:1px solid var(--divider-color,#bbc5ce);border-radius:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#17263a);font:inherit;padding:5px 9px}
-.weather-editor p{font-size:.875rem;margin:0;color:var(--secondary-text-color,#526279)}
-.weather-editor-advanced{border-top:1px solid var(--divider-color,#bbc5ce);padding-top:4px}
-.weather-editor-advanced summary{font-weight:600;min-height:44px;align-content:center;cursor:pointer}
-.weather-editor-options{padding:3px 0 6px}
-.weather-editor .weather-editor-toggle{display:flex;flex-wrap:wrap;align-items:center;min-height:40px;gap:8px}
-.weather-editor :focus-visible{outline:2px solid var(--primary-color,#203a60);outline-offset:2px}

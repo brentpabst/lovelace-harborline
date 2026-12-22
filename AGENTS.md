@@ -5,6 +5,7 @@
 - Inspect existing entity domains, supported capabilities and exact behavior. Unknown/unavailable is not zero. Keep device and history logic out of styles and layout.
 - Preserve explicit hardware commands, user PIN flow, obstruction guards and confirmation on critical actions. Never operate live equipment to verify a change. Prefer explicit device commands with confirmation and fail closed when availability or capability is unknown. Verify capability failure modes with mocks.
 - Generate a narrow diff. Use schema/YAML syntax checks and reject duplicate keys. Do not edit generated dist by hand. Keep all actual entity IDs, locations, private URLs, credentials, dumps, companion-notification configuration and backups out of Git and build artifacts.
+- For any visual change, first add a regression assertion that reproduces the defect. Check all existing gallery variants through shared style contracts and retain synthetic visual artifacts. Do not silently update a baseline to accept a defect.
 - Start in staging. Test all four tabs at desktop and phone widths, light/dark, each affected breakpoint, and affected no-data/error/long-content states. Exercise nested drawers, focus, keyboard/touch, actions with mocks, caching and cold first paint. Label fixture results. Do not claim physical iPhone testing from a Chromium viewport.
 - Do not deploy without owner approval for scope. Preserve unrelated HA resources and maintain a rollback artifact. Report the exact changed files, include the complete changed YAML for deployment and distinguish staging from live.
 

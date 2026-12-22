@@ -1,4 +1,10 @@
-import { entity, flag, form, text } from "../ui/editor-schema.mjs";
+import {
+  entity,
+  flag,
+  form,
+  teamColorFields,
+  text,
+} from "../ui/editor-schema.mjs";
 import { escapeHtml as html } from "../ui/markup.mjs";
 import { renderCardShell } from "../ui/chrome.mjs";
 /* Desktop Team Tracker shares the mobile pill's data, logo validation and details dialog. */
@@ -18,7 +24,12 @@ class NavyTeamScoreboard extends TeamTracker {
   }
   static getConfigForm() {
     return form(
-      [text("title"), entity("entity", ["sensor"], true), flag("show_details")],
+      [
+        text("title"),
+        entity("entity", ["sensor"], true),
+        flag("show_details", true),
+        ...teamColorFields(),
+      ],
       { entity: "Team Tracker sensor" },
     );
   }

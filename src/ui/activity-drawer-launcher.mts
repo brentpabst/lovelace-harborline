@@ -1,5 +1,4 @@
 import type { HomeAssistant, LovelaceCard } from "../types.js";
-import { asset } from "./assets.mjs";
 import { choiceButton, drawer } from "./chrome.mjs";
 import {
   attachHarborlineSharedStyle,
@@ -32,22 +31,6 @@ export async function activityTimelineReady(current: () => boolean) {
     await new Promise<void>((resolve) => setTimeout(resolve, 40));
   }
   return false;
-}
-
-/** Preserve the existing native Sections spacing without changing routes or navigation. */
-export function attachActivitySectionsSpacing(host: HTMLElement) {
-  for (
-    let root = host.getRootNode();
-    root instanceof ShadowRoot;
-    root = root.host.getRootNode()
-  ) {
-    if (root.host.localName !== "hui-sections-view") continue;
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = asset("dashboard/styles/theme/sections-gutters.css");
-    root.append(link);
-    return link;
-  }
 }
 
 /** Private composition of the existing choice button, drawer and timeline. */
