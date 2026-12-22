@@ -448,6 +448,11 @@ ha-card[data-harborline-card][data-harborline-activation="header"]
   }
 }
 
+:host(harborline-card) {
+  display: block;
+  min-inline-size: 0;
+}
+
 /* Hide duplicate child chrome through standard HA theme inputs, not child internals. */
 .embedded-card-content {
   min-inline-size: 0;
