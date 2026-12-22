@@ -302,6 +302,8 @@ try {
       await page.keyboard.press("Escape");
       await configured.waitFor({ state: "hidden" });
       assert(await trigger.evaluate((button) => button.matches(":focus")));
+      // Closing the dialog is synchronous; its close event clears the route.
+      await page.waitForURL((url) => url.hash === "");
       await page
         .locator("harborline-page-heading")
         .filter({
