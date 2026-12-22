@@ -181,7 +181,15 @@ try {
           hass: { callWS(args: object): Promise<unknown> };
         };
         await app.hass.callWS({
+          type: "lovelace/dashboards/create",
+          url_path: "header-editor-fixture",
+          title: "Header editor fixture",
+          require_admin: false,
+          show_in_sidebar: false,
+        });
+        await app.hass.callWS({
           type: "lovelace/config/save",
+          url_path: "header-editor-fixture",
           config: {
             title: "Header editor fixture",
             views: [
@@ -207,7 +215,7 @@ try {
           },
         });
       });
-      await page.goto(new URL("/lovelace/editor", origin).href);
+      await page.goto(new URL("/header-editor-fixture/editor", origin).href);
       await page
         .getByRole("heading", { name: "Before visual edit", exact: true })
         .waitFor();
@@ -233,8 +241,12 @@ try {
             callWS(args: object): Promise<{ views: { cards: object[] }[] }>;
           };
         };
-        return (await app.hass.callWS({ type: "lovelace/config" })).views[0]
-          .cards[0];
+        return (
+          await app.hass.callWS({
+            type: "lovelace/config",
+            url_path: "header-editor-fixture",
+          })
+        ).views[0].cards[0];
       });
       assert.deepEqual(saved, {
         type: "custom:harborline-page-heading",
