@@ -17,7 +17,7 @@ This is the source map, not a recommendation to install every listed library. Na
 - [Harborline Theme](https://github.com/brentpabst/lovelace-harborline-theme) owns the optional palette and offline fonts. Cards use theme variables or local/system fallbacks and never fetch web fonts.
 - Hardware integrations (e.g. weather provider/station, camera, team data, appliances) are instance dependencies. This project reads their bound HA entities; it does not install or configure them.
 
-## Architecture references, not required installs
+## Architecture references and optional installs
 
-- [Mushroom](https://github.com/piitaya/lovelace-mushroom): shared presentation and theme tokens, feature-local configuration and editor, one build entry. Borrow the separation, not its aesthetics or tag names.
+- [Mushroom](https://github.com/piitaya/lovelace-mushroom): shared presentation and theme tokens, feature-local configuration and editor, one build entry. Borrow the separation, not its aesthetics. Only the specifically configured Mushroom Entity Card slot is an optional runtime integration; the package is not a requirement.
 - HA [Tile features](https://www.home-assistant.io/dashboards/features/) and [native actions](https://www.home-assistant.io/dashboards/actions/) are the first choice for controls. [Button Card](https://github.com/custom-cards/button-card) templates and [Bubble Card](https://github.com/Clooos/Bubble-Card) are comparisons, not dependencies and not reasons to replace existing drawers.
