@@ -313,15 +313,23 @@ async function recordThemedHeading(
   // sample the palette while the stock theme is still being initialized.
   const expectedCanvas =
     proofTheme.Harborline.modes[palette]["harborline-canvas"].toLowerCase();
-  await page.waitForFunction(
-    ({ element, expected }) =>
-      element?.isConnected &&
+  // Re-resolve the locator after each paint; cold startup can replace the H1.
+  const deadline = Date.now() + 30_000;
+  let actualCanvas: string;
+  do {
+    actualCanvas = await heading.evaluate((element) =>
       getComputedStyle(element)
         .getPropertyValue("--harborline-canvas")
         .trim()
-        .toLowerCase() === expected,
-    { element: await heading.elementHandle(), expected: expectedCanvas },
-    { timeout: 30_000 },
+        .toLowerCase(),
+    );
+    if (actualCanvas === expectedCanvas) break;
+    await page.waitForTimeout(100);
+  } while (Date.now() < deadline);
+  assert.equal(
+    actualCanvas,
+    expectedCanvas,
+    `Harborline palette: ${width} ${palette}`,
   );
   await page.waitForFunction(() => {
     const families = [...document.fonts].map((font) =>
@@ -441,6 +449,16 @@ try {
       isMobile: width === 390,
       timezoneId: nativeNavigation ? "Pacific/Honolulu" : undefined,
     });
+    if (proofTheme) {
+      // Seed the same per-browser preference used by HA's theme picker. Pixel
+      // emulation alone does not control a persisted HA profile's color mode.
+      await context.addInitScript((dark) => {
+        window.localStorage.setItem(
+          "selectedTheme",
+          JSON.stringify({ theme: "Harborline", dark }),
+        );
+      }, colorScheme === "dark");
+    }
     const deviceWrites: string[] = [];
     const mockedClimateCalls: Record<string, unknown>[] = [];
     let checkingNativeControls = false;
