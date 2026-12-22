@@ -73,6 +73,29 @@ try {
         Number.isFinite(Number.parseFloat(await temp.innerText())),
         "HA should supply a numeric weather reading",
       );
+    } else if (artifact.tag === "harborline-ui-station-rain") {
+      const today = card.locator(".wx-rain-pair").getByText(/0\.31/);
+      await today.waitFor();
+      await card.getByText("No last-strike reading available").waitFor();
+    } else if (artifact.tag === "harborline-ui-station-forecast") {
+      await card.getByText("Next 24 hours", { exact: true }).waitFor();
+      const forecast = card.locator(".wx-fcast-hourly li");
+      await forecast.first().waitFor();
+      assert(
+        (await forecast.count()) >= 10,
+        "The native hourly forecast supplies rows",
+      );
+      assert.match(await forecast.first().innerText(), /°/);
+    } else if (artifact.tag === "harborline-security-cameras") {
+      await card.getByText("Camera unavailable", { exact: true }).waitFor();
+      assert.equal(await card.locator("ha-camera-stream").count(), 0);
+    } else if (artifact.tag === "harborline-security-timeline") {
+      const events = card.getByRole("list", { name: "Recorded events" });
+      await events
+        .getByText(/Standalone contact/)
+        .first()
+        .waitFor({ timeout: 30000 });
+      assert.match(await events.innerText(), /opened/i);
     } else if (artifact.tag === "harborline-page-heading") {
       await card.getByRole("heading", { name: "Standalone header" }).waitFor();
       const native = card.locator("hui-tile-card");

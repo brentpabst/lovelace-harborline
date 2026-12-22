@@ -27,6 +27,28 @@ const selected = process.env.HARBORLINE_STANDALONE;
 const standalone = standaloneArtifacts.find(({ tag }) => tag === selected);
 assert(!selected || standalone, "Unknown standalone card artifact");
 const nativeStandaloneConfig: Record<string, object> = {
+  "harborline-ui-station-rain": {
+    entities: {
+      precipitation_today:
+        "sensor.harborline_example_station_precipitation_today",
+    },
+  },
+  "harborline-ui-station-forecast": {
+    entity: "weather.harborline_example_forecast",
+    period: "hourly",
+  },
+  "harborline-security-cameras": {
+    cameras: ["camera.harborline_example_unavailable"],
+  },
+  "harborline-security-timeline": {
+    sources: [
+      {
+        entity: "binary_sensor.harborline_example_sample_contact",
+        role: "door",
+        label: "Standalone contact",
+      },
+    ],
+  },
   "harborline-page-heading": {
     title: "Standalone header",
     slots: {
@@ -219,7 +241,9 @@ try {
     resolve(volume, "harborline.json"),
     JSON.stringify(exportedDashboard),
   );
-  const baseConfig = configuration({});
+  const baseConfig =
+    configuration({}) +
+    (selected === "harborline-security-timeline" ? "history: {}\n" : "");
   const config: { lovelace: { resources: { url: string; type: string }[] } } =
     parse(baseConfig);
   if (standalone)
@@ -350,6 +374,37 @@ try {
       response.ok,
       "Fixture " + entity + " failed: HTTP " + response.status,
     );
+  }
+  if (selected === "harborline-security-timeline") {
+    const opened = await request(
+      "/api/states/binary_sensor.harborline_example_sample_contact",
+      json(
+        { state: "on", attributes: { device_class: "door" } },
+        authorization,
+      ),
+    );
+    assert(opened.ok, "Could not seed the fictional door event");
+    const contact = "binary_sensor.harborline_example_sample_contact";
+    const start = new Date(Date.now() - 60000).toISOString();
+    const params = new URLSearchParams({ filter_entity_id: contact });
+    const deadline = Date.now() + 20000;
+    let recorded = false;
+    while (Date.now() < deadline) {
+      const response = await request(
+        "/api/history/period/" + start + "?" + params,
+        { headers: authorization },
+      );
+      if (response.ok) {
+        const history = (await response.json()) as { state: string }[][];
+        const states = history.flat().map(({ state }) => state);
+        if (states.includes("off") && states.includes("on")) {
+          recorded = true;
+          break;
+        }
+      }
+      await delay(500);
+    }
+    assert(recorded, "Fictional door transition did not reach native Recorder");
   }
   // The HTTP onboarding endpoints can become reachable before template platforms finish setup.
   const weatherPath = "/api/states/weather.harborline_example_forecast";
