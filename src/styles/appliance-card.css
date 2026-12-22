@@ -29,6 +29,9 @@ ha-card[data-kind="dishwasher"] {
   border-bottom: 1px solid var(--divider-color, #2c3d51);
 }
 .status,
+.status {
+  overflow-wrap: anywhere;
+}
 .time {
   min-width: 0;
 }
@@ -61,6 +64,13 @@ ha-card[data-kind="dishwasher"] {
 }
 .foot {
   padding-top: 13px;
+  display: grid;
+  gap: var(--ds-card-content-gap, 8px);
+}
+.next-stage {
+  margin-block-start: 3px;
+  font-size: 0.75rem;
+  color: var(--secondary-text-color, var(--ds-ink));
 }
 .track {
   display: flex;

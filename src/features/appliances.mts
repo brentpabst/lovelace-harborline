@@ -850,6 +850,30 @@ const modalIcon = (name: string, cls?: string) => {
 };
 let sheetCounter = 0;
 
+// The card and drawer share the same read-only estimate and labels.
+function cycleTimebar(
+  view: ReturnType<typeof applianceState>,
+  className: "cycle-countdown-bar" | "sheet-timebar",
+) {
+  if (view.progress === null) return null;
+  const meter = el("div");
+  meter.dataset.harborlinePattern = "countdown";
+  const labels = el("div", "countdown-labels");
+  const elapsed = view.runningDetails.find((fact) => fact.label === "Elapsed");
+  if (elapsed) labels.append(el("span", null, elapsed.value + " elapsed"));
+  const remaining = el("span", "countdown-remaining", view.eta + " remaining");
+  remaining.setAttribute("aria-hidden", "true"); // conveyed by the progress value
+  labels.append(remaining);
+  const bar = el("progress", className);
+  bar.dataset.harborlinePattern = "progress";
+  bar.max = 1000;
+  bar.value = view.progress;
+  bar.setAttribute("aria-label", "Estimated cycle time remaining");
+  bar.setAttribute("aria-valuetext", view.eta + " remaining");
+  meter.append(labels, bar);
+  return meter;
+}
+
 class HarborlineApplianceCycleCard extends HTMLElement {
   declare root: HTMLElement;
   declare cssLink: HTMLLinkElement;
@@ -1245,7 +1269,9 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     const lock =
       this.sheetBusy ||
       (Date.now() < this.sheetLockUntil && v.mode === this.sheetLockMode);
-    const extras = [...v.runningDetails];
+    const extras = v.runningDetails.filter(
+      (fact) => v.progress === null || fact.label !== "Elapsed",
+    );
     if (v.finishedAt)
       extras.push({ label: "Last cycle finished", value: v.finishedAt });
     if (c.kind === "dishwasher") {
@@ -1348,14 +1374,8 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       );
     else if (v.course && !["paused", "finished"].includes(v.mode))
       summary.append(el("div", "sheet-caption", v.course));
-    if (v.progress !== null) {
-      const p = el("progress", "sheet-timebar");
-      p.max = 1000;
-      p.value = v.progress;
-      p.setAttribute("aria-label", "Estimated time remaining");
-      p.setAttribute("aria-valuetext", v.eta + " left");
-      summary.append(p);
-    }
+    const meter = cycleTimebar(v, "sheet-timebar");
+    if (meter) summary.append(meter);
     content.append(summary);
     if (steps.length) {
       const timeline = el("section", "sheet-section");
@@ -1429,6 +1449,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       const details = el("section", "sheet-section");
       details.append(el("h3", null, "Cycle details"));
       const facts = el("dl", "sheet-facts");
+      facts.dataset.harborlinePattern = "metric-list";
       for (const { label, value } of extras) {
         const fact = el("div", label === "Last cycle finished" ? "wide" : "");
         fact.append(el("dt", null, label), el("dd", null, value));
@@ -1534,34 +1555,17 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       body.append(time);
     }
     const foot = el("div", "foot");
-    if (v.progress !== null) {
-      const bar = el("progress", "cycle-countdown-bar");
-      bar.max = 1000;
-      bar.value = v.progress;
-      bar.setAttribute("aria-label", "Estimated cycle time remaining");
-      bar.setAttribute("aria-valuetext", v.eta + " remaining");
-      foot.append(bar);
+    const meter = cycleTimebar(v, "cycle-countdown-bar");
+    if (meter) foot.append(meter);
+    const facts = el("dl", "cycle-facts");
+    facts.dataset.harborlinePattern = "metric-list";
+    for (const { label, value } of v.runningDetails) {
+      if (meter && label === "Elapsed") continue;
+      const pair = el("div", "cycle-fact");
+      pair.append(el("dt", null, label), el("dd", null, value));
+      facts.append(pair);
     }
-    if (v.runningDetails.length) {
-      const timing = el("dl", "cycle-facts cycle-timing"),
-        extras = el("dl", "cycle-facts cycle-extras");
-      v.runningDetails.forEach(({ label, value }) => {
-        const pair = el("div", "cycle-fact");
-        pair.append(el("dt", null, label), el("dd", null, value));
-        if (
-          ["Started", "Elapsed", "Est. start", "Est. finish"].includes(label)
-        ) {
-          pair.classList.add(
-            label === "Started" || label === "Est. start"
-              ? "fact-started"
-              : "fact-elapsed",
-          );
-          timing.append(pair);
-        } else extras.append(pair);
-      });
-      if (timing.childElementCount) foot.append(timing);
-      if (extras.childElementCount) foot.append(extras);
-    }
+    if (facts.childElementCount) foot.append(facts);
     if (v.flow) {
       const track = el("ol", "track");
       track.setAttribute("aria-label", "Cycle stages");

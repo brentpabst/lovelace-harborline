@@ -33,7 +33,7 @@
     var(--harborline-font-body, var(--ds-font-ui));
   --ds-standard-title-case: uppercase;
   --ds-standard-tracking: 0.045em;
-  --ds-standard-title-color: var(--primary-color, var(--ds-ink));
+  --ds-standard-title-color: var(--harborline-accent, var(--ds-ink));
 }
 :host([harborline-ui-dark]) {
   --ds-ink: var(--primary-text-color, #f5f3ee);
@@ -87,6 +87,10 @@ ha-card[data-harborline-card][data-harborline-inset="full-bleed"]:has(
   > [data-harborline-card-content] {
   display: block;
   margin-inline: calc(-1 * var(--ds-card-inline-inset));
+}
+ha-card[data-harborline-card][data-harborline-inset="full-bleed"]
+  > [data-harborline-pattern="card-header"] {
+  margin-block-end: 0;
 }
 [data-harborline-title="page"][data-harborline-title] {
   font: var(--ds-page-title);
@@ -157,9 +161,94 @@ ha-card[data-harborline-card][data-harborline-surface="standard"]
 [data-harborline-pattern="metric"] {
   font-variant-numeric: tabular-nums;
 }
+/* Read-only native progress. Other HA controls must opt in explicitly. */
 progress[data-harborline-pattern="progress"] {
-  border-radius: 999px;
+  --progress-fill: var(
+    --ds-progress-fill,
+    var(--harborline-ui-accent, var(--primary-color, #203a60))
+  );
+  --progress-track: var(
+    --ds-progress-track,
+    color-mix(in srgb, var(--progress-fill) 18%, var(--ds-surface))
+  );
+  --progress-radius: var(--harborline-radius-pill, 999px);
+  appearance: none;
+  display: block;
+  inline-size: 100%;
+  block-size: 6px;
+  border: 0;
+  border-radius: var(--progress-radius);
+  background: var(--progress-track);
   overflow: hidden;
+}
+progress[data-harborline-pattern="progress"]::-webkit-progress-bar {
+  background: var(--progress-track);
+  border-radius: var(--progress-radius);
+}
+progress[data-harborline-pattern="progress"]::-webkit-progress-value {
+  background: var(--progress-fill);
+  border-radius: var(--progress-radius);
+}
+progress[data-harborline-pattern="progress"]::-moz-progress-bar {
+  background: var(--progress-fill);
+  border-radius: var(--progress-radius);
+}
+@media (forced-colors: active) {
+  progress[data-harborline-pattern="progress"] {
+    --progress-fill: Highlight;
+    --progress-track: Canvas;
+    border: 1px solid CanvasText;
+    forced-color-adjust: none;
+  }
+}
+[data-harborline-pattern="countdown"] {
+  display: grid;
+  gap: 5px;
+  min-inline-size: 0;
+}
+[data-harborline-pattern="countdown"] > .countdown-labels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ds-card-content-gap);
+  color: var(--ds-metric-muted, var(--secondary-text-color, var(--ds-ink)));
+  font: 650 0.75rem/1.25 var(--ds-font-ui);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+[data-harborline-pattern="countdown"] .countdown-remaining {
+  grid-column: 2;
+  text-align: end;
+}
+dl[data-harborline-pattern="metric-list"] {
+  display: grid;
+  grid-template-columns: var(
+    --ds-metric-columns,
+    repeat(auto-fit, minmax(min(100%, 7.25rem), 1fr))
+  );
+  gap: var(--ds-metric-list-gap, var(--ds-card-content-gap));
+  margin: 0;
+  min-inline-size: 0;
+}
+dl[data-harborline-pattern="metric-list"] > div {
+  display: grid;
+  grid-template-columns: var(
+    --ds-metric-pair-columns,
+    minmax(0, auto) minmax(0, 1fr)
+  );
+  align-items: baseline;
+  gap: var(--ds-metric-pair-row-gap, 3px) 6px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+dl[data-harborline-pattern="metric-list"] > div > dt {
+  color: var(--ds-metric-muted, var(--secondary-text-color, var(--ds-ink)));
+  font-size: var(--ds-metric-label-size, 0.75rem);
+}
+dl[data-harborline-pattern="metric-list"] > div > dd {
+  margin: 0;
+  font-size: var(--ds-metric-value-size, 0.8125rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 [data-harborline-pattern="trend"] {
   font-variant-numeric: tabular-nums;
@@ -357,4 +446,21 @@ ha-card[data-harborline-card][data-harborline-activation="header"]
   [data-harborline-card] .card-surface__trigger:hover svg {
     opacity: 1;
   }
+}
+
+/* Hide duplicate child chrome through standard HA theme inputs, not child internals. */
+.embedded-card-content {
+  min-inline-size: 0;
+  --ha-card-background: transparent;
+  --ha-card-border-width: 0px;
+  --ha-card-box-shadow: none;
+  --ha-card-border-radius: 0px;
+}
+.embedded-card .micro {
+  margin: 0;
+  color: var(--secondary-text-color, currentColor);
+  overflow-wrap: anywhere;
+}
+.embedded-card[data-harborline-inset="full-bleed"] .micro {
+  padding-inline: var(--ds-card-inline-inset);
 }

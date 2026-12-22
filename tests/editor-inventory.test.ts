@@ -68,6 +68,12 @@ test("every registered Harborline card and compatibility presentation has a visu
         typeof type.getConfigElement === "function",
       "YAML-only card: " + tag,
     );
+    if (tag === "harborline-card")
+      assert.equal(
+        typeof type.getConfigForm,
+        "function",
+        "The generic editor is discoverable by the same schema tooling",
+      );
     if (type.getConfigForm)
       assert(type.getConfigForm().schema.length > 0, "Empty editor: " + tag);
   }

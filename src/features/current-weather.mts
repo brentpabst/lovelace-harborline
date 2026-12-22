@@ -70,6 +70,7 @@ export function weatherEditorFields(extraStation: string[] = []) {
       "Display",
       [
         flag("compact"),
+        flag("responsive"),
         flag("hide_forecast"),
         flag("ambient_motion", true),
         flag("show_heading", true),
@@ -374,6 +375,7 @@ export function createCurrentWeather(
       }, 45000);
     }
     disconnectedCallback() {
+      super.disconnectedCallback();
       clearInterval(this.timer);
       this.timer = null;
       this.request = null;

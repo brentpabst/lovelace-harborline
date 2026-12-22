@@ -7,6 +7,7 @@ on:
         "feat/34-header-artifact",
         "feat/35-native-demo-headings",
         "feat/35-shared-home-masthead",
+        "feat/119-embedded-card",
         "main",
       ]
     paths:
@@ -14,6 +15,11 @@ on:
       - "dashboards/harborline.example.json"
       - "scripts/make-demo.ts"
       - "tests/demo-headings.test.ts"
+      - "tests/ha-card-shell-parity.ts"
+      - "tests/shared-shell-browser.ts"
+      - "src/styles/theme.css"
+      - "src/ui/chrome.mts"
+      - "src/ui/embedded-card.mts"
       - "tests/browser.ts"
       - "tests/ha-disposable.ts"
       - "tests/ha-fixtures.ts"
@@ -62,6 +68,13 @@ jobs:
           if [ -d .local/proof-theme ]; then
             test "$(git -C .local/proof-theme rev-parse HEAD)" = "$HARBORLINE_HEADER_THEME_REVISION"
           fi
+      - name: Install the pinned public Mini Graph fixture
+        run: |
+          file="$RUNNER_TEMP/harborline-mini-graph.js"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 \
+            https://github.com/kalkih/mini-graph-card/releases/download/v0.13.0/mini-graph-card-bundle.js -o "$file"
+          printf '%s  %s\n' 4d8b986f3cd693c0f7771d2f5574008bc39c45ecb450aec067906150be2dfabd "$file" | sha256sum --check
+          echo "HARBORLINE_TEST_MINI_GRAPH_MODULE=$file" >> "$GITHUB_ENV"
       - run: npm run test:ha:disposable
         env:
           HARBORLINE_VERIFY_THEME: ${{ matrix.theme == 'harborline' && '1' || '0' }}

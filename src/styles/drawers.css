@@ -279,6 +279,9 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]
 }
 .harborline-appliance-sheet .sheet-summary {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   gap: 5px;
   padding: 14px 16px;
   background: var(--sheet-tile);
@@ -302,26 +305,13 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
-.harborline-appliance-sheet .sheet-timebar {
-  appearance: none;
-  width: 100%;
-  height: 6px;
-  margin-top: 8px;
-  background: var(--sheet-track);
-  border: 0;
-  border-radius: 99px;
-}
-.harborline-appliance-sheet .sheet-timebar::-webkit-progress-bar {
-  background: var(--sheet-track);
-  border-radius: 99px;
-}
-.harborline-appliance-sheet .sheet-timebar::-webkit-progress-value {
-  background: var(--sheet-accent);
-  border-radius: 99px;
-}
-.harborline-appliance-sheet .sheet-timebar::-moz-progress-bar {
-  background: var(--sheet-accent);
-  border-radius: 99px;
+.harborline-appliance-sheet
+  .sheet-summary
+  [data-harborline-pattern="countdown"] {
+  --ds-progress-track: var(--sheet-track);
+  --ds-progress-fill: var(--sheet-accent);
+  --ds-metric-muted: var(--sheet-muted);
+  margin-block-start: 5px;
 }
 .harborline-appliance-sheet .sheet-section {
   display: grid;
@@ -433,9 +423,12 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]
   flex: 1;
 }
 .harborline-appliance-sheet .sheet-facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  --ds-metric-columns: repeat(2, minmax(0, 1fr));
+  --ds-metric-list-gap: 6px;
+  --ds-metric-pair-columns: minmax(0, 1fr);
+  --ds-metric-muted: var(--sheet-muted);
+  --ds-metric-label-size: var(--sheet-label-size);
+  --ds-metric-value-size: var(--sheet-body-size);
 }
 .harborline-appliance-sheet .sheet-facts div {
   background: var(--sheet-tile);
@@ -446,14 +439,6 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]
 }
 .harborline-appliance-sheet .sheet-facts .wide {
   grid-column: 1/-1;
-}
-.harborline-appliance-sheet .sheet-facts dt {
-  color: var(--sheet-muted);
-  font-size: 11px;
-}
-.harborline-appliance-sheet .sheet-facts dd {
-  font-weight: 700;
-  margin-top: 3px;
 }
 .harborline-appliance-sheet .sheet-history {
   display: flex;

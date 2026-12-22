@@ -268,6 +268,22 @@ export const standaloneArtifacts = [
   applianceArtifact,
   ...homeArtifacts,
   headingArtifact,
+  {
+    entry: "ui/embedded-card.mjs",
+    tag: "harborline-card",
+    file: "harborline-card.zip",
+    files: [
+      "LICENSE",
+      "ui/embedded-card.mjs",
+      "entity-id.mjs",
+      "styles/card-shell.css",
+      "ui/child-card-host.mjs",
+      "ui/editor-schema.mjs",
+      "ui/chrome.mjs",
+      "ui/markup.mjs",
+      "styles/theme.css",
+    ],
+  },
 ] as const;
 
 export async function packageStandaloneArtifacts(directory = root) {

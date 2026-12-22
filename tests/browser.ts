@@ -8,6 +8,10 @@ import type { Locator, Page } from "playwright";
 import { parse } from "yaml";
 import { demoCalendar } from "./ha-fixtures.ts";
 import { checkSharedShellStyles } from "./shared-shell-browser.ts";
+import {
+  shellParityPath,
+  verifyCardShellParity,
+} from "./ha-card-shell-parity.ts";
 
 const localRoot = await realpath(resolve(".local"));
 const state = await realpath(
@@ -49,7 +53,8 @@ const proofTheme:
       ),
     )
   : undefined;
-const themeMeasurements: object[] = [];
+const themeMeasurements: { view: string; width: number; palette: Palette }[] =
+  [];
 
 async function checkHomeMasthead(masthead: Locator, width: number) {
   await masthead
@@ -384,7 +389,12 @@ async function recordThemedHeading(
     "Expected the exact Harborline palette, not stock colors",
   );
   assert.match(title.fontFamily, /^"Harborline Libre Baskerville"/);
-  assert.equal(title.fontSize, width === 390 ? "39px" : "74px");
+  const expectedTitlePx =
+    width <= 700 ? 39 : Math.max(42, Math.min(width * 0.06, 74));
+  assert(
+    Math.abs(parseFloat(title.fontSize) - expectedTitlePx) < 0.01,
+    `Expected ${expectedTitlePx}px at ${width}px, got ${title.fontSize}`,
+  );
   const box = await host.boundingBox();
   const first = await primaryCard.boundingBox();
   assert(box && first);
@@ -439,6 +449,8 @@ try {
   for (const [width, colorScheme] of [
     [390, "dark"],
     [390, "light"],
+    [768, "dark"],
+    [768, "light"],
     [1366, "dark"],
     [1366, "light"],
   ] as const) {
@@ -579,6 +591,25 @@ try {
             "Hello, Harborline!",
           );
           await checkHomeMasthead(canonical, width);
+          const expected = [
+            ["harborline-ui-home-security", ".card.security"],
+            ["harborline-weather-feature", ".card.weather"],
+            ["harborline-hockey-feature", ".card.scoreboard"],
+          ] as const;
+          for (const [tag, full] of expected) {
+            const card = page.locator(tag);
+            assert.equal(await card.count(), 1, proof + " single " + tag);
+            const cardWidth = await card.evaluate((outer, tagName) => {
+              const inner =
+                tagName === "harborline-ui-home-security"
+                  ? outer
+                  : outer.shadowRoot?.firstElementChild;
+              return inner?.clientWidth ?? 0;
+            }, tag);
+            assert(cardWidth > 0, proof + " measured " + tag);
+            const presentation = cardWidth <= 380 ? ".home-status-pill" : full;
+            await card.locator(presentation).waitFor({ state: "visible" });
+          }
         } else {
           await page
             .locator(
@@ -733,6 +764,14 @@ try {
       }
       console.log("PASS", proof);
     }
+    if (process.env.HARBORLINE_TEST_MINI_GRAPH_MODULE)
+      await verifyCardShellParity(
+        page,
+        new URL("/" + route + "/" + shellParityPath, origin),
+        proofRoot,
+        Boolean(proofTheme),
+        colorScheme,
+      );
     if (nativeLayout) {
       await page.goto(new URL(nativePath, origin).href);
       const studio = page
@@ -835,9 +874,17 @@ try {
       JSON.stringify(themeMeasurements, null, 2) + "\n",
     );
 }
-if (proofTheme)
-  assert.equal(
-    themeMeasurements.length,
-    12,
-    "Three views at two widths and two palettes",
+if (proofTheme) {
+  const expected = ["home", "weather", "appliances"].flatMap((view) =>
+    [390, 768, 1366].flatMap((width) =>
+      ["dark", "light"].map((palette) => `${view}:${width}:${palette}`),
+    ),
   );
+  assert.deepEqual(
+    themeMeasurements
+      .map(({ view, width, palette }) => `${view}:${width}:${palette}`)
+      .sort(),
+    expected.sort(),
+    "Each themed view must be measured once at phone, tablet, and desktop widths in both palettes",
+  );
+}

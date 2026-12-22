@@ -328,8 +328,12 @@
   }
 }
 
-/* Shared artwork and motion, with one consistent treatment on both tabs. */
+/* Contain the absolute art even while a presentation stylesheet is pending. */
 :is(.wx-hero-visual, .wx-glimpse-art) {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  pointer-events: none;
   --motion: #284f7d;
   --motion-opacity: 0.46;
   --wx-hero-stroke: 3.25;
@@ -339,7 +343,7 @@
   --motion-opacity: 0.6;
 }
 :is(.wx-hero-visual, .wx-glimpse-art) .atmosphere {
-  inset: 0 -6px;
+  inset: 0;
   z-index: 0;
   mask-image: none;
 }
@@ -389,15 +393,8 @@
   position: relative;
 }
 .wx-glimpse-art {
-  min-width: 0;
   min-height: clamp(84px, 33cqw, 120px);
   align-self: stretch;
-  position: relative;
-  isolation: isolate;
-  pointer-events: none;
-}
-.wx-glimpse-art .atmosphere {
-  inset-inline: 0;
 }
 .wx-glimpse-stage .weather-condition {
   overflow-wrap: anywhere;
