@@ -978,6 +978,9 @@ export function registerStationCards(
     );
   }
   class StationTrend extends MiniTrend {
+    static getStubConfig() {
+      return { presentation: "wind" };
+    }
     static getConfigForm() {
       return form([
         ...stationFields(),
@@ -1515,19 +1518,49 @@ export function registerStationCards(
       );
     }
   }
-  const cards: [StationCardTag, unknown, string, string?][] = [
+  const cards: [StationCardTag, unknown, string, string][] = [
     [
       "harborline-weather-trend",
       StationTrend,
       "Station trend",
       "Wind and sunlight presentations of one station trend.",
     ],
-    ["harborline-ui-station-heading", StationHeader, "Weather page heading"],
-    ["harborline-ui-station-local", LocalConditions, "Local conditions"],
-    ["harborline-ui-station-rain", RainStation, "Station rain & lightning"],
-    ["harborline-ui-station-history", History, "Station history"],
-    ["harborline-ui-station-camera", CameraStation, "Sky camera"],
-    ["harborline-ui-station-forecast", Forecast, "Forecast strip"],
+    [
+      "harborline-ui-station-heading",
+      StationHeader,
+      "Weather page heading",
+      "Weather heading with optional station health, location, and battery.",
+    ],
+    [
+      "harborline-ui-station-local",
+      LocalConditions,
+      "Local conditions",
+      "Local temperature, station observations, and current conditions.",
+    ],
+    [
+      "harborline-ui-station-rain",
+      RainStation,
+      "Station rain & lightning",
+      "Rain totals, current rain intensity, and local lightning readings.",
+    ],
+    [
+      "harborline-ui-station-history",
+      History,
+      "Station history",
+      "Historical station readings with selectable measurement and time range.",
+    ],
+    [
+      "harborline-ui-station-camera",
+      CameraStation,
+      "Sky camera",
+      "Read-only preview of a selected Home Assistant camera.",
+    ],
+    [
+      "harborline-ui-station-forecast",
+      Forecast,
+      "Forecast strip",
+      "Weather forecast with hourly or daily presentation.",
+    ],
   ];
   for (const [tag, Ctor, name, description] of cards) {
     if (only && only !== tag) continue;
@@ -1538,7 +1571,8 @@ export function registerStationCards(
       window.customCards.push({
         type: tag,
         name: "Harborline Weather · " + name,
-        ...(description ? { description } : { preview: false }),
+        description,
+        preview: tag !== "harborline-ui-station-camera",
       });
     }
   }

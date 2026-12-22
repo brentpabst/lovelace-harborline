@@ -42,4 +42,5 @@ if (
     name: "Navy Home · Live Heading",
     description:
       "Heading, optional quote and a live clock in Home Assistant’s timezone.",
+    preview: true,
   });

@@ -56,5 +56,8 @@ test("security registrations are inert until requested and selective", async () 
     host.customCards.map(({ type }) => type),
     [alarmTag, entryTag],
   );
-  assert(host.customCards.every(({ preview }) => !preview));
+  assert.deepEqual(
+    host.customCards.map(({ preview }) => preview),
+    [false, true],
+  );
 });

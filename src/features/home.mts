@@ -14,6 +14,9 @@ import "../card-entries/security-summary.mjs";
 // A standalone title uses the same card-header CSS as Security and the other panels.
 class NavySectionTitle extends NavyCard {
   static rows = 1;
+  static getStubConfig() {
+    return { title: "Section title" };
+  }
   static getConfigForm() {
     return form([text("title"), text("subtitle")]);
   }

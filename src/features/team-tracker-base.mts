@@ -63,7 +63,7 @@ export class NavyTeamTracker extends HarborlineCard {
     return normalizedEditor(this.getConfigForm(), this.getEditorAdapters());
   }
   static getStubConfig() {
-    return { entity: "sensor.harborline_example_team" };
+    return { entity: "" };
   }
   setConfig(cfg) {
     this.toggleAttribute("native-pill-width", cfg.grid_options?.columns === 6);
@@ -170,6 +170,7 @@ export class NavyTeamTracker extends HarborlineCard {
       venue: "",
       network: "",
     });
+    if (!this.cfg?.entity) return fallback("Choose a Team Tracker sensor");
     if (unavailable(state?.state)) return fallback("Scores unavailable");
     if (state.state === "NOT_FOUND") {
       const message = String(a.api_message ?? "");
@@ -307,7 +308,8 @@ export class NavyTeamTracker extends HarborlineCard {
   }
 
   activate(action) {
-    if (action === "team-tracker") this.open(action);
+    if (action === "team-tracker" && entityId(this.cfg?.entity, "sensor"))
+      this.open(action);
   }
 
   details() {
