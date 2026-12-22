@@ -87,6 +87,13 @@ function nestedHarborlineCards(value: unknown): Record<string, unknown>[] {
     ...["sections", "cards", "card", "badges", "activity"].flatMap((key) =>
       nestedHarborlineCards(config[key]),
     ),
+    ...["status", "actions"].flatMap((key) =>
+      nestedHarborlineCards(
+        config.slots && typeof config.slots === "object"
+          ? (config.slots as Record<string, unknown>)[key]
+          : null,
+      ),
+    ),
   ];
 }
 
@@ -96,7 +103,11 @@ try {
     executablePath: process.env.HARBORLINE_CHROMIUM || undefined,
   });
   for (const route of ["lovelace-harborline", "ordinary-dashboard"]) {
-    for (const [width, dark, palette, color] of matrix) {
+    const cases: Array<readonly [...(typeof matrix)[number], boolean]> =
+      matrix.map((item) => [...item, false] as const);
+    if (route === "ordinary-dashboard")
+      cases.push([...matrix[2], true] as const);
+    for (const [width, dark, palette, color, brokenDrawerStyles] of cases) {
       const proof = `${route} ${palette} ${dark ? "dark" : "light"} ${width}`;
       const page = await browser.newPage({
         viewport: { width, height: 850 },
@@ -126,9 +137,23 @@ try {
           await request.continue();
         });
       }
+      const activityPaging =
+        route === "ordinary-dashboard" &&
+        width === 390 &&
+        palette === "harborline" &&
+        dark;
+      let blockedStyles = 0;
+      if (brokenDrawerStyles) {
+        await page.route("**/styles/drawers.css", async (request) => {
+          blockedStyles += 1;
+          await request.abort("failed");
+        });
+      }
+      const legacySecurity =
+        route === "ordinary-dashboard" && palette === "other";
       await page.goto(new URL(`/${route}/home`, origin).href);
       await page.evaluate(
-        async ({ dark, color, palette }) => {
+        async ({ dark, color, palette, activityPaging, legacySecurity }) => {
           const view = document.querySelector("main");
           if (!view) throw Error("Missing render fixture mount");
           for (const [name, value] of Object.entries({
@@ -156,11 +181,18 @@ try {
           }
           const weather = "weather.harborline_example_forecast";
           const contact = "binary_sensor.harborline_example_contact";
+          const contactLabel = activityPaging
+            ? "Demo contact " + "LongUnbrokenFixtureLabel".repeat(5)
+            : "Demo contact";
           const hass: HomeAssistant = {
             states: {
               [weather]: {
                 state: "sunny",
-                attributes: { temperature: 7, wind_speed: 0 },
+                attributes: {
+                  temperature: 7,
+                  temperature_unit: "°C",
+                  wind_speed: 0,
+                },
               },
               [contact]: { state: "on", attributes: { device_class: "door" } },
             },
@@ -197,6 +229,13 @@ try {
               if (message.type !== "history/history_during_period")
                 return {} as T;
               const now = Date.now();
+              if (activityPaging)
+                return {
+                  [contact]: Array.from({ length: 41 }, (_, i) => ({
+                    s: i % 2 ? "on" : "off",
+                    lc: new Date(now - (41 - i) * 30_000).toISOString(),
+                  })),
+                } as T;
               return {
                 [contact]: [
                   { s: "off", lc: new Date(now - 60_000).toISOString() },
@@ -207,6 +246,10 @@ try {
             callService: async () => {
               throw Error("Fixture attempted a device service");
             },
+          };
+          const activity = {
+            type: "custom:harborline-security-timeline",
+            sources: [{ entity: contact, role: "door", label: contactLabel }],
           };
           const cards: [string, Record<string, unknown>][] = [
             [
@@ -227,18 +270,12 @@ try {
                 ],
               },
             ],
-            [
-              "harborline-page",
-              {
-                presentation: "security",
-                activity: {
-                  type: "custom:harborline-security-timeline",
-                  sources: [
-                    { entity: contact, role: "door", label: "Demo contact" },
-                  ],
-                },
-              },
-            ],
+            legacySecurity
+              ? ["harborline-page", { presentation: "security", activity }]
+              : [
+                  "harborline-page-heading",
+                  { title: "Security", slots: { actions: activity } },
+                ],
             [
               "harborline-weather-feature",
               {
@@ -264,7 +301,7 @@ try {
             view.append(card);
           }
         },
-        { dark, color, palette },
+        { dark, color, palette, activityPaging, legacySecurity },
       );
       for (const tag of [
         "harborline-ui-home-calendar",
@@ -297,8 +334,22 @@ try {
         ? [controls[1], controls[0], ...controls.slice(2)]
         : controls;
       for (const [button, surface] of orderedControls) {
+        if (brokenDrawerStyles && surface !== "Activity / Security") continue;
         const label = `${proof} ${surface}`;
         const trigger = page.getByRole("button", { name: button, exact: true });
+        if (surface === "Activity / Security") {
+          assert.equal(
+            await page
+              .getByRole("heading", { name: "Security", level: 1 })
+              .count(),
+            1,
+          );
+          assert.equal(
+            await page.locator("harborline-security-timeline").count(),
+            0,
+          );
+          assert.equal(await trigger.getAttribute("aria-haspopup"), "dialog");
+        }
         if (
           surface === "Calendar / Home" ||
           surface === "Washer / Appliances"
@@ -342,6 +393,15 @@ try {
         }
         const dialog = page.getByRole("dialog").first();
         await dialog.waitFor({ state: "visible" });
+        if (brokenDrawerStyles) {
+          assert(blockedStyles > 0, "The stylesheet failure must be injected");
+          await dialog
+            .getByRole("list", { name: "Recorded events" })
+            .waitFor({ state: "visible" });
+          await page.keyboard.press("Escape");
+          await dialog.waitFor({ state: "hidden" });
+          continue;
+        }
         const inline = await dialog.evaluate((item) => ({
           styled:
             item.classList.contains("harborline-detail-drawer") ||
@@ -359,13 +419,71 @@ try {
         );
         assert(inline.overflow <= 2, `${label}: horizontal overflow`);
         if (surface === "Activity / Security") {
-          const record = dialog.getByRole("button", {
-            name: /Demo contact opened/i,
-          });
+          if (activityPaging) {
+            const rows = dialog
+              .getByRole("list", { name: "Recorded events" })
+              .locator("li");
+            await rows.nth(9).waitFor();
+            const initial = await rows.count();
+            assert(
+              initial < 40,
+              "Activity must not eagerly render all 40 events",
+            );
+            assert.equal(
+              await dialog.evaluate(
+                (el) => getComputedStyle(el).overscrollBehaviorY,
+              ),
+              "contain",
+            );
+            assert(
+              await dialog.evaluate((el) => el.scrollHeight > el.clientHeight),
+            );
+            const bodyStart = await page.evaluate(() => scrollY);
+            const first = await rows
+              .first()
+              .locator("time")
+              .getAttribute("datetime");
+            for (
+              let pass = 0;
+              pass < 4 && (await rows.count()) < 40;
+              pass += 1
+            ) {
+              const before = await rows.count();
+              await dialog.evaluate((el) => {
+                el.scrollTop = el.scrollHeight;
+              });
+              await rows.nth(before).waitFor();
+            }
+            assert.equal(await rows.count(), 40);
+            assert.equal(
+              await rows.first().locator("time").getAttribute("datetime"),
+              first,
+            );
+            await dialog
+              .getByText(
+                "End of recorded activity for this filter and time range.",
+              )
+              .waitFor();
+            assert.equal(
+              await page.evaluate(() => scrollY),
+              bodyStart,
+              "Drawer paging must not scroll the page",
+            );
+            assert(
+              await dialog.evaluate(
+                (el) => el.scrollWidth - el.clientWidth <= 2,
+              ),
+              "Long rows must not widen the drawer",
+            );
+          }
+          const record = dialog
+            .getByRole("button", {
+              name: /Demo contact .*opened/i,
+            })
+            .first();
           await record.click();
           const details = page.getByRole("dialog", {
-            name: "Demo contact opened",
-            exact: true,
+            name: /^Demo contact .*opened$/i,
           });
           await details
             .getByRole("link", { name: /Open HA History/ })
@@ -373,14 +491,68 @@ try {
           await page.keyboard.press("Escape");
           await details.waitFor({ state: "hidden" });
           await dialog.waitFor({ state: "visible" });
+          await record
+            .and(page.locator(":focus"))
+            .waitFor({ state: "visible" });
         }
-        await page.keyboard.press("Escape");
-        await dialog.waitFor({ state: "hidden" });
+        if (
+          route === "ordinary-dashboard" &&
+          width === 1366 &&
+          palette === "harborline" &&
+          !dark
+        ) {
+          if (surface === "Activity / Security") {
+            // Target the dialog itself, not a descendant: transparent padding is
+            // inside the panel; a retargeted backdrop click lies outside.
+            await dialog.evaluate((element) => {
+              const rect = element.getBoundingClientRect();
+              element.dispatchEvent(
+                new MouseEvent("click", {
+                  clientX: rect.left + rect.width / 2,
+                  clientY: rect.top + rect.height / 2,
+                }),
+              );
+            });
+            assert(
+              await dialog.isVisible(),
+              "In-panel background must not dismiss the drawer",
+            );
+          }
+          await dialog.evaluate((element) => {
+            const rect = element.getBoundingClientRect();
+            element.dispatchEvent(
+              new MouseEvent("click", {
+                clientX: rect.left - 10,
+                clientY: rect.top - 10,
+              }),
+            );
+          });
+          await dialog.waitFor({ state: "hidden" });
+        } else {
+          await page.keyboard.press("Escape");
+          await dialog.waitFor({ state: "hidden" });
+        }
+        if (surface === "Activity / Security") {
+          await page
+            .locator("harborline-security-timeline")
+            .waitFor({ state: "detached" });
+          await trigger
+            .and(page.locator(":focus"))
+            .waitFor({ state: "visible" });
+        }
       }
       assert.deepEqual(missing, [], `${proof}: missing runtime assets`);
       assert.deepEqual(errors, [], `${proof}: JavaScript errors`);
       await page.close();
-      console.log("PASS", proof, "(4 drawers)");
+      console.log(
+        "PASS",
+        proof,
+        brokenDrawerStyles
+          ? "(Activity drawer with failed styles)"
+          : "(4 drawers, " +
+              (legacySecurity ? "legacy" : "shared") +
+              " Activity)",
+      );
     }
   }
   // Instantiate every public dashboard card/variant, not just the drawer subset above.
@@ -440,8 +612,10 @@ try {
             String(card.presentation ?? card.kind ?? card.period ?? "default"),
         );
       }
+      const testIsolation = viewConfig.path === "home" && width === 390 && dark;
+      const pairFixtures = width === 390 && dark;
       const mounted = await page.evaluate(
-        async ({ cards, dark }) => {
+        async ({ cards, dark, pairFixtures, testIsolation }) => {
           const view = document.querySelector("main");
           if (!view) throw Error("Missing gallery mount");
           view.style.setProperty(
@@ -524,17 +698,213 @@ try {
               ]),
             ),
           );
+          const freeze = <T>(value: T): T => {
+            if (value && typeof value === "object" && !Object.isFrozen(value)) {
+              Object.freeze(value);
+              for (const child of Object.values(value)) freeze(child);
+            }
+            return value;
+          };
+          freeze(hass);
           for (const config of cards) {
             const card = document.createElement(
               String(config.type).slice(7),
             ) as LovelaceCard;
-            card.setConfig(config);
+            card.setConfig(freeze(config));
             card.hass = hass;
             view.append(card);
           }
+          if (pairFixtures) {
+            const twins = document.createElement("section");
+            twins.id = "ownership-twins";
+            document.body.append(twins);
+            for (const [index, config] of cards.entries()) {
+              const first = view.children[index] as LovelaceCard;
+              first.id = `ownership-first-${index}`;
+              const twin = document.createElement(
+                String(config.type).slice(7),
+              ) as LovelaceCard;
+              twin.id = `ownership-twin-${index}`;
+              twin.setConfig(config);
+              twin.hass = hass;
+              twins.append(twin);
+            }
+            const update = document.createElement("button");
+            update.id = "ownership-update";
+            update.textContent = "Deliver next immutable state snapshot";
+            let sequence = 0;
+            const washerStart = new Date(Date.now() - 180000).toISOString();
+            update.onclick = () => {
+              sequence += 1;
+              const next = Object.fromEntries(
+                Object.entries(states).map(([id, entry]) => {
+                  if (!entry) throw Error("Missing synthetic entity " + id);
+                  const attributes = { ...entry.attributes };
+                  let state = entry.state;
+                  if (id.startsWith("weather."))
+                    attributes.temperature = 37 + sequence;
+                  if (id.startsWith("climate."))
+                    attributes.current_temperature = 27 + sequence;
+                  if (id.startsWith("binary_sensor."))
+                    state = sequence === 1 ? "on" : "off";
+                  if (id.startsWith("alarm_control_panel."))
+                    state = sequence === 1 ? "armed_home" : "triggered";
+                  if (
+                    id.startsWith("sensor.harborline_example_") &&
+                    /(?:washer|dryer|dishwasher)(?:_phase|_program)?$/.test(id)
+                  ) {
+                    state = id.endsWith("_program")
+                      ? sequence === 1
+                        ? "First fixture program"
+                        : "Second fixture program"
+                      : id.endsWith("_phase")
+                        ? sequence === 1
+                          ? "rinse"
+                          : "spin"
+                        : id.endsWith("dishwasher")
+                          ? "in_use"
+                          : "on";
+                    if (id.endsWith("washer") && !id.endsWith("dishwasher")) {
+                      attributes.start_time = washerStart;
+                      if (sequence === 1) attributes.water_temp = "Hot";
+                    }
+                    if (id.endsWith("dryer") || id.endsWith("dishwasher"))
+                      attributes.current_course =
+                        sequence === 1
+                          ? "First fixture program"
+                          : "Second fixture program";
+                  }
+                  return [id, { ...entry, state, attributes }];
+                }),
+              );
+              const snapshot = freeze({ ...hass, states: next });
+              for (const card of view.children)
+                (card as LovelaceCard).hass = snapshot;
+              if (sequence === 2) {
+                const index = cards.findIndex((card) => card.kind === "washer");
+                const config = cards[index];
+                if (config && typeof config.entity === "string") {
+                  const twin = twins.children[index] as LovelaceCard;
+                  const row = next[config.entity];
+                  twin.hass = freeze({
+                    ...hass,
+                    states: {
+                      ...states,
+                      [String(config.phase_entity)]: {
+                        state: "washing",
+                        attributes: {},
+                      },
+                      [config.entity]: {
+                        ...row,
+                        attributes: { ...row.attributes, run_state: "washing" },
+                      },
+                    },
+                  });
+                }
+              }
+            };
+            twins.append(update);
+          }
+          if (
+            pairFixtures &&
+            cards.some((card) => card.presentation === "sky")
+          ) {
+            const host = document.createElement("section");
+            document.body.append(host);
+            const id = "sensor.harborline_example_cache_test_wind";
+            const config = freeze({
+              presentation: "wind",
+              entities: { wind_speed: id },
+            });
+            let calls = 0;
+            const seed = (values: number[]) =>
+              freeze({
+                ...hass,
+                connection: {},
+                states: { [id]: { state: "10", attributes: {} } },
+                async callApi<T>(method: string, path: string) {
+                  if (
+                    method !== "GET" ||
+                    !path.startsWith("history/period/") ||
+                    !path.includes(encodeURIComponent(id))
+                  )
+                    throw Error("Unexpected Station fixture request");
+                  calls += 1;
+                  host.dataset.requests = String(calls);
+                  const now = Date.now();
+                  return freeze([
+                    values.map((value, index) => ({
+                      entity_id: id,
+                      state: String(value),
+                      last_changed: new Date(
+                        now - (2 - index) * 60000,
+                      ).toISOString(),
+                    })),
+                  ]) as T;
+                },
+              });
+            const one = seed([10, 50]);
+            const two = seed([50, 10]);
+            for (const [idx, client] of [one, { ...one }, two].entries()) {
+              const card = document.createElement(
+                "harborline-weather-trend",
+              ) as LovelaceCard;
+              card.id = `station-cache-${idx}`;
+              card.setConfig(config);
+              card.hass = client;
+              host.append(card);
+            }
+            host.id = "station-cache-probe";
+          }
+          if (testIsolation) {
+            const config = cards.find(
+              (card) =>
+                card.type === "custom:harborline-weather-feature" &&
+                card.presentation === "glimpse",
+            );
+            if (!config || typeof config.entity !== "string")
+              throw Error("Missing weather isolation fixture");
+            const entity = config.entity;
+            const props = freeze({
+              presentation: "glimpse",
+              entity,
+              ambient_motion: false,
+            });
+            const state = states[entity];
+            if (!state) throw Error("Missing weather fixture state");
+            const host = document.createElement("section");
+            const pair = ["weather-first", "weather-second"].map((key) => {
+              const card = document.createElement(
+                "harborline-weather-feature",
+              ) as LovelaceCard;
+              card.id = key;
+              card.setConfig(props);
+              card.hass = hass;
+              host.append(card);
+              return card;
+            });
+            document.body.append(host);
+            const snapshot = freeze({
+              ...hass,
+              states: {
+                ...states,
+                [entity]: {
+                  ...state,
+                  attributes: { ...state.attributes, temperature: 37 },
+                },
+              },
+            });
+            const update = document.createElement("button");
+            update.id = "fixture-send-update";
+            update.textContent = "Update only the first fixture card";
+            update.onclick = () => {
+              pair[0].hass = snapshot;
+            };
+            host.append(update);
+          }
           return view.childElementCount;
         },
-        { cards: [...byType.values()], dark },
+        { cards: [...byType.values()], dark, pairFixtures, testIsolation },
       );
       assert.equal(mounted, byType.size, `${viewConfig.path} gallery ${width}`);
       await page.waitForFunction(() =>
@@ -542,6 +912,41 @@ try {
           (element) => element.shadowRoot?.children.length,
         ),
       );
+      if (testIsolation) {
+        const first = page.locator("#weather-first .wx-now .temp");
+        const second = page.locator("#weather-second .wx-now .temp");
+        await first.waitFor({ state: "visible" });
+        await second.waitFor({ state: "visible" });
+        const original = await second.innerText();
+        assert.equal(await first.innerText(), original);
+        assert.equal(Number.parseFloat(original), 7);
+        await page.locator("#fixture-send-update").click();
+        await page.waitForFunction(() => {
+          const host = document.querySelector("#weather-first")?.shadowRoot;
+          const inner = host?.querySelector(
+            "harborline-ui-home-weather",
+          )?.shadowRoot;
+          return inner
+            ?.querySelector(".wx-now .temp")
+            ?.textContent?.startsWith("37");
+        });
+        assert.equal(await second.innerText(), original);
+        const firstCard = page.locator("#weather-first");
+        const secondCard = page.locator("#weather-second");
+        const trigger = firstCard.getByRole("button", {
+          name: "Weather details",
+          exact: true,
+        });
+        await trigger.click();
+        const drawer = firstCard.getByRole("dialog");
+        await drawer.waitFor({ state: "visible" });
+        assert.equal(await secondCard.getByRole("dialog").count(), 0);
+        await page.keyboard.press("Escape");
+        await drawer.waitFor({ state: "hidden" });
+        console.log(
+          "PASS shared frozen fixture inputs and independent HA updates",
+        );
+      }
       if (viewConfig.path === "security") {
         const arm = page.getByRole("button", { name: /Arm stay/ }).first();
         assert(
@@ -552,6 +957,7 @@ try {
       if (viewConfig.path === "appliances") {
         for (const name of ["Demo washer", "Demo dryer", "Demo dishwasher"]) {
           await page
+            .locator("main")
             .getByRole("button", { name: `Open ${name} details`, exact: true })
             .click();
           const dialog = page.getByRole("dialog", { name, exact: true });
@@ -566,6 +972,87 @@ try {
           await page.keyboard.press("Escape");
           await dialog.waitFor({ state: "hidden" });
         }
+      }
+      if (pairFixtures) {
+        await page.waitForFunction(() =>
+          Array.from(
+            document.querySelectorAll("#ownership-twins > :not(button)"),
+          ).every((element) => element.shadowRoot?.children.length),
+        );
+        const configs = [...byType.values()];
+        const probes = configs.flatMap<{
+          index: number;
+          labels: (string | RegExp)[];
+        }>((config, index) => {
+          const card = String(config.type).slice(7);
+          if (card === "harborline-ui-security-alarm-panel")
+            return [{ index, labels: ["Armed home", "Triggered"] }];
+          if (card === "harborline-appliance-cycle-card")
+            return [
+              {
+                index,
+                labels: ["First fixture program", "Second fixture program"],
+              },
+            ];
+          if (card === "harborline-ui-home-desktop-climate")
+            return [{ index, labels: [/^28(?:\.0)?\s*°/, /^29(?:\.0)?\s*°/] }];
+          return [];
+        });
+        for (const change of [0, 1]) {
+          await page.locator("#ownership-update").click();
+          for (const { index, labels } of probes) {
+            await page
+              .locator(`#ownership-first-${index}`)
+              .getByText(labels[change], { exact: true })
+              .first()
+              .waitFor();
+            assert.equal(
+              await page
+                .locator(`#ownership-twin-${index}`)
+                .getByText(labels[change], { exact: true })
+                .count(),
+              0,
+              `Sibling ${configs[index].type} received another card's update`,
+            );
+          }
+        }
+        const washerIndex = configs.findIndex((card) => card.kind === "washer");
+        if (washerIndex >= 0) {
+          const first = page.locator(`#ownership-first-${washerIndex}`);
+          const twin = page.locator(`#ownership-twin-${washerIndex}`);
+          await first.getByText("Hot", { exact: true }).waitFor();
+          await twin.getByText("Washing", { exact: true }).waitFor();
+          assert.equal(
+            await twin.getByText("Hot", { exact: true }).count(),
+            0,
+            "Same entity and run timestamp must not share recovered washer settings",
+          );
+        }
+        if (viewConfig.path === "weather") {
+          const chart = (index: number) =>
+            page.locator(`#station-cache-${index} .wx-mini-line`);
+          for (const index of [0, 1, 2]) await chart(index).waitFor();
+          assert.equal(
+            await page
+              .locator("#station-cache-probe")
+              .getAttribute("data-requests"),
+            "2",
+            "Identical snapshots on one connection share a request but another connection must fetch its own history",
+          );
+          const pathY = async (index: number) =>
+            (await chart(index).getAttribute("d"))?.match(/,[0-9.]+/g);
+          assert.deepEqual(await pathY(0), await pathY(1));
+          assert.notDeepEqual(await pathY(0), await pathY(2));
+          console.log("PASS Station history cache isolation by HA connection");
+        }
+        console.log(
+          "PASS fixture ownership pairs",
+          viewConfig.path,
+          configs.length,
+          "variants;",
+          probes.length,
+          "own-entity markers",
+        );
       }
       assert.deepEqual(
         missing,

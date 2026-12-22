@@ -35,10 +35,12 @@
             "type": "grid",
             "cards": [
               {
-                "type": "custom:harborline-page",
+                "type": "custom:harborline-page-heading",
                 "title": "Home",
-                "presentation": "home",
-                "sun_entity": "sun.harborline_example_daylight",
+                "clock": {
+                  "greeting": true,
+                  "sun_entity": "sun.harborline_example_daylight"
+                },
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"
@@ -197,18 +199,19 @@
             "type": "grid",
             "cards": [
               {
-                "type": "custom:harborline-page",
+                "type": "custom:harborline-page-heading",
                 "title": "Security",
-                "presentation": "security",
-                "activity": {
-                  "type": "custom:harborline-security-timeline",
-                  "sources": [
-                    {
-                      "entity": "binary_sensor.harborline_example_sample_contact",
-                      "role": "door",
-                      "label": "Demo contact"
-                    }
-                  ]
+                "slots": {
+                  "actions": {
+                    "type": "custom:harborline-security-timeline",
+                    "sources": [
+                      {
+                        "entity": "binary_sensor.harborline_example_sample_contact",
+                        "role": "door",
+                        "label": "Demo contact"
+                      }
+                    ]
+                  }
                 },
                 "grid_options": {
                   "columns": "full",
@@ -273,10 +276,8 @@
             "type": "grid",
             "cards": [
               {
-                "type": "custom:harborline-page",
+                "type": "custom:harborline-page-heading",
                 "title": "Weather",
-                "presentation": "weather",
-                "station_entity": "sensor.harborline_example_station_precipitation_rate",
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"
@@ -400,9 +401,8 @@
             "type": "grid",
             "cards": [
               {
-                "type": "custom:harborline-page",
+                "type": "custom:harborline-page-heading",
                 "title": "Appliances",
-                "presentation": "appliances",
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"

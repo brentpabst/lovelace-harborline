@@ -75,6 +75,62 @@ export function mobileLayoutReady(
   return false;
 }
 
+type BackdropDismissal = "outside" | "surface" | false;
+
+interface DrawerLifecycle {
+  backdrop?: BackdropDismissal | (() => BackdropDismissal);
+  /** Clean up this open session and return its current focus target, if any. */
+  onClose: () => HTMLElement | null | undefined | void;
+}
+
+/** Bind once per dialog. Native Escape/cancel handling is left intact. */
+export function bindDrawerLifecycle(
+  dialog: HTMLDialogElement,
+  options: DrawerLifecycle,
+) {
+  dialog.addEventListener("close", () => {
+    // Ignore a queued close event if this same dialog has already reopened.
+    if (!dialog.open) focusDrawerControl(options.onClose());
+  });
+  if (!options.backdrop) return;
+  dialog.addEventListener("click", (event) => {
+    if (!dialog.open || event.target !== dialog) return;
+    const mode =
+      typeof options.backdrop === "function"
+        ? options.backdrop()
+        : options.backdrop;
+    if (!mode) return;
+    if (mode === "outside") {
+      const { left, top, right, bottom } = dialog.getBoundingClientRect();
+      if (
+        event.clientX >= left &&
+        event.clientX <= right &&
+        event.clientY >= top &&
+        event.clientY <= bottom
+      )
+        return;
+    }
+    dialog.close();
+  });
+}
+
+export function focusDrawerControl(
+  target: HTMLElement | null | undefined | void,
+) {
+  if (target && target.isConnected) target.focus({ preventScroll: true });
+}
+
+/** Use native initial focus unless the caller has a named dismiss control. */
+export function showDrawer(
+  dialog: HTMLDialogElement,
+  initialFocus?: HTMLElement | null,
+): boolean {
+  if (dialog.open || !dialog.isConnected) return false;
+  dialog.showModal();
+  focusDrawerControl(initialFocus);
+  return true;
+}
+
 // Some drawers load detail-specific CSS on their first open (notably the scoreboard).
 export const drawerReady = async (dialog: HTMLDialogElement): Promise<void> => {
   if (!dialog.classList.contains("harborline-detail-drawer")) return;

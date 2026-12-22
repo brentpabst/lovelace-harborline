@@ -60,3 +60,12 @@ test("whole-surface cards share interaction styles instead of defining feature-s
     /isCardSurfaceClick|this\.root\.addEventListener\("click"/,
   );
 });
+
+test("shared header roles own typography and trigger feedback", () => {
+  const shared = read("src/styles/theme.css");
+  const local = read("src/assets/dashboard/styles/cards/card-header.css");
+  assert.match(shared, /font: var\(--ds-standard-title\);/);
+  assert.doesNotMatch(shared, /--ds-standard-title\) !important/);
+  assert.doesNotMatch(local, /card-header__title|!important/);
+  assert.match(shared, /\.card-surface__trigger:is\(:focus-visible, :active\)/);
+});
