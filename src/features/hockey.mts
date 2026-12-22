@@ -1,10 +1,7 @@
 import { escapeHtml as html } from "../ui/markup.mjs";
 import { renderCardShell } from "../ui/chrome.mjs";
 /* Desktop Team Tracker shares the mobile pill's data, logo validation and details dialog. */
-await customElements.whenDefined("harborline-ui-home-team-tracker");
-const TeamTracker = customElements.get(
-  "harborline-ui-home-team-tracker",
-) as typeof import("./home.mjs").NavyTeamTracker;
+import { NavyTeamTracker as TeamTracker } from "./team-tracker-base.mjs";
 const hex = (value) =>
   typeof value === "string" && /^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(value);
 const chroma = (value) => {
