@@ -74,7 +74,10 @@ try {
         "HA should supply a numeric weather reading",
       );
     } else if (artifact.tag === "harborline-ui-home-calendar") {
-      await card.getByText("Fixture calendar", { exact: true }).first().waitFor();
+      await card
+        .getByText("Fixture calendar", { exact: true })
+        .first()
+        .waitFor();
       await card.getByRole("button", { name: "View calendar" }).click();
       const drawer = card.getByRole("dialog");
       await drawer.waitFor();
@@ -98,13 +101,19 @@ try {
       assert.equal(await body.getAttribute("data-action"), "assist");
       assert.equal(await body.getAttribute("data-listening"), "false");
     } else if (artifact.tag === "harborline-ui-home-security") {
-      await card.getByText("Fixture security", { exact: true }).first().waitFor();
-      await card.getByText(/Disarmed/).first().waitFor();
+      await card
+        .getByText("Fixture security", { exact: true })
+        .first()
+        .waitFor();
+      await card
+        .getByText(/Disarmed/)
+        .first()
+        .waitFor();
     } else if (artifact.tag === "harborline-ui-security-entry-points") {
       await card.getByText("Fixture door", { exact: true }).first().waitFor();
       await card.getByText("Unavailable", { exact: true }).first().waitFor();
       assert.equal(
-        await card.getByRole("button", { name: /^(lock|close)/i }).count(),
+        await card.locator(".entry-sensor-action button").count(),
         0,
       );
     } else if (
