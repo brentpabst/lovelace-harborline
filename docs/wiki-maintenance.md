@@ -12,6 +12,8 @@ The reviewed source of the user guide lives in [docs/wiki](wiki/Home.md). This k
 
 GitHub stores wiki pages in a separate Git repository. The public wiki feature must be enabled and initialized; if empty, create the first Home page from the GitHub Wiki tab. The owner or a collaborator with wiki-write access can then sync the reviewed content from the selected release tag or merged source. Use an already authorized Git authentication method; do not put a token in a URL, a wiki file, or a workflow secret for this task.
 
+For the hosted path, open **Actions → Publish Wiki → Run workflow** on **main**. Leave **Publish** unchecked to review the managed-file diff. The source defaults to the dispatch's `main` commit; you can enter an exact commit SHA that is already merged into that revision. The workflow validates the illustration manifest and refuses stale captures. For the initial v0.0.6 publication, use the [merged Wiki source](https://github.com/brentpabst/lovelace-harborline/commit/0e2ad0df60d66bb30cbcad55616e4716855ac4910175250079e90349aec96469) as `source_ref`: `0e2ad0df60d66bb30cbcad55616e4716855ac4910175250079e90349aec96469`. Later runtime changes on `main` require refreshed illustrations before publishing from `main`. To publish, run again with the reviewed source SHA and check **Publish**. Only the publishing job has `contents: write`. The built-in token is scoped to this repository, and Wiki write access is not guaranteed. A denied push fails without forcing or deleting pages; retain the documented trusted manual sync as the alternative. An unchanged Wiki produces no commit.
+
 From the reviewed checkout:
 
 ```sh
