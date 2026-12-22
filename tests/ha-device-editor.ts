@@ -187,16 +187,17 @@ async function chooseDevice(
   const picker = generic.locator("ha-picker-combo-box");
   const search = picker.locator("input:visible").last();
   await search.fill(owner.name);
-  // Use HA's native keyboard selection after the exact filtered option is
-  // ready. Clicking a virtual row's text during the opening animation can
-  // blur/close the popover before its selection event reaches the form.
-  const topOption = picker.locator("ha-list-item-option:visible").first();
+  // HA search can rank a partial match above the exact name. Click the
+  // verified native option itself after the popover has fully opened.
+  const option = picker
+    .locator("ha-list-item-option:visible")
+    .filter({ hasText: owner.name });
   await waitUntil(
-    () => selectorValue(topOption),
+    () => selectorValue(option),
     owner.id,
-    "Exact first picker result " + owner.name,
+    "Exact device result " + owner.name,
   );
-  await search.press("Enter");
+  await option.click();
   await search.waitFor({ state: "hidden" });
   await waitUntil(
     () => selectorValue(control),
