@@ -51,6 +51,12 @@ assert(!embeddedGraphModule || !selected || selected === "harborline-card");
 const nativeStandaloneConfig: Record<string, object> = {
   "harborline-card": {
     title: "Fixture temperatures",
+    drawer: {
+      id: "fictional-reading",
+      title: "Reading details",
+      trigger_label: "Open reading details",
+      card: { type: "markdown", content: "Fictional reading notes" },
+    },
     details: embeddedGraphModule ? undefined : "Fixture history",
     icon: "mdi:thermometer",
     details_entity: "sensor.harborline_example_station_temperature",
@@ -150,7 +156,20 @@ const nativeStandaloneConfig: Record<string, object> = {
   },
   "harborline-page-heading": {
     title: "Standalone header",
+    drawer: {
+      id: "fictional-heading-details",
+      title: "Heading details",
+      card: { type: "markdown", content: "Fictional heading notes" },
+    },
     slots: {
+      actions: {
+        type: "button",
+        name: "Read heading details",
+        tap_action: {
+          action: "navigate",
+          navigation_path: "#fictional-heading-details",
+        },
+      },
       status: {
         type: "custom:mushroom-entity-card",
         entity: "sensor.harborline_example_station_temperature",

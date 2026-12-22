@@ -21,9 +21,7 @@ import {
   mobileLayoutReady,
   prepareHarborlineDrawer,
   preserveDrawerPosition,
-  drawerReady,
-  bindDrawerLifecycle,
-  showDrawer,
+  DrawerController,
 } from "../ui/drawers.mjs";
 import {
   cardHeader,
@@ -491,6 +489,8 @@ export class HarborlineSecurityTimeline extends Base {
   >;
   declare _row: (event: TimelineEvent, index: number) => string;
   declare _detailRequest: symbol;
+  readonly #eventDrawer: DrawerController;
+
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -506,7 +506,7 @@ export class HarborlineSecurityTimeline extends Base {
     this._detail = document.createElement("dialog");
     this._detail.className = "event-dialog";
     this._detail.setAttribute("aria-labelledby", "security-event-title");
-    bindDrawerLifecycle(this._detail, {
+    this.#eventDrawer = new DrawerController(this._detail, {
       onClose: () => {
         this._detailRequest = null;
         if (!this.isConnected) return;
@@ -674,6 +674,7 @@ export class HarborlineSecurityTimeline extends Base {
     this._scrollObserver = undefined;
     clearInterval(this._ticker);
     this._detailRequest = null;
+    this.#eventDrawer.cancel();
     if (this._detail.open) this._detail.close();
   }
   getCardSize() {
@@ -763,9 +764,11 @@ export class HarborlineSecurityTimeline extends Base {
       }
     }
     show(cached, protect ? "" : "Loading recorded attributes…");
-    await drawerReady(this._detail);
-    if (this._detailRequest !== ticket || !this.isConnected) return;
-    showDrawer(this._detail);
+    const opened = await this.#eventDrawer.open({
+      current: () => this._detailRequest === ticket && this.isConnected,
+    });
+    if (!opened && (!this._detail.open || this._detailRequest !== ticket))
+      return;
     if (protect) return;
     try {
       const result = await this._hass.callWS({

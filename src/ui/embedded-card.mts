@@ -1,3 +1,4 @@
+import { ConfiguredDrawer, drawerFields } from "./configurable-drawer.mjs";
 import { isEntityId } from "../entity-id.mjs";
 import type { HomeAssistant } from "../types.js";
 import { ChildCardHost, nativeLeafCardTypes } from "./child-card-host.mjs";
@@ -23,6 +24,7 @@ import {
 const tag = "harborline-card";
 
 type Config = {
+  drawer?: unknown;
   title?: string;
   details?: string;
   details_entity?: string;
@@ -57,6 +59,7 @@ export class HarborlineCard extends HTMLElement {
     },
   );
   #childConfig: unknown;
+  readonly #detailsDrawer: ConfiguredDrawer;
   #hass?: HomeAssistant;
   #activate?: () => void;
   #generation = 0;
@@ -77,9 +80,11 @@ export class HarborlineCard extends HTMLElement {
     styles(root);
     root.append(this.#surface);
     registerCardShellInteraction(root);
+    this.#detailsDrawer = new ConfiguredDrawer(this);
   }
 
   setConfig(config: Config): void {
+    this.#detailsDrawer.setConfig(config.drawer, this.#slot);
     const title = cleanText(config.title);
     const details = cleanText(config.details);
     const detailsEntity = config.tap_action?.entity ?? config.details_entity;
@@ -146,14 +151,17 @@ export class HarborlineCard extends HTMLElement {
 
   set hass(hass: HomeAssistant) {
     this.#hass = hass;
+    this.#detailsDrawer.hass = hass;
     this.#host.hass = hass;
   }
 
   connectedCallback(): void {
+    this.#detailsDrawer.connect();
     void this.#mount();
   }
 
   disconnectedCallback(): void {
+    this.#detailsDrawer.disconnect();
     this.#generation++;
     this.#host.clear();
   }
@@ -204,6 +212,7 @@ export class HarborlineCard extends HTMLElement {
         ]),
         field("card", { object: {} }),
         text("unavailable_text"),
+        drawerFields(),
       ],
       {
         card: "Nested card configuration",

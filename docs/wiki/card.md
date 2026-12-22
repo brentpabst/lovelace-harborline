@@ -15,6 +15,7 @@ A reusable surface for a native or installed third-party Lovelace card.
 - Choose a title, optional details/icon and the nested card configuration. The nested card owns its controls and data; the shell does not execute service calls or toggle entities.
 - Supported native child types are Tile, Button, Markdown, Entities, Entity, History Graph, Statistic, Sensor and Gauge. Installed custom child cards are optional; Harborline children are rejected to avoid recursion. This does not install any dependency.
 - The default padded content inset is suitable for most controls. Full-bleed retains header padding but extends the child to the shell edges. For example, Mini Graph Card can be installed separately and configured with group: false. See the [embedded-card guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/embedded-card.md) for the full example. If a child cannot load, the shell preserves its header and shows unavailable_text.
+- Configure the optional drawer to show a nested Lovelace card without taking layout space until it opens. See the [configurable drawer guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/configurable-drawer.md).
 - Use details_entity for native more-info, or tap_action for same-origin navigation, more-info, or none; show_chevron: false places the action on the title. Critical-action confirmations belong to the child. The editor accepts the nested YAML object, not the child’s own visual editor.
 
 ## Visual examples
@@ -87,5 +88,11 @@ All fields below are derived from the native editor schema. Dot paths indicate n
 | `content_inset`              | choice: `padded`, `full-bleed`          | Not set                       | Padded child area or full bleed with preserved header padding.                                        |
 | `card`                       | object                                  | Not set                       | Nested card configuration. Paste the configuration for one supported native or installed custom card. |
 | `unavailable_text`           | string                                  | Not set                       | Message shown when the optional child cannot load.                                                    |
+| `drawer.id`                  | string                                  | Not set                       | Id.                                                                                                   |
+| `drawer.title`               | string                                  | Not set                       | Display title for the card or heading.                                                                |
+| `drawer.trigger_label`       | string                                  | Not set                       | Trigger label.                                                                                        |
+| `drawer.icon`                | icon ID                                 | Not set                       | Optional Material Design icon ID.                                                                     |
+| `drawer.card`                | object                                  | Not set                       | Nested card configuration. Paste the configuration for one supported native or installed custom card. |
+| `drawer.unavailable_text`    | string                                  | Not set                       | Message shown when the optional child cannot load.                                                    |
 
 [All cards and installation](Home.md)

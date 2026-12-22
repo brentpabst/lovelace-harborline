@@ -360,3 +360,34 @@ export function prepareHarborlineDrawer(
   if (dialog.hasAttribute("data-harborline-shared-drawer"))
     layoutDrawerBody(dialog);
 }
+
+/** Common opening path for drawer producers; callers still own rendering and safety. */
+export class DrawerController {
+  readonly #dialog: HTMLDialogElement;
+  #ticket?: symbol;
+
+  constructor(dialog: HTMLDialogElement, lifecycle: DrawerLifecycle) {
+    this.#dialog = dialog;
+    bindDrawerLifecycle(dialog, lifecycle);
+  }
+
+  cancel(): void {
+    this.#ticket = undefined;
+  }
+
+  async open({
+    focus,
+    waitForStyles = true,
+    current = () => true,
+  }: {
+    focus?: HTMLElement | null;
+    waitForStyles?: boolean;
+    current?: () => boolean;
+  } = {}): Promise<boolean> {
+    if (this.#dialog.open || !this.#dialog.isConnected) return false;
+    const ticket = (this.#ticket = Symbol());
+    if (waitForStyles) await drawerReady(this.#dialog);
+    if (this.#ticket !== ticket || !current()) return false;
+    return showDrawer(this.#dialog, focus);
+  }
+}

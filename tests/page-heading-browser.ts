@@ -19,7 +19,13 @@ const fixture = `<!doctype html>
       this.config = config;
       const button = document.createElement("button");
       button.textContent = config.name || config.entity;
-      button.addEventListener("click", () => this.dataset.activated = "true");
+      button.addEventListener("click", () => {
+        this.dataset.activated = "true";
+        if (config.tap_action?.action === "navigate") {
+          history.pushState(null, "", config.tap_action.navigation_path);
+          window.dispatchEvent(new CustomEvent("location-changed"));
+        }
+      });
       this.replaceChildren(button);
     }
   }
@@ -79,6 +85,17 @@ const fixture = `<!doctype html>
       fallbacks: {
         actions: { card: { type: "button", name: "Native action fallback" } },
       },
+    });
+  }
+  if (location.pathname === "/configured-drawer") {
+    header({
+      title: "First owner",
+      slots: { actions: { type: "button", name: "Native details", tap_action: { action: "navigate", navigation_path: "#fictional-drawer" } } },
+      drawer: { id: "fictional-drawer", title: "Configured detail", card: { type: "button", name: "Nested action" } },
+    });
+    header({
+      title: "Duplicate owner",
+      drawer: { id: "fictional-drawer", title: "Duplicate detail", trigger_label: "Duplicate trigger", card: { type: "custom:absent-example" } },
     });
   }
   window.fixture = { plain, optional, created };
@@ -243,6 +260,79 @@ try {
         ),
         false,
       );
+      await page.goto(
+        `http://127.0.0.1:${address.port}/configured-drawer#fictional-drawer`,
+      );
+      const configured = page.getByRole("dialog", {
+        name: "Configured detail",
+      });
+      await configured.getByRole("button", { name: "Nested action" }).click();
+      assert.equal(
+        await configured
+          .locator("hui-button-card")
+          .getAttribute("data-activated"),
+        "true",
+      );
+      assert.equal(
+        await page.getByRole("dialog", { name: "Duplicate detail" }).count(),
+        0,
+      );
+      await page.keyboard.press("Escape");
+      await configured.waitFor({ state: "hidden" });
+      await page.waitForURL((url) => !url.hash);
+      const trigger = page.getByRole("button", { name: "Native details" });
+      await trigger.click();
+      await configured.waitFor({ state: "visible" });
+      const scrollRegion = configured.getByRole("region", {
+        name: "Details content",
+      });
+      await scrollRegion.evaluate((region) => {
+        const tall = document.createElement("div");
+        tall.style.height = "1600px";
+        region.append(tall);
+        region.scrollTop = 300;
+      });
+      assert(
+        await scrollRegion.evaluate(
+          (region) =>
+            region.scrollTop > 0 && region.clientHeight < region.scrollHeight,
+        ),
+      );
+
+      await page.keyboard.press("Escape");
+      await configured.waitFor({ state: "hidden" });
+      assert(await trigger.evaluate((button) => button.matches(":focus")));
+      await page
+        .locator("harborline-page-heading")
+        .filter({
+          has: page.getByRole("heading", { name: "First owner", exact: true }),
+        })
+        .evaluate((el) => el.remove());
+      await page.getByRole("button", { name: "Duplicate trigger" }).click();
+      const fallbackDrawer = page.getByRole("dialog", {
+        name: "Duplicate detail",
+      });
+      await fallbackDrawer
+        .getByRole("status")
+        .getByText("Drawer content unavailable")
+        .waitFor();
+      await fallbackDrawer.getByRole("button", { name: /close/i }).click();
+      await fallbackDrawer.waitFor({ state: "hidden" });
+      await page.goto(
+        `http://127.0.0.1:${address.port}/configured-drawer?fresh=1#fictional-drawer`,
+      );
+      await configured.waitFor({ state: "visible" });
+      await page
+        .locator("harborline-page-heading")
+        .filter({
+          has: page.getByRole("heading", { name: "First owner", exact: true }),
+        })
+        .evaluate((el) => el.remove());
+      await fallbackDrawer.waitFor({ state: "visible" });
+      assert.equal(new URL(page.url()).hash, "#fictional-drawer");
+      await page.keyboard.press("Escape");
+      await page.waitForURL((url) => !url.hash);
+
       assert.deepEqual(failed, []);
       await page.close();
     }
@@ -254,5 +344,5 @@ try {
 }
 
 console.log(
-  "Header fixture passed: 2 widths × 4 routes, native and custom children, missing Activity and Button fallback, focus, and independent instances.",
+  "Header ZIP fixture passed: native and custom children, missing Activity fallback, configured URL/trigger drawers, focus, duplicate ownership and cleanup, missing content, and contained scrolling at phone and desktop.",
 );
