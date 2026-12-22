@@ -259,6 +259,43 @@ try {
         },
         fallbacks: { status: { label: "YAML fallback" } },
       });
+
+      await page.goto(
+        new URL("/header-editor-fixture/editor?edit=1", origin).href,
+      );
+      await page
+        .getByRole("button", { name: "Add card", exact: true })
+        .first()
+        .click();
+      await page.getByText("By card", { exact: true }).click();
+      const picker = page.locator("hui-card-picker");
+      await picker
+        .locator("ha-input-search input, ha-textfield input, input")
+        .first()
+        .fill("Harborline Page Heading");
+      await picker
+        .getByRole("button", { name: "Harborline Page Heading", exact: true })
+        .click();
+
+      const editor = page.locator("hui-dialog-edit-card");
+      await editor
+        .locator("ha-form ha-selector-text input")
+        .fill("Added from picker");
+      await editor.getByRole("button", { name: "Save", exact: true }).click();
+      await editor
+        .locator("wa-dialog dialog[open]")
+        .waitFor({ state: "hidden" });
+      await page.goto(new URL("/header-editor-fixture/editor", origin).href);
+      await page
+        .getByRole("heading", { name: "Added from picker", exact: true })
+        .waitFor();
+      await page
+        .getByRole("heading", { name: "After visual edit", exact: true })
+        .waitFor();
+      await page.getByText("YAML fallback", { exact: true }).waitFor();
+      console.log(
+        "PASS native Header picker add and Title edit/save/reopen with nested YAML preserved",
+      );
     }
     await context.close();
     console.log(
