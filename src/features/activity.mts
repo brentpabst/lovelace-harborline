@@ -6,6 +6,8 @@ import {
   mobileLayoutReady,
   prepareHarborlineDrawer,
   drawerReady,
+  bindDrawerLifecycle,
+  showDrawer,
 } from "../ui/drawers.mjs";
 import { choiceButton, connect, renderCardShell } from "../ui/chrome.mjs";
 /* Reusable read-only Home Assistant Security activity card. */
@@ -456,21 +458,23 @@ export class HarborlineSecurityTimeline extends Base {
     this._detail = document.createElement("dialog");
     this._detail.className = "event-dialog";
     this._detail.setAttribute("aria-labelledby", "security-event-title");
-    this._detail.addEventListener("close", () => {
-      this._detailRequest = null;
-      if (!this.isConnected) return;
-      const index =
-        this._shown?.findIndex((row) => row.key === this._detailKey) ?? -1;
-      const focus =
-        index >= 0
-          ? this._body.querySelector<HTMLElement>(
-              '[data-event-index="' + index + '"]',
-            )
-          : this._body.querySelector<HTMLElement>(
-              '[data-filter="' + this._filter + '"]',
-            );
-      focus?.focus({ preventScroll: true });
-      this._observeMore();
+    bindDrawerLifecycle(this._detail, {
+      onClose: () => {
+        this._detailRequest = null;
+        if (!this.isConnected) return;
+        const index =
+          this._shown?.findIndex((row) => row.key === this._detailKey) ?? -1;
+        const focus =
+          index >= 0
+            ? this._body.querySelector<HTMLElement>(
+                '[data-event-index="' + index + '"]',
+              )
+            : this._body.querySelector<HTMLElement>(
+                '[data-filter="' + this._filter + '"]',
+              );
+        this._observeMore();
+        return focus;
+      },
     });
     const scrollStyle = document.createElement("style");
     scrollStyle.textContent =
@@ -654,7 +658,7 @@ export class HarborlineSecurityTimeline extends Base {
     show(cached, protect ? "" : "Loading recorded attributes…");
     await drawerReady(this._detail);
     if (this._detailRequest !== ticket || !this.isConnected) return;
-    if (!this._detail.open) this._detail.showModal();
+    showDrawer(this._detail);
     if (protect) return;
     try {
       const result = await this._hass.callWS({

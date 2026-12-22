@@ -2,6 +2,8 @@ import {
   attachHarborlineCardType,
   mobileLayoutReady,
   makeDrawerHeader,
+  bindDrawerLifecycle,
+  showDrawer,
 } from "../ui/drawers.mjs";
 import { connect, createCardShell } from "../ui/chrome.mjs";
 import { makeCardHeader, sharedStylesheet } from "../ui/card-shell.mjs";
@@ -725,17 +727,16 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     const dlg = el("dialog", "harborline-appliance-sheet");
     const titleId = "harborline-appliance-heading-" + ++sheetCounter;
     dlg.setAttribute("aria-labelledby", titleId);
-    dlg.addEventListener("close", () => {
-      dlg.remove();
-      if (this.sheet === dlg) {
+    bindDrawerLifecycle(dlg, {
+      backdrop: "surface",
+      onClose: () => {
+        dlg.remove();
+        if (this.sheet !== dlg) return;
         this.sheet = null;
         this.sheetSig = null;
         this.sheetToast = "";
-        this.root.querySelector("button")?.focus({ preventScroll: true });
-      }
-    });
-    dlg.addEventListener("click", (e) => {
-      if (e.target === dlg) dlg.close();
+        return this.root.querySelector("button");
+      },
     });
     this.shadowRoot.append(dlg);
     if (!getComputedStyle(dlg).getPropertyValue("--sheet-surface").trim()) {
@@ -747,8 +748,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     this.sheetTitleId = titleId;
     this.sheetSig = null;
     this.updateSheet(this.latest);
-    dlg.showModal();
-    dlg.querySelector<HTMLElement>(".close-sheet")?.focus();
+    showDrawer(dlg, dlg.querySelector<HTMLElement>(".close-sheet"));
   }
   openHistory() {
     const id = this.config.entity;

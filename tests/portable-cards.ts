@@ -374,8 +374,43 @@ try {
           await details.waitFor({ state: "hidden" });
           await dialog.waitFor({ state: "visible" });
         }
-        await page.keyboard.press("Escape");
-        await dialog.waitFor({ state: "hidden" });
+        if (
+          route === "ordinary-dashboard" &&
+          width === 1366 &&
+          palette === "harborline" &&
+          !dark
+        ) {
+          if (surface === "Activity / Security") {
+            // Target the dialog itself, not a descendant: transparent padding is
+            // inside the panel; a retargeted backdrop click lies outside.
+            await dialog.evaluate((element) => {
+              const rect = element.getBoundingClientRect();
+              element.dispatchEvent(
+                new MouseEvent("click", {
+                  clientX: rect.left + rect.width / 2,
+                  clientY: rect.top + rect.height / 2,
+                }),
+              );
+            });
+            assert(
+              await dialog.isVisible(),
+              "In-panel background must not dismiss the drawer",
+            );
+          }
+          await dialog.evaluate((element) => {
+            const rect = element.getBoundingClientRect();
+            element.dispatchEvent(
+              new MouseEvent("click", {
+                clientX: rect.left - 10,
+                clientY: rect.top - 10,
+              }),
+            );
+          });
+          await dialog.waitFor({ state: "hidden" });
+        } else {
+          await page.keyboard.press("Escape");
+          await dialog.waitFor({ state: "hidden" });
+        }
       }
       assert.deepEqual(missing, [], `${proof}: missing runtime assets`);
       assert.deepEqual(errors, [], `${proof}: JavaScript errors`);
