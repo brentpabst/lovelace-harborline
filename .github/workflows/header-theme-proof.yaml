@@ -46,16 +46,16 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
-          node-version: 24
+          node-version-file: .node-version
           cache: npm
       - run: npm ci
       - name: Build the exact reference checkout
         run: |
           test "$(git -C .local/proof-cards rev-parse HEAD)" = "$HARBORLINE_HEADER_REVISION"
           test "$(git -C .local/proof-theme rev-parse HEAD)" = "$HARBORLINE_HEADER_THEME_REVISION"
-          cmp package-lock.json .local/proof-cards/package-lock.json
+          npm --prefix .local/proof-cards ci
           npm --prefix .local/proof-cards run build
-      - run: npx playwright install --with-deps chromium
+      - run: npm run setup:chromium
       - run: node tests/ha-disposable.ts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

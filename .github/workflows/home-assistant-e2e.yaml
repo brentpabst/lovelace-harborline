@@ -3,6 +3,9 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - .github/workflows/home-assistant-e2e.yaml
+      - .node-version
+      - package*.json
       - examples/native-layout-comparison.yaml
       - tests/ha-disposable.ts
       - tests/browser.ts
@@ -25,29 +28,26 @@ permissions:
   contents: read
 jobs:
   home-assistant:
+    name: home-assistant (24)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        node: ["22.18.0", "24"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
-          node-version: ${{ matrix.node }}
+          node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npm run setup:chromium
       - run: npm run test:ha:disposable
         env:
           HARBORLINE_NATIVE_LAYOUT: "1"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: fictional-dashboard-screenshots-node-${{ matrix.node }}
+          name: fictional-dashboard-screenshots-node-24
           path: .local/render-proof/*.png
           if-no-files-found: ignore
           include-hidden-files: true

@@ -5,12 +5,12 @@ This optional suite boots the real Home Assistant frontend and loads the
 generated JavaScript plus the public sample dashboard. It does not install
 from Marketplace; release ZIP packaging is checked separately.
 
-Run with Node 22.18+, Docker Desktop or Docker Engine on the local machine,
+Run with Node 24, Docker Desktop or Docker Engine on the local machine,
 and Playwright Chromium:
 
 ```sh
 npm ci
-npx playwright install chromium
+npm run setup:chromium
 npm run test:ha:disposable
 ```
 
