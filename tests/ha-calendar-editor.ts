@@ -64,6 +64,10 @@ export async function verifyCalendarEditor(
   await dialog.waitFor({ state: "hidden" });
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await page.reload();
+  await page
+    .locator(`#view ${tag}`)
+    .getByRole("heading", { name: "Updated calendar fixture" })
+    .waitFor({ state: "visible" });
 
   const saved = await page.evaluate(
     async ({ route, tag }) => {
