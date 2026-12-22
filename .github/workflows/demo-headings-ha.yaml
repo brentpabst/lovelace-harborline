@@ -52,10 +52,10 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
-          node-version: 24
+          node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npm run setup:chromium
       - name: Validate exact fixture revisions
         run: |
           test "$(git rev-parse HEAD)" = "$HARBORLINE_HEADER_REVISION"

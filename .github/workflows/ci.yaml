@@ -1,17 +1,14 @@
 name: Harborline checks
 on:
   push:
-    branches: ["**"]
+    branches: ["main"]
   pull_request:
 permissions:
   contents: read
 jobs:
   build-and-tests:
+    name: build-and-tests (24)
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        node: ["22.18.0", "24"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (SHA-256 Git support)
         with:
@@ -19,7 +16,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
-          node-version: ${{ matrix.node }}
+          node-version-file: .node-version
           cache: npm
       - run: npm ci
       - name: Check formatting on new and edited source
@@ -31,18 +28,17 @@ jobs:
             FORMAT_BASE="$(git merge-base HEAD "refs/remotes/origin/$DEFAULT_BRANCH")"
           fi
           npm run format:check -- --base "$FORMAT_BASE"
+      - run: npm run typecheck:runtime
       - run: npm run check
       - name: Guard source-only repository
         run: |
           test -z "$(git ls-files -- dist/ release/)"
           git diff --exit-code -- dashboards/
-      - if: matrix.node == '22.18.0'
-        run: npx playwright install --with-deps chromium
-      - if: matrix.node == '22.18.0'
-        run: npm run test:package
+      - run: npm run setup:chromium
+      - run: npm run test:package
         env:
           HARBORLINE_VISUAL_ARTIFACTS: .local/visual-regression
-      - if: always() && matrix.node == '22.18.0'
+      - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: portable-visual-gallery
@@ -50,5 +46,4 @@ jobs:
           if-no-files-found: ignore
           include-hidden-files: true
           retention-days: 7
-      - if: matrix.node == '22.18.0'
-        run: node scripts/package-card.ts && node tests/standalone-weather.ts && node tests/standalone-feature-cards.ts && node tests/page-heading-browser.ts release/harborline-page-heading.zip && node tests/standalone-coexistence.ts && node tests/page-heading-clock-browser.ts release/harborline-page-heading.zip
+      - run: node scripts/package-card.ts && node tests/standalone-weather.ts && node tests/standalone-feature-cards.ts && node tests/page-heading-browser.ts release/harborline-page-heading.zip && node tests/standalone-coexistence.ts && node tests/page-heading-clock-browser.ts release/harborline-page-heading.zip
