@@ -12,7 +12,11 @@ const heading = (missingCustom: boolean) => ({
   title: "Fixture Heading",
   slots: {
     status: missingCustom
-      ? { type: "custom:mushroom-entity-card", entity: sensor }
+      ? {
+          type: "custom:mushroom-entity-card",
+          entity: sensor,
+          name: "Mushroom status",
+        }
       : status("Native status"),
     actions: {
       type: "button",

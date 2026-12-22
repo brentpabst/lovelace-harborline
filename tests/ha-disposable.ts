@@ -18,6 +18,11 @@ const root = process.cwd();
 const profileName = process.env.HARBORLINE_DISPOSABLE_PROFILE;
 assert(!profileName || profileName === "header", "Unknown disposable profile");
 const profile = profileName === "header" ? headerProfile : undefined;
+const mushroomModule = process.env.HARBORLINE_TEST_MUSHROOM_MODULE;
+assert(
+  !mushroomModule || profile,
+  "Mushroom fixture requires the header profile",
+);
 const check = spawnSync(
   "docker",
   ["version", "--format", "{{.Server.Version}}"],
@@ -132,6 +137,13 @@ try {
     : undefined;
   if (config && profile) {
     config.lovelace.resources = [{ url: profile.resource, type: "module" }];
+    if (mushroomModule) {
+      await cp(mushroomModule, resolve(volume, "www/fixture-mushroom.js"));
+      config.lovelace.resources.unshift({
+        url: "/local/fixture-mushroom.js",
+        type: "module",
+      });
+    }
   }
   await writeFile(
     resolve(volume, "configuration.yaml"),
