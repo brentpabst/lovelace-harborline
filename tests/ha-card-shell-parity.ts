@@ -23,6 +23,7 @@ export function shellParityView() {
             type: "custom:harborline-appliance-cycle-card",
             kind: "washer",
             title: "Fixture washer",
+            icon: "mdi:washing-machine",
             entity: "sensor.harborline_example_washer",
             phase_entity: "sensor.harborline_example_washer_phase",
             program_entity: "sensor.harborline_example_washer_program",
@@ -79,12 +80,22 @@ const measure = (card: Locator) =>
       const styles = getComputedStyle(outer);
       const header = outer.querySelector(
         ':scope > [data-harborline-pattern="card-header"]',
-      )!;
-      const title = header.querySelector("[data-harborline-title]")!;
-      const icon = header.querySelector(".card-header__icon")!;
+      );
+      if (!header)
+        throw Error(
+          "Missing configured shared header on " +
+            outer.getAttribute("aria-label"),
+        );
+      const title = header.querySelector("[data-harborline-title]");
+      const icon = header.querySelector(".card-header__icon");
       const button = header.querySelector<HTMLButtonElement>(
         "button[data-harborline-action]",
-      )!;
+      );
+      if (!title || !icon || !button)
+        throw Error(
+          "Expected configured title, icon and action on " +
+            outer.getAttribute("aria-label"),
+        );
       const box = (el: Element) => {
         const rect = el.getBoundingClientRect();
         return [
