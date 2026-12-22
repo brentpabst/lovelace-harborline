@@ -53,11 +53,10 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
-          node-version: 24
+          node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npx playwright install --with-deps chromium
+      - run: npm run setup:chromium
       - run: node scripts/package-card.ts
       - env:
           HARBORLINE_STANDALONE: ${{ matrix.card }}

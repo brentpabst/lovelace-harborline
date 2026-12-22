@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.18.0"
+    "node": "24.x"
   },
   "scripts": {
+    "setup:chromium": "node scripts/setup-chromium.ts",
     "build": "node scripts/build.ts",
     "demo": "node scripts/make-demo.ts",
     "typecheck": "npm run typecheck:runtime && tsc -p tsconfig.json",
@@ -23,7 +24,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@types/node": "22.19.0",
+    "@types/node": "24.19.5",
     "eslint": "10.17.0",
     "eslint-plugin-prettier": "5.5.7",
     "fflate": "0.8.4",

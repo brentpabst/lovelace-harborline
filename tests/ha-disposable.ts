@@ -1,6 +1,6 @@
 /**
  * Build, boot and exercise a one-use real HA Container using fictional bindings.
- * Run from the repository root with Node >=22.18, Docker and Playwright Chromium.
+ * Run from the repository root with Node 24, Docker and Playwright Chromium.
  */
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";

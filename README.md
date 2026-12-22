@@ -12,7 +12,7 @@ A set of reusable Lovelace dashboard controls for Home Assistant. The example co
 
 ## Build
 
-Requires Node 22.18+ and npm. TypeScript builds the browser modules and runs the project scripts and tests; Python is not needed. The locked dependencies are development-only and do not ship with the cards.
+Requires Node 24 and npm. Use the version in `.node-version`. TypeScript builds the browser modules and runs the project scripts and tests; Python is not needed. The locked dependencies are development-only and do not ship with the cards.
 
 ```sh
 npm ci
@@ -32,7 +32,7 @@ The build formats emitted browser JavaScript before recording its hashes or crea
 
 ## Versioned card releases
 
-`npm run package` compiles the cards and makes `release/harborline.zip`, with `harborline.js`, every nested runtime dependency, and the root license notice when present. To publish an approved version, open **Actions → Publish Harborline Marketplace release → Run workflow**, select `main`, and enter the stable version (for example, `v0.1.0`). GitHub Actions tests the ZIP before creating the tag and publishing that exact ZIP. An explicitly pushed stable tag on `main` history works too. Neither `dist/` nor `release/` is committed. To exercise the ZIP before publishing, run `npx playwright install chromium` and `npm run test:package`.
+`npm run package` compiles the cards and makes `release/harborline.zip`, with `harborline.js`, every nested runtime dependency, and the root license notice when present. To publish an approved version, open **Actions → Publish Harborline Marketplace release → Run workflow**, select `main`, and enter the stable version (for example, `v0.1.0`). GitHub Actions tests the ZIP before creating the tag and publishing that exact ZIP. An explicitly pushed stable tag on `main` history works too. Neither `dist/` nor `release/` is committed. To exercise the ZIP before publishing, run `npm run setup:chromium` and `npm run test:package`.
 
 This ZIP targets [native Home Assistant Marketplace 2026.12 or later](https://contributors.home-assistant.io/marketplace/guides/dashboard/#ship-it-as-a-zip-file). The standalone HACS dashboard loader does not support this ZIP-only multi-file format; use native Marketplace or the [manual install](docs/install.md).
 
