@@ -127,3 +127,17 @@
     var(--ds-font-ui, var(--ha-font-family-body, system-ui, sans-serif));
   overflow-wrap: anywhere;
 }
+
+/* Keep plain headings readable when placed in a sub-column. */
+.harborline-page-heading:not([data-heading-clock]) {
+  container-type: inline-size;
+}
+@media (min-width: 701px) {
+  @container (max-width: 340px) {
+    .harborline-page-heading:not([data-heading-clock]) h1 {
+      --ds-page-title: 400 clamp(30px, 11cqi, 48px) / 1.08
+        var(--ds-font-display, Georgia, serif);
+      font-size: clamp(30px, 11cqi, 48px);
+    }
+  }
+}

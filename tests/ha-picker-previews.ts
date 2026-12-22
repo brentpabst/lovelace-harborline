@@ -131,6 +131,19 @@ export async function verifyNativePicker(page: Page, dashboardUrl: string) {
             entry.type,
           );
         }
+        if (
+          theme === "Harborline" &&
+          width === 1366 &&
+          colorScheme === "light"
+        ) {
+          await cell.screenshot({
+            path: resolve(
+              ".local/render-proof",
+              `native-picker-tile-${entry.type}.png`,
+            ),
+            animations: "disabled",
+          });
+        }
         const realConfig = await control.evaluate(
           (button) =>
             (button as HTMLButtonElement & { config?: object }).config,

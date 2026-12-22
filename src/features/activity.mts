@@ -889,7 +889,9 @@ export class HarborlineSecurityTimeline extends Base {
     const all = this._visibleEvents(now);
     const errors = this._errors.size;
     const status = entryStatus(this._config.sources, this._hass?.states);
-    const text = digestFor(status, all, this._done, errors);
+    const text = this._config.sources.length
+      ? digestFor(status, all, this._done, errors)
+      : "Choose activity sources in the editor.";
     const selectable = supportedFilter(this._filter, this._config.sources);
     const filtered = all.filter(
       (e) => this._filter === "all" || this._filter === e.kind,
