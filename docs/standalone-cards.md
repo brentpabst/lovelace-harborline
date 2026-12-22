@@ -110,6 +110,10 @@ suite, theme, or optional child cards. See the [heading guide](page-heading.md)
 for status/action configuration and fallbacks. Existing full-suite wrapper
 configuration is unaffected.
 
+## Harborline Card
+
+Install `harborline-card.zip` and register `ui/embedded-card.mjs` inside its extracted folder. See the [Harborline Card guide](embedded-card.md) for native and Mini Graph examples.
+
 ## Mixing standalone resources with the suite
 
 The suite is the single supported Marketplace item. A manual ZIP is not an

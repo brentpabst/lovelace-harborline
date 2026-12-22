@@ -7,7 +7,11 @@ import { parse } from "yaml";
 import { resolve } from "node:path";
 import type { Browser } from "playwright";
 import type { HomeAssistant, LovelaceCard, EntityState } from "../src/types.js";
-import { wikiCards, wikiImageKey } from "../scripts/wiki-catalog.ts";
+import {
+  wikiCards,
+  wikiImageKey,
+  genericCaptureExamples,
+} from "../scripts/wiki-catalog.ts";
 
 export async function captureWikiGallery(
   browser: Browser,
@@ -78,9 +82,17 @@ export async function captureWikiGallery(
     '700 20px "Harborline Lato"',
     '900 20px "Harborline Lato"',
   ];
+  const cardsRevision = execFileSync("git", ["rev-parse", "HEAD"], {
+    encoding: "utf8",
+  }).trim();
+  const runtimeTree = execFileSync("git", ["rev-parse", "HEAD:src"], {
+    encoding: "utf8",
+  }).trim();
   const captures: object[] = [];
   const examplesFor = (card: (typeof wikiCards)[number]) => {
-    const base = card.examples.map((example) => ({
+    const base = (
+      card.tag === "harborline-card" ? genericCaptureExamples : card.examples
+    ).map((example) => ({
       ...example,
       scenario: "active",
     }));
@@ -160,8 +172,17 @@ export async function captureWikiGallery(
             { timeout: 30_000 },
           );
           await page.evaluate(() => {
+            // Keep the real disposable HA model and native elements mounted,
+            // but make the background app invisible to the isolated card PNG.
+            // Otherwise antialiasing at a fractional card edge can pick up
+            // underlying dashboard text on the final row of pixels.
+            const app = document.querySelector<HTMLElement>("home-assistant")!;
+            app.style.visibility = "hidden";
+            app.style.opacity = "0";
+            app.style.pointerEvents = "none";
             const main = document.createElement("main");
             main.id = "wiki-capture";
+            main.style.visibility = "visible";
             document.body.append(main);
           });
         } else
@@ -227,7 +248,7 @@ export async function captureWikiGallery(
               "px;margin:16px auto;border:0;";
             if (native)
               main.style.cssText +=
-                ";position:absolute;z-index:2147483647;inset-inline:0;top:0;width:calc(100% - 32px);background:var(--primary-background-color);";
+                ";position:absolute;z-index:2147483647;inset-inline:0;top:0;width:calc(100% - 32px);background:var(--primary-background-color);visibility:visible;";
             const now = new Date(),
               stamp = now.toISOString();
             const times = (by: number) =>
@@ -295,6 +316,7 @@ export async function captureWikiGallery(
               ["lightning_time", times(-180), ""],
             ])
               state("sensor", String(name), String(value), {
+                friendly_name: String(name).replaceAll("_", " "),
                 unit_of_measurement: unit,
               });
             state("sensor", "alert_feed", "1", {
@@ -401,6 +423,8 @@ export async function captureWikiGallery(
               });
               state("sensor", kind + "_phase", phase);
               state("sensor", kind + "_program", "Normal");
+              if (kind !== "dishwasher")
+                state("binary_sensor", kind + "_completed", "off");
             }
             if (
               tag === "harborline-appliance-cycle-card" &&
@@ -412,6 +436,12 @@ export async function captureWikiGallery(
                 state("sensor", kind, "off", { friendly_name: "Demo " + kind });
                 state("sensor", kind + "_phase", "idle");
                 state("sensor", kind + "_program", "Normal");
+                if (kind !== "dishwasher") {
+                  state("binary_sensor", kind + "_completed", "on");
+                  states[
+                    id("binary_sensor", kind + "_completed")
+                  ].last_changed = times(-120);
+                }
               } else {
                 state("sensor", kind, "on", {
                   ...previous.attributes,
@@ -439,21 +469,56 @@ export async function captureWikiGallery(
                 condition: i % 3 ? "partlycloudy" : "sunny",
                 precipitation_probability: 10 + i * 3,
               }));
-            const historyRows = (entity: string) =>
-              Array.from({ length: 49 }, (_, i) => ({
-                entity_id: entity,
-                state: entity.startsWith("binary_sensor.")
-                  ? i % 2
-                    ? "on"
-                    : "off"
-                  : String(
-                      Math.round(
-                        (13 + 4 * Math.sin(i / 8) + (i % 3) * 0.6) * 10,
-                      ) / 10,
-                    ),
-                last_changed: times(-1440 + i * 30),
-                last_updated: times(-1440 + i * 30),
-              }));
+            const historyRows = (
+              entity: string,
+              start?: string,
+              end?: string,
+            ) => {
+              const startMs = start ? Date.parse(start) : -Infinity;
+              const endMs = end ? Date.parse(end) : Infinity;
+              if (entity === id("sensor", "dishwasher") && scenario === "idle")
+                return [
+                  ["in_use", -180],
+                  ["program_ended", -130],
+                  ["off", -120],
+                ]
+                  .map(([value, minutes]) => ({
+                    entity_id: entity,
+                    state: String(value),
+                    last_changed: times(Number(minutes)),
+                    last_updated: times(Number(minutes)),
+                  }))
+                  .filter(
+                    (row) =>
+                      Date.parse(row.last_updated) >= startMs &&
+                      Date.parse(row.last_updated) <= endMs,
+                  );
+              return Array.from({ length: 49 }, (_, i) => {
+                const reading = entity.endsWith("_wind_gust")
+                  ? i === 42
+                    ? 32.8
+                    : 17 + 5 * Math.sin(i / 6)
+                  : entity.endsWith("_wind_speed")
+                    ? 10 + 3 * Math.sin(i / 8)
+                    : entity.endsWith("_solar")
+                      ? Math.max(0, 420 * Math.sin((i - 15) / 12))
+                      : 13 + 4 * Math.sin(i / 8) + (i % 3) * 0.6;
+                return {
+                  entity_id: entity,
+                  state: entity.startsWith("binary_sensor.")
+                    ? i % 2
+                      ? "on"
+                      : "off"
+                    : String(Math.round(reading * 10) / 10),
+                  last_changed: times(-1440 + i * 30),
+                  last_updated: times(-1440 + i * 30),
+                };
+              }).filter(
+                (row) =>
+                  Date.parse(row.last_updated) >= startMs &&
+                  Date.parse(row.last_updated) <= endMs,
+              );
+            };
             const deviceId = (name: string) =>
               "harborline_example_" + name + "_device";
             const devices: NonNullable<HomeAssistant["devices"]> = {};
@@ -562,11 +627,17 @@ export async function captureWikiGallery(
                     },
                   } as T;
                 if (path.startsWith("history/period/")) {
+                  const request = new URL(path, "http://localhost");
                   const csv =
-                    new URL(path, "http://localhost").searchParams.get(
-                      "filter_entity_id",
-                    ) ?? "";
-                  return csv.split(",").filter(Boolean).map(historyRows) as T;
+                    request.searchParams.get("filter_entity_id") ?? "";
+                  const start = decodeURIComponent(
+                    request.pathname.split("/").pop() ?? "",
+                  );
+                  const end = request.searchParams.get("end_time") ?? undefined;
+                  return csv
+                    .split(",")
+                    .filter(Boolean)
+                    .map((entity) => historyRows(entity, start, end)) as T;
                 }
                 return [] as T;
               },
@@ -580,7 +651,15 @@ export async function captureWikiGallery(
                   return Object.fromEntries(
                     ids.map((entity) => [
                       entity,
-                      historyRows(String(entity)).map((row) => ({
+                      historyRows(
+                        String(entity),
+                        typeof message.start_time === "string"
+                          ? message.start_time
+                          : undefined,
+                        typeof message.end_time === "string"
+                          ? message.end_time
+                          : undefined,
+                      ).map((row) => ({
                         s: row.state,
                         lc: row.last_changed,
                         lu: row.last_updated,
@@ -650,6 +729,16 @@ export async function captureWikiGallery(
           .locator(native ? "#wiki-capture > *" : "main > *")
           .first();
         await surface.waitFor({ state: "visible" });
+        if (native && card.tag === "harborline-card") {
+          if (example.label === "Native tile")
+            await surface
+              .locator(".embedded-card-content hui-tile-card")
+              .waitFor({ state: "visible" });
+          else
+            await surface
+              .getByText("Trend chart unavailable", { exact: true })
+              .waitFor({ state: "visible" });
+        }
         if (native)
           await surface.evaluate(async (host) => {
             // Native HA icon assets are asynchronous; ensure visible mdi icons have
@@ -806,6 +895,8 @@ export async function captureWikiGallery(
     JSON.stringify(
       {
         themeRevision,
+        cardsRevision,
+        runtimeTree,
         captureEnvironment: native
           ? "disposable-home-assistant"
           : "loopback-component-fixture",

@@ -15,7 +15,7 @@ Current conditions, brief outlook and optional local-station readings with compa
 - Select a Home Assistant weather entity for conditions and a local station device for additional readings; use a separate forecast entity only if the provider differs. The visual editor resolves unambiguous compatible device roles; use explicit overrides only when needed. Forecasts require the provider to supply the requested period.
 - Individual local-station readings override/fill weather data. Displayed units come from the selected entity; unavailable readings stay unavailable rather than becoming zero.
 - Weather visuals depend on supplied data. Weather cards never change equipment.
-- With a known supported unit, wind less than 3 knots (or its exact equivalent in mph, km/h or m/s) is Calm; exactly 3 knots is not calm. Unknown or invalid readings are never treated as calm. Direction is hidden only for calm wind.
+- With a known supported unit, wind less than 3 knots (or its exact equivalent in mph, km/h or m/s) is Calm; exactly 3 knots is not calm. Unknown or invalid readings are never treated as calm. Direction is hidden only for calm wind. On the Wind card the bearing is displayed beneath the compass, not appended redundantly to speed.
 
 ## Visual examples
 
@@ -156,6 +156,7 @@ All fields below are derived from the native editor schema. Dot paths indicate n
 | `binary_entities.is_freezing`             | entity ID (`binary_sensor`) | Not set                       | Explicit reading override: Binary station freezing indication.                                          |
 | `binary_entities.is_lightning`            | entity ID (`binary_sensor`) | Not set                       | Explicit reading override: Binary local lightning detection.                                            |
 | `compact`                                 | boolean                     | Not set                       | Use the compact presentation instead of the standard card.                                              |
+| `responsive`                              | boolean                     | Not set                       | Responsive.                                                                                             |
 | `hide_forecast`                           | boolean                     | Not set                       | Suppress forecast content.                                                                              |
 | `ambient_motion`                          | boolean                     | true                          | Enable ambient condition animation.                                                                     |
 | `show_heading`                            | boolean                     | true                          | Show the visible card heading.                                                                          |

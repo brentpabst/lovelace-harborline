@@ -6,7 +6,11 @@ type DocCard = {
   group: string;
   description: string;
   notes: string[];
-  examples: { label: string; config: Config }[];
+  examples: {
+    label: string;
+    config: Config;
+    scenario?: "active" | "idle" | "delayed";
+  }[];
   alias?: Record<string, string>;
 };
 const id = (domain: string, name: string) =>
@@ -90,7 +94,11 @@ const secure = {
   read_only: true,
 };
 const team = { entity: id("sensor", "scoreboard") };
-const shape = (name: string, config: Config) => ({ label: name, config });
+const shape = (
+  name: string,
+  config: Config,
+  scenario?: "active" | "idle" | "delayed",
+) => ({ label: name, config, ...(scenario ? { scenario } : {}) });
 const card = (
   tag: string,
   name: string,
@@ -112,7 +120,7 @@ const weatherNotes = [
   "Select a Home Assistant weather entity for conditions and a local station device for additional readings; use a separate forecast entity only if the provider differs. The visual editor resolves unambiguous compatible device roles; use explicit overrides only when needed. Forecasts require the provider to supply the requested period.",
   "Individual local-station readings override/fill weather data. Displayed units come from the selected entity; unavailable readings stay unavailable rather than becoming zero.",
   "Weather visuals depend on supplied data. Weather cards never change equipment.",
-  "With a known supported unit, wind less than 3 knots (or its exact equivalent in mph, km/h or m/s) is Calm; exactly 3 knots is not calm. Unknown or invalid readings are never treated as calm. Direction is hidden only for calm wind.",
+  "With a known supported unit, wind less than 3 knots (or its exact equivalent in mph, km/h or m/s) is Calm; exactly 3 knots is not calm. Unknown or invalid readings are never treated as calm. Direction is hidden only for calm wind. On the Wind card the bearing is displayed beneath the compass, not appended redundantly to speed.",
 ];
 const stations = [
   "Choose a weather station device first. A uniquely compatible registry sensor is discovered without saving guessed entity IDs. Optional explicit entities and binary_entities override the derived readings; the advanced example shows those mappings. A separate station_status_device is useful if the integration exposes binary signals on another device.",
@@ -124,6 +132,19 @@ const controlNotes = [
   "Alarm commands use Home Assistant's native PIN UI when supported. The card does not store or infer a PIN.",
 ];
 export const wikiCards: DocCard[] = [
+  card(
+    "card",
+    "Harborline Card",
+    "Layout and Home",
+    "A reusable surface for a native or installed third-party Lovelace card.",
+    [
+      "Draft illustration pending native fixture capture. Choose a title, optional details/icon and the nested card configuration. The nested card owns its controls and data; the shell does not execute service calls or toggle entities.",
+      "Supported native child types are Tile, Button, Markdown, Entities, Entity, History Graph, Statistic, Sensor and Gauge. Installed custom child cards are optional; Harborline children are rejected to avoid recursion. This does not install any dependency.",
+      "The default padded content inset is suitable for most controls. Full-bleed retains header padding but extends the child to the shell edges. For example, Mini Graph Card can be installed separately and configured with group: false. See the [embedded-card guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/embedded-card.md) for the full example. If a child cannot load, the shell preserves its header and shows unavailable_text.",
+      "Use details_entity for native more-info, or tap_action for same-origin navigation, more-info, or none; show_chevron: false places the action on the title. Critical-action confirmations belong to the child. The editor accepts the nested YAML object, not the child’s own visual editor.",
+    ],
+    [],
+  ),
   card(
     "page-heading",
     "Page heading",
@@ -146,6 +167,7 @@ export const wikiCards: DocCard[] = [
           status: {
             type: "tile",
             entity: id("sensor", "station_battery"),
+            name: "Demo station battery",
             tap_action: { action: "more-info" },
           },
           actions: { type: "custom:harborline-security-timeline", ...activity },
@@ -400,7 +422,7 @@ export const wikiCards: DocCard[] = [
     "Weather",
     "Conditional banner for a configured alert feed and/or local lightning observations.",
     [
-      "Choose an alert feed sensor (NWS-style alert attributes) and/or a local lightning binary sensor with optional last strike time and distance. It is hidden when there is no warning, not an always-visible card.",
+      "Choose an independent alert feed sensor (NWS-style alert attributes) and/or a local weather station or station-status device for lightning. Optional explicit lightning/last-strike/distance overrides remain available. It is hidden when there is no warning, not an always-visible card.",
       "Alerts are displayed from the provider's state. This card does not send notifications, determine personal location, or replace official weather warning services.",
     ],
     [
@@ -440,10 +462,10 @@ export const wikiCards: DocCard[] = [
     [
       "Choose kind first (washer, dryer or dishwasher) and then the appliance device. Uniquely compatible status/phase/program/time readings are derived; optional explicit mappings override them. Availability varies by integration. Unknown phases and inactive cycles are not fabricated.",
       "Optional remote controls must be explicitly selected and remain subject to availability, capability and confirmation checks. Switching device or kind invalidates earlier remote setup; omit controls for read-only use and do not guess command button IDs. Dishwasher supply mappings are optional.",
-      "Completion and history require the appropriate status and Recorder data. No notification or automation is installed by this card.",
+      "Completion and history require the appropriate status and Recorder data. After a detected completion, Done is held for up to 30 minutes; the washer delayed-start state shows available schedule and settings without claiming an active countdown. No notification or automation is installed by this card.",
     ],
-    ["washer", "dryer", "dishwasher"].map((kind) =>
-      shape(kind[0].toUpperCase() + kind.slice(1), {
+    ["washer", "dryer", "dishwasher"].map((kind) => {
+      const config = {
         kind,
         device: device(kind),
         title: "Demo " + kind,
@@ -460,9 +482,11 @@ export const wikiCards: DocCard[] = [
                 powerdisk: id("sensor", "powerdisk"),
               },
             }
-          : {}),
-      }),
-    ),
+          : { completed_entity: id("binary_sensor", kind + "_completed") }),
+      };
+      const name = kind[0].toUpperCase() + kind.slice(1);
+      return shape(name, config);
+    }),
   ),
   card(
     "ui-live-heading",
@@ -594,3 +618,113 @@ export function wikiImageKey(tag: string, label: string) {
       .replace(/^-|-$/g, "")
   );
 }
+
+/** Short device-first examples are distinct from fully explicit illustration bindings. */
+export const deviceQuickExamples: Record<
+  string,
+  { label: string; config: Config }[]
+> = Object.fromEntries(
+  Object.entries({
+    "ui-home-weather": [{ entity: weather, station_device: device("station") }],
+    "ui-station-local": [
+      { entity: weather, station_device: device("station") },
+    ],
+    "ui-station-history": [{ station_device: device("station") }],
+    "ui-station-rain": [{ station_device: device("station") }],
+    "ui-station-heading": [{ station_device: device("station") }],
+    "weather-trend": [
+      { presentation: "wind", station_device: device("station") },
+      {
+        presentation: "sky",
+        station_device: device("station"),
+        sun_entity: id("sun", "daylight"),
+      },
+    ],
+    "ui-station-camera": [{ device: device("camera") }],
+    "ui-home-desktop-climate": [{ zones: [{ device: device("studio") }] }],
+    "ui-security-alarm-panel": [
+      { alarm_device: device("alarm"), read_only: true },
+    ],
+    "ui-home-security": [
+      {
+        alarm_device: device("alarm"),
+        groups: {
+          locks: [{ device: device("lock") }],
+          doors: [{ device: device("entry") }],
+          windows: [{ device: device("window") }],
+        },
+        read_only: true,
+      },
+    ],
+    "ui-security-entry-points": [
+      {
+        groups: {
+          locks: [{ device: device("lock") }],
+          doors: [{ device: device("entry") }],
+        },
+        read_only: true,
+      },
+    ],
+    "security-cameras": [{ cameras: [{ device: device("camera") }] }],
+    "security-timeline": [
+      { sources: [{ role: "door", device: device("entry") }] },
+    ],
+    "appliance-cycle-card": ["washer", "dryer", "dishwasher"].map((kind) => ({
+      kind,
+      device: device(kind),
+    })),
+    "weather-feature": [
+      {
+        presentation: "glimpse",
+        entity: weather,
+        station_device: device("station"),
+      },
+      {
+        presentation: "local",
+        entity: weather,
+        station_device: device("station"),
+      },
+    ],
+  }).map(([tag, examples]) => [
+    "harborline-" + tag,
+    examples.map((config) => {
+      const variant =
+        (config as Config).kind ?? (config as Config).presentation;
+      return {
+        label:
+          typeof variant === "string"
+            ? variant[0].toUpperCase() +
+              variant.slice(1) +
+              " device-first quick setup"
+            : "Device-first quick setup",
+        config,
+      };
+    }),
+  ]),
+);
+
+/** Native capture-only generic examples, pending verified image upload in this draft. */
+export const genericCaptureExamples: DocCard["examples"] = [
+  shape("Native tile", {
+    title: "Room temperature",
+    details: "Current reading",
+    icon: "mdi:thermometer",
+    details_entity: id("sensor", "station_temperature"),
+    card: {
+      type: "tile",
+      entity: id("sensor", "station_temperature"),
+      name: "Demo room",
+      tap_action: { action: "more-info" },
+    },
+  }),
+  shape("Missing optional child", {
+    title: "Temperature trend",
+    details: "Last 24 hours",
+    content_inset: "full-bleed",
+    unavailable_text: "Trend chart unavailable",
+    card: {
+      type: "custom:mini-graph-card",
+      entities: [id("sensor", "station_temperature")],
+    },
+  }),
+];

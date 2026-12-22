@@ -12,6 +12,8 @@ Harborline is a collection of reusable Lovelace dashboard controls. Install the 
 
 3. Choose native Sections for layout. Configure width, rows, and visibility in HA’s layout editor; those are not Harborline-specific fields. Test the same card at the sizes and theme modes you use.
 
+Use one card configuration per dashboard placement across desktop and mobile. Let native Sections and the card’s responsive content adapt at smaller widths; do not duplicate entity mappings for each breakpoint. See the [responsive card guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/responsive-cards.md).
+
 4. Where a card needs a data source, configure the integration separately and select its actual entities. Unavailable data stays unavailable. Keep equipment actions read-only until you have explicitly verified bindings, capability and confirmations. The screenshots and examples contain invented fixture data.
 
 This guide follows the per-card reference format of [Mushroom](https://github.com/piitaya/lovelace-mushroom), with appearance, setup, YAML examples and option tables. It uses Home Assistant’s [native custom card editor](https://contributors.home-assistant.io/frontend/custom-ui/card-editor/) and [Sections](https://www.home-assistant.io/dashboards/sections/); optional external cards are not required.
@@ -20,6 +22,7 @@ This guide follows the per-card reference format of [Mushroom](https://github.co
 
 ### Layout and Home
 
+- [Harborline Card](card.md) — A reusable surface for a native or installed third-party Lovelace card.
 - [Page heading](page-heading.md) — Reusable view heading with optional clock, greeting, and native status/action slots.
 - [Calendar](ui-home-calendar.md) — Coming-up calendar summary with grouped event dates and a larger agenda drawer.
 - [Assist](ui-home-assist.md) — Compact launcher for Home Assistant's native voice Assist.

@@ -68,6 +68,7 @@ slots:
   status:
     type: tile
     entity: sensor.harborline_example_station_battery
+    name: Demo station battery
     tap_action:
       action: more-info
   actions:

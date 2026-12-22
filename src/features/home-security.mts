@@ -130,7 +130,9 @@ export function securityEditorForm(
           ]
         : []),
       flag("read_only"),
-      ...(presentation === "summary" ? [flag("compact")] : []),
+      ...(presentation === "summary"
+        ? [flag("compact"), flag("responsive")]
+        : []),
       ...(presentation === "entries"
         ? [
             choice("default_filter", [
@@ -612,10 +614,12 @@ export function createHomeSecurityCard({
         );
       }
       return renderCardShell(
-        { className: "card security", label: title },
-        this.cardHeader({ title, kind: "eyebrow" }) +
-          this.alarmMarkup() +
-          list.map((g) => this.groupMarkup(g)).join(""),
+        {
+          className: "card security",
+          label: title,
+          header: this.cardHeader({ title, kind: "eyebrow" }),
+        },
+        this.alarmMarkup() + list.map((g) => this.groupMarkup(g)).join(""),
       );
     }
     controlConfig(kind, id) {

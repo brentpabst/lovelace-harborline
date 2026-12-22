@@ -94,7 +94,7 @@
               {
                 "type": "custom:harborline-ui-home-security",
                 "title": "Security",
-                "compact": true,
+                "responsive": true,
                 "read_only": true,
                 "alarm": "alarm_control_panel.harborline_example_panel",
                 "groups": {
@@ -106,21 +106,15 @@
                   ]
                 },
                 "grid_options": {
-                  "columns": 6,
+                  "columns": "full",
                   "rows": "auto"
-                },
-                "visibility": [
-                  {
-                    "condition": "screen",
-                    "media_query": "(max-width: 700px)"
-                  }
-                ]
+                }
               },
               {
                 "type": "custom:harborline-weather-feature",
                 "title": "Weather",
                 "presentation": "glimpse",
-                "compact": true,
+                "responsive": true,
                 "details_path": "/lovelace-harborline/weather",
                 "entity": "weather.harborline_example_forecast",
                 "nws": "sensor.harborline_example_alert_feed",
@@ -136,30 +130,9 @@
                   "battery": "sensor.harborline_example_station_battery"
                 },
                 "grid_options": {
-                  "columns": 6,
+                  "columns": "full",
                   "rows": "auto"
-                },
-                "visibility": [
-                  {
-                    "condition": "screen",
-                    "media_query": "(max-width: 700px)"
-                  }
-                ]
-              },
-              {
-                "type": "custom:harborline-hockey-feature",
-                "presentation": "pill",
-                "entity": "sensor.harborline_example_scoreboard",
-                "grid_options": {
-                  "columns": 6,
-                  "rows": "auto"
-                },
-                "visibility": [
-                  {
-                    "condition": "screen",
-                    "media_query": "(max-width: 700px)"
-                  }
-                ]
+                }
               },
               {
                 "type": "custom:harborline-ui-home-assist",
@@ -211,19 +184,13 @@
               },
               {
                 "type": "custom:harborline-hockey-feature",
-                "presentation": "card",
+                "presentation": "auto",
                 "title": "Demo game",
                 "entity": "sensor.harborline_example_scoreboard",
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"
-                },
-                "visibility": [
-                  {
-                    "condition": "screen",
-                    "media_query": "(min-width: 701px)"
-                  }
-                ]
+                }
               }
             ]
           }
@@ -342,52 +309,14 @@
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"
-                },
-                "visibility": [
-                  {
-                    "condition": "screen",
-                    "media_query": "(max-width: 700px)"
-                  }
-                ]
-              },
-              {
-                "$binding": "observations",
-                "grid_options": {
-                  "columns": "full",
-                  "rows": "auto"
-                },
-                "visibility": [
-                  {
-                    "condition": "screen",
-                    "media_query": "(min-width: 701px)"
-                  }
-                ]
+                }
               },
               {
                 "$binding": "wind",
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"
-                },
-                "visibility": [
-                  {
-                    "condition": "screen",
-                    "media_query": "(max-width: 700px)"
-                  }
-                ]
-              },
-              {
-                "$binding": "wind",
-                "grid_options": {
-                  "columns": "full",
-                  "rows": "auto"
-                },
-                "visibility": [
-                  {
-                    "condition": "screen",
-                    "media_query": "(min-width: 701px)"
-                  }
-                ]
+                }
               },
               {
                 "type": "custom:harborline-ui-station-forecast",
@@ -497,26 +426,7 @@
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"
-                },
-                "visibility": [
-                  {
-                    "condition": "screen",
-                    "media_query": "(max-width: 700px)"
-                  }
-                ]
-              },
-              {
-                "$binding": "washer",
-                "grid_options": {
-                  "columns": "full",
-                  "rows": "auto"
-                },
-                "visibility": [
-                  {
-                    "condition": "screen",
-                    "media_query": "(min-width: 701px)"
-                  }
-                ]
+                }
               },
               {
                 "type": "custom:harborline-appliance-cycle-card",

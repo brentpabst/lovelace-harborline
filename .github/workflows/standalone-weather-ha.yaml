@@ -20,7 +20,7 @@ permissions:
 jobs:
   card:
     if: github.event_name == 'workflow_dispatch' || github.base_ref == 'main' || (github.head_ref == 'feat/34-station-artifact' || github.head_ref == 'feat/34-native-artifact-matrix' || github.head_ref == 'feat/34-native-weather-security' || github.head_ref == 'feat/34-native-station-profiles' || github.head_ref == 'feat/34-native-home-profile-completion' || github.head_ref == 'feat/34-native-sky-trend')
-    name: "Native HA: ${{ matrix.card }}"
+    name: "Native HA: ${{ matrix.card }}${{ matrix.embedded_graph && ' with graph and theme' || '' }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 22
     strategy:
@@ -47,10 +47,30 @@ jobs:
           - harborline-ui-home-team-tracker
           - harborline-ui-home-team-scoreboard
           - harborline-ui-home-weather-alert-banner
+        include:
+          - card: harborline-card
+            embedded_graph: false
+          - card: harborline-card
+            embedded_graph: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - if: matrix.embedded_graph
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: brentpabst/lovelace-harborline-theme
+          ref: e2f13f6efe33196dba3fa448073d24bd0afc3d540d1ba12bae84a00a812696db
+          path: .local/proof-theme
+          persist-credentials: false
+      - if: matrix.embedded_graph
+        name: Download the pinned Mini Graph test fixture
+        run: |
+          file="$RUNNER_TEMP/harborline-mini-graph.js"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 \
+            https://github.com/kalkih/mini-graph-card/releases/download/v0.13.0/mini-graph-card-bundle.js -o "$file"
+          printf '%s  %s\n' 4d8b986f3cd693c0f7771d2f5574008bc39c45ecb450aec067906150be2dfabd "$file" | sha256sum --check
+          echo "HARBORLINE_TEST_MINI_GRAPH_MODULE=$file" >> "$GITHUB_ENV"
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
           node-version-file: .node-version
@@ -60,4 +80,10 @@ jobs:
       - run: node scripts/package-card.ts
       - env:
           HARBORLINE_STANDALONE: ${{ matrix.card }}
+          HARBORLINE_VERIFY_THEME: ${{ matrix.embedded_graph && '1' || '0' }}
         run: node tests/ha-disposable.ts
+      - if: always() && matrix.card == 'harborline-card'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: embedded-card-${{ matrix.embedded_graph && 'graph-harborline' || 'absent-stock' }}
+          path: .local/render-proof/embedded-card-*.png

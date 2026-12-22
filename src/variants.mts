@@ -22,6 +22,7 @@ const mapping = {
   "harborline-hockey-feature": {
     pill: "harborline-ui-home-team-tracker",
     card: "harborline-ui-home-team-scoreboard",
+    auto: "harborline-ui-home-team-scoreboard",
   },
 };
 interface VariantOptions {
@@ -100,7 +101,8 @@ const pickerCopy = {
   },
   "harborline-hockey-feature": {
     name: "Harborline Hockey",
-    description: "Choose the mobile Team Tracker pill or the full scoreboard.",
+    description:
+      "Show one Team Tracker card that adapts to its width, or choose a fixed pill or scoreboard.",
   },
 };
 

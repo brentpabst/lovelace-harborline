@@ -14,7 +14,8 @@
       "id": "mini-graph-card",
       "repository": "https://github.com/kalkih/mini-graph-card",
       "configuration": "custom:mini-graph-card",
-      "usage": "Optional refrigeration trend graphs",
+      "usage": "Optional trend graphs, including inside Harborline Card.",
+      "compatibleSlots": [{ "card": "custom:harborline-card", "slot": "card" }],
       "installation": "Install separately as a Dashboard resource through Marketplace or HACS, where available.",
       "fallback": "Use native History Graph or omit the graphs."
     },

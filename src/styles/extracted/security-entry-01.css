@@ -27,8 +27,6 @@
 }
 .entry-security-card {
   width: 100%;
-  padding: 16px 18px;
-  color: var(--harborline-ui-ink, var(--primary-text-color));
   font-family: var(--harborline-ui-font-ui, Lato, system-ui, sans-serif);
 }
 .entry-security-card ha-icon {
@@ -119,9 +117,6 @@
   --mdc-icon-size: 13px;
 }
 
-.entry-points-card [data-harborline-pattern="card-header"] {
-  margin-block-end: 9px;
-}
 .entry-filters {
   display: flex;
   flex-wrap: wrap;

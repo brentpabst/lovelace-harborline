@@ -156,3 +156,69 @@ test("clearing or replacing a pending mount invalidates stale async work", async
   assert.equal(await disconnected, "superseded");
   assert.deepEqual(children, []);
 });
+
+test("a generic card can mount native markup and installed third-party controls without enabling Harborline recursion", async () => {
+  const { container, children } = fixture();
+  const configTypes: string[] = [];
+  const platform = {
+    customElements: { get: () => class {} as CustomElementConstructor },
+    loadCardHelpers: async () =>
+      asHelpers((config) => {
+        configTypes.push(String(config.type));
+        return card(
+          config.type === "markdown" ? "hui-markdown-card" : "mini-graph-card",
+        );
+      }),
+  };
+  const host = new ChildCardHost(container, ["markdown"], platform, {
+    allowInstalledCustom: true,
+  });
+  assert.equal(
+    await host.setConfig({ type: "custom:mini-graph-card" }),
+    "mounted",
+  );
+  assert.equal(
+    await host.setConfig({ type: "custom:harborline-card" }),
+    "unavailable",
+  );
+  assert.equal(await host.setConfig({ type: "vertical-stack" }), "unavailable");
+  assert.equal(
+    await host.setConfig({ type: "markdown", content: "A fixture" }),
+    "mounted",
+  );
+  assert.equal(
+    (children[0] as Element | undefined)?.localName,
+    "hui-markdown-card",
+  );
+  assert.deepEqual(configTypes, ["custom:mini-graph-card", "markdown"]);
+});
+
+test("a lazy native History Graph mounts through Home Assistant after its placeholder registers", async () => {
+  const { container, children } = fixture();
+  let registered = false;
+  let creations = 0;
+  const platform = {
+    customElements: {
+      get: () => undefined,
+      whenDefined: async (tag: string) => {
+        assert.equal(tag, "hui-history-graph-card");
+        registered = true;
+        return class {} as CustomElementConstructor;
+      },
+    },
+    loadCardHelpers: async () =>
+      asHelpers(() => {
+        ++creations;
+        if (registered) return card("hui-history-graph-card");
+        return { localName: "hui-history-graph-card" } as ReturnType<
+          typeof card
+        >;
+      }),
+  };
+  const host = new ChildCardHost(container, ["history-graph"], platform, {
+    allowInstalledCustom: true,
+  });
+  assert.equal(await host.setConfig({ type: "history-graph" }), "mounted");
+  assert.equal(creations, 2);
+  assert.equal((children[0] as Element).localName, "hui-history-graph-card");
+});

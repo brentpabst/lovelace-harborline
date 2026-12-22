@@ -50,7 +50,21 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
     cases.set(key, clean);
   };
   source.forEach(add);
-  for (const config of source) {
+  add({
+    type: "custom:harborline-card",
+    title: "Synthetic embedded card",
+    card: { type: "markdown", content: "Synthetic nested text" },
+  });
+  const hockey = source.find(
+    (config) => config.type === "custom:harborline-hockey-feature",
+  );
+  assert(hockey, "The demo includes the responsive hockey config");
+  const fixedHockey: Config[] = [
+    { ...hockey, presentation: "pill" },
+    { ...hockey, presentation: "card" },
+  ];
+  fixedHockey.forEach(add);
+  for (const config of [...source, ...fixedHockey]) {
     const aliases: Record<string, string> = {
       "custom:harborline-weather-feature:glimpse":
         "custom:harborline-ui-home-weather",

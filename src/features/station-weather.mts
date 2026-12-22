@@ -370,12 +370,12 @@ export function registerStationCards(
     "</strong></div>";
   const shell = (card, title, sub, inside, cls = "") =>
     renderCardShell(
-      { className: "card wx-panel " + cls, label: title },
-      '<div class="wx-panel-heading">' +
-        card.cardHeader({ title }) +
-        (sub ? '<span class="micro wx-source">' + html(sub) + "</span>" : "") +
-        "</div>" +
-        inside,
+      {
+        className: "card wx-panel " + cls,
+        label: title,
+        header: card.cardHeader({ title, subtitle: sub }),
+      },
+      inside,
     );
   const station = (card, key: WeatherSensorRole) =>
     stationBindings(card.hass, card.cfg).sensors[key] ?? null;
@@ -685,6 +685,8 @@ export function registerStationCards(
     }
   }
   class StationHeader extends StationCard {
+    static extraStylesheets = ["styles/cards/page-heading-type.css"];
+
     static getConfigForm() {
       return stationForm([
         ...stationFields(["battery", "voltage"], ["data_available"]),
@@ -916,18 +918,18 @@ export function registerStationCards(
       this,
       "Wind",
       "",
-      '<div class="wx-wind">' +
+      '<div class="wx-wind"><div class="wx-wind-indicator">' +
         compass(b) +
-        "<div>" +
+        '<p class="wx-wind-dir"' +
+        (calm ? ' aria-hidden="true">' : ">") +
         (calm
           ? ""
-          : '<p class="wx-wind-dir">' +
-            (b === null
-              ? "Direction unavailable"
-              : html(Math.round(b) + "°" + (dir ? " · From " + dir : ""))) +
-            "</p>") +
+          : b === null
+            ? "Direction unavailable"
+            : html(Math.round(b) + "°" + (dir ? " · From " + dir : ""))) +
+        "</p></div><div>" +
         '<strong class="wx-mid">' +
-        html(windMeasure(this, "wind_speed") + (dir ? " " + dir : "")) +
+        html(windMeasure(this, "wind_speed")) +
         "</strong>" +
         '<div class="wx-metrics">' +
         decorate("Gust", windMeasure(this, "wind_gust")) +
@@ -1264,8 +1266,9 @@ export function registerStationCards(
           className: "wx-media-bleed wx-camera-panel",
           label: this.cfg?.title ?? "Skycam",
           variant: "media",
+          inset: "full-bleed",
         },
-        '<div class="wx-camera-mount"></div>',
+        '<div class="wx-camera-mount" data-harborline-stop-surface></div>',
       );
     }
   }

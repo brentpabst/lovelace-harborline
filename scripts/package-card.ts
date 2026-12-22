@@ -15,7 +15,6 @@ export const currentWeatherArtifact = {
   files: [
     "LICENSE",
     "assets/dashboard/styles/cards/base-refined.css",
-    "assets/dashboard/styles/cards/card-header.css",
     "assets/dashboard/styles/cards/card-surface-v3.css",
     "assets/dashboard/styles/cards/current-weather-day-night.css",
     "assets/dashboard/styles/cards/weather-ambient-glimpse-hit.css",
@@ -120,7 +119,6 @@ const sharedDeviceAssets = [
   ...sharedSecurityAssets,
   "entity-id.mjs",
   "ui/lovelace-card.mjs",
-  "assets/dashboard/styles/cards/card-header.css",
   "assets/dashboard/styles/cards/card-surface-v3.css",
   "assets/dashboard/styles/theme/sections-gutters.css",
 ] as const;
@@ -144,7 +142,6 @@ export const securityDeviceArtifacts = [
     files: [
       ...sharedDeviceAssets,
       entry,
-      "assets/dashboard/styles/cards/security.css",
       "assets/dashboard/styles/cards/security-lock-actions.css",
       "device-entities.mjs",
       "features/home-security.mjs",
@@ -271,6 +268,22 @@ export const standaloneArtifacts = [
   applianceArtifact,
   ...homeArtifacts,
   headingArtifact,
+  {
+    entry: "ui/embedded-card.mjs",
+    tag: "harborline-card",
+    file: "harborline-card.zip",
+    files: [
+      "LICENSE",
+      "ui/embedded-card.mjs",
+      "entity-id.mjs",
+      "styles/card-shell.css",
+      "ui/child-card-host.mjs",
+      "ui/editor-schema.mjs",
+      "ui/chrome.mjs",
+      "ui/markup.mjs",
+      "styles/theme.css",
+    ],
+  },
 ] as const;
 
 export async function packageStandaloneArtifacts(directory = root) {

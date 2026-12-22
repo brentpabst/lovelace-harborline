@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, extname, join, resolve } from "node:path";
+import { basename, dirname, extname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { check } from "prettier";
 import ts from "typescript";
@@ -22,7 +22,7 @@ import {
   root,
 } from "../scripts/release-model.ts";
 
-test("the authored demo reproduces the same four unique views and paired layouts", () => {
+test("the authored demo reproduces the same four unique views with one placement per responsive feature", () => {
   const definition = checkoutDemo();
   assert.deepEqual(definition, makeDemo());
   assert.equal(
@@ -41,6 +41,15 @@ test("the authored demo reproduces the same four unique views and paired layouts
   assert(!JSON.stringify(dashboard).includes("$binding"));
   assert.match(JSON.stringify(dashboard), /max-width: 700px/);
   assert.match(JSON.stringify(dashboard), /min-width: 701px/);
+  const content = JSON.stringify(dashboard);
+  for (const marker of [
+    '"presentation":"local"',
+    '"presentation":"wind"',
+    '"kind":"washer"',
+    '"presentation":"auto"',
+  ]) {
+    assert.equal(content.split(marker).length - 1, 1, marker);
+  }
 });
 
 test("the validator rejects repeated YAML keys and broken bindings", () => {
@@ -59,7 +68,7 @@ test("the validator rejects repeated YAML keys and broken bindings", () => {
   assert.throws(
     () =>
       resolveExample({
-        dashboard: { views: [{ $binding: "sample" }] },
+        dashboard: { views: [{ $binding: "sample" }, { $binding: "sample" }] },
         bindings: { sample: { type: "tile" } },
       }),
     /placed once/,
@@ -150,16 +159,33 @@ test("JavaScript and offline release regenerate byte-for-byte", async () => {
   }
 });
 
+test("every extracted style has a runtime owner and retired duplicate shells stay absent", () => {
+  const source = resolve(root, "src");
+  const extracted = filesIn(resolve(source, "styles/extracted"))
+    .filter((file) => file.endsWith(".css"))
+    .map((file) => basename(file))
+    .sort();
+  const markers = new Set(
+    filesIn(source)
+      .filter((file) => /\.(?:m)?ts$/.test(file))
+      .flatMap((file) =>
+        Array.from(
+          readFileSync(file, "utf8").matchAll(
+            /__HARBORLINE_CSS__([a-z0-9-]+\.css)__/g,
+          ),
+          (match) => match[1],
+        ),
+      ),
+  );
+  assert.deepEqual([...markers].sort(), extracted);
+  assert(!markers.has("station-weather-01.css"));
+  assert(!markers.has("security-entry-02.css"));
+  assert(markers.has("security-entry-01.css"));
+});
+
 test("Marketplace entry and its literal module imports ship as Prettier-formatted browser JavaScript", async () => {
   const dist = resolve(root, "dist");
   assert(statSync(join(dist, "harborline.js")).isFile());
-  // The shared SVG viewport replaces the old Station-only breakpoint sheet.
-  assert.equal(
-    filesIn(resolve(root, "src/styles/extracted")).filter((file) =>
-      file.endsWith(".css"),
-    ).length,
-    13,
-  );
   for (const path of filesIn(dist).filter((file) => file.endsWith(".css"))) {
     const css = readFileSync(path, "utf8");
     for (const [, spec] of css.matchAll(

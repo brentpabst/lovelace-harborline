@@ -2,6 +2,7 @@
 
 **Layout and Home**
 
+- [Harborline Card](card.md)
 - [Page heading](page-heading.md)
 - [Calendar](ui-home-calendar.md)
 - [Assist](ui-home-assist.md)

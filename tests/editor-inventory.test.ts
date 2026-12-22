@@ -43,7 +43,15 @@ test("every registered Harborline card and compatibility presentation has a visu
     new URL("../docs/device-assignment.md", import.meta.url),
     "utf8",
   );
+  const shellInventory = await readFile(
+    new URL("../docs/card-shell-contract.md", import.meta.url),
+    "utf8",
+  );
   for (const tag of expected) {
+    assert(
+      shellInventory.includes("`" + tag + "`"),
+      "CardShell role is not documented: " + tag,
+    );
     assert(
       assignmentInventory.includes("`" + tag + "`"),
       "Device assignment model is not documented: " + tag,
@@ -60,6 +68,12 @@ test("every registered Harborline card and compatibility presentation has a visu
         typeof type.getConfigElement === "function",
       "YAML-only card: " + tag,
     );
+    if (tag === "harborline-card")
+      assert.equal(
+        typeof type.getConfigForm,
+        "function",
+        "The generic editor is discoverable by the same schema tooling",
+      );
     if (type.getConfigForm)
       assert(type.getConfigForm().schema.length > 0, "Empty editor: " + tag);
   }

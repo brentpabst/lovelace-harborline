@@ -17,6 +17,15 @@ import {
 } from "./hockey-presentation.mjs";
 class NavyTeamScoreboard extends TeamTracker {
   static stylesheet = hockeyStylesheet;
+  static extraStylesheets = [TeamTracker.stylesheet];
+
+  protected get responsivePresentation() {
+    return (
+      this.cfg?.presentation === "auto" &&
+      typeof this.cfg?.compact !== "boolean"
+    );
+  }
+
   static cardSurface = true;
   static rows = 3;
   static getStubConfig() {
@@ -34,6 +43,13 @@ class NavyTeamScoreboard extends TeamTracker {
     );
   }
   render() {
+    // Preserve disabled details in both presentations.
+    if (
+      this.cfg.presentation === "auto" &&
+      this.compact &&
+      this.cfg.show_details !== false
+    )
+      return super.render();
     const g = this.game(),
       title = this.cfg.title || "Team Tracker";
     const active = g.teams?.length === 2;
@@ -43,14 +59,12 @@ class NavyTeamScoreboard extends TeamTracker {
       kind: "eyebrow",
       action: clickable ? "team-tracker" : null,
       actionLabel: "Open game details",
-      wholeCard: clickable,
     });
     if (!active) {
       liveStatus(this, g, {});
       return renderCardShell(
-        { className: "card scoreboard", label: title },
-        hdr +
-          '<p class="scoreboard-empty">' +
+        { className: "card scoreboard", label: title, header: hdr },
+        '<p class="scoreboard-empty">' +
           html([g.matchup, g.subtitle].filter(Boolean).join(" · ")) +
           "</p>",
       );
@@ -68,9 +82,13 @@ class NavyTeamScoreboard extends TeamTracker {
         .map(html)
         .join(" · ");
     return renderCardShell(
-      { className: "card scoreboard", label: title, opensOnClick: clickable },
-      hdr +
-        board(this, g) +
+      {
+        className: "card scoreboard",
+        label: title,
+        header: hdr,
+        activation: clickable ? "card" : "button",
+      },
+      board(this, g) +
         (footer ? '<div class="scoreboard-footer">' + footer + "</div>" : ""),
     );
   }

@@ -12,6 +12,11 @@ import { verifyApplianceDeviceFixtures } from "./appliance-device-browser.ts";
 import { verifySecurityDeviceFixtures } from "./security-device-browser.ts";
 import { checkDrawerScrollFixtures } from "./drawer-scroll-fixtures.ts";
 import { checkWeatherAmbientFixtures } from "./weather-ambient-browser.ts";
+import {
+  checkSharedShellActions,
+  checkSharedShellStyles,
+} from "./shared-shell-browser.ts";
+import { checkAppliancePresentation } from "./appliance-presentation-browser.ts";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 
 const { values } = parseArgs({ options: { zip: { type: "string" } } });
@@ -196,6 +201,17 @@ try {
       undefined,
     );
     console.log("PASS upgraded ZIP bypasses warm legacy drawer module and CSS");
+    await page.close();
+  }
+  for (const width of [390, 1366]) {
+    const page = await browser.newPage({
+      viewport: { width, height: 850 },
+      hasTouch: width === 390,
+    });
+    await checkSharedShellActions(
+      page,
+      new URL("/shared-shell-contract", origin).href,
+    );
     await page.close();
   }
   for (const route of ["lovelace-harborline", "ordinary-dashboard"]) {
@@ -487,13 +503,17 @@ try {
           "0px",
           proof + " " + tag,
         );
-        assert(
-          (await heading.evaluate(
-            (header) => header.getBoundingClientRect().height,
-          )) <=
-            (width <= 1049 && tag !== "harborline-ui-home-calendar" ? 30 : 22),
-          proof + " header rhythm " + tag,
+        const height = await heading.evaluate(
+          (header) => header.getBoundingClientRect().height,
         );
+        if (tag === "harborline-ui-home-calendar")
+          assert(height <= 22, proof + " compact hero header rhythm " + tag);
+        else
+          assert.equal(
+            height,
+            36,
+            proof + " approved standard header rhythm " + tag,
+          );
       }
       await page.waitForFunction(() =>
         [
@@ -962,7 +982,9 @@ try {
   const sizes = galleryWidths.flatMap((width) =>
     [false, true].flatMap((dark) => [
       { width, dark, themed: false },
-      ...([390, 1366].includes(width) ? [{ width, dark, themed: true }] : []),
+      ...([390, 768, 1366].includes(width)
+        ? [{ width, dark, themed: true }]
+        : []),
     ]),
   );
   const visualProof = process.env.HARBORLINE_VISUAL_ARTIFACTS;
@@ -971,6 +993,11 @@ try {
     browser,
     new URL("/ordinary-dashboard/ambient", origin),
     visualProof,
+  );
+  await checkAppliancePresentation(
+    browser,
+    new URL("/ordinary-dashboard/appliance-presentation", origin),
+    { artifacts: visualProof },
   );
   const coverage = new Set<string>();
   for (const { width, dark, themed } of sizes) {
@@ -1355,7 +1382,62 @@ try {
         }
         return ready(document.querySelector("main")!);
       });
+      if (viewConfig.path === "home" && [390, 768, 1366].includes(width)) {
+        const cards = [
+          ["harborline-ui-home-security", ".card.security"],
+          ["harborline-weather-feature", ".card.weather"],
+          ["harborline-hockey-feature", ".card.scoreboard"],
+        ] as const;
+        for (const [tag, full] of cards) {
+          const card = page.locator("main > " + tag);
+          assert.equal(
+            await card.count(),
+            1,
+            "Single configuration for " + tag,
+          );
+          await card.evaluate((el) => {
+            const host = el as HTMLElement;
+            // Model the real Sections allocation without introducing a second card.
+            host.style.display = "block";
+            host.style.inlineSize = "min(100%, 340px)";
+          });
+          const pill = card.locator(".home-status-pill");
+          await pill.waitFor({ state: "visible" });
+          assert.equal(
+            await pill.evaluate((node) => getComputedStyle(node).blockSize),
+            "64px",
+            "Compact layout follows card width even on a desktop",
+          );
+          assert.equal(await card.locator(full).count(), 0);
+          await card.evaluate((el) => {
+            (el as HTMLElement).style.inlineSize = "440px";
+          });
+          await card.locator(full).waitFor({ state: "visible" });
+          assert.equal(await card.locator(".home-status-pill").count(), 0);
+          await card.evaluate((el) => {
+            const host = el as HTMLElement;
+            host.style.removeProperty("inline-size");
+            host.style.removeProperty("display");
+          });
+          const measuredWidth = await card.evaluate(
+            (el) =>
+              (
+                el.shadowRoot?.querySelector(
+                  "harborline-ui-home-weather, harborline-ui-home-team-scoreboard",
+                ) ?? el
+              ).clientWidth,
+          );
+          await card
+            .locator(measuredWidth <= 380 ? ".home-status-pill" : full)
+            .waitFor({ state: "visible" });
+        }
+      }
       // Check the actual shared shells, not merely registered custom elements.
+      if ([390, 1366].includes(width))
+        await checkSharedShellStyles(
+          page.locator("main"),
+          viewConfig.path + " " + width + " " + (dark ? "dark" : "light"),
+        );
       const surfaces = page.locator(
         "main ha-card[data-harborline-surface]:visible",
       );
@@ -1393,12 +1475,28 @@ try {
             return [style.width, style.height, style.borderRadius];
           }),
         );
+      const detailTarget = (await page.evaluate(
+        () => matchMedia("(pointer: coarse)").matches,
+      ))
+        ? "44px"
+        : "34px";
       for (const action of actions)
         assert.deepEqual(
           action,
-          ["34px", "34px", "8px"],
+          [detailTarget, detailTarget, "8px"],
           viewConfig.path + " shared details action",
         );
+      if (viewConfig.path === "home" && width === 390 && !dark && !themed) {
+        const hero = page
+          .locator('main [data-harborline-surface="hero"]:visible')
+          .first();
+        await page.emulateMedia({ forcedColors: "active" });
+        assert.equal(
+          await hero.evaluate((node) => getComputedStyle(node).backgroundImage),
+          "none",
+        );
+        await page.emulateMedia({ forcedColors: "none" });
+      }
       if (visualProof && [390, 1366].includes(width)) {
         await page.screenshot({
           path: resolve(

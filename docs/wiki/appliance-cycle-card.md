@@ -14,7 +14,7 @@ One reusable card for washers, dryers and dishwashers, with progress and detail/
 
 - Choose kind first (washer, dryer or dishwasher) and then the appliance device. Uniquely compatible status/phase/program/time readings are derived; optional explicit mappings override them. Availability varies by integration. Unknown phases and inactive cycles are not fabricated.
 - Optional remote controls must be explicitly selected and remain subject to availability, capability and confirmation checks. Switching device or kind invalidates earlier remote setup; omit controls for read-only use and do not guess command button IDs. Dishwasher supply mappings are optional.
-- Completion and history require the appropriate status and Recorder data. No notification or automation is installed by this card.
+- Completion and history require the appropriate status and Recorder data. After a detected completion, Done is held for up to 30 minutes; the washer delayed-start state shows available schedule and settings without claiming an active countdown. No notification or automation is installed by this card.
 
 ## Visual examples
 
@@ -52,6 +52,7 @@ title: Demo washer
 entity: sensor.harborline_example_washer
 phase_entity: sensor.harborline_example_washer_phase
 program_entity: sensor.harborline_example_washer_program
+completed_entity: binary_sensor.harborline_example_washer_completed
 ```
 
 ### Dryer
@@ -64,6 +65,7 @@ title: Demo dryer
 entity: sensor.harborline_example_dryer
 phase_entity: sensor.harborline_example_dryer_phase
 program_entity: sensor.harborline_example_dryer_program
+completed_entity: binary_sensor.harborline_example_dryer_completed
 ```
 
 ### Dishwasher

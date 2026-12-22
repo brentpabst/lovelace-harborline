@@ -21,7 +21,12 @@ import { isEntityId as id } from "../entity-id.mjs";
 import type { HomeAssistant, EntityState, LovelaceCard } from "../types.js";
 import { asset } from "../ui/assets.mjs";
 import { attachHarborlineCardType } from "../ui/drawers.mjs";
-import { connect, createCardShell } from "../ui/chrome.mjs";
+import {
+  connect,
+  createCardShell,
+  makeCardHeader,
+  mountCardShell,
+} from "../ui/chrome.mjs";
 const cssUrl = "__HARBORLINE_CSS__security-cameras-01.css__";
 interface CameraNodeFactory {
   <K extends keyof HTMLElementTagNameMap>(
@@ -444,13 +449,14 @@ class HarborlineSecurityCameras extends HTMLElement {
       className: "shell",
       label: this.config.title || "Exterior cameras",
     });
-    const head = el("header", "head");
-    const title = el("h2", "", this.config.title || "Exterior cameras");
-    head.append(title);
+    const head = makeCardHeader({
+      title: this.config.title || "Exterior cameras",
+    });
     const feature = el("div", "feature");
     feature.tabIndex = -1;
     this.feature = feature;
     this.feedMount = el("div", "feed");
+    this.feedMount.dataset.harborlineStopSurface = "";
     this.featureStatus = el("p", "tag");
     this.featureName = el("p", "name");
     feature.append(this.feedMount, this.featureStatus, this.featureName);
@@ -491,7 +497,7 @@ class HarborlineSecurityCameras extends HTMLElement {
       ),
       this.resume,
     );
-    card.append(head, feature, choices, foot);
+    mountCardShell(card, { header: head, content: [feature, choices, foot] });
     const base = el("link");
     base.rel = "stylesheet";
     base.href = asset("dashboard/styles/cards/base-refined.css");
