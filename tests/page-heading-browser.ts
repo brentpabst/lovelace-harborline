@@ -67,6 +67,20 @@ const fixture = `<!doctype html>
       }
     } : { status: { label: "Reading unavailable" } },
   });
+  if (location.pathname === "/activity-missing") {
+    const activity = {
+      type: "custom:harborline-security-timeline",
+      sources: [{ entity: "binary_sensor.fixture_contact", role: "door" }],
+    };
+    header({ title: "Activity absent", slots: { actions: activity } });
+    header({
+      title: "Activity fallback",
+      slots: { actions: activity },
+      fallbacks: {
+        actions: { card: { type: "button", name: "Native action fallback" } },
+      },
+    });
+  }
   window.fixture = { plain, optional, created };
 </script>
 </body></html>`;
@@ -193,6 +207,42 @@ try {
           "The same heading",
         );
       }
+      await page.goto(`http://127.0.0.1:${address.port}/activity-missing`);
+      const absent = page.locator("harborline-page-heading").filter({
+        has: page.getByRole("heading", {
+          name: "Activity absent",
+          exact: true,
+        }),
+      });
+      const fallback = page.locator("harborline-page-heading").filter({
+        has: page.getByRole("heading", {
+          name: "Activity fallback",
+          exact: true,
+        }),
+      });
+      await absent
+        .getByText("Action unavailable", { exact: true })
+        .waitFor({ state: "visible" });
+      assert.equal(await absent.getByRole("button").count(), 0);
+      await fallback
+        .getByRole("button", { name: "Native action fallback", exact: true })
+        .waitFor({ state: "visible" });
+      assert.equal(
+        await page
+          .getByRole("button", { name: "Open security activity" })
+          .count(),
+        0,
+      );
+      assert.equal(
+        await page.locator("harborline-security-timeline").count(),
+        0,
+      );
+      assert.equal(
+        await page.evaluate(() =>
+          Boolean(customElements.get("harborline-security-timeline")),
+        ),
+        false,
+      );
       assert.deepEqual(failed, []);
       await page.close();
     }
@@ -204,5 +254,5 @@ try {
 }
 
 console.log(
-  "Header fixture passed: 2 widths × 3 routes, native and custom children, fallback, focus, and independent instances.",
+  "Header fixture passed: 2 widths × 4 routes, native and custom children, missing Activity and Button fallback, focus, and independent instances.",
 );

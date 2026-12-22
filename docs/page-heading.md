@@ -29,8 +29,8 @@ fallbacks:
 ```
 
 - Only `title` is needed. Without a nonblank title it shows **Dashboard**. Controls wrap below the title on narrow screens. The native Home Assistant dashboard navigation is not changed.
-- Both slots are optional and take one card config. `status` supports native `tile` or the already registered [Mushroom Entity Card](https://github.com/piitaya/lovelace-mushroom/blob/main/docs/cards/entity.md) (`custom:mushroom-entity-card`); `actions` supports native `button`. Mushroom is never required or installed automatically. An unconfigured slot is omitted. If a configured card is invalid or unavailable, that slot uses its explicitly configured native fallback (the same native type allowed by the slot), or displays a quiet text message. The fallback label is plain text and optional; all other header content stays in place.
-- Set these optional fields in Lovelace YAML; there is no new visual nested editor. Keep critical confirmations and entity-capability checks in the chosen child's configuration. The heading does not intercept clicks, run commands, or replace native action handling.
+- Both slots are optional and take one card config. `status` supports native `tile` or the already registered [Mushroom Entity Card](https://github.com/piitaya/lovelace-mushroom/blob/main/docs/cards/entity.md) (`custom:mushroom-entity-card`); `actions` supports native `button` or the optional Activity drawer below. Mushroom is never required or installed automatically. An unconfigured slot is omitted. If a configured card is invalid or unavailable, that slot uses its explicitly configured native fallback (the same native type allowed by the slot), or displays a quiet text message. The fallback label is plain text and optional; all other header content stays in place.
+- Set these optional fields in Lovelace YAML; there is no new visual nested editor. Keep critical confirmations and entity-capability checks in the chosen child's configuration. The heading does not intercept native child actions or run device commands.
 
 ## Optional clock, greeting and quote
 
@@ -45,7 +45,25 @@ clock:
 
 A configured clock uses Home Assistant’s time zone, a 12-hour time with seconds, and the same date and sunrise/sunset labels as the legacy Live Heading. It is hidden at widths of 700 px or less; the title and available quote remain visible. `greeting: true` uses the signed-in user’s first name when available, otherwise the configured title. `eyebrow` is an optional desktop label. Quote and author attributes default to `q` and `a`; override them with `quote_attribute` and `author_attribute`. Missing quotes or unavailable/past solar events are omitted.
 
-Existing `custom:harborline-ui-live-heading` and `custom:harborline-page` with `presentation: home` keep accepting their old top-level settings. There is no automatic update of saved views. The fictional Home view now uses this configuration; Security retains its old Activity launcher.
+Existing `custom:harborline-ui-live-heading` and `custom:harborline-page` with `presentation: home` keep accepting their old top-level settings. There is no automatic update of saved views. The fictional Home view uses this configuration.
+
+## Optional Activity drawer
+
+```yaml
+type: custom:harborline-page-heading
+title: Security
+slots:
+  actions:
+    type: custom:harborline-security-timeline
+    sources:
+      - entity: binary_sensor.studio_contact
+        role: door
+        label: Studio door
+```
+
+Use the existing Security Timeline card in this slot to show an **Activity** button. The timeline is mounted inside the same read-only drawer only when opened. Native Sections, filters, and event details work as before. An Activity request does not run a device action.
+
+The full Harborline suite already registers the timeline. With the standalone heading, use the separate Security Activity resource only if you want this action. The heading does not load the resource itself. If the timeline is missing, the action slot shows its configured native Button fallback or a quiet unavailable message, without an Activity button. The old `custom:harborline-page` with `presentation: security` still accepts its top-level `activity` configuration.
 
 ## Fixture checks
 

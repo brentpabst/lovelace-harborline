@@ -102,7 +102,8 @@ export function configuration(
     http: {},
     api: {},
     frontend: { themes },
-    recorder: {},
+    recorder: { commit_interval: 1 },
+    history: {},
     lovelace: {
       resource_mode: "yaml",
       resources: [{ url: "/local/harborline/harborline.js", type: "module" }],

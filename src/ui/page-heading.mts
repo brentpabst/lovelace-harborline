@@ -2,6 +2,13 @@ import { sharedStylesheet, styles } from "./chrome.mjs";
 import { HeadingClockContent } from "./page-heading-clock.mjs";
 import type { HeadingClockConfig } from "./page-heading-clock.mjs";
 import { ChildCardHost } from "./child-card-host.mjs";
+import {
+  ActivityDrawerLauncher,
+  activityTimelineReady,
+  attachActivitySectionsSpacing,
+  isActivityConfig,
+} from "./activity-drawer-launcher.mjs";
+import type { ChildSlotResult } from "./child-card-host.mjs";
 import type { HomeAssistant } from "../types.js";
 
 const slotTypes = {
@@ -72,7 +79,9 @@ export class PageHeadingSurface extends HTMLElement {
   };
   #generation = 0;
   #clock?: HeadingClockContent;
-  #clockTheme?: HTMLLinkElement;
+  #appearance?: HTMLLinkElement;
+  #activity?: ActivityDrawerLauncher;
+  #activitySpacing?: HTMLLinkElement;
   #hass?: HomeAssistant;
 
   constructor() {
@@ -88,6 +97,7 @@ export class PageHeadingSurface extends HTMLElement {
   }
 
   setConfig(config: HeadingConfig): void {
+    this.#clearActivity();
     const title = this.resolveHeadingTitle(config.title);
     const subtitle =
       typeof config.subtitle === "string" ? config.subtitle.trim() : "";
@@ -114,6 +124,7 @@ export class PageHeadingSurface extends HTMLElement {
         (typeof fallback?.label === "string" && fallback.label.trim()) ||
         unavailableLabels[name];
     }
+    this.#syncAppearance();
     if (this.isConnected) this.#mountSlots();
   }
 
@@ -124,6 +135,7 @@ export class PageHeadingSurface extends HTMLElement {
   set hass(hass: HomeAssistant) {
     this.#hass = hass;
     if (this.#clock) this.#clock.hass = hass;
+    if (this.#activity) this.#activity.hass = hass;
     for (const name of names) this.#slots[name].host.hass = hass;
   }
 
@@ -135,6 +147,8 @@ export class PageHeadingSurface extends HTMLElement {
   disconnectedCallback(): void {
     this.#clock?.disconnect();
     this.#generation++;
+    this.#clearActivity();
+    this.#syncAppearance();
     for (const name of names) {
       const { slot, host } = this.#slots[name];
       host.clear();
@@ -156,10 +170,7 @@ export class PageHeadingSurface extends HTMLElement {
       if (this.#clock) {
         this.#clock.destroy();
         this.#clock = undefined;
-        this.#clockTheme?.remove();
-        this.#clockTheme = undefined;
         delete this.#frame.dataset.headingClock;
-        delete this.#heading.dataset.harborlineTitle;
         delete this.dataset.harborlineSystem;
         this.#restoreTextLayout();
       }
@@ -170,9 +181,7 @@ export class PageHeadingSurface extends HTMLElement {
     const added = !this.#clock;
     if (!this.#clock) {
       this.#frame.dataset.headingClock = "";
-      this.#heading.dataset.harborlineTitle = "page";
       this.dataset.harborlineSystem = "standard";
-      this.#clockTheme = styles(this.shadowRoot);
       this.#clock = new HeadingClockContent(
         this.shadowRoot,
         this.#frame,
@@ -193,6 +202,28 @@ export class PageHeadingSurface extends HTMLElement {
     if (added && this.isConnected) this.#clock.connect();
   }
 
+  #clearActivity(): void {
+    if (!this.#activity) return;
+    this.#activity.disconnect();
+    this.#activity.dialog.remove();
+    this.#slots.actions.target.replaceChildren();
+    this.#activitySpacing?.remove();
+    this.#activitySpacing = undefined;
+    this.#activity = undefined;
+  }
+
+  #syncAppearance(): void {
+    this.#frame.toggleAttribute("data-heading-activity", !!this.#activity);
+    if (this.#clock || this.#activity) {
+      this.#appearance ??= styles(this.shadowRoot);
+      this.#heading.dataset.harborlineTitle = "page";
+    } else {
+      this.#appearance?.remove();
+      this.#appearance = undefined;
+      delete this.#heading.dataset.harborlineTitle;
+    }
+  }
+
   #mountSlots(): void {
     const generation = ++this.#generation;
     for (const name of names) {
@@ -206,7 +237,27 @@ export class PageHeadingSurface extends HTMLElement {
     target.hidden = false;
     message.hidden = true;
     const current = () => generation === this.#generation && this.isConnected;
-    let result = await host.setConfig(config);
+    let result: ChildSlotResult;
+    if (entry === this.#slots.actions && isActivityConfig(config)) {
+      host.clear();
+      if (await activityTimelineReady(current)) {
+        if (!current()) return;
+        const activity = (this.#activity = new ActivityDrawerLauncher(
+          this,
+          config,
+        ));
+        if (this.#hass) activity.hass = this.#hass;
+        target.replaceChildren(activity.trigger, activity.status);
+        this.shadowRoot.append(activity.dialog);
+        this.#activitySpacing = attachActivitySectionsSpacing(this);
+        this.#syncAppearance();
+        slot.hidden = false;
+        return;
+      }
+      result = "unavailable";
+    } else {
+      result = await host.setConfig(config);
+    }
     if (!current() || result === "empty" || result === "superseded") return;
     if (result === "unavailable" && fallback) {
       result = await host.setConfig(fallback);

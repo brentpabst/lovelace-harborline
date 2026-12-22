@@ -4,7 +4,7 @@ import { mkdir, realpath } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { chromium } from "playwright";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
-import type { Locator } from "playwright";
+import type { Locator, Page } from "playwright";
 
 const localRoot = await realpath(resolve(".local"));
 const state = await realpath(
@@ -152,6 +152,113 @@ async function checkHomeMasthead(masthead: Locator, width: number) {
   );
 }
 
+async function checkSecurityActivity(
+  page: Page,
+  header: Locator,
+  proof: string,
+) {
+  await header
+    .getByRole("heading", { name: "Security", level: 1, exact: true })
+    .waitFor({ state: "visible" });
+  assert.equal(
+    await header.locator("h1").count(),
+    1,
+    proof + ": one Security H1",
+  );
+  assert.equal(
+    await page
+      .locator("harborline-page, harborline-ui-security-navigation")
+      .count(),
+    0,
+    proof + ": no page wrapper",
+  );
+  assert.equal(
+    await page.locator("hui-sections-view").count(),
+    1,
+    proof + ": native Sections",
+  );
+  for (const tag of [
+    "harborline-ui-security-alarm-panel",
+    "harborline-ui-security-entry-points",
+    "harborline-security-cameras",
+  ]) {
+    await page.locator(tag).waitFor({ state: "visible" });
+    assert.equal(await page.locator(tag).count(), 1);
+  }
+  const timeline = page.locator("harborline-security-timeline");
+  assert.equal(await timeline.count(), 0, "Timeline loads only in the drawer");
+  const trigger = header.getByRole("button", {
+    name: "Open security activity",
+    exact: true,
+  });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const drawer = page.getByRole("dialog", {
+    name: "Recent activity",
+    exact: true,
+  });
+  await drawer.waitFor({ state: "visible" });
+  const close = drawer.getByRole("button", {
+    name: "Close activity",
+    exact: true,
+  });
+  assert(
+    await close.evaluate((node) => node.matches(":focus")),
+    "Focus starts on the drawer close button",
+  );
+  assert.equal(await timeline.count(), 1, "One mounted read-only timeline");
+  const range = drawer.getByRole("combobox", { name: "Activity time range" });
+  await range.selectOption("6");
+  const entries = drawer.getByRole("button", {
+    name: "Entry points",
+    exact: true,
+  });
+  await entries.click();
+  assert.equal(await entries.getAttribute("aria-pressed"), "true");
+  const record = drawer.getByRole("button", { name: /Demo contact opened/i });
+  await record.click();
+  const detail = page.getByRole("dialog", {
+    name: "Demo contact opened",
+    exact: true,
+  });
+  const history = detail.getByRole("link", { name: /Open HA History/ });
+  await history.waitFor({ state: "visible" });
+  assert.equal(
+    new URL((await history.getAttribute("href"))!, origin).searchParams.get(
+      "entity_id",
+    ),
+    "binary_sensor.harborline_example_sample_contact",
+  );
+  await page.keyboard.press("Escape");
+  await detail.waitFor({ state: "hidden" });
+  await drawer.waitFor({ state: "visible" });
+  await record.and(page.locator(":focus")).waitFor({ state: "visible" });
+  assert(
+    await drawer.evaluate((node) => node.scrollWidth <= node.clientWidth + 2),
+    proof + ": drawer fits the viewport",
+  );
+  await page.screenshot({
+    path: resolve(proofRoot, "activity-" + proof + ".png"),
+    animations: "disabled",
+  });
+  await page.keyboard.press("Escape");
+  await drawer.waitFor({ state: "hidden" });
+  await timeline.waitFor({ state: "detached" });
+  await trigger.and(page.locator(":focus")).waitFor({ state: "visible" });
+
+  await page.keyboard.press("Enter");
+  await drawer.waitFor({ state: "visible" });
+  assert.equal(await range.inputValue(), "6");
+  assert.equal(await entries.getAttribute("aria-pressed"), "true");
+  await close.click();
+  await timeline.waitFor({ state: "detached" });
+  await trigger.and(page.locator(":focus")).waitFor({ state: "visible" });
+  console.log(
+    "PASS shared Security heading and Recorder drawer with focus restoration",
+    proof,
+  );
+}
+
 const views = {
   home: { card: "harborline-ui-home-calendar", drawers: ["View calendar"] },
   security: {
@@ -283,13 +390,22 @@ try {
           ),
           `${proof}: heading overflow`,
         );
+      } else if (nativeNavigation) {
+        assert.equal(
+          await canonical.count(),
+          1,
+          proof + ": shared Security heading",
+        );
+        await checkSecurityActivity(page, canonical, proof);
       } else {
         await page
-          .locator("harborline-page")
+          .locator(
+            "harborline-page-heading, harborline-page, harborline-ui-security-navigation",
+          )
           .first()
           .waitFor({ state: "visible" });
       }
-      if (nativeNavigation && view !== "home")
+      if (nativeNavigation && view !== "home" && view !== "security")
         assert.equal(
           await canonical.count(),
           0,
@@ -299,7 +415,9 @@ try {
         path: resolve(proofRoot, proof + ".png"),
         animations: "disabled",
       });
-      for (const name of check.drawers) {
+      for (const name of nativeNavigation && view === "security"
+        ? []
+        : check.drawers) {
         await page.getByRole("button", { name, exact: true }).first().click();
         const dialog = page.getByRole("dialog").first();
         await dialog.waitFor({ state: "visible" });

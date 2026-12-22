@@ -39,15 +39,6 @@ const page = (title: string, ...sections: JsonObject[]): JsonObject => ({
   max_columns: 3,
   sections,
 });
-const heading = (presentation: string, options: JsonObject = {}) =>
-  place(
-    card("harborline-page", {
-      title: presentation[0].toUpperCase() + presentation.slice(1),
-      presentation,
-      ...options,
-    }),
-  );
-
 const plainHeading = (title: string) =>
   place({ type: "heading", heading: title, heading_style: "title" });
 
@@ -156,11 +147,18 @@ export function makeDemo(): Demo {
     page(
       "Security",
       section(
-        heading("security", {
-          activity: card("harborline-security-timeline", {
-            sources: [{ entity: contact, role: "door", label: "Demo contact" }],
+        place(
+          card("harborline-page-heading", {
+            title: "Security",
+            slots: {
+              actions: card("harborline-security-timeline", {
+                sources: [
+                  { entity: contact, role: "door", label: "Demo contact" },
+                ],
+              }),
+            },
           }),
-        }),
+        ),
         place(
           card("harborline-ui-security-alarm-panel", {
             alarm,
