@@ -1298,7 +1298,13 @@ try {
             host.style.display = "block";
             host.style.inlineSize = "min(100%, 340px)";
           });
-          await card.locator(".home-status-pill").waitFor({ state: "visible" });
+          const pill = card.locator(".home-status-pill");
+          await pill.waitFor({ state: "visible" });
+          assert.equal(
+            await pill.evaluate((node) => getComputedStyle(node).blockSize),
+            "64px",
+            "Compact layout follows card width even on a desktop",
+          );
           assert.equal(await card.locator(full).count(), 0);
           await card.evaluate((el) => {
             (el as HTMLElement).style.inlineSize = "440px";
@@ -1310,6 +1316,17 @@ try {
             host.style.removeProperty("inline-size");
             host.style.removeProperty("display");
           });
+          const measuredWidth = await card.evaluate(
+            (el) =>
+              (
+                el.shadowRoot?.querySelector(
+                  "harborline-ui-home-weather, harborline-ui-home-team-scoreboard",
+                ) ?? el
+              ).clientWidth,
+          );
+          await card
+            .locator(measuredWidth <= 380 ? ".home-status-pill" : full)
+            .waitFor({ state: "visible" });
         }
       }
       // Check the actual shared shells, not merely registered custom elements.

@@ -375,7 +375,12 @@ async function recordThemedHeading(
     "Expected the exact Harborline palette, not stock colors",
   );
   assert.match(title.fontFamily, /^"Harborline Libre Baskerville"/);
-  assert.equal(title.fontSize, width === 390 ? "39px" : "74px");
+  const expectedTitlePx =
+    width <= 700 ? 39 : Math.max(42, Math.min(width * 0.06, 74));
+  assert(
+    Math.abs(parseFloat(title.fontSize) - expectedTitlePx) < 0.01,
+    `Expected ${expectedTitlePx}px at ${width}px, got ${title.fontSize}`,
+  );
   const box = await host.boundingBox();
   const first = await primaryCard.boundingBox();
   assert(box && first);

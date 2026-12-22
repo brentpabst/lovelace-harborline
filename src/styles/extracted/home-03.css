@@ -16,7 +16,7 @@
 }
 
 /* Team marks occupy the matchup title, not the pill's leading icon slot. */
-@media (max-width: 700px) {
+@container (max-width: 700px) {
   #content .team-matchup {
     display: flex;
     align-items: center;
@@ -37,7 +37,7 @@
   }
 }
 
-@media (max-width: 350px) {
+@container (max-width: 350px) {
   #content .team-matchup {
     font-size: 9.5px;
     gap: 2px;
