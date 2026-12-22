@@ -8,6 +8,7 @@ import { parseArgs } from "node:util";
 import { unzipSync } from "fflate";
 import { chromium } from "playwright";
 import type { Browser } from "playwright";
+import { checkDrawerScrollFixtures } from "./drawer-scroll-fixtures.ts";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 
 const { values } = parseArgs({ options: { zip: { type: "string" } } });
@@ -496,6 +497,7 @@ try {
             item.classList.contains("harborline-appliance-sheet"),
           color: getComputedStyle(item).backgroundColor,
           overflow: item.scrollWidth - item.clientWidth,
+          outerOverflow: getComputedStyle(item).overflowY,
         }));
         assert(inline.styled, label);
         const drawerColor =
@@ -519,6 +521,33 @@ try {
           assert.equal(Math.round(closeBox.width), 44, label + " close target");
         }
         assert(inline.overflow <= 2, `${label}: horizontal overflow`);
+        assert(
+          ["hidden", "clip"].includes(inline.outerOverflow),
+          label + ": header shell must not be the vertical scroll owner",
+        );
+        const scrollBody = dialog.locator(
+          ":scope > [data-harborline-drawer-body]",
+        );
+        await scrollBody.waitFor({ state: "visible" });
+        assert.equal(
+          await scrollBody.count(),
+          1,
+          label + " single content scroll region",
+        );
+        const bodyLayout = await scrollBody.evaluate((el) => ({
+          overflow: getComputedStyle(el).overflowY,
+          containment: getComputedStyle(el).overscrollBehaviorY,
+          gutter:
+            el.getBoundingClientRect().width -
+            el.clientWidth -
+            el.clientLeft * 2,
+        }));
+        assert.equal(bodyLayout.overflow, "auto", label);
+        assert.equal(bodyLayout.containment, "contain", label);
+        assert(
+          bodyLayout.gutter <= 10,
+          `${label}: no oversized scrollbar gutter`,
+        );
         if (surface === "Activity / Security") {
           if (activityPaging) {
             const rows = dialog
@@ -530,15 +559,14 @@ try {
               initial < 40,
               "Activity must not eagerly render all 40 events",
             );
-            assert.equal(
-              await dialog.evaluate(
-                (el) => getComputedStyle(el).overscrollBehaviorY,
-              ),
-              "contain",
-            );
             assert(
-              await dialog.evaluate((el) => el.scrollHeight > el.clientHeight),
+              await scrollBody.evaluate(
+                (el) => el.scrollHeight > el.clientHeight,
+              ),
             );
+            const closeBefore = await close.boundingBox();
+            assert(closeBefore, "Activity close starts visible");
+            const listWidth = await scrollBody.evaluate((el) => el.clientWidth);
             const bodyStart = await page.evaluate(() => scrollY);
             const first = await rows
               .first()
@@ -550,12 +578,23 @@ try {
               pass += 1
             ) {
               const before = await rows.count();
-              await dialog.evaluate((el) => {
+              await scrollBody.evaluate((el) => {
                 el.scrollTop = el.scrollHeight;
               });
               await rows.nth(before).waitFor();
             }
             assert.equal(await rows.count(), 40);
+            assert.equal(await dialog.evaluate((el) => el.scrollTop), 0);
+            assert.deepEqual(
+              await close.boundingBox(),
+              closeBefore,
+              "Pinned Activity close",
+            );
+            assert.equal(
+              await scrollBody.evaluate((el) => el.clientWidth),
+              listWidth,
+              "Activity scrollbar must not shift content",
+            );
             assert.equal(
               await rows.first().locator("time").getAttribute("datetime"),
               first,
@@ -589,6 +628,13 @@ try {
           await details
             .getByRole("link", { name: /Open HA History/ })
             .waitFor({ state: "visible" });
+          assert.equal(
+            await details
+              .locator(":scope > [data-harborline-drawer-body]")
+              .count(),
+            1,
+            "Nested record has its own bounded content",
+          );
           await page.keyboard.press("Escape");
           await details.waitFor({ state: "hidden" });
           await dialog.waitFor({ state: "visible" });
@@ -642,6 +688,83 @@ try {
             .waitFor({ state: "visible" });
         }
       }
+      if (!brokenDrawerStyles) {
+        for (const kind of ["washer", "dryer", "dishwasher"]) {
+          const card = page.locator(
+            "ha-card.cycle-card[data-kind=" + kind + "]",
+          );
+          for (const [minutes, expectedMode] of [
+            [8, "finished"],
+            [40, "idle"],
+          ] as const) {
+            await card.evaluate(
+              (el, { kind, minutes, dark }) => {
+                const host = (el.getRootNode() as ShadowRoot)
+                  .host as LovelaceCard;
+                const entity = "sensor.harborline_example_" + kind;
+                const completed =
+                  "binary_sensor.harborline_example_cycle_completed";
+                const when = new Date(
+                  Date.now() - minutes * 60000,
+                ).toISOString();
+                host.setConfig({
+                  kind,
+                  title: "Demo " + kind,
+                  entity,
+                  completed_entity: completed,
+                });
+                host.hass = {
+                  themes: { darkMode: dark },
+                  config: { time_zone: "UTC" },
+                  states: {
+                    [entity]: {
+                      state: kind === "dishwasher" ? "program_ended" : "on",
+                      attributes: {},
+                      last_changed: when,
+                    },
+                    [completed]: {
+                      state: "on",
+                      attributes: {},
+                      last_changed: when,
+                    },
+                  },
+                };
+              },
+              { kind, minutes, dark },
+            );
+            assert.equal(await card.getAttribute("data-mode"), expectedMode);
+            const label = card.getByText(/^Last cycle finished /);
+            await label.waitFor({ state: "visible" });
+            assert.equal(await label.count(), 1);
+            const measured = await label.evaluate((el) => {
+              const readout = el.parentElement!;
+              const phase = readout.querySelector(".phase")!;
+              return {
+                gap:
+                  el.getBoundingClientRect().top -
+                  phase.getBoundingClientRect().bottom,
+                token: parseFloat(
+                  getComputedStyle(readout).getPropertyValue(
+                    "--ds-card-content-gap",
+                  ),
+                ),
+                usesSharedReadout: readout.hasAttribute(
+                  "data-harborline-card-readout",
+                ),
+              };
+            });
+            assert(
+              measured.usesSharedReadout,
+              "Completion stays with its status in the common readout",
+            );
+            assert.equal(
+              measured.gap,
+              measured.token,
+              proof + " completed/idle card rhythm " + kind,
+            );
+          }
+        }
+      }
       assert.deepEqual(missing, [], `${proof}: missing runtime assets`);
       assert.deepEqual(errors, [], `${proof}: JavaScript errors`);
       await page.close();
@@ -656,6 +779,8 @@ try {
       );
     }
   }
+  await checkDrawerScrollFixtures(browser, origin);
+
   // Instantiate every public dashboard card/variant, not just the drawer subset above.
   const example = JSON.parse(
     await readFile(resolve("release/harborline.example.yaml"), "utf8"),

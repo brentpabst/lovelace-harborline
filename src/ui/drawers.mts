@@ -90,7 +90,10 @@ export function bindDrawerLifecycle(
 ) {
   dialog.addEventListener("close", () => {
     // Ignore a queued close event if this same dialog has already reopened.
-    if (!dialog.open) focusDrawerControl(options.onClose());
+    if (!dialog.open) {
+      releaseDrawerGestures(dialog);
+      focusDrawerControl(options.onClose());
+    }
   });
   if (!options.backdrop) return;
   dialog.addEventListener("click", (event) => {
@@ -127,6 +130,7 @@ export function showDrawer(
 ): boolean {
   if (dialog.open || !dialog.isConnected) return false;
   dialog.showModal();
+  containDrawerGestures(dialog);
   focusDrawerControl(initialFocus);
   return true;
 }
@@ -167,6 +171,121 @@ export const drawerReady = async (dialog: HTMLDialogElement): Promise<void> => {
   abort.abort();
 };
 
+type DrawerGestures = {
+  dialogs: Set<HTMLDialogElement>;
+  abort: AbortController;
+};
+const drawerGestures = new WeakMap<Document, DrawerGestures>();
+
+function releaseDrawerGestures(dialog: HTMLDialogElement) {
+  const owner = dialog.ownerDocument;
+  const scope = drawerGestures.get(owner);
+  if (!scope) return;
+  scope.dialogs.delete(dialog);
+  if (scope.dialogs.size) return;
+  scope.abort.abort();
+  drawerGestures.delete(owner);
+}
+
+/** A modal makes the rest inert for input, but may still send backdrop wheel
+ * gestures to the viewport. Guard only the active drawer without changing
+ * document overflow, scrollbar width, or native keyboard behavior. */
+function containDrawerGestures(dialog: HTMLDialogElement) {
+  const managed = (item: HTMLDialogElement) =>
+    item.hasAttribute("data-harborline-drawer-scroll");
+  if (!managed(dialog)) return;
+  const owner = dialog.ownerDocument;
+  let scope = drawerGestures.get(owner);
+  if (!scope) {
+    const scopeForDocument: DrawerGestures = {
+      dialogs: new Set(),
+      abort: new AbortController(),
+    };
+    scope = scopeForDocument;
+    drawerGestures.set(owner, scope);
+    const keepScrollInBody = (event: WheelEvent | TouchEvent) => {
+      // A removed view may leave a native dialog open only on its detached node.
+      for (const item of scopeForDocument.dialogs)
+        if (!item.isConnected || !item.open || !managed(item))
+          releaseDrawerGestures(item);
+      const top = Array.from(scopeForDocument.dialogs).at(-1);
+      if (
+        !top ||
+        !event.cancelable ||
+        (event.type === "wheel" && (event as WheelEvent).ctrlKey) ||
+        (event.type === "touchmove" &&
+          ((event as TouchEvent).touches?.length ?? 0) > 1)
+      )
+        return;
+      const body = currentDrawerBody(top);
+      const path = event.composedPath();
+      if (
+        body &&
+        !path.includes(body) &&
+        !path.some(
+          (item) =>
+            item instanceof HTMLDialogElement &&
+            item !== top &&
+            item.matches(":modal"),
+        )
+      )
+        event.preventDefault();
+    };
+    const options = {
+      capture: true,
+      passive: false,
+      signal: scope.abort.signal,
+    };
+    owner.addEventListener("wheel", keepScrollInBody, options);
+    owner.addEventListener("touchmove", keepScrollInBody, options);
+  }
+  scope.dialogs.delete(dialog);
+  scope.dialogs.add(dialog);
+}
+
+const drawerBodySelector = ":scope > [data-harborline-drawer-body]";
+
+function currentDrawerBody(dialog: HTMLDialogElement) {
+  return dialog.querySelector<HTMLElement>(drawerBodySelector);
+}
+
+/**
+ * Keep one scroll owner inside the existing native dialog. A feature may mark
+ * an existing content node; otherwise adopt its data without replacing controls.
+ */
+export function layoutDrawerBody(dialog: HTMLDialogElement): HTMLElement {
+  let body = currentDrawerBody(dialog);
+  if (!body) {
+    body = document.createElement("div");
+    body.dataset.harborlineDrawerBody = "";
+    const header = dialog.querySelector(
+      ":scope > .sheet-head, :scope > .harborline-drawer-top",
+    );
+    body.append(
+      ...Array.from(dialog.childNodes).filter((node) => node !== header),
+    );
+    dialog.append(body);
+  }
+  dialog.dataset.harborlineDrawerScroll = "";
+  body.tabIndex = 0;
+  body.setAttribute("role", "region");
+  body.setAttribute("aria-label", "Details content");
+  return body;
+}
+
+export function preserveDrawerPosition(
+  dialog: HTMLDialogElement,
+  update: () => void,
+): void {
+  const previous = currentDrawerBody(dialog);
+  const scrollTop = previous?.scrollTop ?? 0;
+  const focused = previous?.matches(":focus");
+  update();
+  const body = currentDrawerBody(dialog);
+  if (body && scrollTop) body.scrollTop = scrollTop;
+  if (focused) focusDrawerControl(body);
+}
+
 /* Reusable header for every Harborline detail drawer. */
 export const makeDrawerHeader = (
   header: Element,
@@ -196,6 +315,7 @@ const detailDrawerKinds: Record<string, readonly [string, string]> = {
   ],
   "harborline-ui-home-security": ["mdi:shield-home-outline", "Entry points"],
   "harborline-ui-home-team-tracker": ["mdi:hockey-sticks", "Hockey"],
+  "harborline-ui-home-team-scoreboard": ["mdi:hockey-sticks", "Hockey"],
   "harborline-security-timeline": [
     "mdi:shield-search-outline",
     "Security activity",
@@ -230,5 +350,13 @@ export function prepareHarborlineDrawer(
   dark?: boolean,
 ): void {
   drawer(dialog, enabled, dark, attachHarborlineSharedStyle);
+  if (!enabled) {
+    delete dialog.dataset.harborlineDrawerScroll;
+    delete dialog.dataset.harborlineSharedDrawer;
+    releaseDrawerGestures(dialog);
+    return;
+  }
   decorateDetailDrawer(dialog);
+  if (dialog.hasAttribute("data-harborline-shared-drawer"))
+    layoutDrawerBody(dialog);
 }

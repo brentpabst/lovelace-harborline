@@ -19,6 +19,9 @@ const { bindDrawerLifecycle, showDrawer } = (await import(
 class TestDialog extends EventTarget {
   open = false;
   isConnected = true;
+  hasAttribute() {
+    return false;
+  }
   getBoundingClientRect() {
     return { left: 10, right: 40, top: 10, bottom: 40 };
   }

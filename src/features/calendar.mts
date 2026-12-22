@@ -429,7 +429,7 @@ class NavyCalendar extends NavyCard {
   details() {
     return {
       title: this.cfg.label ?? "Family calendar",
-      body: `<p class="micro">Next ${this.days} days</p><div class="agenda dialog-rows">${this.notice()}${this.rows()}</div>`,
+      body: `<p class="micro">Next ${this.days} days</p><div class="agenda dialog-rows" data-harborline-drawer-body>${this.notice()}${this.rows()}</div>`,
     };
   }
   activate(key) {

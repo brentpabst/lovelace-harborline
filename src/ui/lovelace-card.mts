@@ -7,6 +7,7 @@ import {
   attachHarborlineCardType,
   mobileLayoutReady,
   prepareHarborlineDrawer,
+  preserveDrawerPosition,
   drawerReady,
   bindDrawerLifecycle,
   focusDrawerControl,
@@ -254,20 +255,24 @@ export class HarborlineCard extends HTMLElement {
     this.previousDetail = markup;
     const active = this.shadowRoot.activeElement;
     const hadFocus = this.dialog.contains(active);
-    this.dialog.innerHTML = markup;
-    prepareHarborlineDrawer(
-      this.dialog,
-      drawerAllowed,
-      this.hass?.themes?.darkMode,
-    );
+    preserveDrawerPosition(this.dialog, () => {
+      this.dialog.innerHTML = markup;
+      prepareHarborlineDrawer(
+        this.dialog,
+        drawerAllowed,
+        this.hass?.themes?.darkMode,
+      );
+    });
     if (hadFocus) {
       const nextFocus =
-        data.focusHeading && active?.id === "dialog-title"
-          ? "#dialog-title"
-          : active?.classList.contains("harborline-drawer-dismiss") &&
-              drawerAllowed
-            ? ".harborline-drawer-dismiss"
-            : "button:not(.harborline-drawer-dismiss)";
+        active?.hasAttribute("data-harborline-drawer-body") && drawerAllowed
+          ? "[data-harborline-drawer-body]"
+          : data.focusHeading && active?.id === "dialog-title"
+            ? "#dialog-title"
+            : active?.classList.contains("harborline-drawer-dismiss") &&
+                drawerAllowed
+              ? ".harborline-drawer-dismiss"
+              : "button:not(.harborline-drawer-dismiss)";
       this.dialog
         .querySelector<HTMLElement>(nextFocus)
         ?.focus({ preventScroll: true });

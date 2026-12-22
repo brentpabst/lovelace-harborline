@@ -14,6 +14,7 @@ import {
   attachHarborlineCardType,
   mobileLayoutReady,
   prepareHarborlineDrawer,
+  preserveDrawerPosition,
   drawerReady,
   bindDrawerLifecycle,
   showDrawer,
@@ -587,6 +588,7 @@ export class HarborlineSecurityTimeline extends Base {
   }
   disconnectedCallback() {
     this._scrollObserver?.disconnect();
+    this._scrollObserver = undefined;
     clearInterval(this._ticker);
     this._detailRequest = null;
     if (this._detail.open) this._detail.close();
@@ -638,25 +640,31 @@ export class HarborlineSecurityTimeline extends Base {
           ? "This detection has a Protect event ID. Playback is not linked here."
           : "No Protect event ID is available for this exact detection. This is the Home Assistant record, not a video clip."
         : "";
-      this._detail.innerHTML =
-        '<h2 id="security-event-title">' +
-        escape(event.title) +
-        "</h2><dl>" +
-        field("Recorded", fmt.format(event.when)) +
-        field("Entity", event.entity) +
-        (event.previous
-          ? field("State", event.previous + " → " + event.recordState)
-          : "") +
-        printed +
-        "</dl>" +
-        (note
-          ? '<p class="record-note" role="status">' + escape(note) + "</p>"
-          : "") +
-        (match ? '<p class="record-note">' + escape(match) + "</p>" : "") +
-        '<div class="record-actions"><a href="/history?' +
-        escape(query.toString()) +
-        '">Open HA History ↗</a><form method="dialog"><button autofocus>Close</button></form></div>';
-      prepareHarborlineDrawer(this._detail, true, this._hass?.themes?.darkMode);
+      preserveDrawerPosition(this._detail, () => {
+        this._detail.innerHTML =
+          '<h2 id="security-event-title">' +
+          escape(event.title) +
+          "</h2><dl>" +
+          field("Recorded", fmt.format(event.when)) +
+          field("Entity", event.entity) +
+          (event.previous
+            ? field("State", event.previous + " → " + event.recordState)
+            : "") +
+          printed +
+          "</dl>" +
+          (note
+            ? '<p class="record-note" role="status">' + escape(note) + "</p>"
+            : "") +
+          (match ? '<p class="record-note">' + escape(match) + "</p>" : "") +
+          '<div class="record-actions"><a href="/history?' +
+          escape(query.toString()) +
+          '">Open HA History ↗</a><form method="dialog"><button autofocus>Close</button></form></div>';
+        prepareHarborlineDrawer(
+          this._detail,
+          true,
+          this._hass?.themes?.darkMode,
+        );
+      });
     };
     const cached = { ...event.recordAttributes };
     if (protect) {
@@ -822,7 +830,12 @@ export class HarborlineSecurityTimeline extends Base {
           this._appendOlder();
         }
       },
-      { root: this.closest("dialog"), rootMargin: "0px 0px 140px 0px" },
+      {
+        root:
+          this.closest("[data-harborline-drawer-body]") ??
+          this.closest("dialog"),
+        rootMargin: "0px 0px 140px 0px",
+      },
     );
     this._scrollObserver.observe(marker);
   }

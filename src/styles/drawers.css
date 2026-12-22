@@ -69,8 +69,6 @@ dialog.harborline-appliance-sheet {
   border-radius: var(--sheet-corner);
   font: 400 var(--sheet-body-size)/1.35 var(--sheet-font);
   box-sizing: border-box;
-  overflow: auto;
-  overscroll-behavior: contain;
   z-index: 100;
   box-shadow: 0 22px 75px #0007;
 }
@@ -124,7 +122,6 @@ dialog.harborline-appliance-sheet[data-palette="light"][data-kind="dishwasher"] 
   --sheet-accent: #006b65;
 }
 .harborline-appliance-sheet .sheet-layout {
-  padding: var(--sheet-layout-padding);
   display: grid;
   gap: var(--sheet-layout-gap);
 }
@@ -188,8 +185,8 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]:has(
 dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]:has(
     > .harborline-shared-drawer-head
   )
-  > .record-actions
-  > form[method="dialog"] {
+  > [data-harborline-drawer-body]
+  :is(form[method="dialog"], .record-actions > form[method="dialog"]) {
   display: none;
 }
 .harborline-appliance-sheet h2,
@@ -781,9 +778,6 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer]
 
 /* Match the Home Climate header on mobile without restyling the appliance body. */
 @media (max-width: 1049px) {
-  :host(harborline-appliance-cycle-card) ha-card.cycle-card {
-    padding: 11px 15px;
-  }
   :host(harborline-appliance-cycle-card)
     ha-card.cycle-card
     [data-harborline-cycle-title] {
@@ -808,9 +802,34 @@ dialog.harborline-detail-drawer[open]
   :is(.event-date, .event-date small, .event-time, .empty) {
   color: var(--sheet-muted);
 }
-@media (min-width: 601px) {
-  /* Reserve the same scrollbar space in every shared drawer. */
-  dialog:is(.harborline-appliance-sheet, .harborline-detail-drawer)[open] {
-    scrollbar-gutter: stable;
-  }
+/* Only the existing drawer's content region can scroll. The chrome is a fixed row. */
+dialog[data-harborline-drawer-scroll][open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--sheet-layout-gap);
+  padding: var(--sheet-layout-padding);
+  overflow: hidden;
+  overflow: clip;
+  overscroll-behavior: contain;
+}
+
+dialog[data-harborline-drawer-scroll][open]
+  > :is(.sheet-head, .harborline-shared-drawer-head) {
+  min-inline-size: 0;
+  margin: 0;
+}
+
+dialog[data-harborline-drawer-scroll][open] > [data-harborline-drawer-body] {
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+}
+
+[data-harborline-drawer-body]:focus-visible {
+  outline: 2px solid var(--sheet-accent);
+  outline-offset: -2px;
 }

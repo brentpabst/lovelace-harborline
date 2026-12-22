@@ -169,6 +169,25 @@ async function checkHomeMasthead(masthead: Locator, width: number) {
   );
 }
 
+async function checkNativeDrawerScroll(dialog: Locator, proof: string) {
+  const geometry = await dialog.evaluate((node) => {
+    const content = node.querySelectorAll(
+      ":scope > [data-harborline-drawer-body]",
+    );
+    return {
+      regions: content.length,
+      body: content[0] ? getComputedStyle(content[0]).overflowY : "",
+      chrome: getComputedStyle(node).overflowY,
+    };
+  });
+  assert.equal(geometry.regions, 1, proof + ": one content scroll owner");
+  assert.equal(geometry.body, "auto", proof + ": scroll the content");
+  assert(
+    ["hidden", "clip"].includes(geometry.chrome),
+    proof + ": keep the chrome in place",
+  );
+}
+
 async function checkSecurityActivity(
   page: Page,
   header: Locator,
@@ -215,6 +234,7 @@ async function checkSecurityActivity(
     exact: true,
   });
   await drawer.waitFor({ state: "visible" });
+  await checkNativeDrawerScroll(drawer, proof + " Activity");
   const close = drawer.getByRole("button", {
     name: "Close activity",
     exact: true,
@@ -240,6 +260,7 @@ async function checkSecurityActivity(
   });
   const history = detail.getByRole("link", { name: /Open HA History/ });
   await history.waitFor({ state: "visible" });
+  await checkNativeDrawerScroll(detail, proof + " nested activity detail");
   assert.equal(
     new URL((await history.getAttribute("href"))!, origin).searchParams.get(
       "entity_id",
@@ -667,6 +688,8 @@ try {
           await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 2),
           `${proof} ${name}: overflow`,
         );
+        if (nativeNavigation)
+          await checkNativeDrawerScroll(dialog, proof + " " + name);
         if (nativeNavigation && name === "Open Demo dishwasher details") {
           await dialog.getByText("Rinse aid", { exact: true }).waitFor();
           await dialog.getByText("PowerDisk", { exact: true }).waitFor();

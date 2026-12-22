@@ -16,6 +16,8 @@ import {
   makeDrawerHeader,
   bindDrawerLifecycle,
   showDrawer,
+  layoutDrawerBody,
+  preserveDrawerPosition,
 } from "../ui/drawers.mjs";
 import {
   connect,
@@ -1036,6 +1038,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       return;
     this.sheetSig = sig;
     const content = el("div", "sheet-layout");
+    content.dataset.harborlineDrawerBody = "";
     const header = el("header", "sheet-head"),
       title = el("h2", null, c.title);
     title.id = this.sheetTitleId;
@@ -1045,7 +1048,6 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     close.setAttribute("aria-label", "Close appliance details");
     close.onclick = () => dlg.close();
     makeDrawerHeader(header, device, title, caption, close);
-    content.append(header);
     const summary = el("section", "sheet-summary");
     const active = steps.findIndex((s) => s.active),
       count = steps.length - 1;
@@ -1181,7 +1183,10 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     history.append(el("span", null, "›"));
     history.onclick = () => this.openHistory();
     content.append(history);
-    dlg.replaceChildren(content);
+    preserveDrawerPosition(dlg, () => {
+      dlg.replaceChildren(header, content);
+      layoutDrawerBody(dlg);
+    });
     if (focused)
       dlg
         .querySelector<HTMLElement>(`[data-focus-key="${focused}"]`)
@@ -1248,9 +1253,20 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     const open = head.querySelector("button");
     const body = el("div", "body");
     const left = el("div", "status");
-    if (!["off", "idle", "finished"].includes(v.mode))
-      left.append(el("div", "eyebrow", v.course || "Status"));
+    const quiet = ["off", "idle", "finished"].includes(v.mode);
+    if (!quiet) left.append(el("div", "eyebrow", v.course || "Status"));
     left.append(el("div", "phase", v.phase));
+    if (quiet) {
+      left.dataset.harborlineCardReadout = "";
+      if (v.finishedAt)
+        left.append(
+          el(
+            "p",
+            "harborline-card-caption",
+            "Last cycle finished " + v.finishedAt,
+          ),
+        );
+    }
     if (v.next) left.append(el("div", "next-stage", `Next: ${v.next}`));
     body.append(left);
     if (v.eta) {
@@ -1307,7 +1323,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     } else {
       const copy =
         v.delayedCopy ||
-        (v.finishedAt
+        (v.finishedAt && !quiet
           ? "Last cycle finished " + v.finishedAt
           : v.mode === "paused"
             ? "Countdown resumes when the appliance does"
