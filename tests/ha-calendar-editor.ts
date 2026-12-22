@@ -30,10 +30,7 @@ export async function verifyCalendarEditor(
   // Exercise the native structured binding row instead of the legacy single picker.
   const entities = editor.locator("ha-selector-object").first();
   await entities.getByRole("button", { name: "Add", exact: true }).click();
-  const rowEditor = page
-    .locator("dialog-form")
-    .filter({ visible: true })
-    .last();
+  const rowEditor = page.locator("dialog-form").last();
   await rowEditor.locator("ha-entity-picker").click();
   const search = page
     .locator("ha-generic-picker input")
@@ -46,8 +43,9 @@ export async function verifyCalendarEditor(
     .last()
     .click();
   await search.waitFor({ state: "hidden" });
-  await rowEditor.getByRole("button", { name: "Add", exact: true }).click();
-  await rowEditor.waitFor({ state: "hidden" });
+  const rowAdd = rowEditor.getByRole("button", { name: "Add", exact: true });
+  await rowAdd.click();
+  await rowAdd.waitFor({ state: "hidden" });
 
   const layoutTab = () => editor.getByText("Layout", { exact: true }).click();
   await layoutTab();

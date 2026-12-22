@@ -287,6 +287,20 @@ async function recordThemedHeading(
   if (!proofTheme) return;
   const heading = host.getByRole("heading", { level: 1, name, exact: true });
   await heading.waitFor({ state: "visible" });
+  // HA resolves theme variables asynchronously on a cold context. Do not
+  // sample the palette while the stock theme is still being initialized.
+  const expectedCanvas =
+    proofTheme.Harborline.modes[palette]["harborline-canvas"].toLowerCase();
+  await page.waitForFunction(
+    ({ element, expected }) =>
+      element?.isConnected &&
+      getComputedStyle(element)
+        .getPropertyValue("--harborline-canvas")
+        .trim()
+        .toLowerCase() === expected,
+    { element: await heading.elementHandle(), expected: expectedCanvas },
+    { timeout: 30_000 },
+  );
   await page.waitForFunction(() => {
     const families = [...document.fonts].map((font) =>
       font.family.replace(/["']/g, ""),

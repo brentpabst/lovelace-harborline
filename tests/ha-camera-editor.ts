@@ -128,16 +128,25 @@ try {
   await cameraSelector
     .getByRole("button", { name: "Edit", exact: true })
     .click();
-  const rowEditor = page
-    .locator("dialog-form")
-    .filter({ visible: true })
-    .last();
+  // The dialog host itself can have a zero-size box even while its
+  // native overlay and fields are visibly open. Scope to visible children.
+  const rowEditor = page.locator("dialog-form").last();
   await rowEditor
     .locator("ha-selector-text input")
+    .filter({ visible: true })
     .first()
     .fill("Edited synthetic camera");
-  await rowEditor.getByRole("button", { name: "Save", exact: true }).click();
-  await rowEditor.waitFor({ state: "hidden" });
+  const rowSave = rowEditor
+    .getByRole("button", { name: "Save", exact: true })
+    .filter({ visible: true });
+  await rowSave.click();
+  await rowSave.waitFor({ state: "hidden" });
+  assert.deepEqual(
+    await cameraSelector.evaluate(
+      (selector) => (selector as HTMLElement & { value: unknown }).value,
+    ),
+    [{ entity: camera, name: "Edited synthetic camera" }],
+  );
 
   await editor.getByRole("button", { name: "Save", exact: true }).click();
   await editor.locator("wa-dialog dialog[open]").waitFor({ state: "hidden" });
