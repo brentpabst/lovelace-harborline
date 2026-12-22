@@ -398,6 +398,13 @@ export function registerStationCards(
             ? (short || ["°", "°C", "°F", "%"].includes(u) ? "" : " ") + u
             : "");
   }
+  const windIsCalm = (card, key) =>
+    isCalmWind(
+      number(card, key),
+      value(card, key)?.attributes?.unit_of_measurement,
+    );
+  const windMeasure = (card, key) =>
+    windIsCalm(card, key) ? "Calm" : measure(card, key);
   const period = (card, date) =>
     localDate(
       date,
@@ -567,7 +574,7 @@ export function registerStationCards(
         return {
           label,
           reading:
-            isWindReading && isCalmWind(value)
+            isWindReading && isCalmWind(value, units)
               ? "Calm"
               : rendered +
                 (value !== null && units
@@ -802,13 +809,11 @@ export function registerStationCards(
     }
   }
   function renderWindStation() {
-    const calm = isCalmWind(number(this, "wind_speed"));
+    const calm = windIsCalm(this, "wind_speed");
     const b = calm ? null : number(this, "wind_direction"),
       dir = calm
         ? ""
         : words(value(this, "wind_cardinal")?.state).toUpperCase();
-    const windReading = (key) =>
-      isCalmWind(number(this, key)) ? "Calm" : measure(this, key);
     const e = value(this, "wind_gust"),
       rows = this.gust?.rawById?.[e?.entity_id],
       f = new Intl.DateTimeFormat("sv-SE", {
@@ -824,7 +829,7 @@ export function registerStationCards(
     const peakText =
       peak < 0
         ? "—"
-        : isCalmWind(peak)
+        : isCalmWind(peak, e?.attributes?.unit_of_measurement)
           ? "Calm"
           : new Intl.NumberFormat(this.locale, {
               maximumFractionDigits: 1,
@@ -846,12 +851,12 @@ export function registerStationCards(
               : html(Math.round(b) + "°" + (dir ? " · From " + dir : ""))) +
             "</p>") +
         '<strong class="wx-mid">' +
-        html(windReading("wind_speed") + (dir ? " " + dir : "")) +
+        html(windMeasure(this, "wind_speed") + (dir ? " " + dir : "")) +
         "</strong>" +
         '<div class="wx-metrics">' +
-        decorate("Gust", windReading("wind_gust")) +
-        decorate("Lull", windReading("wind_lull")) +
-        decorate("Max gust today", peakText) +
+        decorate("Gust", windMeasure(this, "wind_gust")) +
+        decorate("Lull", windMeasure(this, "wind_lull")) +
+        decorate("Max Gust", peakText) +
         "</div>" +
         this.miniPlot("Wind speed over 6 hours") +
         "</div></div>",
@@ -1494,7 +1499,11 @@ export function registerStationCards(
                 '"><i></i>' +
                 html(label) +
                 " <strong>" +
-                html(measure(this, key, this.tab === "pressure" ? 2 : 1)) +
+                html(
+                  this.tab === "wind"
+                    ? windMeasure(this, key)
+                    : measure(this, key, this.tab === "pressure" ? 2 : 1),
+                ) +
                 "</strong></span>",
             )
             .join("") +

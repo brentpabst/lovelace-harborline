@@ -827,7 +827,7 @@ export function createCurrentWeather(
           `<span>Feels like ${html(this.format(w.apparent.value) + (w.apparent.unit || "°"))}</span>`,
         );
       if (w.wind.value !== null) {
-        const calm = isCalmWind(w.wind.value),
+        const calm = isCalmWind(w.wind.value, w.wind.unit),
           direction = calm ? "" : w.direction;
         const amt = calm
           ? "Calm"
