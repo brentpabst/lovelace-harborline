@@ -617,6 +617,8 @@ export function registerStationCards(
     }
   }
   class StationHeader extends StationCard {
+    static extraStylesheets = ["styles/cards/page-heading-type.css"];
+
     static getConfigForm() {
       return form([
         ...stationFields(),

@@ -1,80 +1,430 @@
 /* Decorative motion only; static readings and official alerts stay above it. */
-.weather-ambient{position:relative;isolation:isolate;overflow:hidden;--motion:#42668f;--motion-opacity:.31}
-:host([harborline-ui-dark]) .weather-ambient{--motion:#badbff;--motion-opacity:.63}
-.weather-ambient .atmosphere{mask-image:linear-gradient(105deg,transparent 0%,#000 49%)}
-.weather-condition{margin:4px 0 0;font-size:16px;font-weight:650;line-height:1.24}
-.atmosphere{position:absolute;z-index:-1;pointer-events:none;inset:24px 0 0 25%;width:auto;opacity:var(--motion-opacity);mask-image:linear-gradient(105deg,transparent 0%,#000 49%);overflow:hidden}
-.atmosphere svg{width:100%;height:100%;fill:none;stroke:var(--motion);stroke-width:1.8;stroke-linecap:round}
-@keyframes breeze{to{stroke-dashoffset:-100}}
-@keyframes fall{0%{transform:translate(9px,-29px);opacity:0}25%,70%{opacity:.76}100%{transform:translate(-9px,29px);opacity:0}}
-.atmosphere svg{width:100%;height:100%;stroke-width:1.8}.atmosphere{inset:21px 0 0 25%}
-.atmosphere .sky{opacity:.62;animation:sky-balance 12s ease-in-out infinite alternate}
-.atmosphere .sky .stars{stroke-width:1.2;opacity:.72}.sky .sun-halo{stroke-width:1;opacity:.52}
-.atmosphere .clouds{opacity:.62;animation:cloud-drift 14s ease-in-out infinite alternate}.atmosphere .overcast{opacity:.83;animation-duration:20s}
-.atmosphere .fog{animation:fog-drift 11s ease-in-out infinite alternate;opacity:.66}
-.atmosphere .stormbolt{opacity:.70;stroke-width:2;animation:none}
-.atmosphere .exceptional{opacity:.7;animation:none}
-.atmosphere .snow{animation:snow-fall 6.2s linear infinite;opacity:.64}.atmosphere .snow.second{animation-delay:-3.1s}
-.atmosphere .hail{animation:hail-fall 2.4s linear infinite;opacity:.62}.atmosphere .hail.second{animation-delay:-1.2s}
-.atmosphere .rain{animation:fall 2.8s linear infinite;opacity:.55}.atmosphere .rain.heavy{animation-duration:1.55s}.atmosphere .rain.second{animation-delay:-1.4s}.atmosphere .rain.heavy.second{animation-delay:-.775s}
-.atmosphere .wind-strokes path{stroke-dasharray:60 40;animation:breeze 6.7s linear infinite;opacity:.75}
-.atmosphere .wind-strokes.strong path{animation-duration:3.7s}.atmosphere .wind-strokes path:nth-child(2){animation-delay:-1.5s}.atmosphere .wind-strokes path:nth-child(3){animation-delay:-3.2s}
-@keyframes sky-balance{to{opacity:.94}}
-@keyframes cloud-drift{to{transform:translate(10px,2px)}}
-@keyframes fog-drift{to{transform:translate(10px,0);opacity:.91}}
-@keyframes snow-fall{0%{transform:translate(-4px,-22px);opacity:0}25%,70%{opacity:.69}100%{transform:translate(10px,20px);opacity:0}}
-@keyframes hail-fall{0%{transform:translate(3px,-28px);opacity:0}22%,70%{opacity:.85}100%{transform:translate(-6px,31px);opacity:0}}
-.atmosphere .mix-rain{animation:mix-rain-fall 2.5s linear infinite}
-.atmosphere .mix-snow{animation:mix-snow-fall 6s linear -2s infinite}
-@keyframes mix-rain-fall{0%{transform:translate(1px,-19px);opacity:0}25%,75%{opacity:.7}100%{transform:translate(-4px,21px);opacity:0}}
-@keyframes mix-snow-fall{0%{transform:translate(-2px,-16px);opacity:0}25%,75%{opacity:.74}100%{transform:translate(3px,19px);opacity:0}}
-.atmosphere svg{position:absolute;inset:0}
-.atmosphere .pellet{fill:var(--motion);stroke:none}.atmosphere .flake{stroke-width:1.1}
-.atmosphere .stormbolt{stroke-width:1.65}
-.atmosphere .sky{animation:sky-glide 7.5s ease-in-out infinite alternate}
-.atmosphere .clouds{animation:cloud-glide 9s ease-in-out infinite alternate}
-.atmosphere .overcast{animation-duration:10s}
-.atmosphere .fog{animation-duration:8s}
-.atmosphere .stormbolt{animation:storm-glide 7s ease-in-out infinite alternate;opacity:.70}
-@keyframes sky-glide{from{transform:translate(-5px,1px);opacity:.58}to{transform:translate(9px,-3px);opacity:.9}}
-@keyframes cloud-glide{from{transform:translate(-7px,1px)}to{transform:translate(12px,-3px)}}
-@keyframes storm-glide{from{transform:translate(0,-1px)}to{transform:translate(3px,2px)}}
-.atmosphere .overcast{animation:overcast-glide 5.8s ease-in-out infinite alternate}
-.atmosphere .fog-back{animation:fog-back-glide 7.4s ease-in-out infinite alternate}
-.atmosphere .fog-front{animation:fog-front-glide 5.4s ease-in-out -1.2s infinite alternate}
-@keyframes overcast-glide{from{transform:translate(-14px,-1px)}to{transform:translate(25px,3px)}}
-@keyframes fog-back-glide{from{transform:translate(-21px,0);opacity:.44}to{transform:translate(24px,0);opacity:.65}}
-@keyframes fog-front-glide{from{transform:translate(19px,0);opacity:.68}to{transform:translate(-16px,0);opacity:.92}}
-.atmosphere .distant-cloud{opacity:.43;animation:distant-cloud-glide 8.5s ease-in-out -2s infinite alternate}
-@keyframes distant-cloud-glide{from{transform:translate(8px,0)}to{transform:translate(-12px,-2px)}}
+.weather-ambient {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  --motion: #42668f;
+  --motion-opacity: 0.31;
+}
+:host([harborline-ui-dark]) .weather-ambient {
+  --motion: #badbff;
+  --motion-opacity: 0.63;
+}
+.weather-ambient .atmosphere {
+  mask-image: linear-gradient(105deg, transparent 0%, #000 49%);
+}
+.weather-condition {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.24;
+}
+.atmosphere {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 24px 0 0 25%;
+  width: auto;
+  opacity: var(--motion-opacity);
+  mask-image: linear-gradient(105deg, transparent 0%, #000 49%);
+  overflow: hidden;
+}
+.atmosphere svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--motion);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+@keyframes breeze {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes fall {
+  0% {
+    transform: translate(9px, -29px);
+    opacity: 0;
+  }
+  25%,
+  70% {
+    opacity: 0.76;
+  }
+  100% {
+    transform: translate(-9px, 29px);
+    opacity: 0;
+  }
+}
+.atmosphere svg {
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.8;
+}
+.atmosphere {
+  inset: 21px 0 0 25%;
+}
+.atmosphere .sky {
+  opacity: 0.62;
+  animation: sky-balance 12s ease-in-out infinite alternate;
+}
+.atmosphere .sky .stars {
+  stroke-width: 1.2;
+  opacity: 0.72;
+}
+.sky .sun-halo {
+  stroke-width: 1;
+  opacity: 0.52;
+}
+.atmosphere .clouds {
+  opacity: 0.62;
+  animation: cloud-drift 14s ease-in-out infinite alternate;
+}
+.atmosphere .overcast {
+  opacity: 0.83;
+  animation-duration: 20s;
+}
+.atmosphere .fog {
+  animation: fog-drift 11s ease-in-out infinite alternate;
+  opacity: 0.66;
+}
+.atmosphere .stormbolt {
+  opacity: 0.7;
+  stroke-width: 2;
+  animation: none;
+}
+.atmosphere .exceptional {
+  opacity: 0.7;
+  animation: none;
+}
+.atmosphere .snow {
+  animation: snow-fall 6.2s linear infinite;
+  opacity: 0.64;
+}
+.atmosphere .snow.second {
+  animation-delay: -3.1s;
+}
+.atmosphere .hail {
+  animation: hail-fall 2.4s linear infinite;
+  opacity: 0.62;
+}
+.atmosphere .hail.second {
+  animation-delay: -1.2s;
+}
+.atmosphere .rain {
+  animation: fall 2.8s linear infinite;
+  opacity: 0.55;
+}
+.atmosphere .rain.heavy {
+  animation-duration: 1.55s;
+}
+.atmosphere .rain.second {
+  animation-delay: -1.4s;
+}
+.atmosphere .rain.heavy.second {
+  animation-delay: -0.775s;
+}
+.atmosphere .wind-strokes path {
+  stroke-dasharray: 60 40;
+  animation: breeze 6.7s linear infinite;
+  opacity: 0.75;
+}
+.atmosphere .wind-strokes.strong path {
+  animation-duration: 3.7s;
+}
+.atmosphere .wind-strokes path:nth-child(2) {
+  animation-delay: -1.5s;
+}
+.atmosphere .wind-strokes path:nth-child(3) {
+  animation-delay: -3.2s;
+}
+@keyframes sky-balance {
+  to {
+    opacity: 0.94;
+  }
+}
+@keyframes cloud-drift {
+  to {
+    transform: translate(10px, 2px);
+  }
+}
+@keyframes fog-drift {
+  to {
+    transform: translate(10px, 0);
+    opacity: 0.91;
+  }
+}
+@keyframes snow-fall {
+  0% {
+    transform: translate(-4px, -22px);
+    opacity: 0;
+  }
+  25%,
+  70% {
+    opacity: 0.69;
+  }
+  100% {
+    transform: translate(10px, 20px);
+    opacity: 0;
+  }
+}
+@keyframes hail-fall {
+  0% {
+    transform: translate(3px, -28px);
+    opacity: 0;
+  }
+  22%,
+  70% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate(-6px, 31px);
+    opacity: 0;
+  }
+}
+.atmosphere .mix-rain {
+  animation: mix-rain-fall 2.5s linear infinite;
+}
+.atmosphere .mix-snow {
+  animation: mix-snow-fall 6s linear -2s infinite;
+}
+@keyframes mix-rain-fall {
+  0% {
+    transform: translate(1px, -19px);
+    opacity: 0;
+  }
+  25%,
+  75% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate(-4px, 21px);
+    opacity: 0;
+  }
+}
+@keyframes mix-snow-fall {
+  0% {
+    transform: translate(-2px, -16px);
+    opacity: 0;
+  }
+  25%,
+  75% {
+    opacity: 0.74;
+  }
+  100% {
+    transform: translate(3px, 19px);
+    opacity: 0;
+  }
+}
+.atmosphere svg {
+  position: absolute;
+  inset: 0;
+}
+.atmosphere .pellet {
+  fill: var(--motion);
+  stroke: none;
+}
+.atmosphere .flake {
+  stroke-width: 1.1;
+}
+.atmosphere .stormbolt {
+  stroke-width: 1.65;
+}
+.atmosphere .sky {
+  animation: sky-glide 7.5s ease-in-out infinite alternate;
+}
+.atmosphere .clouds {
+  animation: cloud-glide 9s ease-in-out infinite alternate;
+}
+.atmosphere .overcast {
+  animation-duration: 10s;
+}
+.atmosphere .fog {
+  animation-duration: 8s;
+}
+.atmosphere .stormbolt {
+  animation: storm-glide 7s ease-in-out infinite alternate;
+  opacity: 0.7;
+}
+@keyframes sky-glide {
+  from {
+    transform: translate(-5px, 1px);
+    opacity: 0.58;
+  }
+  to {
+    transform: translate(9px, -3px);
+    opacity: 0.9;
+  }
+}
+@keyframes cloud-glide {
+  from {
+    transform: translate(-7px, 1px);
+  }
+  to {
+    transform: translate(12px, -3px);
+  }
+}
+@keyframes storm-glide {
+  from {
+    transform: translate(0, -1px);
+  }
+  to {
+    transform: translate(3px, 2px);
+  }
+}
+.atmosphere .overcast {
+  animation: overcast-glide 5.8s ease-in-out infinite alternate;
+}
+.atmosphere .fog-back {
+  animation: fog-back-glide 7.4s ease-in-out infinite alternate;
+}
+.atmosphere .fog-front {
+  animation: fog-front-glide 5.4s ease-in-out -1.2s infinite alternate;
+}
+@keyframes overcast-glide {
+  from {
+    transform: translate(-14px, -1px);
+  }
+  to {
+    transform: translate(25px, 3px);
+  }
+}
+@keyframes fog-back-glide {
+  from {
+    transform: translate(-21px, 0);
+    opacity: 0.44;
+  }
+  to {
+    transform: translate(24px, 0);
+    opacity: 0.65;
+  }
+}
+@keyframes fog-front-glide {
+  from {
+    transform: translate(19px, 0);
+    opacity: 0.68;
+  }
+  to {
+    transform: translate(-16px, 0);
+    opacity: 0.92;
+  }
+}
+.atmosphere .distant-cloud {
+  opacity: 0.43;
+  animation: distant-cloud-glide 8.5s ease-in-out -2s infinite alternate;
+}
+@keyframes distant-cloud-glide {
+  from {
+    transform: translate(8px, 0);
+  }
+  to {
+    transform: translate(-12px, -2px);
+  }
+}
 
-@media(prefers-reduced-motion:reduce){.weather-ambient .atmosphere *{animation:none!important}}
+@media (prefers-reduced-motion: reduce) {
+  .weather-ambient .atmosphere * {
+    animation: none !important;
+  }
+}
 
-/* Shared artwork and motion, with one consistent treatment on both tabs. */
-:is(.wx-hero-visual,.wx-glimpse-art){--motion:#284f7d;--motion-opacity:.46;--wx-hero-stroke:3.25}
-:host([harborline-ui-dark]) :is(.wx-hero-visual,.wx-glimpse-art){--motion:#badbff;--motion-opacity:.60}
-:is(.wx-hero-visual,.wx-glimpse-art) .atmosphere{inset:0 -6px;z-index:0;mask-image:none}
-:is(.wx-hero-visual,.wx-glimpse-art) .atmosphere svg{stroke-width:var(--wx-hero-stroke)}
-:is(.wx-hero-visual,.wx-glimpse-art) .atmosphere :is(.stars,.sun-halo,.flake){stroke-width:1.9}
-:is(.wx-hero-visual,.wx-glimpse-art) .atmosphere .stormbolt{stroke-width:2.6}
-:is(.wx-hero-visual,.wx-glimpse-art) .atmosphere:is([data-effect="clear"],[data-effect="wind"]) .sky{scale:1.65;transform-box:fill-box;transform-origin:center}
-:is(.wx-hero-visual,.wx-glimpse-art) .atmosphere[data-effect="partial"] .sky{scale:1.16;transform-box:fill-box;transform-origin:center}
-:is(.wx-hero-visual,.wx-glimpse-art) .atmosphere .wind-strokes{scale:1.1;transform-box:fill-box;transform-origin:center}
-@media(prefers-reduced-motion:reduce){:is(.wx-hero-visual,.wx-glimpse-art) .atmosphere *{animation:none!important}}
+/* Contain the absolute art even while a presentation stylesheet is pending. */
+:is(.wx-hero-visual, .wx-glimpse-art) {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  pointer-events: none;
+  --motion: #284f7d;
+  --motion-opacity: 0.46;
+  --wx-hero-stroke: 3.25;
+}
+:host([harborline-ui-dark]) :is(.wx-hero-visual, .wx-glimpse-art) {
+  --motion: #badbff;
+  --motion-opacity: 0.6;
+}
+:is(.wx-hero-visual, .wx-glimpse-art) .atmosphere {
+  inset: 0;
+  z-index: 0;
+  mask-image: none;
+}
+:is(.wx-hero-visual, .wx-glimpse-art) .atmosphere svg {
+  stroke-width: var(--wx-hero-stroke);
+}
+:is(.wx-hero-visual, .wx-glimpse-art)
+  .atmosphere
+  :is(.stars, .sun-halo, .flake) {
+  stroke-width: 1.9;
+}
+:is(.wx-hero-visual, .wx-glimpse-art) .atmosphere .stormbolt {
+  stroke-width: 2.6;
+}
+:is(.wx-hero-visual, .wx-glimpse-art)
+  .atmosphere:is([data-effect="clear"], [data-effect="wind"])
+  .sky {
+  scale: 1.65;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+:is(.wx-hero-visual, .wx-glimpse-art) .atmosphere[data-effect="partial"] .sky {
+  scale: 1.16;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+:is(.wx-hero-visual, .wx-glimpse-art) .atmosphere .wind-strokes {
+  scale: 1.1;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.wx-hero-visual, .wx-glimpse-art) .atmosphere * {
+    animation: none !important;
+  }
+}
 /* Let Home place the same scene beside its readings, not behind its text. */
-.wx-glimpse-stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px}
+.wx-glimpse-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
 /* Keep the reading beneath the whole-card button; inline alerts retain their own hit target. */
-.wx-glimpse-main{min-width:0;position:relative}
-.wx-glimpse-art{min-width:0;min-height:clamp(84px,33cqw,120px);align-self:stretch;position:relative;isolation:isolate;pointer-events:none}
-.wx-glimpse-art .atmosphere{inset-inline:0}
-.wx-glimpse-stage .weather-condition{overflow-wrap:anywhere}
+.wx-glimpse-main {
+  min-width: 0;
+  position: relative;
+}
+.wx-glimpse-art {
+  min-height: clamp(84px, 33cqw, 120px);
+  align-self: stretch;
+}
+.wx-glimpse-stage .weather-condition {
+  overflow-wrap: anywhere;
+}
 
 /* Both current-temperature displays use the same digit and unit spacing. */
-:host{--wx-temperature-tracking:-.055em;--wx-temperature-unit-gap:clamp(6px,2cqw,9px)}
-.weather .temp,.wx-hero .wx-main-temp{letter-spacing:var(--wx-temperature-tracking);font-kerning:normal}
-.weather .temp span,.wx-hero .wx-main-temp small{margin-inline-start:var(--wx-temperature-unit-gap);letter-spacing:0}
-.wx-hero .wx-main-temp small{display:inline-block}
+:host {
+  --wx-temperature-tracking: -0.055em;
+  --wx-temperature-unit-gap: clamp(6px, 2cqw, 9px);
+}
+.weather .temp,
+.wx-hero .wx-main-temp {
+  letter-spacing: var(--wx-temperature-tracking);
+  font-kerning: normal;
+}
+.weather .temp span,
+.wx-hero .wx-main-temp small {
+  margin-inline-start: var(--wx-temperature-unit-gap);
+  letter-spacing: 0;
+}
+.wx-hero .wx-main-temp small {
+  display: inline-block;
+}
 /* Compact the Home glimpse without changing the Weather tab's vertical rhythm. */
-.weather-ambient .wx-glimpse-main .wx-now{margin-block-start:3px}
-.weather-ambient > .weather-readings{margin-block-start:6px}
-.weather-ambient > .wx-outlook{margin-block-start:7px}
+.weather-ambient .wx-glimpse-main .wx-now {
+  margin-block-start: 3px;
+}
+.weather-ambient > .weather-readings {
+  margin-block-start: 6px;
+}
+.weather-ambient > .wx-outlook {
+  margin-block-start: 7px;
+}

@@ -4,6 +4,10 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parse } from "yaml";
 import type { Browser } from "playwright";
+import {
+  checkWeatherFirstPaint,
+  waitForWeatherLayout,
+} from "./weather-first-paint-browser.ts";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 
 const scenes = [
@@ -52,6 +56,7 @@ export async function checkWeatherAmbientFixtures(
         modes: { light: Palette; dark: Palette };
       } & Palette)
     : undefined;
+  await checkWeatherFirstPaint(browser, url, artifacts);
   const failures: string[] = [];
   let passed = 0;
 
@@ -238,6 +243,7 @@ export async function checkWeatherAmbientFixtures(
         ),
       );
 
+      await waitForWeatherLayout(page);
       const result = await page.evaluate(
         ({ scenes, reduced }) => {
           const issues: Array<{
