@@ -685,6 +685,8 @@ export function registerStationCards(
     }
   }
   class StationHeader extends StationCard {
+    static extraStylesheets = ["styles/cards/page-heading-type.css"];
+
     static getConfigForm() {
       return stationForm([
         ...stationFields(["battery", "voltage"], ["data_available"]),
