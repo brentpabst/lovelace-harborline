@@ -315,7 +315,7 @@ async function recordThemedHeading(
     proofTheme.Harborline.modes[palette]["harborline-canvas"].toLowerCase();
   // Re-resolve the locator after each paint; cold startup can replace the H1.
   const deadline = Date.now() + 30_000;
-  let actualCanvas = "";
+  let actualCanvas: string;
   do {
     actualCanvas = await heading.evaluate((element) =>
       getComputedStyle(element)
