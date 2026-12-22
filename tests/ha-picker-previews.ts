@@ -1,0 +1,118 @@
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import type { Page } from "playwright";
+import { standaloneArtifacts } from "../scripts/package-card.ts";
+
+export async function verifyNativePicker(page: Page, dashboardUrl: string) {
+  assert(process.env.HARBORLINE_DISPOSABLE_HA === "1");
+  const required = new Set([
+    ...standaloneArtifacts.map(({ tag }) => tag),
+    "harborline-page",
+    "harborline-weather-feature",
+    "harborline-hockey-feature",
+    "harborline-ui-live-heading",
+    "harborline-ui-station-heading",
+    "harborline-ui-security-navigation",
+    "harborline-ui-home-section-title",
+  ]);
+  for (const [width, colorScheme] of [
+    [1366, "light"],
+    [1366, "dark"],
+    [390, "light"],
+    [390, "dark"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.emulateMedia({ colorScheme });
+    await page.goto(dashboardUrl + "?edit=1");
+    const registry = await page.evaluate(async () => {
+      await customElements.whenDefined("harborline-hockey-feature");
+      const host = window as typeof window & {
+        customCards?: {
+          type: string;
+          name: string;
+          description?: string;
+          preview?: boolean;
+        }[];
+      };
+      return (host.customCards ?? []).filter(({ type }) =>
+        type.startsWith("harborline-"),
+      );
+    });
+    const registered = new Set(registry.map(({ type }) => type));
+    for (const tag of required)
+      assert(registered.has(tag), "Missing native picker offering: " + tag);
+    await page
+      .locator("hui-grid-section")
+      .getByRole("button", { name: "Add card", exact: true })
+      .click();
+    await page.getByText("By card", { exact: true }).click();
+    const picker = page.locator("hui-card-picker");
+    await picker
+      .locator("ha-input-search input, ha-textfield input, input")
+      .first()
+      .fill("harborline");
+    for (const entry of registry) {
+      const control = picker.getByRole("button", {
+        name: entry.name,
+        exact: true,
+      });
+      await control.waitFor({ state: "visible" });
+      const cell = control.locator("..");
+      const content = cell.locator(".preview");
+      assert(
+        entry.description?.trim(),
+        "Missing native description: " + entry.type,
+      );
+      if (entry.preview) {
+        await content.locator(entry.type).waitFor({ state: "visible" });
+        assert.equal(
+          await content.locator("hui-error-card").count(),
+          0,
+          entry.type,
+        );
+        assert(
+          (await content.boundingBox())!.height > 4,
+          "Blank native reference: " + entry.type,
+        );
+      } else {
+        assert.equal(
+          (await content.textContent())?.trim(),
+          entry.description,
+          entry.type,
+        );
+      }
+      const realConfig = await control.evaluate(
+        (button) => (button as HTMLButtonElement & { config?: object }).config,
+      );
+      assert(
+        realConfig,
+        "Picker did not expose the real configuration: " + entry.type,
+      );
+      const json = JSON.stringify(realConfig);
+      if (entry.type !== "harborline-security-cameras") {
+        assert(
+          !/harborline_example_/.test(json),
+          "Fictitious stub binding: " + entry.type,
+        );
+      }
+      assert(
+        !/"preview(?:_data|_fixture)?":/.test(json),
+        "Preview data leaked into configuration: " + entry.type,
+      );
+    }
+    await picker.screenshot({
+      path: resolve(
+        ".local/render-proof",
+        `native-picker-${width}-${colorScheme}.png`,
+      ),
+      animations: "disabled",
+    });
+    console.log(
+      "PASS native Harborline picker",
+      width,
+      colorScheme,
+      registry.length,
+      "public offerings",
+    );
+  }
+}

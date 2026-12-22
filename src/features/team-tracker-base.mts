@@ -63,7 +63,7 @@ export class NavyTeamTracker extends HarborlineCard {
     return normalizedEditor(this.getConfigForm(), this.getEditorAdapters());
   }
   static getStubConfig() {
-    return { entity: "sensor.harborline_example_team" };
+    return { entity: "" };
   }
   setConfig(cfg) {
     this.toggleAttribute("native-pill-width", cfg.grid_options?.columns === 6);

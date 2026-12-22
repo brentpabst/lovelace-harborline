@@ -100,3 +100,17 @@ if (!customElements.get("harborline-ui-security-navigation"))
     "harborline-ui-security-navigation",
     NavySecurityNavigation,
   );
+
+window.customCards ??= [];
+if (
+  !window.customCards.some(
+    ({ type }) => type === "harborline-ui-security-navigation",
+  )
+) {
+  window.customCards.push({
+    type: "harborline-ui-security-navigation",
+    name: "Navy Security · Page heading",
+    description: "Security heading with an optional recent-activity drawer.",
+    preview: true,
+  });
+}

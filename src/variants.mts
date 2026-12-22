@@ -86,6 +86,23 @@ class VariantCard extends HTMLElement {
     return this.inner?.getGridOptions?.() ?? { columns: 12, rows: "auto" };
   }
 }
+const pickerCopy = {
+  "harborline-page": {
+    name: "Harborline Page",
+    description:
+      "Choose a Home, Security, Weather, Appliances, or section heading.",
+  },
+  "harborline-weather-feature": {
+    name: "Harborline Weather",
+    description:
+      "Choose the compact weather glimpse or detailed local conditions.",
+  },
+  "harborline-hockey-feature": {
+    name: "Harborline Hockey",
+    description: "Choose the mobile Team Tracker pill or the full scoreboard.",
+  },
+};
+
 export function registerVariants() {
   for (const [tag, variants] of Object.entries(mapping)) {
     if (customElements.get(tag)) continue;
@@ -144,6 +161,10 @@ export function registerVariants() {
       presentation: defaultPresentation,
     });
     customElements.define(tag, Presentation);
+    window.customCards ??= [];
+    if (!window.customCards.some((entry) => entry.type === tag)) {
+      window.customCards.push({ type: tag, ...pickerCopy[tag], preview: true });
+    }
   }
 }
 

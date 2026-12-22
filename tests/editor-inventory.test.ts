@@ -10,7 +10,7 @@ type Editable = {
 };
 test("every registered Harborline card and compatibility presentation has a visual editor", async () => {
   const elements = new Map<string, Editable>();
-  const cards: { type: string }[] = [];
+  const cards: { type: string; name: string; description?: string }[] = [];
   Object.defineProperties(globalThis, {
     HTMLElement: { configurable: true, value: class {} },
     window: { configurable: true, value: { customCards: cards } },
@@ -39,6 +39,11 @@ test("every registered Harborline card and compatibility presentation has a visu
   ]);
   assert(expected.size >= 23);
   for (const tag of expected) {
+    const picker = cards.find((card) => card.type === tag);
+    assert(
+      picker?.name.trim() && picker.description?.trim(),
+      "Missing picker name or description: " + tag,
+    );
     const type = elements.get(tag);
     assert(type, "Missing registered card: " + tag);
     assert(

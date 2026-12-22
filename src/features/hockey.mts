@@ -83,6 +83,6 @@ if (!window.customCards.some((c) => c.type === tag))
     type: tag,
     name: "Navy Home · Team Tracker scoreboard",
     description: "Desktop game score, schedule, and team accents.",
-    preview: false,
+    preview: true,
   });
 export type { NavyTeamScoreboard };
