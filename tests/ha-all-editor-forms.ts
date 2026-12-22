@@ -50,6 +50,11 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
     cases.set(key, clean);
   };
   source.forEach(add);
+  add({
+    type: "custom:harborline-card",
+    title: "Synthetic embedded card",
+    card: { type: "markdown", content: "Synthetic nested text" },
+  });
   for (const config of source) {
     const aliases: Record<string, string> = {
       "custom:harborline-weather-feature:glimpse":

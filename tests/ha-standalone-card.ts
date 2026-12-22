@@ -215,7 +215,7 @@ try {
       await card
         .getByRole("button", { name: "Open Fixture temperatures details" })
         .click();
-      const shellInfo = page.locator("ha-more-info-dialog");
+      const shellInfo = page.locator("ha-more-info-dialog").getByRole("dialog");
       await shellInfo.waitFor();
       await page.keyboard.press("Escape");
       await shellInfo.waitFor({ state: "hidden" });
@@ -223,7 +223,17 @@ try {
       const fallback = card.getByRole("status");
       if (process.env.HARBORLINE_TEST_MINI_GRAPH_MODULE) {
         await graph.getByText("Fixture trend", { exact: true }).waitFor();
-        await graph.locator("svg path[d]").first().waitFor({ timeout: 30000 });
+        const trend = graph
+          .locator(".graph__container__svg path[stroke][d]")
+          .first();
+        await trend.waitFor({ state: "attached", timeout: 30000 });
+        await graph
+          .locator(".graph__container__svg")
+          .waitFor({ state: "visible" });
+        assert(
+          (await trend.getAttribute("d"))?.startsWith("M"),
+          "Recorder data created a real SVG trend path",
+        );
         assert.equal(await fallback.isVisible(), false);
         const wrapperWidth = await card
           .locator("ha-card.embedded-card")
@@ -245,7 +255,7 @@ try {
       const originalUrl = page.url();
       await tile.getByText("Fixture native tile", { exact: true }).waitFor();
       await tile.getByText("Fixture native tile", { exact: true }).click();
-      const info = page.locator("ha-more-info-dialog");
+      const info = page.locator("ha-more-info-dialog").getByRole("dialog");
       await info.waitFor();
       await page.keyboard.press("Escape");
       await info.waitFor({ state: "hidden" });
