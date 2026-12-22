@@ -146,14 +146,20 @@
   }
 }
 
+.harborline-card-header[data-header-tone="compact"] {
+  min-block-size: 36px;
+}
+.harborline-card-header[data-header-tone="compact"] .name {
+  gap: 10px;
+}
 .harborline-card-header[data-header-tone="compact"] .card-title {
   color: var(--primary-text-color);
-  font: 500 13px/1.24
+  font: 500 13px/20px
     var(
       --harborline-font-body,
       var(--ha-font-family-body, Lato, system-ui, sans-serif)
     );
-  letter-spacing: 0.08em;
+  letter-spacing: 0.045em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }

@@ -1,0 +1,37 @@
+# One card on phone, tablet, and desktop
+
+Use [Home Assistant Sections](https://www.home-assistant.io/dashboards/sections/) and place each binding once. A section has 12 columns. Start with a full-width chart, appliance, camera, or responsive summary. Use the card's **Layout** tab to pick six columns only when you want a permanent half-width pairing. Select **Fit height to content** when switching between summary and details. Arrange adjacent sections side by side on wide screens; Home Assistant stacks them as space allows. A card adapts to its own allocated width, not the browser or device name. A narrow column on a desktop can show the same compact presentation as a phone.
+
+The fictional [example dashboard](../dashboards/harborline.example.json) has one binding each for Local Weather, Wind, Washer, and Team Tracker. It keeps the alert banner and Assist shortcut as intentional small-screen affordances, not alternate copies of the same card. The Climate overview and a native Tile group are different control experiences; choose one for a dashboard instead of maintaining a pair by breakpoint.
+
+## Responsive modes
+
+| Card or variant                          | Single configuration                                                                                                                                                                                                                             | Deliberate alternatives                                                                                                                                                                          |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Current Weather; suite Weather `glimpse` | In Display, turn on **Responsive**. At 380 px or narrower, show the existing weather glance; otherwise, show the current conditions card. The same details link or drawer stays in use.                                                          | `compact: true` always shows the glance. `compact: false` always shows the full card. Older configs that omit `responsive` do not change.                                                        |
+| Home Security summary                    | Turn on **Responsive**. At 380 px or narrower, show the existing overview pill; otherwise, show entry groups and alarm state. Controls retain the same guards.                                                                                   | Explicit `compact: true` or `false` wins over `responsive`. Alarm and Entry Points protect different actions and remain independent.                                                             |
+| Team Tracker; suite Hockey               | Choose `presentation: auto` on `custom:harborline-hockey-feature`. One entity and the same game-details drawer; at 380 px or narrower show the pill, otherwise the scoreboard. If game details are disabled, keep the noninteractive scoreboard. | `presentation: pill` and `card` keep their existing behavior. Archive-only users can set `presentation: auto` on the direct scoreboard type; it does not need a second archive or card instance. |
+
+```yaml
+type: custom:harborline-hockey-feature
+presentation: auto
+entity: sensor.harborline_example_scoreboard
+grid_options:
+  columns: full
+  rows: auto
+```
+
+## Catalog coverage
+
+| Public surfaces                                                                                                              | Placement rule                                                                                                                                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Generic Page Heading; legacy Live Heading, Station Heading, Security Navigation, Section Title, and suite Page presentations | Use one generic heading with optional clock, status, and action slots. Legacy tags remain compatible, not additional pieces to combine by screen width; the old Navigation wrapper also retains its original Activity affordance. |
+| Current Weather and Home Security                                                                                            | Opt in to responsive compact/full inside one existing card.                                                                                                                                                                       |
+| Team Tracker, scoreboard, and suite Hockey                                                                                   | Use auto on one scoreboard/controller for the same Team Tracker entity. Legacy explicit types are useful if a summary and a full reader are intentionally on different views.                                                     |
+| Calendar, Assist, alert banner                                                                                               | One hero, one shortcut, or one state-gated banner where needed. Their information and actions are distinct.                                                                                                                       |
+| Climate                                                                                                                      | Native Tiles or custom grouped Climate card. Pin a single control model per view and avoid using visibility rules as a substitute for responsive layout.                                                                          |
+| Security Alarm, Entry Points, Cameras, Timeline                                                                              | One of each capability you need. Use Timeline directly or in the header/action slot; don't put it in both solely to change placement.                                                                                             |
+| Station Local, Forecast, Rain, History, Sky Camera, Weather Trend (Wind/Sky), suite Weather local                            | One card per distinct dataset/view; hourly and daily forecasts answer different questions, as do Wind and Sky. Keep the current glance on Home and fuller observations on Weather when that navigation is intentional.            |
+| Appliance Cycle (washer/dryer/dishwasher)                                                                                    | One instance per appliance. Use the same status bindings and shared drawer at every width. Refrigeration telemetry can use native history/statistics cards.                                                                       |
+
+Test viewport changes and changing the card width within one viewport. Responsive checks use only fictional bindings in local Chromium and disposable Home Assistant; no deployment or physical iPhone test is implied.

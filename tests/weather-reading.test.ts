@@ -160,20 +160,20 @@ test("overview and station preserve station priority, display calm without direc
   for (const [state, unit, reading, calm, rendered] of [
     ["0", "mph", 0, true, /<strong class="wx-mid">Calm<\/strong>/],
     ["3.45", "mph", 3.45, true, /<strong class="wx-mid">Calm<\/strong>/],
-    ["3.46", "mph", 3.46, false, /<strong class="wx-mid">3\.5 mph W<\/strong>/],
+    ["3.46", "mph", 3.46, false, /<strong class="wx-mid">3\.5 mph<\/strong>/],
     ["2.99", "kn", 2.99, true, /<strong class="wx-mid">Calm<\/strong>/],
-    ["3", "kn", 3, false, /<strong class="wx-mid">3\.0 kn W<\/strong>/],
+    ["3", "kn", 3, false, /<strong class="wx-mid">3\.0 kn<\/strong>/],
     ["5.55", "km/h", 5.55, true, /<strong class="wx-mid">Calm<\/strong>/],
     [
       "5.556",
       "km/h",
       5.556,
       false,
-      /<strong class="wx-mid">5\.6 km\/h W<\/strong>/,
+      /<strong class="wx-mid">5\.6 km\/h<\/strong>/,
     ],
     ["1.54", "m/s", 1.54, true, /<strong class="wx-mid">Calm<\/strong>/],
-    ["unavailable", "mph", null, false, /<strong class="wx-mid">— W<\/strong>/],
-    ["0", "", 0, false, /<strong class="wx-mid">0\.0 W<\/strong>/],
+    ["unavailable", "mph", null, false, /<strong class="wx-mid">—<\/strong>/],
+    ["0", "", 0, false, /<strong class="wx-mid">0\.0<\/strong>/],
   ] as const) {
     const fixture = new FixtureCard(state, unit);
     const snapshot = JSON.stringify(fixture);
@@ -198,7 +198,12 @@ test("overview and station preserve station priority, display calm without direc
     assert.match(output, rendered, state + unit);
     assert.equal(output.includes('class="wx-needle"'), !calm);
     assert.equal(output.includes("270° · From W"), !calm);
-    if (calm) assert.match(output, /<span>Gust<\/span><strong>Calm<\/strong>/);
+    if (calm) {
+      assert.match(output, /<p class="wx-wind-dir" aria-hidden="true"><\/p>/);
+      assert.match(output, /<span>Gust<\/span><strong>Calm<\/strong>/);
+    } else {
+      assert.match(output, /<\/svg><p class="wx-wind-dir">270° · From W<\/p>/);
+    }
     assert.equal(JSON.stringify(fixture), snapshot);
   }
 });

@@ -30,7 +30,7 @@ This inventory follows [standaloneArtifacts](../scripts/package-card.ts) and the
 
 - `harborline-page`: `home` → `harborline-ui-live-heading`; `security` → `harborline-ui-security-navigation`; `weather` → `harborline-ui-station-heading`; `appliances` → `harborline-page-heading`; `section` → `harborline-ui-home-section-title`. The four non-generic presentation tags do not have separate archives. Security navigation expects the suite Activity timeline for its detail drawer.
 - `harborline-weather-feature`: `glimpse` → `harborline-ui-home-weather`; `local` → `harborline-ui-station-local`. The wrapper and both implementations belong to the suite; individual ZIP consumers use the concrete type above.
-- `harborline-hockey-feature`: `pill` → `harborline-ui-home-team-tracker`; `card` → `harborline-ui-home-team-scoreboard`.
+- `harborline-hockey-feature`: `pill` → `harborline-ui-home-team-tracker`; `card` and `auto` → `harborline-ui-home-team-scoreboard`. See the [responsive layout guide](responsive-cards.md).
 - `harborline-ui-home-weather-editor` is the Weather editor element registered on demand, not a standalone Lovelace card. Do not configure it as a card type.
 
 ## Asset and verification boundaries

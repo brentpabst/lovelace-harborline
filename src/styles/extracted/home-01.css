@@ -1,5 +1,5 @@
-/* Shared sizing and text alignment for the mobile Home pills. */
-@media (max-width: 700px) {
+/* Shared sizing and text alignment for compact Home pills in a narrow card. */
+@container (max-width: 700px) {
   #content button.home-status-pill {
     position: relative;
     box-sizing: border-box;
@@ -13,7 +13,10 @@
     block-size: 64px;
     min-block-size: 64px;
     padding: 6px 10px;
-    background: var(--harborline-ui-tint, var(--secondary-background-color, #e7eef7));
+    background: var(
+      --harborline-ui-tint,
+      var(--secondary-background-color, #e7eef7)
+    );
     border: 1px solid transparent;
     border-radius: var(--harborline-ui-radius-control, 14px);
     text-align: start;
@@ -33,14 +36,21 @@
     height: 18px;
     --mdc-icon-size: 18px;
   }
-  #content .home-pill-alert > svg { width: 14px; height: 14px; }
+  #content .home-pill-alert > svg {
+    width: 14px;
+    height: 14px;
+  }
   #content .home-status-pill > .home-pill-copy {
     display: grid;
     justify-items: start;
     gap: 2px;
     min-width: 0;
   }
-  #content .home-pill-title { font-size: 14px; line-height: 17px; font-weight: 750; }
+  #content .home-pill-title {
+    font-size: 14px;
+    line-height: 17px;
+    font-weight: 750;
+  }
   #content .home-pill-copy .home-pill-subtitle {
     font-size: 11px;
     line-height: 13px;
@@ -63,11 +73,20 @@
     color: var(--harborline-ui-accent, var(--secondary-text-color));
     pointer-events: none;
   }
-  #content .home-pill-arrow svg { inline-size: 12px; block-size: 12px; }
-  #content .home-status-pill:focus-visible { outline: 2px solid var(--harborline-ui-accent); outline-offset: 2px; }
+  #content .home-pill-arrow svg {
+    inline-size: 12px;
+    block-size: 12px;
+  }
+  #content .home-status-pill:focus-visible {
+    outline: 2px solid var(--harborline-ui-accent);
+    outline-offset: 2px;
+  }
 }
 
 /* The narrowest pills need a little clearance above the matchup. */
-@media (max-width: 350px) {
-  #content .home-pill-arrow { inset-block-start: 6px; inset-inline-end: 8px; }
+@container (max-width: 350px) {
+  #content .home-pill-arrow {
+    inset-block-start: 6px;
+    inset-inline-end: 8px;
+  }
 }

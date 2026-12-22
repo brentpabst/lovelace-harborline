@@ -201,7 +201,8 @@ try {
       await card
         .getByRole("heading", { name: "Fixture temperatures" })
         .waitFor();
-      await card.getByText("Fixture history", { exact: true }).waitFor();
+      if (!process.env.HARBORLINE_TEST_MINI_GRAPH_MODULE)
+        await card.getByText("Fixture history", { exact: true }).waitFor();
       assert.equal(
         await card
           .locator(".card-head .card-title")
@@ -222,7 +223,28 @@ try {
       const graph = card.locator("mini-graph-card");
       const fallback = card.getByRole("status");
       if (process.env.HARBORLINE_TEST_MINI_GRAPH_MODULE) {
-        await graph.getByText("Fixture trend", { exact: true }).waitFor();
+        await graph.waitFor({ state: "visible" });
+        const reading = graph.locator(".state__value").first();
+        await reading.waitFor({ state: "visible" });
+        assert.equal(Number.parseFloat(await reading.innerText()), 67);
+        const readout = await reading.evaluate((el) => ({
+          font: Number.parseFloat(getComputedStyle(el).fontSize),
+          start: el.getBoundingClientRect().x,
+        }));
+        const shellX = await card
+          .locator("ha-card.embedded-card")
+          .evaluate((el) => el.getBoundingClientRect().x);
+        assert(Math.abs(readout.font - 31.92) < 0.3);
+        assert(Math.abs(readout.start - shellX - 17) <= 1);
+        assert.equal(
+          (await graph.locator(".state__uom").first().innerText()).trim(),
+          "°F",
+        );
+        assert.equal(
+          await graph.getByText("Fixture trend", { exact: true }).count(),
+          0,
+        );
+        assert.equal(await graph.locator(".graph__legend").count(), 0);
         const trend = graph
           .locator(".graph__container__svg path[stroke][d]")
           .first();
@@ -244,6 +266,16 @@ try {
         assert(
           contentWidth >= wrapperWidth - 4,
           "Full-bleed graph reaches the outer surface edges",
+        );
+        const graphBottom = await graph
+          .locator(".graph__container__svg")
+          .evaluate((el) => el.getBoundingClientRect().bottom);
+        const surfaceBottom = await card
+          .locator("ha-card.embedded-card")
+          .evaluate((el) => el.getBoundingClientRect().bottom);
+        assert(
+          Math.abs(surfaceBottom - graphBottom) <= 4,
+          "Graph extends to the rounded bottom edge",
         );
       } else {
         await fallback.waitFor();
@@ -273,6 +305,87 @@ try {
         .getByRole("button", { name: "Fixture native shell" })
         .press("Space");
       await page.waitForURL((url) => url.hash === "#fixture-linked-content");
+      const palette = await card.evaluate(async (host) => {
+        await document.fonts.ready;
+        const shell = host.shadowRoot?.querySelector("ha-card");
+        const header = host.shadowRoot?.querySelector("header");
+        const title = header?.querySelector("h2");
+        const icon = header?.querySelector("ha-icon");
+        if (!shell || !header || !title || !icon)
+          throw Error("Missing shared card chrome");
+        const rgb = (value: string) => {
+          const channels = value
+            .match(/\d+(?:\.\d+)?/g)
+            ?.slice(0, 3)
+            .map(Number);
+          if (!channels || channels.length !== 3)
+            throw Error("Unexpected palette: " + value);
+          return channels.map((channel) => {
+            const unit = channel / 255;
+            return unit <= 0.04045
+              ? unit / 12.92
+              : ((unit + 0.055) / 1.055) ** 2.4;
+          });
+        };
+        const luminance = (value: string) => {
+          const [r, g, b] = rgb(value);
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const background = luminance(getComputedStyle(shell).backgroundColor);
+        const foreground = luminance(getComputedStyle(title).color);
+        const type = getComputedStyle(title);
+        const bounds = shell.getBoundingClientRect();
+        const iconBox = icon.getBoundingClientRect();
+        const titleBox = title.getBoundingClientRect();
+        return {
+          iconX: iconBox.x - bounds.x,
+          iconY: iconBox.y - bounds.y,
+          titleX: titleBox.x - bounds.x,
+          titleY: titleBox.y - bounds.y,
+          fontFamily: type.fontFamily,
+          fontWeight: type.fontWeight,
+          localFontLoaded: [...document.fonts].some(
+            (font) =>
+              font.family.includes("Harborline Lato") &&
+              font.status === "loaded",
+          ),
+          background,
+          contrast:
+            (Math.max(background, foreground) + 0.05) /
+            (Math.min(background, foreground) + 0.05),
+          headerHeight: header.getBoundingClientRect().height,
+          iconSize: icon.getBoundingClientRect().width,
+          iconGap:
+            title.getBoundingClientRect().x -
+            icon.getBoundingClientRect().right,
+          fontSize: type.fontSize,
+          lineHeight: type.lineHeight,
+          tracking: type.letterSpacing,
+        };
+      });
+      assert(
+        palette.background < 0.3 === (colorScheme === "dark"),
+        JSON.stringify(palette),
+      );
+      assert(palette.contrast >= 4.5, JSON.stringify(palette));
+      assert.equal(palette.headerHeight, 36);
+      assert.equal(palette.iconSize, 23);
+      assert.equal(palette.iconGap, 10);
+      assert.equal(palette.fontSize, "13px");
+      assert.equal(palette.lineHeight, "20px");
+      assert.equal(palette.fontWeight, "500");
+      assert.equal(palette.iconX, width <= 1049 ? 16 : 19);
+      assert.equal(palette.titleX, width <= 1049 ? 49 : 52);
+      assert.equal(palette.iconY, width <= 1049 ? 18.5 : 23.5);
+      assert.equal(palette.titleY, width <= 1049 ? 20 : 25);
+      if (process.env.HARBORLINE_VERIFY_THEME === "1") {
+        assert.match(palette.fontFamily, /Harborline Lato/);
+        assert(
+          palette.localFontLoaded,
+          "The pinned theme's offline Lato font loaded",
+        );
+      }
+      assert(Math.abs(Number.parseFloat(palette.tracking) - 0.585) < 0.02);
       assert(
         await card.evaluate((host) => {
           const shell = host.shadowRoot?.querySelector("ha-card");
