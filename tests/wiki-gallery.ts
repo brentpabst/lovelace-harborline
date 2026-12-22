@@ -589,6 +589,9 @@ export async function captureWikiGallery(
               : undefined;
             const hass: HomeAssistant = {
               ...nativeHass,
+              // Synthetic fixed-date forecast/history requests must not reuse
+              // the live disposable dashboard's separate connection-keyed cache.
+              ...{ connection: undefined },
               states,
               entities,
               devices,
@@ -743,6 +746,15 @@ export async function captureWikiGallery(
           .locator(native ? "#wiki-capture > *" : "main > *")
           .first();
         await surface.waitFor({ state: "visible" });
+        if (
+          !compact &&
+          (card.tag === "harborline-ui-home-weather" ||
+            card.tag === "harborline-ui-station-local" ||
+            card.tag === "harborline-weather-feature")
+        )
+          await surface
+            .getByText(/Tomorrow: sunny/i)
+            .waitFor({ state: "visible" });
         if (native && card.tag === "harborline-card") {
           if (example.label === "Native tile")
             await surface
