@@ -75,3 +75,13 @@ Additional manual resources package standalone device cards:
 
 Keep those cards separate from one another. The archive tests use unavailable
 fictional equipment and do not exercise real services, keypad input or device controls.
+
+Team Tracker has two independently installable presentations. Both read a
+configured Team Tracker sensor; each includes the same game-details drawer.
+No second Harborline card needs to be installed. Team images and watch links
+are optional.
+
+| Archive                            | JavaScript module               | Card type                                   |
+| ---------------------------------- | ------------------------------- | ------------------------------------------- |
+| `harborline-hockey-scoreboard.zip` | `features/hockey.mjs`           | `custom:harborline-ui-home-team-scoreboard` |
+| `harborline-team-tracker.zip`      | `card-entries/team-tracker.mjs` | `custom:harborline-ui-home-team-tracker`    |

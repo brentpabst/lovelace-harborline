@@ -147,12 +147,36 @@ export const securityDeviceArtifacts = [
   };
 });
 
+export const hockeyArtifacts = [
+  [
+    "hockey-scoreboard",
+    "features/hockey.mjs",
+    "harborline-ui-home-team-scoreboard",
+  ],
+  [
+    "team-tracker",
+    "card-entries/team-tracker.mjs",
+    "harborline-ui-home-team-tracker",
+  ],
+].map(([name, entry, tag]) => ({
+  entry,
+  tag,
+  file: "harborline-" + name + ".zip",
+  files: [
+    ...sharedDeviceAssets,
+    entry,
+    "features/hockey-presentation.mjs",
+    "features/team-tracker-base.mjs",
+  ],
+}));
+
 export const standaloneArtifacts = [
   ...weatherBrowserArtifacts,
   cameraArtifact,
   activityArtifact,
   climateArtifact,
   ...securityDeviceArtifacts,
+  ...hockeyArtifacts,
 ] as const;
 
 export async function packageStandaloneArtifacts(directory = root) {
