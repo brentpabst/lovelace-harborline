@@ -12,13 +12,13 @@ Multi-camera selector with optional automatic motion/detection priority.
 
 ## Setup and behavior
 
-- Add ordered camera rows (legacy string entity IDs also work). Per camera you may add motion sensors and detection sources. Priority ring is preferred to regular detections; labels customize event types.
+- Add ordered camera device rows (legacy string entity IDs also work). A unique camera is resolved from its device; explicit entity and signal overrides remain available. Per camera you may add motion sensors and detection sources. Priority ring is preferred to regular detections; labels customize event types.
 - auto_select defaults on. Manual selection and Resume automatic controls affect the displayed feed only, not hardware. event_hold_seconds is bounded from 5–300 seconds and defaults to 40.
 - Camera stream availability, stream codecs and authorization are HA/provider/browser concerns. Missing integrations or unsupported playback produce the unavailable view; no credentials or camera URLs are required here.
 
 ## Visual examples
 
-Actual Harborline component renders from the fictional browser fixture with light/dark palette tokens. These are illustrations, not live device data or a guarantee of your HA theme, camera feed, or capabilities.
+Draft illustrations: the checked-in images are pending exact-theme native HA recapture and must not be treated as final visual references. The data is deliberately fictional.
 
 ### Cameras
 
@@ -28,7 +28,7 @@ Actual Harborline component renders from the fictional browser fixture with ligh
 
 ## Examples
 
-Replace every fictional `harborline_example_*` entity with a real entity selected in Home Assistant. If a configuration includes an optional list or slot, remove it when not needed.
+Replace every fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Device-backed examples show advanced explicit mappings; most installations can start with the device selection and leave overrides empty. If a configuration includes an optional list or slot, remove it when not needed.
 
 ### Cameras
 
@@ -36,7 +36,8 @@ Replace every fictional `harborline_example_*` entity with a real entity selecte
 type: custom:harborline-security-cameras
 title: Demo cameras
 cameras:
-  - entity: camera.harborline_example_optional
+  - device: harborline_example_camera_device
+    entity: camera.harborline_example_optional
     name: Demonstration camera
     motion:
       - binary_sensor.harborline_example_motion
@@ -51,21 +52,22 @@ auto_select: false
 
 All fields below are derived from the native editor schema. Dot paths indicate nesting; `[]` denotes each list row. 'Not set' means no explicit editor default is injected; runtime fallbacks are described in Setup. Conditional fields may apply only to a selected presentation. Existing advanced YAML not represented in a form is retained on unrelated editor changes.
 
-| YAML key                                | Type / accepted values               | Editor default or requirement | What it does                                                          |
-| --------------------------------------- | ------------------------------------ | ----------------------------- | --------------------------------------------------------------------- |
-| `title`                                 | string                               | Not set                       | Display title for the card or heading.                                |
-| `cameras`                               | list of objects                      | Required in editor            | Ordered camera configurations; string IDs remain compatible.          |
-| `cameras[].entity`                      | entity ID (`camera`)                 | Required in editor            | Primary entity whose state or attributes provide this feature’s data. |
-| `cameras[].name`                        | string                               | Not set                       | Display name override.                                                |
-| `cameras[].motion`                      | list of entity IDs (`binary_sensor`) | Not set                       | Motion sensor(s) to associate with the camera.                        |
-| `cameras[].detections`                  | list of objects                      | Not set                       | Detection event/entity rows for automatic camera selection.           |
-| `cameras[].detections[].entity`         | entity ID (`event`, `binary_sensor`) | Required in editor            | Primary entity whose state or attributes provide this feature’s data. |
-| `cameras[].detections[].label`          | string                               | Not set                       | Display text or source label.                                         |
-| `cameras[].detections[].priority`       | choice: `ring`, `detection`          | Not set                       | Ring takes precedence over typical detections.                        |
-| `cameras[].detections[].labels`         | list of objects                      | Not set                       | Optional human-readable event-type labels.                            |
-| `cameras[].detections[].labels[].event` | string                               | Required in editor            | The event type reported by the configured entity.                     |
-| `cameras[].detections[].labels[].label` | string                               | Required in editor            | Display text or source label.                                         |
-| `auto_select`                           | boolean                              | true                          | Automatically choose the camera based on configured detections.       |
-| `event_hold_seconds`                    | number (5–300)                       | 40                            | Retain an automatically selected camera for this many seconds.        |
+| YAML key                                | Type / accepted values               | Editor default or requirement | What it does                                                                                                                                                                                                                                                                           |
+| --------------------------------------- | ------------------------------------ | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`                                 | string                               | Not set                       | Display title for the card or heading.                                                                                                                                                                                                                                                 |
+| `cameras`                               | list of objects                      | Required in editor            | Ordered camera configurations; string IDs remain compatible. Choose each camera device. A unique stream is assigned automatically; select an entity override for multiple streams. Optional motion and known event detections are discovered from registry metadata where unambiguous. |
+| `cameras[].device`                      | device ID                            | Not set                       | Home Assistant device registry identifier; compatible entity roles resolve from the selected device.                                                                                                                                                                                   |
+| `cameras[].entity`                      | entity ID (`camera`)                 | Not set                       | Primary entity whose state or attributes provide this feature’s data.                                                                                                                                                                                                                  |
+| `cameras[].name`                        | string                               | Not set                       | Display name override.                                                                                                                                                                                                                                                                 |
+| `cameras[].motion`                      | list of entity IDs (`binary_sensor`) | Not set                       | Motion sensor(s) to associate with the camera.                                                                                                                                                                                                                                         |
+| `cameras[].detections`                  | list of objects                      | Not set                       | Detection event/entity rows for automatic camera selection.                                                                                                                                                                                                                            |
+| `cameras[].detections[].entity`         | entity ID (`event`, `binary_sensor`) | Required in editor            | Primary entity whose state or attributes provide this feature’s data.                                                                                                                                                                                                                  |
+| `cameras[].detections[].label`          | string                               | Not set                       | Display text or source label.                                                                                                                                                                                                                                                          |
+| `cameras[].detections[].priority`       | choice: `ring`, `detection`          | Not set                       | Ring takes precedence over typical detections.                                                                                                                                                                                                                                         |
+| `cameras[].detections[].labels`         | list of objects                      | Not set                       | Optional human-readable event-type labels.                                                                                                                                                                                                                                             |
+| `cameras[].detections[].labels[].event` | string                               | Required in editor            | The event type reported by the configured entity.                                                                                                                                                                                                                                      |
+| `cameras[].detections[].labels[].label` | string                               | Required in editor            | Display text or source label.                                                                                                                                                                                                                                                          |
+| `auto_select`                           | boolean                              | true                          | Automatically choose the camera based on configured detections.                                                                                                                                                                                                                        |
+| `event_hold_seconds`                    | number (5–300)                       | 40                            | Retain an automatically selected camera for this many seconds.                                                                                                                                                                                                                         |
 
 [All cards and installation](Home.md)

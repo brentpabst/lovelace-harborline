@@ -452,10 +452,10 @@ for (const card of wikiCards) {
       "## Setup and behavior",
       card.notes.map((note) => "- " + note).join("\n"),
       "## Visual examples",
-      "Actual Harborline component renders from the fictional browser fixture with light/dark palette tokens. These are illustrations, not live device data or a guarantee of your HA theme, camera feed, or capabilities.",
+      "Draft illustrations: the checked-in images are pending exact-theme native HA recapture and must not be treated as final visual references. The data is deliberately fictional.",
       images,
       "## Examples",
-      "Replace every fictional `harborline_example_*` entity with a real entity selected in Home Assistant. If a configuration includes an optional list or slot, remove it when not needed.",
+      "Replace every fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Device-backed examples show advanced explicit mappings; most installations can start with the device selection and leave overrides empty. If a configuration includes an optional list or slot, remove it when not needed.",
       ...card.examples.map(
         (example) =>
           "### " +
@@ -483,7 +483,7 @@ pages.set(
     "Harborline is a collection of reusable Lovelace dashboard controls. Install the suite from Home Assistant Marketplace, or extract an independently packaged card for manual use. The optional [Harborline Theme](https://github.com/brentpabst/lovelace-harborline-theme) is separate; the cards work with the active Home Assistant theme.",
     "## Getting started",
     "1. Read [Install and roll back](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/install.md). Install Dashboard (not Theme) through native Marketplace, reload your browser, and start on a test dashboard. The ZIP is a multi-file Marketplace package, not a single-file legacy HACS resource. Keep the entire versioned dependency directory with its entry: replacing individual files can cause a mixed-version load.",
-    "2. In your dashboard’s edit mode choose **Add card**, search for Harborline, and use the visual editor to bind your own devices/entities. Pick a presentation or appliance kind first where relevant. Home Assistant shows the native unconfigured preview where safe, or a descriptive entry otherwise. It does not show both. No fictional entity is inserted into your real dashboard. [Card picker behavior](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/native-card-picker.md).",
+    "2. In your dashboard’s edit mode choose **Add card**, search for Harborline, and use the visual editor to bind your own devices/entities. Pick a presentation or appliance kind first where relevant, then select the device; compatible registry readings are derived without saving guessed IDs. Use explicit overrides for ambiguous roles or legacy configurations. [Device-first setup](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/device-assignment.md). Home Assistant shows the native unconfigured preview where safe, or a descriptive entry otherwise. It does not show both. No fictional entity is inserted into your real dashboard. [Card picker behavior](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/native-card-picker.md).",
     "3. Choose native Sections for layout. Configure width, rows, and visibility in HA’s layout editor; those are not Harborline-specific fields. Test the same card at the sizes and theme modes you use.",
     "4. Where a card needs a data source, configure the integration separately and select its actual entities. Unavailable data stays unavailable. Keep equipment actions read-only until you have explicitly verified bindings, capability and confirmations. The screenshots and examples contain invented fixture data.",
     "This guide follows the per-card reference format of [Mushroom](https://github.com/piitaya/lovelace-mushroom), with appearance, setup, YAML examples and option tables. It uses Home Assistant’s [native custom card editor](https://contributors.home-assistant.io/frontend/custom-ui/card-editor/) and [Sections](https://www.home-assistant.io/dashboards/sections/); optional external cards are not required.",

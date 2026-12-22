@@ -5,12 +5,32 @@
       "presentation": "local",
       "entity": "weather.harborline_example_forecast",
       "nws": "sensor.harborline_example_alert_feed",
-      "station_entity": "sensor.harborline_example_station_precipitation_rate"
+      "entities": {
+        "temperature": "sensor.harborline_example_station_temperature",
+        "dew_point": "sensor.harborline_example_station_dew_point",
+        "humidity": "sensor.harborline_example_station_humidity",
+        "sea_level_pressure": "sensor.harborline_example_station_pressure",
+        "wind_speed": "sensor.harborline_example_station_wind_speed",
+        "wind_gust": "sensor.harborline_example_station_wind_gust",
+        "precipitation_rate": "sensor.harborline_example_station_precipitation_rate",
+        "precipitation_today": "sensor.harborline_example_station_precipitation_today",
+        "battery": "sensor.harborline_example_station_battery"
+      }
     },
     "wind": {
       "type": "custom:harborline-weather-trend",
       "presentation": "wind",
-      "station_entity": "sensor.harborline_example_station_precipitation_rate"
+      "entities": {
+        "temperature": "sensor.harborline_example_station_temperature",
+        "dew_point": "sensor.harborline_example_station_dew_point",
+        "humidity": "sensor.harborline_example_station_humidity",
+        "sea_level_pressure": "sensor.harborline_example_station_pressure",
+        "wind_speed": "sensor.harborline_example_station_wind_speed",
+        "wind_gust": "sensor.harborline_example_station_wind_gust",
+        "precipitation_rate": "sensor.harborline_example_station_precipitation_rate",
+        "precipitation_today": "sensor.harborline_example_station_precipitation_today",
+        "battery": "sensor.harborline_example_station_battery"
+      }
     },
     "washer": {
       "type": "custom:harborline-appliance-cycle-card",
@@ -49,7 +69,17 @@
               {
                 "type": "custom:harborline-ui-home-weather-alert-banner",
                 "nws": "sensor.harborline_example_alert_feed",
-                "station_entity": "sensor.harborline_example_station_precipitation_rate",
+                "entities": {
+                  "temperature": "sensor.harborline_example_station_temperature",
+                  "dew_point": "sensor.harborline_example_station_dew_point",
+                  "humidity": "sensor.harborline_example_station_humidity",
+                  "sea_level_pressure": "sensor.harborline_example_station_pressure",
+                  "wind_speed": "sensor.harborline_example_station_wind_speed",
+                  "wind_gust": "sensor.harborline_example_station_wind_gust",
+                  "precipitation_rate": "sensor.harborline_example_station_precipitation_rate",
+                  "precipitation_today": "sensor.harborline_example_station_precipitation_today",
+                  "battery": "sensor.harborline_example_station_battery"
+                },
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"
@@ -94,7 +124,17 @@
                 "details_path": "/lovelace-harborline/weather",
                 "entity": "weather.harborline_example_forecast",
                 "nws": "sensor.harborline_example_alert_feed",
-                "station_entity": "sensor.harborline_example_station_precipitation_rate",
+                "entities": {
+                  "temperature": "sensor.harborline_example_station_temperature",
+                  "dew_point": "sensor.harborline_example_station_dew_point",
+                  "humidity": "sensor.harborline_example_station_humidity",
+                  "sea_level_pressure": "sensor.harborline_example_station_pressure",
+                  "wind_speed": "sensor.harborline_example_station_wind_speed",
+                  "wind_gust": "sensor.harborline_example_station_wind_gust",
+                  "precipitation_rate": "sensor.harborline_example_station_precipitation_rate",
+                  "precipitation_today": "sensor.harborline_example_station_precipitation_today",
+                  "battery": "sensor.harborline_example_station_battery"
+                },
                 "grid_options": {
                   "columns": 6,
                   "rows": "auto"
@@ -369,7 +409,17 @@
               },
               {
                 "type": "custom:harborline-ui-station-rain",
-                "station_entity": "sensor.harborline_example_station_precipitation_rate",
+                "entities": {
+                  "temperature": "sensor.harborline_example_station_temperature",
+                  "dew_point": "sensor.harborline_example_station_dew_point",
+                  "humidity": "sensor.harborline_example_station_humidity",
+                  "sea_level_pressure": "sensor.harborline_example_station_pressure",
+                  "wind_speed": "sensor.harborline_example_station_wind_speed",
+                  "wind_gust": "sensor.harborline_example_station_wind_gust",
+                  "precipitation_rate": "sensor.harborline_example_station_precipitation_rate",
+                  "precipitation_today": "sensor.harborline_example_station_precipitation_today",
+                  "battery": "sensor.harborline_example_station_battery"
+                },
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"
@@ -378,7 +428,17 @@
               {
                 "type": "custom:harborline-weather-trend",
                 "presentation": "sky",
-                "station_entity": "sensor.harborline_example_station_precipitation_rate",
+                "entities": {
+                  "temperature": "sensor.harborline_example_station_temperature",
+                  "dew_point": "sensor.harborline_example_station_dew_point",
+                  "humidity": "sensor.harborline_example_station_humidity",
+                  "sea_level_pressure": "sensor.harborline_example_station_pressure",
+                  "wind_speed": "sensor.harborline_example_station_wind_speed",
+                  "wind_gust": "sensor.harborline_example_station_wind_gust",
+                  "precipitation_rate": "sensor.harborline_example_station_precipitation_rate",
+                  "precipitation_today": "sensor.harborline_example_station_precipitation_today",
+                  "battery": "sensor.harborline_example_station_battery"
+                },
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"
@@ -386,7 +446,17 @@
               },
               {
                 "type": "custom:harborline-ui-station-history",
-                "station_entity": "sensor.harborline_example_station_precipitation_rate",
+                "entities": {
+                  "temperature": "sensor.harborline_example_station_temperature",
+                  "dew_point": "sensor.harborline_example_station_dew_point",
+                  "humidity": "sensor.harborline_example_station_humidity",
+                  "sea_level_pressure": "sensor.harborline_example_station_pressure",
+                  "wind_speed": "sensor.harborline_example_station_wind_speed",
+                  "wind_gust": "sensor.harborline_example_station_wind_gust",
+                  "precipitation_rate": "sensor.harborline_example_station_precipitation_rate",
+                  "precipitation_today": "sensor.harborline_example_station_precipitation_today",
+                  "battery": "sensor.harborline_example_station_battery"
+                },
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"

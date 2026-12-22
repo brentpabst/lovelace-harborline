@@ -12,13 +12,13 @@ Dedicated status panel for a configured alarm and supported native keypad.
 
 ## Setup and behavior
 
-- Start with read_only: true. Commands require available, correctly typed entities and available features; unsupported controls are not offered.
+- Start with read_only: true. Device selection discovers a uniquely compatible monitored entity, but security control commands require deliberate same-device actuator overrides plus availability, capabilities and confirmation. Unsupported controls are not offered.
 - Locks use confirmation; cover closing requires an explicitly configured obstruction sensor with a known clear state. Never substitute a sensor for an obstruction guard or infer a garage lock.
 - Alarm commands use Home Assistant's native PIN UI when supported. The card does not store or infer a PIN.
 
 ## Visual examples
 
-Actual Harborline component renders from the fictional browser fixture with light/dark palette tokens. These are illustrations, not live device data or a guarantee of your HA theme, camera feed, or capabilities.
+Draft illustrations: the checked-in images are pending exact-theme native HA recapture and must not be treated as final visual references. The data is deliberately fictional.
 
 ### Alarm
 
@@ -28,23 +28,27 @@ Actual Harborline component renders from the fictional browser fixture with ligh
 
 ## Examples
 
-Replace every fictional `harborline_example_*` entity with a real entity selected in Home Assistant. If a configuration includes an optional list or slot, remove it when not needed.
+Replace every fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Device-backed examples show advanced explicit mappings; most installations can start with the device selection and leave overrides empty. If a configuration includes an optional list or slot, remove it when not needed.
 
 ### Alarm
 
 ```yaml
 type: custom:harborline-ui-security-alarm-panel
 title: Alarm
+alarm_device: harborline_example_alarm_device
 alarm: alarm_control_panel.harborline_example_panel
 groups:
   locks:
-    - entity: lock.harborline_example_entry
+    - device: harborline_example_lock_device
+      entity: lock.harborline_example_entry
       name: Demo lock
   doors:
-    - entity: binary_sensor.harborline_example_contact
+    - device: harborline_example_entry_device
+      entity: binary_sensor.harborline_example_contact
       name: Demo entry
   windows:
-    - entity: binary_sensor.harborline_example_window
+    - device: harborline_example_window_device
+      entity: binary_sensor.harborline_example_window
       name: Demo window
 read_only: true
 ```
@@ -53,24 +57,28 @@ read_only: true
 
 All fields below are derived from the native editor schema. Dot paths indicate nesting; `[]` denotes each list row. 'Not set' means no explicit editor default is injected; runtime fallbacks are described in Setup. Conditional fields may apply only to a selected presentation. Existing advanced YAML not represented in a form is retained on unrelated editor changes.
 
-| YAML key                     | Type / accepted values               | Editor default or requirement | What it does                                                                                                                                                                             |
-| ---------------------------- | ------------------------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`                      | string                               | Not set                       | Display title for the card or heading.                                                                                                                                                   |
-| `alarm`                      | entity ID (`alarm_control_panel`)    | Not set                       | Configured HA alarm-control-panel entity.                                                                                                                                                |
-| `read_only`                  | boolean                              | Not set                       | Suppress remote device actions; checks and confirmations still apply if enabled. Disable remote actions. Otherwise the card still requires capability checks and explicit confirmations. |
-| `groups.locks`               | list of objects                      | Not set                       | Ordered lock rows; use the lock domain.                                                                                                                                                  |
-| `groups.locks[].entity`      | entity ID (`lock`)                   | Required in editor            | Primary entity whose state or attributes provide this feature’s data.                                                                                                                    |
-| `groups.locks[].name`        | string                               | Not set                       | Display name override.                                                                                                                                                                   |
-| `groups.locks[].health`      | list of entity IDs (`binary_sensor`) | Not set                       | Optional binary sensor health states associated with the entry.                                                                                                                          |
-| `groups.doors`               | list of objects                      | Not set                       | Ordered door-contact or cover rows.                                                                                                                                                      |
-| `groups.doors[].entity`      | entity ID (`binary_sensor`, `cover`) | Required in editor            | Primary entity whose state or attributes provide this feature’s data.                                                                                                                    |
-| `groups.doors[].name`        | string                               | Not set                       | Display name override.                                                                                                                                                                   |
-| `groups.doors[].health`      | list of entity IDs (`binary_sensor`) | Not set                       | Optional binary sensor health states associated with the entry.                                                                                                                          |
-| `groups.doors[].obstruction` | entity ID (`binary_sensor`)          | Not set                       | Explicit obstruction sensor for a cover; closing fails closed if state is missing or obstructed.                                                                                         |
-| `groups.doors[].lock`        | entity ID (`lock`)                   | Not set                       | Optional lock paired with the given entry.                                                                                                                                               |
-| `groups.windows`             | list of objects                      | Not set                       | Ordered window contacts.                                                                                                                                                                 |
-| `groups.windows[].entity`    | entity ID (`binary_sensor`)          | Required in editor            | Primary entity whose state or attributes provide this feature’s data.                                                                                                                    |
-| `groups.windows[].name`      | string                               | Not set                       | Display name override.                                                                                                                                                                   |
-| `groups.windows[].health`    | list of entity IDs (`binary_sensor`) | Not set                       | Optional binary sensor health states associated with the entry.                                                                                                                          |
+| YAML key                     | Type / accepted values               | Editor default or requirement | What it does                                                                                                                                                                                                                                                                          |
+| ---------------------------- | ------------------------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`                      | string                               | Not set                       | Display title for the card or heading.                                                                                                                                                                                                                                                |
+| `alarm_device`               | device ID                            | Not set                       | Device containing the intended alarm panel. Choose the physical alarm device. Select the alarm entity override to enable the existing PIN flow.                                                                                                                                       |
+| `alarm`                      | entity ID (`alarm_control_panel`)    | Not set                       | Configured HA alarm-control-panel entity.                                                                                                                                                                                                                                             |
+| `read_only`                  | boolean                              | Not set                       | Suppress remote device actions; checks and confirmations still apply if enabled. Disable remote actions. Device-only assignments monitor status; explicit entity overrides on the selected device are required for commands, along with existing capability checks and confirmations. |
+| `groups.locks`               | list of objects                      | Not set                       | Ordered lock rows; use the lock domain.                                                                                                                                                                                                                                               |
+| `groups.locks[].device`      | device ID                            | Not set                       | Home Assistant device registry identifier; compatible entity roles resolve from the selected device.                                                                                                                                                                                  |
+| `groups.locks[].entity`      | entity ID (`lock`)                   | Not set                       | Primary entity whose state or attributes provide this feature’s data.                                                                                                                                                                                                                 |
+| `groups.locks[].name`        | string                               | Not set                       | Display name override.                                                                                                                                                                                                                                                                |
+| `groups.locks[].health`      | list of entity IDs (`binary_sensor`) | Not set                       | Optional binary sensor health states associated with the entry.                                                                                                                                                                                                                       |
+| `groups.doors`               | list of objects                      | Not set                       | Ordered door-contact or cover rows.                                                                                                                                                                                                                                                   |
+| `groups.doors[].device`      | device ID                            | Not set                       | Home Assistant device registry identifier; compatible entity roles resolve from the selected device.                                                                                                                                                                                  |
+| `groups.doors[].entity`      | entity ID (`binary_sensor`, `cover`) | Not set                       | Primary entity whose state or attributes provide this feature’s data.                                                                                                                                                                                                                 |
+| `groups.doors[].name`        | string                               | Not set                       | Display name override.                                                                                                                                                                                                                                                                |
+| `groups.doors[].health`      | list of entity IDs (`binary_sensor`) | Not set                       | Optional binary sensor health states associated with the entry.                                                                                                                                                                                                                       |
+| `groups.doors[].obstruction` | entity ID (`binary_sensor`)          | Not set                       | Explicit obstruction sensor for a cover; closing fails closed if state is missing or obstructed.                                                                                                                                                                                      |
+| `groups.doors[].lock`        | entity ID (`lock`)                   | Not set                       | Optional lock paired with the given entry.                                                                                                                                                                                                                                            |
+| `groups.windows`             | list of objects                      | Not set                       | Ordered window contacts.                                                                                                                                                                                                                                                              |
+| `groups.windows[].device`    | device ID                            | Not set                       | Home Assistant device registry identifier; compatible entity roles resolve from the selected device.                                                                                                                                                                                  |
+| `groups.windows[].entity`    | entity ID (`binary_sensor`)          | Not set                       | Primary entity whose state or attributes provide this feature’s data.                                                                                                                                                                                                                 |
+| `groups.windows[].name`      | string                               | Not set                       | Display name override.                                                                                                                                                                                                                                                                |
+| `groups.windows[].health`    | list of entity IDs (`binary_sensor`) | Not set                       | Optional binary sensor health states associated with the entry.                                                                                                                                                                                                                       |
 
 [All cards and installation](Home.md)

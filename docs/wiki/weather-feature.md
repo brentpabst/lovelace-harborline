@@ -16,7 +16,7 @@ Suite wrapper selecting Glimpse or Local weather.
 
 ## Visual examples
 
-Actual Harborline component renders from the fictional browser fixture with light/dark palette tokens. These are illustrations, not live device data or a guarantee of your HA theme, camera feed, or capabilities.
+Draft illustrations: the checked-in images are pending exact-theme native HA recapture and must not be treated as final visual references. The data is deliberately fictional.
 
 ### Glimpse
 
@@ -32,7 +32,7 @@ Actual Harborline component renders from the fictional browser fixture with ligh
 
 ## Examples
 
-Replace every fictional `harborline_example_*` entity with a real entity selected in Home Assistant. If a configuration includes an optional list or slot, remove it when not needed.
+Replace every fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Device-backed examples show advanced explicit mappings; most installations can start with the device selection and leave overrides empty. If a configuration includes an optional list or slot, remove it when not needed.
 
 ### Glimpse
 
@@ -40,11 +40,18 @@ Replace every fictional `harborline_example_*` entity with a real entity selecte
 type: custom:harborline-weather-feature
 presentation: glimpse
 entity: weather.harborline_example_forecast
-station_entity: sensor.harborline_example_station_temperature
+station_device: harborline_example_station_device
+station_status_device: harborline_example_station_status_device
+binary_entities:
+  data_available: binary_sensor.harborline_example_station_data
+  is_raining: binary_sensor.harborline_example_station_rain
+  is_freezing: binary_sensor.harborline_example_station_freezing
+  is_lightning: binary_sensor.harborline_example_station_lightning
 entities:
   temperature: sensor.harborline_example_station_temperature
   wind_speed: sensor.harborline_example_wind_speed
   wind_gust: sensor.harborline_example_wind_gust
+  wind_lull: sensor.harborline_example_wind_lull
   wind_direction: sensor.harborline_example_wind_direction
   wind_cardinal: sensor.harborline_example_wind_cardinal
   humidity: sensor.harborline_example_humidity
@@ -71,11 +78,18 @@ sun_entity: sun.harborline_example_daylight
 type: custom:harborline-weather-feature
 presentation: local
 entity: weather.harborline_example_forecast
-station_entity: sensor.harborline_example_station_temperature
+station_device: harborline_example_station_device
+station_status_device: harborline_example_station_status_device
+binary_entities:
+  data_available: binary_sensor.harborline_example_station_data
+  is_raining: binary_sensor.harborline_example_station_rain
+  is_freezing: binary_sensor.harborline_example_station_freezing
+  is_lightning: binary_sensor.harborline_example_station_lightning
 entities:
   temperature: sensor.harborline_example_station_temperature
   wind_speed: sensor.harborline_example_wind_speed
   wind_gust: sensor.harborline_example_wind_gust
+  wind_lull: sensor.harborline_example_wind_lull
   wind_direction: sensor.harborline_example_wind_direction
   wind_cardinal: sensor.harborline_example_wind_cardinal
   humidity: sensor.harborline_example_humidity

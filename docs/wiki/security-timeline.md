@@ -12,12 +12,12 @@ Read-only, filtered Recorder timeline with event detail drawer.
 
 ## Setup and behavior
 
-- Each source row needs an entity, matching role and label. Optional point describes the related location or grouping. Choose roles only from their compatible domains.
+- Choose an event role first and then a source device or explicit entity override for each row. Only uniquely compatible roles are resolved, and the Recorder query is scoped to resolved IDs; optional labels and points describe event grouping.
 - range_hours supports 6, 12, 24 or 48 hours (default 24). page_size controls lazy loading (4–30, default 12). Recorder retention and source history determine available events; no events or unavailable is not evidence of a secure home.
 
 ## Visual examples
 
-Actual Harborline component renders from the fictional browser fixture with light/dark palette tokens. These are illustrations, not live device data or a guarantee of your HA theme, camera feed, or capabilities.
+Draft illustrations: the checked-in images are pending exact-theme native HA recapture and must not be treated as final visual references. The data is deliberately fictional.
 
 ### Timeline
 
@@ -27,7 +27,7 @@ Actual Harborline component renders from the fictional browser fixture with ligh
 
 ## Examples
 
-Replace every fictional `harborline_example_*` entity with a real entity selected in Home Assistant. If a configuration includes an optional list or slot, remove it when not needed.
+Replace every fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Device-backed examples show advanced explicit mappings; most installations can start with the device selection and leave overrides empty. If a configuration includes an optional list or slot, remove it when not needed.
 
 ### Timeline
 
@@ -35,7 +35,8 @@ Replace every fictional `harborline_example_*` entity with a real entity selecte
 type: custom:harborline-security-timeline
 title: Recent activity
 sources:
-  - entity: binary_sensor.harborline_example_contact
+  - device: harborline_example_entry_device
+    entity: binary_sensor.harborline_example_contact
     role: door
     label: Demo entry
 range_hours: 24
@@ -45,15 +46,16 @@ range_hours: 24
 
 All fields below are derived from the native editor schema. Dot paths indicate nesting; `[]` denotes each list row. 'Not set' means no explicit editor default is injected; runtime fallbacks are described in Setup. Conditional fields may apply only to a selected presentation. Existing advanced YAML not represented in a form is retained on unrelated editor changes.
 
-| YAML key           | Type / accepted values                                                                        | Editor default or requirement | What it does                                                                                         |
-| ------------------ | --------------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `title`            | string                                                                                        | Not set                       | Display title for the card or heading.                                                               |
-| `sources`          | list of objects                                                                               | Required in editor            | Ordered Recorder source definitions. Choose compatible entities and roles. The display is read-only. |
-| `sources[].entity` | entity ID (`alarm_control_panel`, `lock`, `cover`, `binary_sensor`, `event`)                  | Required in editor            | Primary entity whose state or attributes provide this feature’s data.                                |
-| `sources[].role`   | choice: `alarm`, `lock`, `garage`, `door`, `window`, `smart`, `motion`, `doorbell`, `package` | Required in editor            | Event classification; the selected role must match the entity domain.                                |
-| `sources[].label`  | string                                                                                        | Required in editor            | Display text or source label.                                                                        |
-| `sources[].point`  | string                                                                                        | Not set                       | Optional related place or device grouping.                                                           |
-| `page_size`        | number (4–30)                                                                                 | 12                            | Recorded events loaded per page.                                                                     |
-| `range_hours`      | number (6, 12, 24, 48)                                                                        | 24                            | Recorder time window in hours. Supported ranges: 6, 12, 24 and 48 hours.                             |
+| YAML key           | Type / accepted values                                                                        | Editor default or requirement | What it does                                                                                                                                               |
+| ------------------ | --------------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`            | string                                                                                        | Not set                       | Display title for the card or heading.                                                                                                                     |
+| `sources`          | list of objects                                                                               | Required in editor            | Ordered Recorder source definitions. Choose a role then a device. Select a compatible entity override if discovery is ambiguous; the display is read-only. |
+| `sources[].role`   | choice: `alarm`, `lock`, `garage`, `door`, `window`, `smart`, `motion`, `doorbell`, `package` | Required in editor            | Event classification; the selected role must match the entity domain.                                                                                      |
+| `sources[].device` | device ID                                                                                     | Not set                       | Home Assistant device registry identifier; compatible entity roles resolve from the selected device.                                                       |
+| `sources[].entity` | entity ID (`alarm_control_panel`, `lock`, `cover`, `binary_sensor`, `event`)                  | Not set                       | Primary entity whose state or attributes provide this feature’s data.                                                                                      |
+| `sources[].label`  | string                                                                                        | Not set                       | Display text or source label.                                                                                                                              |
+| `sources[].point`  | string                                                                                        | Not set                       | Optional related place or device grouping.                                                                                                                 |
+| `page_size`        | number (4–30)                                                                                 | 12                            | Recorded events loaded per page.                                                                                                                           |
+| `range_hours`      | number (6, 12, 24, 48)                                                                        | 24                            | Recorder time window in hours. Supported ranges: 6, 12, 24 and 48 hours.                                                                                   |
 
 [All cards and installation](Home.md)

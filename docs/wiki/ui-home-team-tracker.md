@@ -17,7 +17,7 @@ Compact Team Tracker game-state pill with game details.
 
 ## Visual examples
 
-Actual Harborline component renders from the fictional browser fixture with light/dark palette tokens. These are illustrations, not live device data or a guarantee of your HA theme, camera feed, or capabilities.
+Draft illustrations: the checked-in images are pending exact-theme native HA recapture and must not be treated as final visual references. The data is deliberately fictional.
 
 ### Compact team
 
@@ -27,7 +27,7 @@ Actual Harborline component renders from the fictional browser fixture with ligh
 
 ## Examples
 
-Replace every fictional `harborline_example_*` entity with a real entity selected in Home Assistant. If a configuration includes an optional list or slot, remove it when not needed.
+Replace every fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Device-backed examples show advanced explicit mappings; most installations can start with the device selection and leave overrides empty. If a configuration includes an optional list or slot, remove it when not needed.
 
 ### Compact team
 

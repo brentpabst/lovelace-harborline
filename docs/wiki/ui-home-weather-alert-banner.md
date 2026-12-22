@@ -17,7 +17,7 @@ Conditional banner for a configured alert feed and/or local lightning observatio
 
 ## Visual examples
 
-Actual Harborline component renders from the fictional browser fixture with light/dark palette tokens. These are illustrations, not live device data or a guarantee of your HA theme, camera feed, or capabilities.
+Draft illustrations: the checked-in images are pending exact-theme native HA recapture and must not be treated as final visual references. The data is deliberately fictional.
 
 ### Alert
 
@@ -27,7 +27,7 @@ Actual Harborline component renders from the fictional browser fixture with ligh
 
 ## Examples
 
-Replace every fictional `harborline_example_*` entity with a real entity selected in Home Assistant. If a configuration includes an optional list or slot, remove it when not needed.
+Replace every fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Device-backed examples show advanced explicit mappings; most installations can start with the device selection and leave overrides empty. If a configuration includes an optional list or slot, remove it when not needed.
 
 ### Alert
 
@@ -41,15 +41,19 @@ is_lightning: binary_sensor.harborline_example_lightning
 
 All fields below are derived from the native editor schema. Dot paths indicate nesting; `[]` denotes each list row. 'Not set' means no explicit editor default is injected; runtime fallbacks are described in Setup. Conditional fields may apply only to a selected presentation. Existing advanced YAML not represented in a form is retained on unrelated editor changes.
 
-| YAML key                                  | Type / accepted values      | Editor default or requirement | What it does                                                                                    |
-| ----------------------------------------- | --------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------- |
-| `nws`                                     | entity ID (`sensor`)        | Not set                       | Weather warning feed sensor; select a provider compatible with the alert metadata.              |
-| `is_lightning`                            | entity ID (`binary_sensor`) | Not set                       | Binary local lightning detection.                                                               |
-| `station_entity`                          | entity ID (`sensor`)        | Not set                       | Legacy reference sensor for station entity resolution; use explicit readings when names differ. |
-| `lightning_time`                          | entity ID (`sensor`)        | Not set                       | Most recent local lightning timestamp.                                                          |
-| `lightning_distance`                      | entity ID (`sensor`)        | Not set                       | Distance of most recent local lightning.                                                        |
-| `data_available`                          | entity ID (`binary_sensor`) | Not set                       | Binary availability indication from the station.                                                |
-| `entities.time_of_last_lightning_strike`  | entity ID (`sensor`)        | Not set                       | Explicit reading override: Most recent lightning timestamp.                                     |
-| `entities.distance_last_lightning_strike` | entity ID (`sensor`)        | Not set                       | Explicit reading override: Distance of most recent lightning.                                   |
+| YAML key                                  | Type / accepted values      | Editor default or requirement | What it does                                                                                            |
+| ----------------------------------------- | --------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `station_device`                          | device ID                   | Not set                       | Home Assistant station device registry identifier; discover compatible readings from it.                |
+| `nws`                                     | entity ID (`sensor`)        | Not set                       | Weather warning feed sensor; select a provider compatible with the alert metadata.                      |
+| `station_status_device`                   | device ID                   | Not set                       | Optional separate station status device; use when the integration exposes status on a different device. |
+| `station_entity`                          | entity ID (`sensor`)        | Not set                       | Legacy reference sensor for station entity resolution; use explicit readings when names differ.         |
+| `is_lightning`                            | entity ID (`binary_sensor`) | Not set                       | Binary local lightning detection.                                                                       |
+| `lightning_time`                          | entity ID (`sensor`)        | Not set                       | Most recent local lightning timestamp.                                                                  |
+| `lightning_distance`                      | entity ID (`sensor`)        | Not set                       | Distance of most recent local lightning.                                                                |
+| `data_available`                          | entity ID (`binary_sensor`) | Not set                       | Binary availability indication from the station.                                                        |
+| `entities.time_of_last_lightning_strike`  | entity ID (`sensor`)        | Not set                       | Explicit reading override: Most recent lightning timestamp.                                             |
+| `entities.distance_last_lightning_strike` | entity ID (`sensor`)        | Not set                       | Explicit reading override: Distance of most recent lightning.                                           |
+| `binary_entities.data_available`          | entity ID (`binary_sensor`) | Not set                       | Explicit reading override: Binary availability indication from the station.                             |
+| `binary_entities.is_lightning`            | entity ID (`binary_sensor`) | Not set                       | Explicit reading override: Binary local lightning detection.                                            |
 
 [All cards and installation](Home.md)

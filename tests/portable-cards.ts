@@ -8,6 +8,8 @@ import { parseArgs } from "node:util";
 import { unzipSync } from "fflate";
 import { chromium } from "playwright";
 import type { Browser } from "playwright";
+import { verifyApplianceDeviceFixtures } from "./appliance-device-browser.ts";
+import { verifySecurityDeviceFixtures } from "./security-device-browser.ts";
 import { checkDrawerScrollFixtures } from "./drawer-scroll-fixtures.ts";
 import { checkWeatherAmbientFixtures } from "./weather-ambient-browser.ts";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
@@ -945,6 +947,8 @@ try {
     }
   }
   await checkDrawerScrollFixtures(browser, origin);
+  await verifyApplianceDeviceFixtures(browser, origin);
+  await verifySecurityDeviceFixtures(browser, origin);
 
   // Instantiate every public dashboard card/variant, not just the drawer subset above.
   const example = JSON.parse(

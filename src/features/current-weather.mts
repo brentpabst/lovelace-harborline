@@ -1,4 +1,5 @@
 import {
+  device,
   entity,
   field,
   flag,
@@ -12,24 +13,30 @@ import type { HomeAssistant, EntityState } from "../types.js";
 import { asset } from "../ui/assets.mjs";
 import { isCalmWind, weatherNumber as numeric } from "../weather-reading.mjs";
 const { atmosphere } = await import(asset("dashboard/weather-ambient.js"));
-const stationSuffix = /(?:temperature|precipitation_rate)$/;
-const stationFields = {
-  temperature: "temperature",
-  apparent_temperature: "apparent_temperature",
-  wind: "wind_speed",
-  wind_cardinal: "wind_cardinal",
-  rain_today: "precipitation_today",
-  rain: "precipitation_rate",
-  rain_intensity: "precipitation_intensity",
-  lightning_time: "time_of_last_lightning_strike",
-  lightning_distance: "distance_last_lightning_strike",
-};
+import {
+  currentWeatherRoleKeys as stationFields,
+  stationBindings,
+  stationConfigured,
+  stationEditorOptions,
+  allWeatherStatusRoles,
+  type WeatherStatusRole,
+} from "./weather-device-roles.mjs";
 export function weatherEditorFields(extraStation: string[] = []) {
   return [
+    device("station_device", [
+      {
+        domain: "sensor",
+        device_class: [
+          "temperature",
+          "humidity",
+          "wind_speed",
+          "precipitation_intensity",
+        ],
+      },
+    ]),
     text("title"),
     entity("entity", ["weather"]),
     entity("forecast_entity", ["weather"]),
-    entity("station_entity", ["sensor"]),
     entity("nws", ["sensor"]),
     entity("summary_entity", ["sensor"]),
     entity("sun_entity", ["sun"]),
@@ -37,6 +44,8 @@ export function weatherEditorFields(extraStation: string[] = []) {
       "reading_overrides",
       "Individual reading entities",
       [
+        entity("station_entity", ["sensor"]),
+        device("station_status_device", [{ domain: "binary_sensor" }]),
         ...Object.keys(stationFields).map((key) => entity(key, ["sensor"])),
         ...["data_available", "is_raining", "is_freezing", "is_lightning"].map(
           (key) => entity(key, ["binary_sensor"]),
@@ -51,6 +60,11 @@ export function weatherEditorFields(extraStation: string[] = []) {
         (key) => entity(key, ["sensor"]),
       ),
     ),
+    section("binary_entities", "Station status mappings", [
+      ...["data_available", "is_raining", "is_freezing", "is_lightning"].map(
+        (key) => entity(key, ["binary_sensor"]),
+      ),
+    ]),
     section(
       "display",
       "Display",
@@ -69,7 +83,10 @@ export function weatherEditorFields(extraStation: string[] = []) {
 }
 export function weatherEditorForm(extraStation: string[] = []) {
   return form(weatherEditorFields(extraStation), {
-    entity: "Current conditions",
+    station_device: "Weather station device",
+    station_status_device: "Separate station status device (optional)",
+    station_entity: "Legacy station anchor (optional)",
+    entity: "Current conditions source",
     forecast_entity: "Separate forecast source",
     summary_entity: "AI outlook",
     nws: "Weather alert entity",
@@ -219,6 +236,8 @@ export interface WeatherConfig {
   entity?: string;
   forecast_entity?: string | null;
   station_entity?: string;
+  station_device?: string;
+  station_status_device?: string;
   nws?: string;
   outlook_entity?: string;
   presentation?: string;
@@ -309,8 +328,19 @@ export function createCurrentWeather(
     static getConfigForm() {
       return weatherEditorForm();
     }
+    static getDeviceEditorOptions() {
+      return stationEditorOptions(
+        Object.values(stationFields),
+        allWeatherStatusRoles,
+        true,
+      );
+    }
     static getConfigElement() {
-      return normalizedEditor(this.getConfigForm(), []);
+      return normalizedEditor(
+        this.getConfigForm(),
+        [],
+        this.getDeviceEditorOptions(),
+      );
     }
     static getStubConfig(): WeatherConfig {
       return { title: "Current Weather" };
@@ -385,37 +415,43 @@ export function createCurrentWeather(
         maximumFractionDigits: digits,
       }).format(value);
     }
-    sensorId(key) {
-      if (entityId(this.cfg[key], "sensor")) return this.cfg[key];
-      const anchor = this.cfg.station_entity,
-        suffix = stationFields[key];
-      if (suffix && entityId(this.cfg.entities?.[suffix], "sensor"))
-        return this.cfg.entities[suffix];
-      return suffix && entityId(anchor, "sensor") && stationSuffix.test(anchor)
-        ? anchor.replace(stationSuffix, suffix)
+    sensorId(key: keyof typeof stationFields) {
+      const role = stationFields[key];
+      return role
+        ? stationBindings(this.hass, this.cfg, true).sensors[role]
         : null;
     }
-    binaryId(key) {
-      if (entityId(this.cfg[key], "binary_sensor")) return this.cfg[key];
-      const anchor = this.cfg.station_entity;
-      const match =
-        entityId(anchor, "sensor") &&
-        /^sensor\.(.+)_sensors_(?:temperature|precipitation_rate)$/.exec(
-          anchor,
-        );
-      return match ? `binary_sensor.${match[1]}_binary_sensors_${key}` : null;
+    binaryId(key: WeatherStatusRole) {
+      return stationBindings(this.hass, this.cfg, true).status[key] ?? null;
+    }
+    stationOnline() {
+      const { dataAvailability, status } = stationBindings(
+        this.hass,
+        this.cfg,
+        true,
+      );
+      if (
+        ["unavailable", "ambiguous", "invalid-override"].includes(
+          dataAvailability.status,
+        )
+      )
+        return false;
+      return (
+        !status.data_available || this.state(status.data_available) === "on"
+      );
     }
     reading(key) {
       const id = this.sensorId(key);
       if (id) {
         const e = this.entity(id);
-        const offline = this.state(this.binaryId("data_available")) === "off";
+        const offline = !this.stationOnline();
         // A configured observation always comes from the station, never a rounded forecast attribute.
         return {
           value: offline ? null : numeric(e?.state),
           unit: e?.attributes?.unit_of_measurement ?? "",
         };
       }
+      if (stationConfigured(this.cfg)) return { value: null, unit: "" };
       const a = this.entity(this.cfg.entity)?.attributes ?? {};
       const field = {
         temperature: ["temperature", "temperature_unit"],
@@ -473,11 +509,17 @@ export function createCurrentWeather(
         temp = this.reading("temperature"),
         apparent = this.reading("apparent_temperature"),
         wind = this.reading("wind");
-      const stationOnline =
-        this.state(this.binaryId("data_available")) !== "off";
+      const stationOnline = this.stationOnline();
       const dirId = this.sensorId("wind_cardinal"),
         dirRaw = this.state(dirId);
-      const bearing = numeric(this.entity(c.entity)?.attributes?.wind_bearing);
+      const stationBearing = numeric(
+        this.state(this.sensorId("wind_direction")),
+      );
+      const bearing = stationConfigured(c)
+        ? stationOnline
+          ? stationBearing
+          : null
+        : numeric(this.entity(c.entity)?.attributes?.wind_bearing);
       const directions = [
         "N",
         "NNE",

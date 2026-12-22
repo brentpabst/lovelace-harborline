@@ -11,14 +11,23 @@ type DocCard = {
 };
 const id = (domain: string, name: string) =>
   domain + ".harborline_example_" + name;
+const device = (name: string) => "harborline_example_" + name + "_device";
 const weather = id("weather", "forecast");
 const anchor = id("sensor", "station_temperature");
 const station = {
-  station_entity: anchor,
+  station_device: device("station"),
+  station_status_device: device("station_status"),
+  binary_entities: {
+    data_available: id("binary_sensor", "station_data"),
+    is_raining: id("binary_sensor", "station_rain"),
+    is_freezing: id("binary_sensor", "station_freezing"),
+    is_lightning: id("binary_sensor", "station_lightning"),
+  },
   entities: {
     temperature: anchor,
     wind_speed: id("sensor", "wind_speed"),
     wind_gust: id("sensor", "wind_gust"),
+    wind_lull: id("sensor", "wind_lull"),
     wind_direction: id("sensor", "wind_direction"),
     wind_cardinal: id("sensor", "wind_cardinal"),
     humidity: id("sensor", "humidity"),
@@ -46,6 +55,7 @@ const weatherConfig = {
 const activity = {
   sources: [
     {
+      device: device("entry"),
       entity: id("binary_sensor", "contact"),
       role: "door",
       label: "Demo entry",
@@ -55,11 +65,30 @@ const activity = {
 };
 const alarm = id("alarm_control_panel", "panel");
 const groups = {
-  locks: [{ entity: id("lock", "entry"), name: "Demo lock" }],
-  doors: [{ entity: id("binary_sensor", "contact"), name: "Demo entry" }],
-  windows: [{ entity: id("binary_sensor", "window"), name: "Demo window" }],
+  locks: [
+    { device: device("lock"), entity: id("lock", "entry"), name: "Demo lock" },
+  ],
+  doors: [
+    {
+      device: device("entry"),
+      entity: id("binary_sensor", "contact"),
+      name: "Demo entry",
+    },
+  ],
+  windows: [
+    {
+      device: device("window"),
+      entity: id("binary_sensor", "window"),
+      name: "Demo window",
+    },
+  ],
 };
-const secure = { alarm, groups, read_only: true };
+const secure = {
+  alarm_device: device("alarm"),
+  alarm,
+  groups,
+  read_only: true,
+};
 const team = { entity: id("sensor", "scoreboard") };
 const shape = (name: string, config: Config) => ({ label: name, config });
 const card = (
@@ -80,17 +109,17 @@ const card = (
   ...(alias ? { alias } : {}),
 });
 const weatherNotes = [
-  "Select a Home Assistant weather entity for conditions; use a separate forecast entity only if the provider differs. Forecasts require the provider to supply the requested period.",
+  "Select a Home Assistant weather entity for conditions and a local station device for additional readings; use a separate forecast entity only if the provider differs. The visual editor resolves unambiguous compatible device roles; use explicit overrides only when needed. Forecasts require the provider to supply the requested period.",
   "Individual local-station readings override/fill weather data. Displayed units come from the selected entity; unavailable readings stay unavailable rather than becoming zero.",
   "Weather visuals depend on supplied data. Weather cards never change equipment.",
   "With a known supported unit, wind less than 3 knots (or its exact equivalent in mph, km/h or m/s) is Calm; exactly 3 knots is not calm. Unknown or invalid readings are never treated as calm. Direction is hidden only for calm wind.",
 ];
 const stations = [
-  "Bind the local station's sensors explicitly under entities and binary_entities. Only readings used by the selected presentation are shown; other bindings in the shared form are optional.",
-  "The older station_entity convention is a fallback based on an integration's naming pattern. Explicit readings are safer than relying on names. This does not install a station integration.",
+  "Choose a weather station device first. A uniquely compatible registry sensor is discovered without saving guessed entity IDs. Optional explicit entities and binary_entities override the derived readings; the advanced example shows those mappings. A separate station_status_device is useful if the integration exposes binary signals on another device.",
+  "Legacy station_entity still identifies its own valid reading or registry device, but no longer fabricates sibling IDs from a suffix. If a device exposes multiple compatible readings or registry metadata is missing, leave the role unavailable or choose an explicit override. This does not install a station integration.",
 ];
 const controlNotes = [
-  "Start with read_only: true. Commands require available, correctly typed entities and available features; unsupported controls are not offered.",
+  "Start with read_only: true. Device selection discovers a uniquely compatible monitored entity, but security control commands require deliberate same-device actuator overrides plus availability, capabilities and confirmation. Unsupported controls are not offered.",
   "Locks use confirmation; cover closing requires an explicitly configured obstruction sensor with a known clear state. Never substitute a sensor for an obstruction guard or infer a garage lock.",
   "Alarm commands use Home Assistant's native PIN UI when supported. The card does not store or infer a PIN.",
 ];
@@ -174,16 +203,28 @@ export const wikiCards: DocCard[] = [
     "Layout and Home",
     "Multi-zone thermostat readings, setpoints and HVAC modes.",
     [
-      "Add one or more climate zone rows. Each label is an optional display override; actual measurements and controls are from the bound climate entity.",
+      "Add one or more climate zone rows, select a thermostat device per row, and verify the unique climate entity. An explicit entity override is available; controls must still belong to the selected device. Each label is optional.",
       "Mode and temperature support depend on HA capabilities. Unavailable or unknown values remain unavailable; the UI avoids inventing capabilities. A native Tile is a suitable alternative for a single thermostat or compact layouts.",
     ],
     [
       shape("Climate", {
         title: "Climate",
         zones: [
-          { entity: id("climate", "studio"), label: "Demo studio" },
-          { entity: id("climate", "upper"), label: "Demo upper level" },
-          { entity: id("climate", "garage"), label: "Demo garage" },
+          {
+            device: device("studio"),
+            entity: id("climate", "studio"),
+            label: "Demo studio",
+          },
+          {
+            device: device("upper"),
+            entity: id("climate", "upper"),
+            label: "Demo upper level",
+          },
+          {
+            device: device("garage"),
+            entity: id("climate", "garage"),
+            label: "Demo garage",
+          },
         ],
       }),
     ],
@@ -228,7 +269,7 @@ export const wikiCards: DocCard[] = [
     "Security",
     "Read-only, filtered Recorder timeline with event detail drawer.",
     [
-      "Each source row needs an entity, matching role and label. Optional point describes the related location or grouping. Choose roles only from their compatible domains.",
+      "Choose an event role first and then a source device or explicit entity override for each row. Only uniquely compatible roles are resolved, and the Recorder query is scoped to resolved IDs; optional labels and points describe event grouping.",
       "range_hours supports 6, 12, 24 or 48 hours (default 24). page_size controls lazy loading (4–30, default 12). Recorder retention and source history determine available events; no events or unavailable is not evidence of a secure home.",
     ],
     [shape("Timeline", { title: "Recent activity", ...activity })],
@@ -239,7 +280,7 @@ export const wikiCards: DocCard[] = [
     "Security",
     "Multi-camera selector with optional automatic motion/detection priority.",
     [
-      "Add ordered camera rows (legacy string entity IDs also work). Per camera you may add motion sensors and detection sources. Priority ring is preferred to regular detections; labels customize event types.",
+      "Add ordered camera device rows (legacy string entity IDs also work). A unique camera is resolved from its device; explicit entity and signal overrides remain available. Per camera you may add motion sensors and detection sources. Priority ring is preferred to regular detections; labels customize event types.",
       "auto_select defaults on. Manual selection and Resume automatic controls affect the displayed feed only, not hardware. event_hold_seconds is bounded from 5–300 seconds and defaults to 40.",
       "Camera stream availability, stream codecs and authorization are HA/provider/browser concerns. Missing integrations or unsupported playback produce the unavailable view; no credentials or camera URLs are required here.",
     ],
@@ -248,6 +289,7 @@ export const wikiCards: DocCard[] = [
         title: "Demo cameras",
         cameras: [
           {
+            device: device("camera"),
             entity: id("camera", "optional"),
             name: "Demonstration camera",
             motion: [id("binary_sensor", "motion")],
@@ -342,11 +384,12 @@ export const wikiCards: DocCard[] = [
     "Weather",
     "Single camera preview for a configured HA camera.",
     [
-      "A camera entity is required; this card uses native HA playback and its own unavailable fallback. It does not supply an external camera feed or fetch private camera URLs.",
+      "Choose the camera device or explicit camera entity; this card uses native HA playback and its own unavailable fallback. It does not supply an external camera feed or fetch private camera URLs.",
     ],
     [
       shape("Station camera", {
         title: "Demo camera",
+        device: device("camera"),
         entity: id("camera", "optional"),
       }),
     ],
@@ -395,13 +438,14 @@ export const wikiCards: DocCard[] = [
     "Appliances",
     "One reusable card for washers, dryers and dishwashers, with progress and detail/history views.",
     [
-      "Choose kind first (washer, dryer or dishwasher) and the status entity. Optional explicit phase/program/time/completion mappings supply the information shown; availability varies by integration. Unknown phases and inactive cycles are not fabricated.",
-      "Optional remote controls must be explicitly selected and remain subject to availability, capability and confirmation checks. Omit controls for read-only use; do not guess command button IDs. Dishwasher supply mappings are optional.",
+      "Choose kind first (washer, dryer or dishwasher) and then the appliance device. Uniquely compatible status/phase/program/time readings are derived; optional explicit mappings override them. Availability varies by integration. Unknown phases and inactive cycles are not fabricated.",
+      "Optional remote controls must be explicitly selected and remain subject to availability, capability and confirmation checks. Switching device or kind invalidates earlier remote setup; omit controls for read-only use and do not guess command button IDs. Dishwasher supply mappings are optional.",
       "Completion and history require the appropriate status and Recorder data. No notification or automation is installed by this card.",
     ],
     ["washer", "dryer", "dishwasher"].map((kind) =>
       shape(kind[0].toUpperCase() + kind.slice(1), {
         kind,
+        device: device(kind),
         title: "Demo " + kind,
         entity: id("sensor", kind),
         phase_entity: id("sensor", kind + "_phase"),

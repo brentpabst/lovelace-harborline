@@ -4,7 +4,7 @@ The reviewed source of the user guide lives in [docs/wiki](wiki/Home.md). This k
 
 - Update `scripts/wiki-catalog.ts` when adding a new card or changing its semantics/examples.
 - `npm run docs:wiki` generates the Markdown pages using the current built card registry. Include the generated Markdown in the same PR as a configuration change. Do not edit generated pages directly.
-- Generate or refresh illustrations with `npm run docs:wiki:images` after installing the pinned Chromium via `npm run setup:chromium`. This runs the existing complete portable-card gallery and captures actual component renders in a separate loopback fixture using fictional states. Light and dark palette tokens are used; the screenshots are not live Home Assistant or native picker images. Optional camera playback is intentionally unavailable. Existing app state and network requests are not needed.
+- Generate or refresh illustrations with the exact, clean public [Harborline Theme](https://github.com/brentpabst/lovelace-harborline-theme) checkout and the pinned Chromium. For example: `HARBORLINE_WIKI_THEME_ROOT=../lovelace-harborline-theme npm run docs:wiki:images`. This runs the complete portable gallery, then captures actual components on loopback with fictional states using the Theme YAML and its bundled local font loader/resources. It waits for nested CSS imports and font faces and records actual typography, Theme commit and asset hashes in `docs/wiki/illustration-manifest.json`. Screenshots are not live Home Assistant or native picker images. No real app state or external font requests are needed. Optional camera playback is intentionally unavailable.
 - Run `npm run docs:wiki:check` to validate the registry, generated Markdown and the referenced images. Review the renders, label them as fictional, and never commit a real Home Assistant screenshot or household entity.
 - Generate documentation only for the reviewed source version; do not document a future unmerged schema as a released feature.
 
@@ -23,7 +23,7 @@ cd ../harborline-wiki
 git diff --stat
 git status --short
 # Check each changed page and image. Keep unrelated pages intact.
-git add Home.md _Sidebar.md *.md images/
+git add Home.md _Sidebar.md *.md illustration-manifest.json images/
 git diff --cached --stat
 git commit -m "Update Harborline card documentation"
 git push

@@ -12,12 +12,12 @@ Multi-zone thermostat readings, setpoints and HVAC modes.
 
 ## Setup and behavior
 
-- Add one or more climate zone rows. Each label is an optional display override; actual measurements and controls are from the bound climate entity.
+- Add one or more climate zone rows, select a thermostat device per row, and verify the unique climate entity. An explicit entity override is available; controls must still belong to the selected device. Each label is optional.
 - Mode and temperature support depend on HA capabilities. Unavailable or unknown values remain unavailable; the UI avoids inventing capabilities. A native Tile is a suitable alternative for a single thermostat or compact layouts.
 
 ## Visual examples
 
-Actual Harborline component renders from the fictional browser fixture with light/dark palette tokens. These are illustrations, not live device data or a guarantee of your HA theme, camera feed, or capabilities.
+Draft illustrations: the checked-in images are pending exact-theme native HA recapture and must not be treated as final visual references. The data is deliberately fictional.
 
 ### Climate
 
@@ -27,7 +27,7 @@ Actual Harborline component renders from the fictional browser fixture with ligh
 
 ## Examples
 
-Replace every fictional `harborline_example_*` entity with a real entity selected in Home Assistant. If a configuration includes an optional list or slot, remove it when not needed.
+Replace every fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Device-backed examples show advanced explicit mappings; most installations can start with the device selection and leave overrides empty. If a configuration includes an optional list or slot, remove it when not needed.
 
 ### Climate
 
@@ -35,11 +35,14 @@ Replace every fictional `harborline_example_*` entity with a real entity selecte
 type: custom:harborline-ui-home-desktop-climate
 title: Climate
 zones:
-  - entity: climate.harborline_example_studio
+  - device: harborline_example_studio_device
+    entity: climate.harborline_example_studio
     label: Demo studio
-  - entity: climate.harborline_example_upper
+  - device: harborline_example_upper_device
+    entity: climate.harborline_example_upper
     label: Demo upper level
-  - entity: climate.harborline_example_garage
+  - device: harborline_example_garage_device
+    entity: climate.harborline_example_garage
     label: Demo garage
 ```
 
@@ -47,11 +50,12 @@ zones:
 
 All fields below are derived from the native editor schema. Dot paths indicate nesting; `[]` denotes each list row. 'Not set' means no explicit editor default is injected; runtime fallbacks are described in Setup. Conditional fields may apply only to a selected presentation. Existing advanced YAML not represented in a form is retained on unrelated editor changes.
 
-| YAML key         | Type / accepted values | Editor default or requirement | What it does                                                          |
-| ---------------- | ---------------------- | ----------------------------- | --------------------------------------------------------------------- |
-| `title`          | string                 | Not set                       | Display title for the card or heading.                                |
-| `zones`          | list of objects        | Required in editor            | Thermostat zone rows.                                                 |
-| `zones[].entity` | entity ID (`climate`)  | Required in editor            | Primary entity whose state or attributes provide this feature’s data. |
-| `zones[].label`  | string                 | Not set                       | Display text or source label.                                         |
+| YAML key         | Type / accepted values | Editor default or requirement | What it does                                                                                         |
+| ---------------- | ---------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `title`          | string                 | Not set                       | Display title for the card or heading.                                                               |
+| `zones`          | list of objects        | Required in editor            | Thermostat zone rows.                                                                                |
+| `zones[].device` | device ID              | Not set                       | Home Assistant device registry identifier; compatible entity roles resolve from the selected device. |
+| `zones[].entity` | entity ID (`climate`)  | Not set                       | Primary entity whose state or attributes provide this feature’s data.                                |
+| `zones[].label`  | string                 | Not set                       | Display text or source label.                                                                        |
 
 [All cards and installation](Home.md)

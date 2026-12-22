@@ -12,13 +12,13 @@ Wind/compass or sky and solar trend, selected by presentation.
 
 ## Setup and behavior
 
-- Bind the local station's sensors explicitly under entities and binary_entities. Only readings used by the selected presentation are shown; other bindings in the shared form are optional.
-- The older station_entity convention is a fallback based on an integration's naming pattern. Explicit readings are safer than relying on names. This does not install a station integration.
+- Choose a weather station device first. A uniquely compatible registry sensor is discovered without saving guessed entity IDs. Optional explicit entities and binary_entities override the derived readings; the advanced example shows those mappings. A separate station_status_device is useful if the integration exposes binary signals on another device.
+- Legacy station_entity still identifies its own valid reading or registry device, but no longer fabricates sibling IDs from a suffix. If a device exposes multiple compatible readings or registry metadata is missing, leave the role unavailable or choose an explicit override. This does not install a station integration.
 - Use presentation: wind for speed, direction, gust and Max Gust (today’s maximum), or presentation: sky for UV, solar and daylight data. The history mini-chart retains numeric readings even when the current wind display says Calm; it depends on Recorder availability.
 
 ## Visual examples
 
-Actual Harborline component renders from the fictional browser fixture with light/dark palette tokens. These are illustrations, not live device data or a guarantee of your HA theme, camera feed, or capabilities.
+Draft illustrations: the checked-in images are pending exact-theme native HA recapture and must not be treated as final visual references. The data is deliberately fictional.
 
 ### Wind
 
@@ -34,18 +34,25 @@ Actual Harborline component renders from the fictional browser fixture with ligh
 
 ## Examples
 
-Replace every fictional `harborline_example_*` entity with a real entity selected in Home Assistant. If a configuration includes an optional list or slot, remove it when not needed.
+Replace every fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Device-backed examples show advanced explicit mappings; most installations can start with the device selection and leave overrides empty. If a configuration includes an optional list or slot, remove it when not needed.
 
 ### Wind
 
 ```yaml
 type: custom:harborline-weather-trend
 presentation: wind
-station_entity: sensor.harborline_example_station_temperature
+station_device: harborline_example_station_device
+station_status_device: harborline_example_station_status_device
+binary_entities:
+  data_available: binary_sensor.harborline_example_station_data
+  is_raining: binary_sensor.harborline_example_station_rain
+  is_freezing: binary_sensor.harborline_example_station_freezing
+  is_lightning: binary_sensor.harborline_example_station_lightning
 entities:
   temperature: sensor.harborline_example_station_temperature
   wind_speed: sensor.harborline_example_wind_speed
   wind_gust: sensor.harborline_example_wind_gust
+  wind_lull: sensor.harborline_example_wind_lull
   wind_direction: sensor.harborline_example_wind_direction
   wind_cardinal: sensor.harborline_example_wind_cardinal
   humidity: sensor.harborline_example_humidity
@@ -70,11 +77,18 @@ entities:
 ```yaml
 type: custom:harborline-weather-trend
 presentation: sky
-station_entity: sensor.harborline_example_station_temperature
+station_device: harborline_example_station_device
+station_status_device: harborline_example_station_status_device
+binary_entities:
+  data_available: binary_sensor.harborline_example_station_data
+  is_raining: binary_sensor.harborline_example_station_rain
+  is_freezing: binary_sensor.harborline_example_station_freezing
+  is_lightning: binary_sensor.harborline_example_station_lightning
 entities:
   temperature: sensor.harborline_example_station_temperature
   wind_speed: sensor.harborline_example_wind_speed
   wind_gust: sensor.harborline_example_wind_gust
+  wind_lull: sensor.harborline_example_wind_lull
   wind_direction: sensor.harborline_example_wind_direction
   wind_cardinal: sensor.harborline_example_wind_cardinal
   humidity: sensor.harborline_example_humidity
@@ -99,39 +113,37 @@ sun_entity: sun.harborline_example_daylight
 
 All fields below are derived from the native editor schema. Dot paths indicate nesting; `[]` denotes each list row. 'Not set' means no explicit editor default is injected; runtime fallbacks are described in Setup. Conditional fields may apply only to a selected presentation. Existing advanced YAML not represented in a form is retained on unrelated editor changes.
 
-| YAML key                                  | Type / accepted values      | Editor default or requirement | What it does                                                                                    |
-| ----------------------------------------- | --------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------- |
-| `title`                                   | string                      | Not set                       | Display title for the card or heading.                                                          |
-| `station_entity`                          | entity ID (`sensor`)        | Not set                       | Legacy reference sensor for station entity resolution; use explicit readings when names differ. |
-| `entities.temperature`                    | entity ID (`sensor`)        | Not set                       | Explicit reading override: Temperature reading.                                                 |
-| `entities.feels_like`                     | entity ID (`sensor`)        | Not set                       | Explicit reading override: Feels-like temperature.                                              |
-| `entities.humidity`                       | entity ID (`sensor`)        | Not set                       | Explicit reading override: Relative humidity.                                                   |
-| `entities.dew_point`                      | entity ID (`sensor`)        | Not set                       | Explicit reading override: Dew point temperature.                                               |
-| `entities.sea_level_pressure`             | entity ID (`sensor`)        | Not set                       | Explicit reading override: Sea-level pressure.                                                  |
-| `entities.pressure_trend`                 | entity ID (`sensor`)        | Not set                       | Explicit reading override: Pressure trend reading.                                              |
-| `entities.wind_speed`                     | entity ID (`sensor`)        | Not set                       | Explicit reading override: Wind speed.                                                          |
-| `entities.wind_gust`                      | entity ID (`sensor`)        | Not set                       | Explicit reading override: Wind gust speed.                                                     |
-| `entities.wind_direction`                 | entity ID (`sensor`)        | Not set                       | Explicit reading override: Wind direction in degrees.                                           |
-| `entities.wind_cardinal`                  | entity ID (`sensor`)        | Not set                       | Explicit reading override: Cardinal wind direction.                                             |
-| `entities.precipitation_rate`             | entity ID (`sensor`)        | Not set                       | Explicit reading override: Current precipitation rate.                                          |
-| `entities.precipitation_today`            | entity ID (`sensor`)        | Not set                       | Explicit reading override: Precipitation total today.                                           |
-| `entities.precipitation_yesterday`        | entity ID (`sensor`)        | Not set                       | Explicit reading override: Precipitation total yesterday.                                       |
-| `entities.lightning_strikes_last_hour`    | entity ID (`sensor`)        | Not set                       | Explicit reading override: Number of detected lightning strikes in the last hour.               |
-| `entities.lightning_strikes_last_3_hours` | entity ID (`sensor`)        | Not set                       | Explicit reading override: Number of detected lightning strikes in the last three hours.        |
-| `entities.distance_last_lightning_strike` | entity ID (`sensor`)        | Not set                       | Explicit reading override: Distance of most recent lightning.                                   |
-| `entities.time_of_last_lightning_strike`  | entity ID (`sensor`)        | Not set                       | Explicit reading override: Most recent lightning timestamp.                                     |
-| `entities.uv_index`                       | entity ID (`sensor`)        | Not set                       | Explicit reading override: UV index.                                                            |
-| `entities.illuminance`                    | entity ID (`sensor`)        | Not set                       | Explicit reading override: Visible light measurement.                                           |
-| `entities.solar_radiation`                | entity ID (`sensor`)        | Not set                       | Explicit reading override: Solar radiation reading.                                             |
-| `entities.cloud_base`                     | entity ID (`sensor`)        | Not set                       | Explicit reading override: Cloud-base altitude.                                                 |
-| `entities.visibility`                     | entity ID (`sensor`)        | Not set                       | Explicit reading override: Visibility distance reading.                                         |
-| `entities.battery`                        | entity ID (`sensor`)        | Not set                       | Explicit reading override: Battery level or percentage.                                         |
-| `entities.voltage`                        | entity ID (`sensor`)        | Not set                       | Explicit reading override: Reported station voltage.                                            |
-| `binary_entities.data_available`          | entity ID (`binary_sensor`) | Not set                       | Explicit reading override: Binary availability indication from the station.                     |
-| `binary_entities.is_raining`              | entity ID (`binary_sensor`) | Not set                       | Explicit reading override: Binary station rain indication.                                      |
-| `binary_entities.is_freezing`             | entity ID (`binary_sensor`) | Not set                       | Explicit reading override: Binary station freezing indication.                                  |
-| `binary_entities.lightning`               | entity ID (`binary_sensor`) | Not set                       | Explicit reading override: Binary lightning indication.                                         |
-| `sun_entity`                              | entity ID (`sun`)           | Not set                       | HA sun entity for daylight/sunrise/sunset context.                                              |
-| `presentation`                            | choice: `wind`, `sky`       | Required in editor            | Choose which shared card presentation applies.                                                  |
+### Default or legacy / Wind
+
+| YAML key                         | Type / accepted values      | Editor default or requirement | What it does                                                                                            |
+| -------------------------------- | --------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `presentation`                   | choice: `wind`, `sky`       | Required in editor            | Choose which shared card presentation applies.                                                          |
+| `station_device`                 | device ID                   | Not set                       | Home Assistant station device registry identifier; discover compatible readings from it.                |
+| `title`                          | string                      | Not set                       | Display title for the card or heading.                                                                  |
+| `station_entity`                 | entity ID (`sensor`)        | Not set                       | Legacy reference sensor for station entity resolution; use explicit readings when names differ.         |
+| `station_status_device`          | device ID                   | Not set                       | Optional separate station status device; use when the integration exposes status on a different device. |
+| `entities.wind_speed`            | entity ID (`sensor`)        | Not set                       | Explicit reading override: Wind speed.                                                                  |
+| `entities.wind_gust`             | entity ID (`sensor`)        | Not set                       | Explicit reading override: Wind gust speed.                                                             |
+| `entities.wind_lull`             | entity ID (`sensor`)        | Not set                       | Explicit reading override: Wind lull speed.                                                             |
+| `entities.wind_direction`        | entity ID (`sensor`)        | Not set                       | Explicit reading override: Wind direction in degrees.                                                   |
+| `entities.wind_cardinal`         | entity ID (`sensor`)        | Not set                       | Explicit reading override: Cardinal wind direction.                                                     |
+| `binary_entities.data_available` | entity ID (`binary_sensor`) | Not set                       | Explicit reading override: Binary availability indication from the station.                             |
+
+### Sky
+
+| YAML key                         | Type / accepted values      | Editor default or requirement | What it does                                                                                            |
+| -------------------------------- | --------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `presentation`                   | choice: `wind`, `sky`       | Required in editor            | Choose which shared card presentation applies.                                                          |
+| `station_device`                 | device ID                   | Not set                       | Home Assistant station device registry identifier; discover compatible readings from it.                |
+| `title`                          | string                      | Not set                       | Display title for the card or heading.                                                                  |
+| `station_entity`                 | entity ID (`sensor`)        | Not set                       | Legacy reference sensor for station entity resolution; use explicit readings when names differ.         |
+| `station_status_device`          | device ID                   | Not set                       | Optional separate station status device; use when the integration exposes status on a different device. |
+| `entities.uv_index`              | entity ID (`sensor`)        | Not set                       | Explicit reading override: UV index.                                                                    |
+| `entities.solar_radiation`       | entity ID (`sensor`)        | Not set                       | Explicit reading override: Solar radiation reading.                                                     |
+| `entities.illuminance`           | entity ID (`sensor`)        | Not set                       | Explicit reading override: Visible light measurement.                                                   |
+| `entities.cloud_base`            | entity ID (`sensor`)        | Not set                       | Explicit reading override: Cloud-base altitude.                                                         |
+| `entities.visibility`            | entity ID (`sensor`)        | Not set                       | Explicit reading override: Visibility distance reading.                                                 |
+| `binary_entities.data_available` | entity ID (`binary_sensor`) | Not set                       | Explicit reading override: Binary availability indication from the station.                             |
+| `sun_entity`                     | entity ID (`sun`)           | Not set                       | HA sun entity for daylight/sunrise/sunset context.                                                      |
 
 [All cards and installation](Home.md)

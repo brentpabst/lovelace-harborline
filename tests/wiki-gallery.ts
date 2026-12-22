@@ -1,6 +1,9 @@
 /** Optional documentation capture: render the real suite on loopback, never a real HA instance. */
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { parse } from "yaml";
 import { resolve } from "node:path";
 import type { Browser } from "playwright";
 import type { HomeAssistant, LovelaceCard, EntityState } from "../src/types.js";
@@ -10,15 +13,96 @@ export async function captureWikiGallery(
   browser: Browser,
   origin: URL,
   directory: string,
+  native?: { storageState: string; route: string },
 ) {
   assert.equal(
     origin.hostname,
     "127.0.0.1",
     "Wiki gallery only accepts the local fixture server",
   );
+  if (native)
+    assert.equal(
+      process.env.HARBORLINE_DISPOSABLE_HA,
+      "1",
+      "Native captures require the disposable fictional HA instance",
+    );
   await mkdir(directory, { recursive: true });
+  const themeRoot = process.env.HARBORLINE_WIKI_THEME_ROOT;
+  assert(
+    themeRoot,
+    "Set HARBORLINE_WIKI_THEME_ROOT to a clean checkout of the public Harborline Theme repository",
+  );
+  const themeRevision = execFileSync(
+    "git",
+    ["-C", themeRoot, "rev-parse", "HEAD"],
+    { encoding: "utf8" },
+  ).trim();
+  assert.match(themeRevision, /^[a-f0-9]{40,64}$/);
+  assert.equal(
+    execFileSync(
+      "git",
+      ["-C", themeRoot, "status", "--porcelain", "--untracked-files=no"],
+      { encoding: "utf8" },
+    ).trim(),
+    "",
+    "Use the exact committed Theme files",
+  );
+  const theme = parse(
+    await readFile(resolve(themeRoot, "themes/harborline.yaml"), "utf8"),
+  ).Harborline as Record<string, unknown> & {
+    modes: Record<"light" | "dark", Record<string, string>>;
+  };
+  const fontAssets = [
+    "fonts.js",
+    "fonts.css",
+    "Lato-Regular.ttf",
+    "Lato-Bold.ttf",
+    "Lato-Black.ttf",
+    "LibreBaskerville-Variable.ttf",
+  ];
+  const fonts = new Map(
+    await Promise.all(
+      fontAssets.map(
+        async (file) =>
+          [
+            file,
+            await readFile(resolve(themeRoot, "assets/fonts", file)),
+          ] as const,
+      ),
+    ),
+  );
+  const expectedFonts = [
+    '400 20px "Harborline Libre Baskerville"',
+    '700 20px "Harborline Libre Baskerville"',
+    '400 20px "Harborline Lato"',
+    '700 20px "Harborline Lato"',
+    '900 20px "Harborline Lato"',
+  ];
+  const captures: object[] = [];
+  const examplesFor = (card: (typeof wikiCards)[number]) => {
+    const base = card.examples.map((example) => ({
+      ...example,
+      scenario: "active",
+    }));
+    if (!native || card.tag !== "harborline-appliance-cycle-card") return base;
+    const idle = card.examples.map((example) => ({
+      ...example,
+      label: example.label + " idle",
+      scenario: "idle",
+    }));
+    const washer = card.examples.find(
+      (example) => example.config.kind === "washer",
+    );
+    assert(washer);
+    return [
+      ...base,
+      ...idle,
+      { ...washer, label: "Washer delayed", scenario: "delayed" },
+    ];
+  };
+
   for (const card of wikiCards)
-    for (const example of card.examples)
+    for (const example of examplesFor(card))
       for (const dark of [false, true]) {
         const compact =
           example.config.compact === true ||
@@ -32,6 +116,7 @@ export async function captureWikiGallery(
           viewport: { width, height: 950 },
           colorScheme: dark ? "dark" : "light",
           hasTouch: compact,
+          ...(native ? { storageState: native.storageState } : {}),
         });
         await page.clock.setFixedTime(new Date("2026-01-12T15:00:00Z"));
         const errors: string[] = [];
@@ -40,36 +125,109 @@ export async function captureWikiGallery(
         page.on("response", (response) => {
           if (response.status() >= 400) missing.push(response.url());
         });
-        await page.route("**/*", (route) =>
-          new URL(route.request().url()).origin === origin.origin
-            ? route.continue()
-            : route.abort(),
+        await page.route("**/*", async (route) => {
+          const url = new URL(route.request().url());
+          if (url.origin !== origin.origin) return route.abort();
+          if (url.pathname.startsWith("/wiki-theme/fonts/")) {
+            const file = url.pathname.slice("/wiki-theme/fonts/".length);
+            const body = fonts.get(file);
+            if (!body) return route.fulfill({ status: 404 });
+            return route.fulfill({
+              body,
+              contentType: file.endsWith(".js")
+                ? "text/javascript"
+                : file.endsWith(".css")
+                  ? "text/css"
+                  : "font/ttf",
+            });
+          }
+          return route.continue();
+        });
+        if (native) {
+          await page.goto(new URL("/" + native.route + "/home", origin).href);
+          await page.waitForFunction(
+            (tag) =>
+              Boolean(
+                customElements.get(tag) &&
+                customElements.get("ha-card") &&
+                customElements.get("ha-icon") &&
+                (
+                  document.querySelector("home-assistant") as
+                    (HTMLElement & { hass?: HomeAssistant }) | null
+                )?.hass,
+              ),
+            card.tag,
+            { timeout: 30_000 },
+          );
+          await page.evaluate(() => {
+            const main = document.createElement("main");
+            main.id = "wiki-capture";
+            document.body.append(main);
+          });
+        } else
+          await page.goto(new URL("/ordinary-dashboard/wiki", origin).href);
+        await page.addScriptTag({
+          url: new URL("/wiki-theme/fonts/fonts.js", origin).href,
+          type: "module",
+        });
+        await page.waitForFunction(() => {
+          const names = [...document.fonts].map((face) =>
+            face.family.replace(/["']/g, ""),
+          );
+          return ["Harborline Libre Baskerville", "Harborline Lato"].every(
+            (name) => names.includes(name),
+          );
+        });
+        const loadedFonts = await page.evaluate(async (names) => {
+          const loaded = await Promise.all(
+            names.map((name) => document.fonts.load(name)),
+          );
+          await document.fonts.ready;
+          return loaded.map((faces) =>
+            faces.map((face) => ({
+              family: face.family,
+              weight: face.weight,
+              status: face.status,
+            })),
+          );
+        }, expectedFonts);
+        assert(
+          loadedFonts.every((faces) =>
+            faces.some((face) => face.status === "loaded"),
+          ),
+          "Actual Harborline theme font faces must load before illustrations",
         );
-        await page.goto(new URL("/ordinary-dashboard/wiki", origin).href);
+        const palette = Object.fromEntries(
+          Object.entries({
+            ...theme,
+            ...theme.modes[dark ? "dark" : "light"],
+          }).filter(
+            (entry): entry is [string, string] => typeof entry[1] === "string",
+          ),
+        );
         await page.evaluate(
-          async ({ tag, config, dark, compact }) => {
-            const main = document.querySelector("main")!;
-            // The same semantic palette tokens used by the portable gallery. No logos or real camera streams.
+          async ({ tag, config, dark, compact, palette, native, scenario }) => {
+            const main = document.querySelector<HTMLElement>(
+              native ? "#wiki-capture" : "main",
+            )!;
+            // Exact theme values from the committed public YAML; no approximated palette.
+            for (const [name, value] of Object.entries(palette))
+              document.documentElement.style.setProperty("--" + name, value);
             document.body.style.margin = "0";
-            document.body.style.background = dark ? "#142135" : "#f5f2ea";
+            document.body.style.background = "var(--primary-background-color)";
+            document.body.style.color = "var(--primary-text-color)";
+            document.body.style.fontFamily = "var(--ha-font-family-body)";
+            const wideHeading =
+              tag === "harborline-page-heading" ||
+              tag === "harborline-ui-live-heading" ||
+              tag === "harborline-page";
             main.style.cssText =
               "max-width:" +
-              (compact ? "374" : "760") +
+              (compact ? "374" : wideHeading ? "1200" : "760") +
               "px;margin:16px auto;border:0;";
-            for (const [key, value] of Object.entries({
-              "--harborline-radius-card": "22px",
-              "--harborline-radius-hero": "24px",
-              "--ha-card-border-radius": "22px",
-              "--ha-card-background": dark ? "#1b283a" : "#fffdfa",
-              "--primary-text-color": dark ? "#f5f3ee" : "#17263a",
-              "--secondary-text-color": dark ? "#bfcee0" : "#4b5c74",
-              "--primary-color": dark ? "#b9d3f9" : "#203a60",
-              "--harborline-drawer-surface": dark ? "#142135" : "#f6f8fc",
-              "--harborline-drawer-raised": dark ? "#1a2a40" : "#e8eff7",
-              "--harborline-drawer-ink": dark ? "#eff4fb" : "#132740",
-              "--harborline-drawer-muted": dark ? "#b6c3d3" : "#485f79",
-            }))
-              main.style.setProperty(key, value);
+            if (native)
+              main.style.cssText +=
+                ";position:absolute;z-index:2147483647;inset-inline:0;top:0;width:calc(100% - 32px);background:var(--primary-background-color);";
             const now = new Date(),
               stamp = now.toISOString();
             const times = (by: number) =>
@@ -102,6 +260,13 @@ export async function captureWikiGallery(
               wind_speed_unit: "km/h",
               wind_bearing: 240,
             });
+            for (const [name, value] of [
+              ["station_data", "on"],
+              ["station_rain", "off"],
+              ["station_freezing", "off"],
+              ["station_lightning", "off"],
+            ])
+              state("binary_sensor", name, value);
             state("sun", "daylight", "above_horizon", {
               next_rising: times(1000),
               next_setting: times(250),
@@ -110,6 +275,7 @@ export async function captureWikiGallery(
               ["station_temperature", 18.4, "°C"],
               ["wind_speed", 12.8, "km/h"],
               ["wind_gust", 21.2, "km/h"],
+              ["wind_lull", 7.6, "km/h"],
               ["wind_direction", 240, "°"],
               ["wind_cardinal", "WSW", ""],
               ["humidity", 63, "%"],
@@ -236,6 +402,28 @@ export async function captureWikiGallery(
               state("sensor", kind + "_phase", phase);
               state("sensor", kind + "_program", "Normal");
             }
+            if (
+              tag === "harborline-appliance-cycle-card" &&
+              scenario !== "active"
+            ) {
+              const kind = String(config.kind);
+              const previous = states[id("sensor", kind)];
+              if (scenario === "idle") {
+                state("sensor", kind, "off", { friendly_name: "Demo " + kind });
+                state("sensor", kind + "_phase", "idle");
+                state("sensor", kind + "_program", "Normal");
+              } else {
+                state("sensor", kind, "on", {
+                  ...previous.attributes,
+                  run_state: "Delay Set",
+                  reserve_time: "07:00:00",
+                  start_time: stamp,
+                  end_time: times(465),
+                  remain_time: "00:45:00",
+                });
+                state("sensor", kind + "_phase", "Delay Set");
+              }
+            }
             state("sensor", "dishwasher_start", times(-20));
             state("sensor", "dishwasher_end", times(25));
             state("sensor", "dishwasher_remaining", "25", {
@@ -252,22 +440,92 @@ export async function captureWikiGallery(
                 precipitation_probability: 10 + i * 3,
               }));
             const historyRows = (entity: string) =>
-              Array.from({ length: 10 }, (_, i) => ({
+              Array.from({ length: 49 }, (_, i) => ({
                 entity_id: entity,
                 state: entity.startsWith("binary_sensor.")
                   ? i % 2
                     ? "on"
                     : "off"
-                  : String(10 + i / 2 + (i % 3)),
-                last_changed: times(-90 + i * 10),
-                last_updated: times(-90 + i * 10),
+                  : String(
+                      Math.round(
+                        (13 + 4 * Math.sin(i / 8) + (i % 3) * 0.6) * 10,
+                      ) / 10,
+                    ),
+                last_changed: times(-1440 + i * 30),
+                last_updated: times(-1440 + i * 30),
               }));
+            const deviceId = (name: string) =>
+              "harborline_example_" + name + "_device";
+            const devices: NonNullable<HomeAssistant["devices"]> = {};
+            const entities: NonNullable<HomeAssistant["entities"]> = {};
+            for (const [entity, value] of Object.entries(states)) {
+              const name = entity
+                .split(".")[1]
+                .replace("harborline_example_", "");
+              const domain = entity.split(".")[0];
+              const owner =
+                domain === "climate"
+                  ? name
+                  : domain === "camera" ||
+                      name === "motion" ||
+                      name === "detection"
+                    ? "camera"
+                    : domain === "alarm_control_panel"
+                      ? "alarm"
+                      : domain === "lock"
+                        ? "lock"
+                        : name === "contact"
+                          ? "entry"
+                          : name === "window"
+                            ? "window"
+                            : domain === "binary_sensor" &&
+                                name.startsWith("station_")
+                              ? "station_status"
+                              : name.startsWith("washer")
+                                ? "washer"
+                                : name.startsWith("dryer")
+                                  ? "dryer"
+                                  : name.startsWith("dishwasher") ||
+                                      name === "rinse_aid" ||
+                                      name === "powerdisk"
+                                    ? "dishwasher"
+                                    : domain === "sensor" &&
+                                        name !== "scoreboard"
+                                      ? "station"
+                                      : undefined;
+              if (!owner) continue;
+              const device = deviceId(owner);
+              devices[device] = { id: device, name: "Demo " + owner };
+              entities[entity] = {
+                entity_id: entity,
+                device_id: device,
+                original_name: value.attributes.friendly_name
+                  ? String(value.attributes.friendly_name)
+                  : name.replaceAll("_", " "),
+              };
+            }
+            const nativeHass = native
+              ? (
+                  document.querySelector("home-assistant") as
+                    (HTMLElement & { hass?: HomeAssistant }) | null
+                )?.hass
+              : undefined;
             const hass: HomeAssistant = {
+              ...nativeHass,
               states,
-              themes: { darkMode: dark },
-              config: { time_zone: "UTC", unit_system: { temperature: "°C" } },
-              locale: { language: "en" },
-              user: { name: "Demo" },
+              entities,
+              devices,
+              themes: { ...nativeHass?.themes, darkMode: dark },
+              config: {
+                ...nativeHass?.config,
+                time_zone: "UTC",
+                unit_system: {
+                  ...nativeHass?.config?.unit_system,
+                  temperature: "°C",
+                },
+              },
+              locale: { ...nativeHass?.locale, language: "en" },
+              user: { ...nativeHass?.user, name: "Demo" },
               callApi: async <T>(
                 method: string,
                 path: string,
@@ -342,14 +600,38 @@ export async function captureWikiGallery(
             card.hass = hass;
             main.append(card);
           },
-          { tag: card.tag, config: example.config, dark, compact },
+          {
+            tag: card.tag,
+            config: example.config,
+            dark,
+            compact,
+            palette,
+            native: Boolean(native),
+            scenario: example.scenario,
+          },
         );
         await page.waitForFunction(() => {
-          const host = document.querySelector("main > *");
+          const host =
+            document.querySelector("#wiki-capture > *") ??
+            document.querySelector("main > *");
           function ready(root: Element | ShadowRoot): boolean {
+            const importsDone = (sheet: CSSStyleSheet): boolean => {
+              try {
+                return [...sheet.cssRules].every(
+                  (rule) =>
+                    !(rule instanceof CSSImportRule) ||
+                    Boolean(rule.styleSheet && importsDone(rule.styleSheet)),
+                );
+              } catch {
+                return false;
+              }
+            };
             return (
-              [...root.querySelectorAll("link[rel=stylesheet]")].every((link) =>
-                Boolean((link as HTMLLinkElement).sheet),
+              [...root.querySelectorAll("link[rel=stylesheet]")].every(
+                (link) => {
+                  const sheet = (link as HTMLLinkElement).sheet;
+                  return Boolean(sheet && importsDone(sheet));
+                },
               ) &&
               [...root.querySelectorAll("*")].every(
                 (node) => !node.shadowRoot || ready(node.shadowRoot),
@@ -358,8 +640,53 @@ export async function captureWikiGallery(
           }
           return host?.shadowRoot?.children.length && ready(host.shadowRoot);
         });
-        const surface = page.locator("main > *").first();
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+          await new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          );
+        });
+        const surface = page
+          .locator(native ? "#wiki-capture > *" : "main > *")
+          .first();
         await surface.waitFor({ state: "visible" });
+        if (native)
+          await surface.evaluate(async (host) => {
+            // Native HA icon assets are asynchronous; ensure visible mdi icons have
+            // painted before the capture rather than publishing empty placeholders.
+            const deadline = performance.now() + 10_000;
+            const collect = (root: Element | ShadowRoot): Element[] => [
+              ...root.querySelectorAll("ha-icon[icon^='mdi:']"),
+              ...[...root.querySelectorAll("*")].flatMap((node) =>
+                node.shadowRoot ? collect(node.shadowRoot) : [],
+              ),
+            ];
+            const painted = (root: Element | ShadowRoot): boolean =>
+              Boolean(root.querySelector("svg path, svg use")) ||
+              [...root.querySelectorAll("*")].some(
+                (node) => node.shadowRoot && painted(node.shadowRoot),
+              );
+            const visible = (node: Element) => {
+              const rect = node.getBoundingClientRect();
+              return (
+                rect.width > 0 &&
+                rect.height > 0 &&
+                getComputedStyle(node).visibility !== "hidden"
+              );
+            };
+            let missing: Element[];
+            do {
+              missing = collect(host.shadowRoot ?? host).filter(
+                (node) => visible(node) && !painted(node.shadowRoot ?? node),
+              );
+              if (!missing.length) return;
+              await new Promise((done) => setTimeout(done, 100));
+            } while (performance.now() < deadline);
+            throw Error(
+              "Unpainted native HA icons: " +
+                missing.map((node) => node.getAttribute("icon")).join(", "),
+            );
+          });
         const size = await surface.boundingBox();
         assert(
           size && size.width > 0 && size.height > 0,
@@ -372,7 +699,98 @@ export async function captureWikiGallery(
             (dark ? "dark" : "light") +
             ".png",
         );
-        await surface.screenshot({ path: image, animations: "disabled" });
+        const typography = await surface.evaluate((host) => {
+          const nodes: Element[] = [];
+          function visit(root: Element | ShadowRoot) {
+            for (const node of root.querySelectorAll("*")) {
+              nodes.push(node);
+              if (node.shadowRoot) visit(node.shadowRoot);
+            }
+          }
+          if (host.shadowRoot) visit(host.shadowRoot);
+          const visible = (node: Element) => {
+            const rect = node.getBoundingClientRect();
+            return (
+              rect.width > 0 &&
+              rect.height > 0 &&
+              getComputedStyle(node).visibility !== "hidden"
+            );
+          };
+          const role = (selector: string) => {
+            const node = nodes.find(
+              (el) => el.matches(selector) && visible(el),
+            );
+            if (!node) return undefined;
+            const css = getComputedStyle(node);
+            return {
+              family: css.fontFamily,
+              size: css.fontSize,
+              weight: css.fontWeight,
+              lineHeight: css.lineHeight,
+            };
+          };
+          return {
+            title: role("h1"),
+            minute: role(".clock .minute"),
+            seconds: role(".clock .seconds"),
+            period: role(".clock .period"),
+            date: role(".clock .date"),
+            eyebrow: role(".eyebrow"),
+            fontFamilies: [
+              ...new Set(
+                nodes
+                  .filter(
+                    (node) =>
+                      visible(node) &&
+                      node.children.length === 0 &&
+                      node.textContent?.trim() &&
+                      !node.closest("svg") &&
+                      !["STYLE", "SCRIPT"].includes(node.tagName),
+                  )
+                  .map((node) => getComputedStyle(node).fontFamily),
+              ),
+            ].sort(),
+          };
+        });
+        if (typography.title)
+          assert.match(
+            typography.title.family,
+            /^"Harborline Libre Baskerville"/,
+            card.tag + " title must use the actual theme display font",
+          );
+        for (const role of [
+          typography.minute,
+          typography.seconds,
+          typography.period,
+        ])
+          if (role)
+            assert.match(
+              role.family,
+              /^"Harborline Libre Baskerville"/,
+              "Clock typography must use the loaded display font",
+            );
+        if (typography.date)
+          assert.match(
+            typography.date.family,
+            /^"Harborline Lato"/,
+            "Date must use the loaded UI font",
+          );
+        const png = await surface.screenshot({
+          path: image,
+          animations: "disabled",
+        });
+        captures.push({
+          file: image.split("/").pop(),
+          tag: card.tag,
+          example: example.label,
+          palette: dark ? "dark" : "light",
+          viewport: width,
+          width: Math.round(size.width),
+          height: Math.round(size.height),
+          hash: createHash("sha256").update(png).digest("hex"),
+          typography,
+          loadedFonts,
+        });
         assert.deepEqual(errors, [], card.tag + " Wiki runtime errors");
         assert.deepEqual(missing, [], card.tag + " Wiki missing assets");
         await page.close();
@@ -383,4 +801,24 @@ export async function captureWikiGallery(
           dark ? "dark" : "light",
         );
       }
+  await writeFile(
+    resolve(directory, "../illustration-manifest.json"),
+    JSON.stringify(
+      {
+        themeRevision,
+        captureEnvironment: native
+          ? "disposable-home-assistant"
+          : "loopback-component-fixture",
+        fontAssets: Object.fromEntries(
+          [...fonts].map(([name, bytes]) => [
+            name,
+            createHash("sha256").update(bytes).digest("hex"),
+          ]),
+        ),
+        captures,
+      },
+      null,
+      2,
+    ) + "\n",
+  );
 }

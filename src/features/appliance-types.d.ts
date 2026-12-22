@@ -1,10 +1,18 @@
 /** Device-independent configuration and state used by the appliance card. */
 export type Kind = "washer" | "dryer" | "dishwasher";
-export type Mode = "off" | "unavailable" | "finished" | "paused" | "idle" | "delayed" | "running";
+export type Mode =
+  | "off"
+  | "unavailable"
+  | "finished"
+  | "paused"
+  | "idle"
+  | "delayed"
+  | "running";
 type Controls = { course?: string; start?: string; pause?: string };
 export interface ApplianceConfig {
   kind: Kind;
-  entity: string;
+  device?: string;
+  entity?: string;
   title?: string;
   icon?: string;
   phase_entity?: string;

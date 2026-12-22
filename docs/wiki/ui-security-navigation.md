@@ -16,7 +16,7 @@ Older Security heading and nested activity launcher.
 
 ## Visual examples
 
-Actual Harborline component renders from the fictional browser fixture with light/dark palette tokens. These are illustrations, not live device data or a guarantee of your HA theme, camera feed, or capabilities.
+Draft illustrations: the checked-in images are pending exact-theme native HA recapture and must not be treated as final visual references. The data is deliberately fictional.
 
 ### Legacy security
 
@@ -26,7 +26,7 @@ Actual Harborline component renders from the fictional browser fixture with ligh
 
 ## Examples
 
-Replace every fictional `harborline_example_*` entity with a real entity selected in Home Assistant. If a configuration includes an optional list or slot, remove it when not needed.
+Replace every fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Device-backed examples show advanced explicit mappings; most installations can start with the device selection and leave overrides empty. If a configuration includes an optional list or slot, remove it when not needed.
 
 ### Legacy security
 
@@ -35,7 +35,8 @@ type: custom:harborline-ui-security-navigation
 activity:
   type: custom:harborline-security-timeline
   sources:
-    - entity: binary_sensor.harborline_example_contact
+    - device: harborline_example_entry_device
+      entity: binary_sensor.harborline_example_contact
       role: door
       label: Demo entry
   range_hours: 24
@@ -45,22 +46,23 @@ activity:
 
 All fields below are derived from the native editor schema. Dot paths indicate nesting; `[]` denotes each list row. 'Not set' means no explicit editor default is injected; runtime fallbacks are described in Setup. Conditional fields may apply only to a selected presentation. Existing advanced YAML not represented in a form is retained on unrelated editor changes.
 
-| YAML key                     | Type / accepted values                                                                        | Editor default or requirement | What it does                                                                              |
-| ---------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------- |
-| `activity.type`              | choice: `button`, `custom:harborline-security-timeline`                                       | Not set                       | Type.                                                                                     |
-| `activity.title`             | string                                                                                        | Not set                       | Display title for the card or heading.                                                    |
-| `activity.name`              | string                                                                                        | Not set                       | Display name override.                                                                    |
-| `activity.entity`            | entity ID                                                                                     | Not set                       | Primary entity whose state or attributes provide this feature’s data.                     |
-| `activity.icon`              | icon ID                                                                                       | Not set                       | Optional Material Design icon ID.                                                         |
-| `activity.tap_action`        | HA action object (none, more-info, navigate)                                                  | Not set                       | HA action for ordinary tap; only supported safe actions are exposed by the visual editor. |
-| `activity.hold_action`       | HA action object (none, more-info, navigate)                                                  | Not set                       | HA action for holding the control.                                                        |
-| `activity.double_tap_action` | HA action object (none, more-info, navigate)                                                  | Not set                       | HA action for double tap.                                                                 |
-| `activity.sources`           | list of objects                                                                               | Not set                       | Ordered Recorder source definitions.                                                      |
-| `activity.sources[].entity`  | entity ID (`alarm_control_panel`, `lock`, `cover`, `binary_sensor`, `event`)                  | Required in editor            | Primary entity whose state or attributes provide this feature’s data.                     |
-| `activity.sources[].role`    | choice: `alarm`, `lock`, `garage`, `door`, `window`, `smart`, `motion`, `doorbell`, `package` | Required in editor            | Event classification; the selected role must match the entity domain.                     |
-| `activity.sources[].label`   | string                                                                                        | Required in editor            | Display text or source label.                                                             |
-| `activity.sources[].point`   | string                                                                                        | Not set                       | Optional related place or device grouping.                                                |
-| `activity.page_size`         | number (4–30)                                                                                 | Not set                       | Recorded events loaded per page.                                                          |
-| `activity.range_hours`       | number (6, 12, 24, 48)                                                                        | Not set                       | Recorder time window in hours.                                                            |
+| YAML key                     | Type / accepted values                                                                        | Editor default or requirement | What it does                                                                                         |
+| ---------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `activity.type`              | choice: `button`, `custom:harborline-security-timeline`                                       | Not set                       | Type.                                                                                                |
+| `activity.title`             | string                                                                                        | Not set                       | Display title for the card or heading.                                                               |
+| `activity.name`              | string                                                                                        | Not set                       | Display name override.                                                                               |
+| `activity.entity`            | entity ID                                                                                     | Not set                       | Primary entity whose state or attributes provide this feature’s data.                                |
+| `activity.icon`              | icon ID                                                                                       | Not set                       | Optional Material Design icon ID.                                                                    |
+| `activity.tap_action`        | HA action object (none, more-info, navigate)                                                  | Not set                       | HA action for ordinary tap; only supported safe actions are exposed by the visual editor.            |
+| `activity.hold_action`       | HA action object (none, more-info, navigate)                                                  | Not set                       | HA action for holding the control.                                                                   |
+| `activity.double_tap_action` | HA action object (none, more-info, navigate)                                                  | Not set                       | HA action for double tap.                                                                            |
+| `activity.sources`           | list of objects                                                                               | Not set                       | Ordered Recorder source definitions.                                                                 |
+| `activity.sources[].role`    | choice: `alarm`, `lock`, `garage`, `door`, `window`, `smart`, `motion`, `doorbell`, `package` | Required in editor            | Event classification; the selected role must match the entity domain.                                |
+| `activity.sources[].device`  | device ID                                                                                     | Not set                       | Home Assistant device registry identifier; compatible entity roles resolve from the selected device. |
+| `activity.sources[].entity`  | entity ID (`alarm_control_panel`, `lock`, `cover`, `binary_sensor`, `event`)                  | Not set                       | Primary entity whose state or attributes provide this feature’s data.                                |
+| `activity.sources[].label`   | string                                                                                        | Not set                       | Display text or source label.                                                                        |
+| `activity.sources[].point`   | string                                                                                        | Not set                       | Optional related place or device grouping.                                                           |
+| `activity.page_size`         | number (4–30)                                                                                 | Not set                       | Recorded events loaded per page.                                                                     |
+| `activity.range_hours`       | number (6, 12, 24, 48)                                                                        | Not set                       | Recorder time window in hours.                                                                       |
 
 [All cards and installation](Home.md)

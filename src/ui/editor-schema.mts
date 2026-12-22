@@ -1,3 +1,5 @@
+import type { HomeAssistant } from "../types.js";
+
 /** Small declarative helpers for HA's native Lovelace config form.
  * Feature modules own their field list and runtime validation; shared selectors do not
  * discover entities, mutate card configuration or register another card.
@@ -51,6 +53,21 @@ export const entity = (
     },
     required,
   );
+export type DeviceSelectorEntityFilter = {
+  domain?: string | readonly string[];
+  device_class?: string | readonly string[];
+  integration?: string;
+  unit_of_measurement?: string | readonly string[];
+  supported_features?: number;
+};
+
+export const device = (
+  name: string,
+  filters: readonly DeviceSelectorEntityFilter[] = [],
+  required = false,
+) =>
+  field(name, { device: filters.length ? { entity: filters } : {} }, required);
+
 export const choice = (
   name: string,
   options: { value: string; label: string }[],
@@ -116,6 +133,20 @@ export type EditorAdapter = {
   restore?(value: unknown): unknown;
 };
 type EditorDefinition = ReturnType<typeof form>;
+export type EditorCommit = (context: {
+  original: ConfigObject;
+  next: ConfigObject;
+  hass?: HomeAssistant;
+}) => ConfigObject;
+export type EditorOptions = {
+  commit?: EditorCommit;
+  describe?: (config: ConfigObject, hass?: HomeAssistant) => readonly string[];
+};
+export type EditorOptionsSource =
+  | EditorCommit
+  | EditorOptions
+  | { forConfig: (config: ConfigObject) => EditorOptions };
+
 const own = (value: unknown): value is ConfigObject =>
   !!value && typeof value === "object" && !Array.isArray(value);
 const get = (root: ConfigObject, path: FormPath): unknown =>
@@ -218,10 +249,11 @@ export const entityRows = (path: FormPath): EditorAdapter => ({
 export function normalizedEditor(
   definition: EditorDefinition | ((config: ConfigObject) => EditorDefinition),
   adapters: EditorAdapter[] | ((config: ConfigObject) => EditorAdapter[]),
+  options: EditorOptionsSource = {},
 ) {
   const tag = "harborline-normalized-editor";
   interface FormElement extends HTMLElement {
-    hass: unknown;
+    hass?: HomeAssistant;
     data: ConfigObject;
     schema: EditorNode[];
     computeLabel: EditorDefinition["computeLabel"];
@@ -229,6 +261,10 @@ export function normalizedEditor(
   }
   class NativeEditor extends HTMLElement {
     private fieldForm = document.createElement("ha-form") as FormElement;
+    private status = document.createElement("ul");
+    private hassValue?: HomeAssistant;
+    private optionsSource: EditorOptionsSource = {};
+    private options: EditorOptions = {};
     private original: ConfigObject = {};
     private projected: ConfigObject = {};
     private definition?: EditorDefinition;
@@ -239,19 +275,28 @@ export function normalizedEditor(
     private adapters: EditorAdapter[] = [];
     constructor() {
       super();
-      this.attachShadow({ mode: "open" }).append(this.fieldForm);
+      this.status.setAttribute("aria-label", "Device assignments");
+      this.status.setAttribute("aria-live", "polite");
+      this.status.hidden = true;
+      this.attachShadow({ mode: "open" }).append(this.fieldForm, this.status);
       this.fieldForm.addEventListener("value-changed", (event) => {
         event.stopPropagation();
         const data = (event as CustomEvent<{ value: ConfigObject }>).detail
           .value;
         if (!this.definition || !own(data)) return;
-        const next = commitEditorConfig(
+        let next = commitEditorConfig(
           this.original,
           this.projected,
           data,
           this.definition.schema,
           this.adapters,
         );
+        if (this.options.commit && !equals(this.original, next))
+          next = this.options.commit({
+            original: this.original,
+            next,
+            hass: this.hassValue,
+          });
         if (equals(this.original, next)) return;
         this.setConfig(next);
         this.dispatchEvent(
@@ -267,13 +312,21 @@ export function normalizedEditor(
       definition:
         EditorDefinition | ((config: ConfigObject) => EditorDefinition),
       adapters: EditorAdapter[] | ((config: ConfigObject) => EditorAdapter[]),
+      options: EditorOptionsSource,
     ) {
+      this.optionsSource = options;
       this.definitionSource = definition;
       this.adapterSource = adapters;
       this.setConfig(this.original);
     }
     setConfig(config: ConfigObject) {
       this.original = structuredClone(config);
+      this.options =
+        typeof this.optionsSource === "function"
+          ? { commit: this.optionsSource }
+          : "forConfig" in this.optionsSource
+            ? this.optionsSource.forConfig(config)
+            : this.optionsSource;
       const definition =
         typeof this.definitionSource === "function"
           ? this.definitionSource(config)
@@ -292,14 +345,36 @@ export function normalizedEditor(
       if (this.definition)
         editorDefaults(this.projected, this.definition.schema);
       this.fieldForm.data = this.projected;
+      this.renderStatus();
     }
-    set hass(value: unknown) {
+    set hass(value: HomeAssistant | undefined) {
+      this.hassValue = value;
       this.fieldForm.hass = value;
+      this.renderStatus();
+    }
+    private renderStatus() {
+      const messages =
+        this.options.describe?.(this.original, this.hassValue) ?? [];
+      if (
+        equals(
+          messages,
+          Array.from(this.status.children, (item) => item.textContent),
+        )
+      )
+        return;
+      this.status.replaceChildren(
+        ...messages.map((line) => {
+          const item = document.createElement("li");
+          item.textContent = line;
+          return item;
+        }),
+      );
+      this.status.hidden = !messages.length;
     }
   }
   if (!customElements.get(tag)) customElements.define(tag, NativeEditor);
   const editor = document.createElement(tag) as NativeEditor;
-  editor.configure(definition, adapters);
+  editor.configure(definition, adapters, options);
   return editor;
 }
 
@@ -341,14 +416,6 @@ export const timelineEditorFields = () => [
   records(
     "sources",
     {
-      entity: asObjectField(
-        entity(
-          "entity",
-          [...new Set(Object.values(timelineRoleDomains).flat())],
-          true,
-        ),
-        "Entity",
-      ),
       role: asObjectField(
         choice(
           "role",
@@ -360,10 +427,19 @@ export const timelineEditorFields = () => [
         ),
         "Event role",
       ),
-      label: asObjectField(
-        { ...text("label"), required: true },
-        "Display label",
+      device: asObjectField(
+        device("device", [
+          { domain: [...new Set(Object.values(timelineRoleDomains).flat())] },
+        ]),
+        "Device",
       ),
+      entity: asObjectField(
+        entity("entity", [
+          ...new Set(Object.values(timelineRoleDomains).flat()),
+        ]),
+        "Entity override",
+      ),
+      label: asObjectField(text("label"), "Display label"),
       point: asObjectField(text("point"), "Related location"),
     },
     "label",

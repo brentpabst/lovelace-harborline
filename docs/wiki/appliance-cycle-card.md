@@ -12,13 +12,13 @@ One reusable card for washers, dryers and dishwashers, with progress and detail/
 
 ## Setup and behavior
 
-- Choose kind first (washer, dryer or dishwasher) and the status entity. Optional explicit phase/program/time/completion mappings supply the information shown; availability varies by integration. Unknown phases and inactive cycles are not fabricated.
-- Optional remote controls must be explicitly selected and remain subject to availability, capability and confirmation checks. Omit controls for read-only use; do not guess command button IDs. Dishwasher supply mappings are optional.
+- Choose kind first (washer, dryer or dishwasher) and then the appliance device. Uniquely compatible status/phase/program/time readings are derived; optional explicit mappings override them. Availability varies by integration. Unknown phases and inactive cycles are not fabricated.
+- Optional remote controls must be explicitly selected and remain subject to availability, capability and confirmation checks. Switching device or kind invalidates earlier remote setup; omit controls for read-only use and do not guess command button IDs. Dishwasher supply mappings are optional.
 - Completion and history require the appropriate status and Recorder data. No notification or automation is installed by this card.
 
 ## Visual examples
 
-Actual Harborline component renders from the fictional browser fixture with light/dark palette tokens. These are illustrations, not live device data or a guarantee of your HA theme, camera feed, or capabilities.
+Draft illustrations: the checked-in images are pending exact-theme native HA recapture and must not be treated as final visual references. The data is deliberately fictional.
 
 ### Washer
 
@@ -40,13 +40,14 @@ Actual Harborline component renders from the fictional browser fixture with ligh
 
 ## Examples
 
-Replace every fictional `harborline_example_*` entity with a real entity selected in Home Assistant. If a configuration includes an optional list or slot, remove it when not needed.
+Replace every fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Device-backed examples show advanced explicit mappings; most installations can start with the device selection and leave overrides empty. If a configuration includes an optional list or slot, remove it when not needed.
 
 ### Washer
 
 ```yaml
 type: custom:harborline-appliance-cycle-card
 kind: washer
+device: harborline_example_washer_device
 title: Demo washer
 entity: sensor.harborline_example_washer
 phase_entity: sensor.harborline_example_washer_phase
@@ -58,6 +59,7 @@ program_entity: sensor.harborline_example_washer_program
 ```yaml
 type: custom:harborline-appliance-cycle-card
 kind: dryer
+device: harborline_example_dryer_device
 title: Demo dryer
 entity: sensor.harborline_example_dryer
 phase_entity: sensor.harborline_example_dryer_phase
@@ -69,6 +71,7 @@ program_entity: sensor.harborline_example_dryer_program
 ```yaml
 type: custom:harborline-appliance-cycle-card
 kind: dishwasher
+device: harborline_example_dishwasher_device
 title: Demo dishwasher
 entity: sensor.harborline_example_dishwasher
 phase_entity: sensor.harborline_example_dishwasher_phase
@@ -85,26 +88,67 @@ supplies:
 
 All fields below are derived from the native editor schema. Dot paths indicate nesting; `[]` denotes each list row. 'Not set' means no explicit editor default is injected; runtime fallbacks are described in Setup. Conditional fields may apply only to a selected presentation. Existing advanced YAML not represented in a form is retained on unrelated editor changes.
 
-| YAML key             | Type / accepted values                  | Editor default or requirement | What it does                                                                                                                                                |
-| -------------------- | --------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`              | string                                  | Not set                       | Display title for the card or heading.                                                                                                                      |
-| `kind`               | choice: `washer`, `dryer`, `dishwasher` | Required in editor            | Select the appliance category before binding cycle information.                                                                                             |
-| `entity`             | entity ID                               | Required in editor            | Primary entity whose state or attributes provide this feature’s data. Choose the entity that reports the cycle state.                                       |
-| `icon`               | icon ID                                 | Not set                       | Optional Material Design icon ID.                                                                                                                           |
-| `phase_entity`       | entity ID (`sensor`)                    | Not set                       | Sensor for reported cycle stage.                                                                                                                            |
-| `program_entity`     | entity ID (`sensor`, `select`)          | Not set                       | Sensor or select entity for the cycle/program name.                                                                                                         |
-| `completed_entity`   | entity ID (`binary_sensor`, `sensor`)   | Not set                       | Sensor indicating completion.                                                                                                                               |
-| `start_entity`       | entity ID (`sensor`, `input_datetime`)  | Not set                       | Sensor or input_datetime indicating cycle start.                                                                                                            |
-| `remaining_entity`   | entity ID (`sensor`)                    | Not set                       | Sensor containing remaining cycle duration.                                                                                                                 |
-| `end_entity`         | entity ID (`sensor`, `input_datetime`)  | Not set                       | Sensor or input_datetime giving the expected end.                                                                                                           |
-| `elapsed_entity`     | entity ID (`sensor`)                    | Not set                       | Sensor for elapsed cycle duration.                                                                                                                          |
-| `water_entity`       | entity ID (`sensor`)                    | Not set                       | Sensor reporting water usage.                                                                                                                               |
-| `energy_entity`      | entity ID (`sensor`)                    | Not set                       | Sensor reporting energy usage.                                                                                                                              |
-| `time_zone`          | timezone string                         | Not set                       | Optional IANA timezone override for interpreting time data.                                                                                                 |
-| `supplies.rinse_aid` | entity ID (`sensor`)                    | Not set                       | Dishwasher rinse aid level sensor.                                                                                                                          |
-| `supplies.powerdisk` | entity ID (`sensor`)                    | Not set                       | Dishwasher detergent PowerDisk sensor.                                                                                                                      |
-| `controls.course`    | entity ID (`select`)                    | Not set                       | Explicit remote cycle selector.                                                                                                                             |
-| `controls.start`     | entity ID (`button`)                    | Not set                       | Explicit start/resume button; never auto-inferred. Optional explicit remote command. Existing availability, capability and confirmation checks still apply. |
-| `controls.pause`     | entity ID (`button`)                    | Not set                       | Explicit pause button; never auto-inferred. Optional explicit remote command. No button is inferred.                                                        |
+### Default or legacy
+
+| YAML key             | Type / accepted values                  | Editor default or requirement | What it does                                                                                                                                                                                                                |
+| -------------------- | --------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`               | choice: `washer`, `dryer`, `dishwasher` | Required in editor            | Select the appliance category before binding cycle information.                                                                                                                                                             |
+| `device`             | device ID                               | Not set                       | Home Assistant device registry identifier; compatible entity roles resolve from the selected device. Compatible readings are found from the selected device when available. Explicit mappings take priority.                |
+| `entity`             | entity ID                               | Required in editor            | Primary entity whose state or attributes provide this feature’s data. Only set a status override if automatic selection is unavailable or unsuitable.                                                                       |
+| `title`              | string                                  | Not set                       | Display title for the card or heading.                                                                                                                                                                                      |
+| `icon`               | icon ID                                 | Not set                       | Optional Material Design icon ID.                                                                                                                                                                                           |
+| `phase_entity`       | entity ID (`sensor`)                    | Not set                       | Sensor for reported cycle stage.                                                                                                                                                                                            |
+| `program_entity`     | entity ID (`sensor`, `select`)          | Not set                       | Sensor or select entity for the cycle/program name.                                                                                                                                                                         |
+| `completed_entity`   | entity ID (`binary_sensor`, `sensor`)   | Not set                       | Sensor indicating completion.                                                                                                                                                                                               |
+| `start_entity`       | entity ID (`sensor`, `input_datetime`)  | Not set                       | Sensor or input_datetime indicating cycle start.                                                                                                                                                                            |
+| `remaining_entity`   | entity ID (`sensor`)                    | Not set                       | Sensor containing remaining cycle duration.                                                                                                                                                                                 |
+| `end_entity`         | entity ID (`sensor`, `input_datetime`)  | Not set                       | Sensor or input_datetime giving the expected end.                                                                                                                                                                           |
+| `elapsed_entity`     | entity ID (`sensor`)                    | Not set                       | Sensor for elapsed cycle duration.                                                                                                                                                                                          |
+| `water_entity`       | entity ID (`sensor`)                    | Not set                       | Sensor reporting water usage.                                                                                                                                                                                               |
+| `energy_entity`      | entity ID (`sensor`)                    | Not set                       | Sensor reporting energy usage.                                                                                                                                                                                              |
+| `time_zone`          | timezone string                         | Not set                       | Optional IANA timezone override for interpreting time data.                                                                                                                                                                 |
+| `supplies.rinse_aid` | entity ID (`sensor`)                    | Not set                       | Dishwasher rinse aid level sensor.                                                                                                                                                                                          |
+| `supplies.powerdisk` | entity ID (`sensor`)                    | Not set                       | Dishwasher detergent PowerDisk sensor.                                                                                                                                                                                      |
+| `controls.course`    | entity ID (`select`)                    | Not set                       | Explicit remote cycle selector.                                                                                                                                                                                             |
+| `controls.start`     | entity ID (`button`)                    | Not set                       | Explicit start/resume button; never auto-inferred. Optional explicit remote command. Existing availability, capability and confirmation checks still apply. With a device selected, all command bindings must belong to it. |
+| `controls.pause`     | entity ID (`button`)                    | Not set                       | Explicit pause button; never auto-inferred. Optional explicit remote command. No button is inferred.                                                                                                                        |
+
+### Washer / Dryer
+
+| YAML key           | Type / accepted values                  | Editor default or requirement | What it does                                                                                                                                                                                                                |
+| ------------------ | --------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`             | choice: `washer`, `dryer`, `dishwasher` | Required in editor            | Select the appliance category before binding cycle information.                                                                                                                                                             |
+| `device`           | device ID                               | Not set                       | Home Assistant device registry identifier; compatible entity roles resolve from the selected device. Compatible readings are found from the selected device when available. Explicit mappings take priority.                |
+| `entity`           | entity ID                               | Not set                       | Primary entity whose state or attributes provide this feature’s data. Only set a status override if automatic selection is unavailable or unsuitable.                                                                       |
+| `title`            | string                                  | Not set                       | Display title for the card or heading.                                                                                                                                                                                      |
+| `icon`             | icon ID                                 | Not set                       | Optional Material Design icon ID.                                                                                                                                                                                           |
+| `phase_entity`     | entity ID (`sensor`)                    | Not set                       | Sensor for reported cycle stage.                                                                                                                                                                                            |
+| `program_entity`   | entity ID (`sensor`, `select`)          | Not set                       | Sensor or select entity for the cycle/program name.                                                                                                                                                                         |
+| `completed_entity` | entity ID (`binary_sensor`, `sensor`)   | Not set                       | Sensor indicating completion.                                                                                                                                                                                               |
+| `time_zone`        | timezone string                         | Not set                       | Optional IANA timezone override for interpreting time data.                                                                                                                                                                 |
+| `controls.course`  | entity ID (`select`)                    | Not set                       | Explicit remote cycle selector.                                                                                                                                                                                             |
+| `controls.start`   | entity ID (`button`)                    | Not set                       | Explicit start/resume button; never auto-inferred. Optional explicit remote command. Existing availability, capability and confirmation checks still apply. With a device selected, all command bindings must belong to it. |
+| `controls.pause`   | entity ID (`button`)                    | Not set                       | Explicit pause button; never auto-inferred. Optional explicit remote command. No button is inferred.                                                                                                                        |
+
+### Dishwasher
+
+| YAML key             | Type / accepted values                  | Editor default or requirement | What it does                                                                                                                                                                                                 |
+| -------------------- | --------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `kind`               | choice: `washer`, `dryer`, `dishwasher` | Required in editor            | Select the appliance category before binding cycle information.                                                                                                                                              |
+| `device`             | device ID                               | Not set                       | Home Assistant device registry identifier; compatible entity roles resolve from the selected device. Compatible readings are found from the selected device when available. Explicit mappings take priority. |
+| `entity`             | entity ID                               | Not set                       | Primary entity whose state or attributes provide this feature’s data. Only set a status override if automatic selection is unavailable or unsuitable.                                                        |
+| `title`              | string                                  | Not set                       | Display title for the card or heading.                                                                                                                                                                       |
+| `icon`               | icon ID                                 | Not set                       | Optional Material Design icon ID.                                                                                                                                                                            |
+| `phase_entity`       | entity ID (`sensor`)                    | Not set                       | Sensor for reported cycle stage.                                                                                                                                                                             |
+| `program_entity`     | entity ID (`sensor`, `select`)          | Not set                       | Sensor or select entity for the cycle/program name.                                                                                                                                                          |
+| `start_entity`       | entity ID (`sensor`, `input_datetime`)  | Not set                       | Sensor or input_datetime indicating cycle start.                                                                                                                                                             |
+| `remaining_entity`   | entity ID (`sensor`)                    | Not set                       | Sensor containing remaining cycle duration.                                                                                                                                                                  |
+| `end_entity`         | entity ID (`sensor`, `input_datetime`)  | Not set                       | Sensor or input_datetime giving the expected end.                                                                                                                                                            |
+| `elapsed_entity`     | entity ID (`sensor`)                    | Not set                       | Sensor for elapsed cycle duration.                                                                                                                                                                           |
+| `water_entity`       | entity ID (`sensor`)                    | Not set                       | Sensor reporting water usage.                                                                                                                                                                                |
+| `energy_entity`      | entity ID (`sensor`)                    | Not set                       | Sensor reporting energy usage.                                                                                                                                                                               |
+| `time_zone`          | timezone string                         | Not set                       | Optional IANA timezone override for interpreting time data.                                                                                                                                                  |
+| `supplies.rinse_aid` | entity ID (`sensor`)                    | Not set                       | Dishwasher rinse aid level sensor.                                                                                                                                                                           |
+| `supplies.powerdisk` | entity ID (`sensor`)                    | Not set                       | Dishwasher detergent PowerDisk sensor.                                                                                                                                                                       |
 
 [All cards and installation](Home.md)
