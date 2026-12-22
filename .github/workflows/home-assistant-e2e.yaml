@@ -12,6 +12,7 @@ on:
       - tests/ha-fixtures.ts
       - dashboards/**
       - scripts/make-demo.ts
+      - scripts/package-release.ts
       - src/styles/**
       - src/assets/dashboard/styles/**
       - tests/ha-*-editor*.ts

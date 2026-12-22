@@ -13,6 +13,7 @@ import { unzipSync, zipSync } from "fflate";
 import { includeRootLicense, sha256 } from "../scripts/build.ts";
 import {
   createRuntimeArchive,
+  createVersionedRuntimeArchive,
   marketplaceMetadata,
   verifyRuntimeArchive,
 } from "../scripts/package-release.ts";
@@ -78,6 +79,57 @@ test("a reproducible ZIP contains the entry and every emitted dependency as veri
     () => verifyRuntimeArchive(zipSync(withoutCSS), entry, sha256),
     /exactly the verified runtime tree/,
   );
+});
+
+test("stable nested entries rotate their entire runtime graph when any asset changes", () => {
+  const dir = mkdtempSync(join(tmpdir(), "harborline-archive-address-"));
+  try {
+    const entry = "cards/foo.mjs";
+    const expected = {
+      LICENSE: sha256("fixture license"),
+      [entry]: sha256("import '../sibling.mjs';"),
+      "sibling.mjs": sha256("export const ok = true;"),
+      "style.css": sha256(":root { color: red; }"),
+    };
+    mkdirSync(join(dir, "cards"));
+    writeFileSync(join(dir, "LICENSE"), "fixture license");
+    writeFileSync(join(dir, entry), "import '../sibling.mjs';");
+    writeFileSync(join(dir, "sibling.mjs"), "export const ok = true;");
+    writeFileSync(join(dir, "style.css"), ":root { color: red; }");
+    const first = createVersionedRuntimeArchive(dir, entry, expected);
+    assert.deepEqual(
+      first,
+      createVersionedRuntimeArchive(dir, entry, expected),
+    );
+    const files = unzipSync(first);
+    const path = Object.keys(files).find((key) => key.endsWith("/style.css"));
+    assert(path);
+    const namespace = path.split("/")[0];
+    assert.match(namespace, /^runtime-[a-f0-9]{24}$/);
+    assert.equal(
+      Buffer.from(files[entry]).toString(),
+      `export * from "../${namespace}/${entry}";\n`,
+    );
+    assert.equal(Buffer.from(files.LICENSE).toString(), "fixture license");
+    assert(!Object.hasOwn(files, "sibling.mjs"));
+    assert(Object.hasOwn(files, namespace + "/sibling.mjs"));
+
+    writeFileSync(join(dir, "style.css"), ":root { color: blue; }");
+    assert.throws(
+      () => createVersionedRuntimeArchive(dir, entry, expected),
+      /Unexpected runtime bytes/,
+    );
+    const second = unzipSync(
+      createVersionedRuntimeArchive(dir, entry, {
+        ...expected,
+        "style.css": sha256(":root { color: blue; }"),
+      }),
+    );
+    assert(!Object.hasOwn(second, namespace + "/sibling.mjs"));
+    assert.notDeepEqual(second[entry], files[entry]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("release publication is limited to validated tags and manual main runs", () => {

@@ -1,7 +1,14 @@
 /** Package the compiled card tree for native Home Assistant Marketplace. */
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, posix, resolve } from "node:path";
 import { unzipSync, zipSync } from "fflate";
 import { buildRelease, filesIn, relativePath, sha256 } from "./build.ts";
 import {
@@ -60,6 +67,45 @@ export function createRuntimeArchive(dist: string, entry: string): Uint8Array {
   return zipSync(entries, { level: 9, mtime: new Date(2000, 0, 1, 12, 0, 0) });
 }
 
+/** Keep discovery filenames stable while every dependency uses a fresh immutable URL. */
+export function createVersionedRuntimeArchive(
+  dist: string,
+  entry: string,
+  expected: Record<string, string>,
+): Uint8Array {
+  const members = Object.entries(expected).sort(([a], [b]) =>
+    a < b ? -1 : a > b ? 1 : 0,
+  );
+  const namespace = "runtime-" + sha256(JSON.stringify(members)).slice(0, 24);
+  const staging = mkdtempSync(join(tmpdir(), "harborline-immutable-runtime-"));
+  try {
+    const versioned: Record<string, string> = {};
+    for (const [path, digest] of members) {
+      const target = path === "LICENSE" ? path : namespace + "/" + path;
+      const source = readFileSync(join(dist, path));
+      assert.equal(sha256(source), digest, "Unexpected runtime bytes: " + path);
+      mkdirSync(join(staging, posix.dirname(target)), { recursive: true });
+      writeFileSync(join(staging, target), source);
+      versioned[target] = digest;
+    }
+    assert(Object.hasOwn(expected, entry), "Missing original browser entry");
+    const relative = posix.relative(
+      posix.dirname(entry),
+      namespace + "/" + entry,
+    );
+    const specifier = relative.startsWith("../") ? relative : "./" + relative;
+    const loader = "export * from " + JSON.stringify(specifier) + ";\n";
+    mkdirSync(join(staging, posix.dirname(entry)), { recursive: true });
+    writeFileSync(join(staging, entry), loader);
+    versioned[entry] = sha256(loader);
+    const bytes = createRuntimeArchive(staging, entry);
+    verifyRuntimeArchive(bytes, entry, versioned);
+    return bytes;
+  } finally {
+    rmSync(staging, { recursive: true, force: true });
+  }
+}
+
 export function verifyRuntimeArchive(
   bytes: Uint8Array,
   entry: string,
@@ -92,8 +138,12 @@ export async function packageRelease(outputRoot = root): Promise<string> {
   const { entry, archive } = marketplaceMetadata(JSON.parse(source));
   const compiled = await buildRelease(outputRoot);
   assert.equal(compiled.entry, entry);
-  const bytes = createRuntimeArchive(join(outputRoot, "dist"), entry);
-  const count = verifyRuntimeArchive(bytes, entry, compiled.sha256);
+  const bytes = createVersionedRuntimeArchive(
+    join(outputRoot, "dist"),
+    entry,
+    compiled.sha256,
+  );
+  const count = Object.keys(compiled.sha256).length + 1;
   writeFileSync(join(outputRoot, "release", archive), bytes);
   return `${archive}: ${count} files, ${bytes.length} bytes, SHA-256 ${sha256(Buffer.from(bytes))}`;
 }
