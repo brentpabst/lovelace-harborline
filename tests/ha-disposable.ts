@@ -6,13 +6,26 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { rmSync } from "node:fs";
-import { chmod, cp, mkdir, mkdtemp, writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import {
+  chmod,
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  writeFile,
+} from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { unzipSync } from "fflate";
+import { parse, stringify } from "yaml";
+import { weatherArtifacts } from "../scripts/package-card.ts";
 import { setTimeout as delay } from "node:timers/promises";
 import { configuration, fixtures, image, route } from "./ha-fixtures.ts";
 import { checkoutDemo, resolveExample } from "../scripts/release-model.ts";
 
 const root = process.cwd();
+const selected = process.env.HARBORLINE_STANDALONE;
+const standalone = weatherArtifacts.find(({ tag }) => tag === selected);
+assert(!selected || standalone, "Unknown standalone weather artifact");
 const check = spawnSync(
   "docker",
   ["version", "--format", "{{.Server.Version}}"],
@@ -81,7 +94,10 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
 }
 function runCheck(env: NodeJS.ProcessEnv) {
   return new Promise<void>((resolveRun, rejectRun) => {
-    const child = spawn(process.execPath, ["tests/browser.ts"], {
+    const script = standalone
+      ? "tests/ha-standalone-weather.ts"
+      : "tests/browser.ts";
+    const child = spawn(process.execPath, [script], {
       cwd: root,
       env,
       stdio: "inherit",
@@ -97,13 +113,60 @@ function runCheck(env: NodeJS.ProcessEnv) {
 try {
   docker(["pull", image], 600000);
   await mkdir(resolve(volume, "www"), { recursive: true });
-  await cp(resolve(root, "dist"), resolve(volume, "www/harborline"), {
-    recursive: true,
-  });
-  const exportedDashboard = resolveExample(
-    checkoutDemo(),
-    "/local/harborline/assets",
-  );
+  const target = resolve(volume, "www/harborline");
+  if (standalone) {
+    const archive = unzipSync(
+      await readFile(resolve(root, "release", standalone.file)),
+    );
+    assert(
+      Object.hasOwn(archive, standalone.entry),
+      "Missing packaged card entry",
+    );
+    assert(
+      !Object.hasOwn(archive, "harborline.js"),
+      "Suite must not be installed",
+    );
+    for (const [path, bytes] of Object.entries(archive)) {
+      assert(
+        !path.startsWith("/") &&
+          path
+            .split("/")
+            .every((part) =>
+              /^[A-Za-z0-9_-]+(?:[.][A-Za-z0-9_-]+)*$/.test(part),
+            ),
+        "Invalid package member",
+      );
+      const file = resolve(target, path);
+      await mkdir(dirname(file), { recursive: true });
+      await writeFile(file, bytes);
+    }
+  } else {
+    await cp(resolve(root, "dist"), target, { recursive: true });
+  }
+  const exportedDashboard = standalone
+    ? {
+        views: [
+          {
+            type: "sections",
+            path: "home",
+            title: "Standalone test",
+            sections: [
+              {
+                type: "grid",
+                cards: [
+                  {
+                    type: "custom:" + standalone.tag,
+                    entity: "weather.harborline_example_forecast",
+                    title: "Standalone Weather",
+                    ambient_motion: false,
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }
+    : resolveExample(checkoutDemo(), "/local/harborline/assets");
   assert(
     Array.isArray(exportedDashboard.views),
     "Missing dashboard views in public example",
@@ -116,7 +179,18 @@ try {
     resolve(volume, "harborline.json"),
     JSON.stringify(exportedDashboard),
   );
-  await writeFile(resolve(volume, "configuration.yaml"), configuration({}));
+  const baseConfig = configuration({});
+  const config: { lovelace: { resources: { url: string; type: string }[] } } =
+    parse(baseConfig);
+  if (standalone)
+    config.lovelace.resources = [
+      { url: "/local/harborline/" + standalone.entry, type: "module" },
+    ];
+  await writeFile(
+    resolve(volume, "configuration.yaml"),
+    standalone ? stringify(config) : baseConfig,
+  );
+
   // Docker does not publish host ports for containers on an internal-only network.
   // Use a dedicated bridge with only the randomly assigned loopback port published.
   docker(["network", "create", "--driver", "bridge", name]);

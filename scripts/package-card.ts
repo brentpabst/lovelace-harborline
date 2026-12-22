@@ -37,36 +37,58 @@ export const currentWeatherArtifact = {
   ],
 } as const;
 
-export async function packageCurrentWeather(directory = root) {
+export const stationWeatherArtifact = {
+  entry: "card-entries/station-weather.mjs",
+  file: "harborline-station-weather.zip",
+  tag: "harborline-ui-station-local",
+  files: [
+    ...currentWeatherArtifact.files.filter(
+      (file) => file !== currentWeatherArtifact.entry,
+    ),
+    "card-entries/station-weather.mjs",
+    "features/station-weather.mjs",
+    "assets/dashboard/styles/cards/weather-station-tooltip-colors.css",
+    "assets/dashboard/styles/cards/page-heading-type.css",
+    "recorder-history.mjs",
+  ],
+} as const;
+
+export const weatherArtifacts = [
+  currentWeatherArtifact,
+  stationWeatherArtifact,
+] as const;
+
+export async function packageWeatherArtifacts(directory = root) {
   const manifest = await buildRelease(directory);
-  const staging = mkdtempSync(join(tmpdir(), "harborline-card-"));
-  try {
-    const card = currentWeatherArtifact;
-    const expected: Record<string, string> = {};
-    // The weather-helper branch adds one pure module. Older suite bases inline it.
-    const sharedReading = "weather-reading.mjs";
-    const files = manifest.sha256[sharedReading]
-      ? [...card.files, sharedReading]
-      : card.files;
-    for (const file of files) {
-      const checksum = manifest.sha256[file];
-      assert(checksum, "Missing compiled input: " + file);
-      expected[file] = checksum;
-      const to = join(staging, file);
-      mkdirSync(dirname(to), { recursive: true });
-      cpSync(resolve(directory, "dist", file), to);
+  return weatherArtifacts.map((card) => {
+    const staging = mkdtempSync(join(tmpdir(), "harborline-card-"));
+    try {
+      const expected: Record<string, string> = {};
+      const sharedReading = "weather-reading.mjs";
+      const files = manifest.sha256[sharedReading]
+        ? [...card.files, sharedReading]
+        : card.files;
+      for (const file of files) {
+        const checksum = manifest.sha256[file];
+        assert(checksum, "Missing compiled input: " + file);
+        expected[file] = checksum;
+        const to = join(staging, file);
+        mkdirSync(dirname(to), { recursive: true });
+        cpSync(resolve(directory, "dist", file), to);
+      }
+      const bytes = createRuntimeArchive(staging, card.entry);
+      const count = verifyRuntimeArchive(bytes, card.entry, expected);
+      const output = join(directory, "release", card.file);
+      writeFileSync(output, bytes);
+      return { output, count };
+    } finally {
+      rmSync(staging, { recursive: true, force: true });
     }
-    const bytes = createRuntimeArchive(staging, card.entry);
-    const count = verifyRuntimeArchive(bytes, card.entry, expected);
-    const output = join(directory, "release", card.file);
-    writeFileSync(output, bytes);
-    return { output, count };
-  } finally {
-    rmSync(staging, { recursive: true, force: true });
-  }
+  });
 }
 
 if (runningAsScript(import.meta.url)) {
-  const artifact = await packageCurrentWeather();
-  console.log(`${artifact.output}: ${artifact.count} files`);
+  for (const artifact of await packageWeatherArtifacts()) {
+    console.log(artifact.output + ": " + artifact.count + " files");
+  }
 }
