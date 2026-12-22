@@ -237,6 +237,30 @@ try {
       "Fixture " + entity + " failed: HTTP " + response.status,
     );
   }
+  for (const [entity, label] of [
+    ["sensor.harborline_example_team", "Demo hockey team"],
+    ["sensor.harborline_example_editor_alerts", "Demo NWS alerts"],
+  ]) {
+    const response = await request(
+      "/api/states/" + entity,
+      json(
+        {
+          state: "1",
+          attributes: {
+            friendly_name: label,
+            ...(label === "Demo NWS alerts"
+              ? { Alerts: [{ Event: "Demo weather advisory" }] }
+              : {}),
+          },
+        },
+        authorization,
+      ),
+    );
+    assert(
+      response.ok,
+      "Read-only editor fixture failed: HTTP " + response.status,
+    );
+  }
   // The HTTP onboarding endpoints can become reachable before template platforms finish setup.
   const weatherPath = "/api/states/weather.harborline_example_forecast";
   const weatherDeadline = Date.now() + 45000;

@@ -22,7 +22,31 @@ class NavyWeatherAlertBanner extends NavyWeather {
   declare gridItem: Element;
   static getConfigElement = undefined;
   static getStubConfig() {
-    return { nws: "sensor.harborline_example_alerts" };
+    return {};
+  }
+  static getConfigForm() {
+    return {
+      schema: [
+        {
+          name: "nws",
+          selector: { entity: { filter: [{ domain: "sensor" }] } },
+        },
+        {
+          name: "is_lightning",
+          selector: { entity: { filter: [{ domain: "binary_sensor" }] } },
+        },
+      ],
+      computeLabel: ({ name }: { name: string }) =>
+        ({ nws: "NWS alert sensor", is_lightning: "Local lightning sensor" })[
+          name
+        ],
+      computeHelper: ({ name }: { name: string }) =>
+        ({
+          nws: "Optional. Choose a sensor that reports National Weather Service alerts.",
+          is_lightning:
+            "Optional. Choose a binary sensor that turns on for nearby lightning. Advanced station bindings remain in YAML.",
+        })[name],
+    };
   }
 
   setConfig(cfg: WeatherConfig) {
