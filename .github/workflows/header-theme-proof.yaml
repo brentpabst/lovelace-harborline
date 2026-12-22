@@ -2,7 +2,7 @@ name: Actual Harborline header theme proof
 
 on:
   pull_request:
-    branches: ["main", "feat/35-shared-home-masthead"]
+    branches: ["feat/35-shared-home-masthead"]
     paths:
       - ".github/workflows/header-theme-proof.yaml"
       - "tests/ha-disposable.ts"
