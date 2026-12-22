@@ -172,12 +172,12 @@ header[data-heading-clock] > h1 {
   flex: none;
 }
 
-/* A heading in a narrow column must not reserve a desktop-width clock. */
+/* A sub-column heading must not reserve a desktop-width clock. */
 :host {
   container-type: inline-size;
 }
 @media (min-width: 701px) {
-  @container (max-width: 560px) {
+  @container (max-width: 340px) {
     header[data-heading-clock] {
       display: block;
       padding-inline: 14px;
