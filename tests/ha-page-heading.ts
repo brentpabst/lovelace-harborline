@@ -267,7 +267,12 @@ try {
         .getByRole("button", { name: /add card/i })
         .first()
         .click();
-      await page.getByText("Harborline Page Heading", { exact: true }).click();
+      const search = page.getByRole("textbox", { name: /search/i });
+      if (await search.count()) await search.first().fill("Harborline");
+      await page
+        .getByText(/Harborline Page Heading/i)
+        .first()
+        .click();
       await page
         .getByRole("textbox", { name: "Title", exact: true })
         .fill("Added from picker");
