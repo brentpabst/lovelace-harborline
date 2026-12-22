@@ -1,3 +1,4 @@
+import { ConfiguredDrawer, drawerFields } from "./configurable-drawer.mjs";
 import {
   actionCardFields,
   choice,
@@ -43,6 +44,7 @@ const unavailableLabels = {
   actions: "Action unavailable",
 };
 type HeadingConfig = {
+  drawer?: unknown;
   title?: string;
   subtitle?: string;
   clock?: HeadingClockConfig;
@@ -97,6 +99,8 @@ export class PageHeadingSurface extends HTMLElement {
   #explicitSpacing = false;
   #releaseSpacing?: () => void;
   #hass?: HomeAssistant;
+  readonly #detailsDrawer: ConfiguredDrawer;
+  readonly #drawerTrigger = document.createElement("div");
 
   constructor() {
     super();
@@ -106,8 +110,10 @@ export class PageHeadingSurface extends HTMLElement {
     this.#text.className = "page-heading-text";
     this.#subtitle.className = "page-heading-subtitle";
     this.#subtitle.hidden = true;
+    this.#drawerTrigger.hidden = true;
     this.#restoreTextLayout();
     shadow.append(sharedStylesheet(), this.#frame);
+    this.#detailsDrawer = new ConfiguredDrawer(this);
   }
 
   setConfig(config: HeadingConfig): void {
@@ -120,6 +126,8 @@ export class PageHeadingSurface extends HTMLElement {
     this.#subtitle.textContent = subtitle;
     this.#subtitle.hidden = !subtitle;
     this.#configureClock(config.clock, title);
+    this.#detailsDrawer.setConfig(config.drawer, this.#drawerTrigger);
+    this.#drawerTrigger.hidden = !this.#drawerTrigger.childElementCount;
     for (const name of names) {
       const slot = this.#slots[name];
       slot.config = ownConfig(config.slots?.[name]);
@@ -150,18 +158,21 @@ export class PageHeadingSurface extends HTMLElement {
 
   set hass(hass: HomeAssistant) {
     this.#hass = hass;
+    this.#detailsDrawer.hass = hass;
     if (this.#clock) this.#clock.hass = hass;
     if (this.#activity) this.#activity.hass = hass;
     for (const name of names) this.#slots[name].host.hass = hass;
   }
 
   connectedCallback(): void {
+    this.#detailsDrawer.connect();
     this.#clock?.connect();
     this.#syncSpacing();
     this.#mountSlots();
   }
 
   disconnectedCallback(): void {
+    this.#detailsDrawer.disconnect();
     this.#clock?.disconnect();
     this.#generation++;
     this.#clearActivity();
@@ -180,6 +191,7 @@ export class PageHeadingSurface extends HTMLElement {
       this.#text,
       this.#slots.status.slot,
       this.#slots.actions.slot,
+      this.#drawerTrigger,
     );
   }
 
@@ -214,6 +226,7 @@ export class PageHeadingSurface extends HTMLElement {
         this.#clock.clock,
         this.#slots.status.slot,
         this.#slots.actions.slot,
+        this.#drawerTrigger,
       );
     }
     this.#clock.configure(config, title, this.#hass);
@@ -314,6 +327,7 @@ class HarborlinePageHeading extends PageHeadingSurface {
       choice("sections_style", [
         { value: "even-gutters", label: "Even Sections gutters" },
       ]),
+      drawerFields(),
       section("clock", "Clock and greeting", headingClockFields()),
       section("slots", "Optional nested cards", [
         section("status", "Status card", statusCardFields()),

@@ -30,6 +30,7 @@ const browser = await chromium.launch({
 try {
   const viewports =
     artifact.tag === "harborline-card" ||
+    artifact.tag === "harborline-page-heading" ||
     artifact.tag === "harborline-ui-station-camera"
       ? ([
           [390, "dark"],
@@ -263,6 +264,29 @@ try {
         .waitFor({ timeout: 30000 });
       assert.match(await events.innerText(), /opened/i);
     } else if (artifact.tag === "harborline-card") {
+      const detailsTrigger = card.getByRole("button", {
+        name: "Open reading details",
+        exact: true,
+      });
+      await detailsTrigger.click();
+      const configured = card.getByRole("dialog", { name: "Reading details" });
+      await configured
+        .getByText("Fictional reading notes", { exact: true })
+        .waitFor();
+      await mkdir(".local/render-proof", { recursive: true });
+      await page.screenshot({
+        path:
+          ".local/render-proof/configurable-drawer-" +
+          width +
+          "-" +
+          colorScheme +
+          ".png",
+      });
+      await page.keyboard.press("Escape");
+      await configured.waitFor({ state: "hidden" });
+      await page.waitForURL((url) => !url.hash);
+      assert(await detailsTrigger.evaluate((el) => el.matches(":focus")));
+
       await card
         .getByRole("heading", { name: "Fixture temperatures" })
         .waitFor();
@@ -493,6 +517,32 @@ try {
         .getByText("Native fallback reading", { exact: true })
         .waitFor();
       assert.equal(await card.locator("mushroom-entity-card").count(), 0);
+      const headingAction = card.locator("hui-button-card");
+      await headingAction.click();
+      const configured = card.getByRole("dialog", { name: "Heading details" });
+      await configured
+        .getByText("Fictional heading notes", { exact: true })
+        .waitFor();
+      await mkdir(".local/render-proof", { recursive: true });
+      await page.screenshot({
+        path:
+          ".local/render-proof/configurable-drawer-" +
+          width +
+          "-" +
+          colorScheme +
+          ".png",
+      });
+      await page.keyboard.press("Escape");
+      await configured.waitFor({ state: "hidden" });
+      await page.waitForURL((url) => !url.hash);
+      await page.goto(
+        new URL("/" + route + "/home#fictional-heading-details", origin).href,
+      );
+      await configured
+        .getByText("Fictional heading notes", { exact: true })
+        .waitFor();
+      await configured.getByRole("button", { name: /close/i }).click();
+      await configured.waitFor({ state: "hidden" });
     } else if (artifact.tag === "harborline-ui-home-desktop-climate") {
       const reading = card.locator(".desk-climate-reading");
       await reading.waitFor();

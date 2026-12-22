@@ -1,0 +1,58 @@
+# Configurable drawer
+
+Harborline Card and Page Heading accept an optional `drawer`. No separate
+Lovelace card, integration, or custom resource is required. Existing feature
+drawers share the same modal controller and keep their existing controls.
+
+```yaml
+type: custom:harborline-page-heading
+title: Example
+slots:
+  actions:
+    type: button
+    name: Read details
+    tap_action:
+      action: navigate
+      navigation_path: "#example-details"
+drawer:
+  id: example-details
+  title: Example details
+  card:
+    type: markdown
+    content: This is fictional content.
+```
+
+A link to this view ending in `#example-details` opens the same drawer. Set
+`trigger_label` for a visible button if you aren't using a native action.
+Omitting it creates no separate visible card or extra heading item. A
+Harborline Card can also set `tap_action: { action: navigate, navigation_path:
+"#example-details" }` to make its normal header trigger open the drawer.
+
+IDs must start with a lowercase letter and contain at most 64 lowercase
+letters, digits, underscores, or hyphens. Give each visible drawer a distinct
+ID. If two visible owners share an ID, the first registered active owner wins.
+The native dialog supports Escape, an accessible close control, contained
+scrolling, and focus restoration on the same view. Closing clears the
+matching URL fragment. Changing views or disconnecting cleans up the modal.
+
+Use the ordinary child card schema in `drawer.card`. Supported native leaf
+types are Tile, Button, Markdown, Entities, Entity, History Graph, Statistic,
+Sensor and Gauge. Already installed custom cards can be used except Harborline
+cards, to avoid recursive composition. If a configured card cannot load,
+the drawer stays available and shows `unavailable_text` or its default notice.
+Actions inside the child retain their own native behavior and confirmation
+rules. The optional fields appear in the native editor; its nested-card
+field edits the YAML object, not the child's own visual form.
+
+## Shared runtime and regression coverage
+
+- Calendar, Weather, Hockey and the Security summary use the common Lovelace
+  card drawer. Security alarm dialogs and confirmations retain their existing
+  dialog presentation and guards; they are not URL-addressable.
+- Appliance details, the Activity launcher, and Activity event details call
+  the same controller with their existing focus, rendering, and backdrop
+  rules. Native Home Assistant more-info windows remain native.
+- The packaged heading exercise verifies direct entry, actions, Escape, focus,
+  duplicate ownership, and an unavailable child. The native isolated profiles
+  exercise both public hosts with stock and Harborline themes; the full
+  Marketplace gallery continues to exercise all pre-existing feature drawers.

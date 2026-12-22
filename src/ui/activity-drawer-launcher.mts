@@ -2,11 +2,9 @@ import type { HomeAssistant, LovelaceCard } from "../types.js";
 import { choiceButton, drawer } from "./chrome.mjs";
 import {
   attachHarborlineSharedStyle,
-  drawerReady,
   layoutDrawerBody,
   makeDrawerHeader,
-  bindDrawerLifecycle,
-  showDrawer,
+  DrawerController,
 } from "./drawers.mjs";
 
 const timelineTag = "harborline-security-timeline";
@@ -40,6 +38,7 @@ export class ActivityDrawerLauncher {
   readonly status = document.createElement("p");
   readonly dialog = document.createElement("dialog");
   readonly #host: HTMLElement;
+  readonly #controller: DrawerController;
   readonly #config: ActivityConfig;
   #hass?: HomeAssistant;
   #timeline?: LovelaceCard;
@@ -69,7 +68,7 @@ export class ActivityDrawerLauncher {
     this.trigger.setAttribute("aria-controls", this.dialog.id);
     this.trigger.setAttribute("aria-label", "Open security activity");
     this.trigger.addEventListener("click", () => void this.#open());
-    bindDrawerLifecycle(this.dialog, {
+    this.#controller = new DrawerController(this.dialog, {
       backdrop: "outside",
       onClose: () => {
         if (this.dialog.open || this.#opening) return;
@@ -91,6 +90,7 @@ export class ActivityDrawerLauncher {
 
   disconnect() {
     this.#opening = undefined;
+    this.#controller.cancel();
     if (this.dialog.open) this.dialog.close();
     this.#timeline?.remove();
   }
@@ -146,9 +146,7 @@ export class ActivityDrawerLauncher {
       }
       if (this.#hass) this.#timeline.hass = this.#hass;
       layoutDrawerBody(this.dialog).append(this.#timeline);
-      await drawerReady(this.dialog);
-      if (!current()) return;
-      showDrawer(this.dialog, close);
+      await this.#controller.open({ focus: close, current });
     } catch {
       if (current()) {
         this.#timeline?.remove();

@@ -8,10 +8,8 @@ import {
   mobileLayoutReady,
   prepareHarborlineDrawer,
   preserveDrawerPosition,
-  drawerReady,
-  bindDrawerLifecycle,
+  DrawerController,
   focusDrawerControl,
-  showDrawer,
 } from "./drawers.mjs";
 
 declare global {
@@ -101,7 +99,7 @@ export class HarborlineCard extends HTMLElement {
   declare previousDetail: string;
   declare previous: string;
   declare returnAction: string;
-  declare drawerTicket: symbol;
+  readonly #drawerController: DrawerController;
   private widthObserver?: ResizeObserver;
   private compactWidth = false;
   static stylesheet = null;
@@ -125,7 +123,7 @@ export class HarborlineCard extends HTMLElement {
     connect(this, this.shadowRoot);
     this.content = this.shadowRoot.querySelector<HTMLDivElement>("#content");
     this.dialog = this.shadowRoot.querySelector("dialog");
-    bindDrawerLifecycle(this.dialog, {
+    this.#drawerController = new DrawerController(this.dialog, {
       backdrop: "surface",
       onClose: () => {
         this.previousDetail = null;
@@ -175,6 +173,8 @@ export class HarborlineCard extends HTMLElement {
     this.update();
   }
   disconnectedCallback() {
+    this.#drawerController.cancel();
+    if (this.dialog.open) this.dialog.close();
     this.widthObserver?.disconnect();
     this.widthObserver = undefined;
   }
@@ -262,18 +262,10 @@ export class HarborlineCard extends HTMLElement {
     this.returnAction = key;
     this.syncDialog();
     if (this.dialog.open || !this.isConnected) return;
-    const ticket = (this.drawerTicket = Symbol());
-    const ready = drawerReady;
-    if (this.dialog.classList.contains("harborline-detail-drawer")) {
-      ready(this.dialog).then(() => {
-        if (
-          this.drawerTicket === ticket &&
-          !this.dialog.open &&
-          this.isConnected
-        )
-          showDrawer(this.dialog);
-      });
-    } else showDrawer(this.dialog);
+    void this.#drawerController.open({
+      waitForStyles: this.dialog.classList.contains("harborline-detail-drawer"),
+      current: () => this.isConnected,
+    });
   }
   syncDialog() {
     const data = (this as this & NavyCardHooks).details?.(this.returnAction);

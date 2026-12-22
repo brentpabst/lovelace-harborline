@@ -239,6 +239,7 @@ export const headingArtifact = {
   files: [
     "LICENSE",
     "ui/page-heading.mjs",
+    "ui/configurable-drawer.mjs",
     ...deviceDiscoveryFiles,
     "features/security-device-roles.mjs",
     "ui/page-heading-clock.mjs",
@@ -275,6 +276,9 @@ export const standaloneArtifacts = [
     files: [
       "LICENSE",
       "ui/embedded-card.mjs",
+      "ui/configurable-drawer.mjs",
+      "ui/drawers.mjs",
+      "styles/drawers.css",
       "entity-id.mjs",
       "styles/card-shell.css",
       "ui/child-card-host.mjs",

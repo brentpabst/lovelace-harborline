@@ -1,3 +1,4 @@
+import { ConfiguredDrawer, drawerFields } from "./configurable-drawer.mjs";
 import { isEntityId } from "../entity-id.mjs";
 import type { HomeAssistant } from "../types.js";
 import { ChildCardHost, nativeLeafCardTypes } from "./child-card-host.mjs";
@@ -23,6 +24,7 @@ import {
 const tag = "harborline-card";
 
 type Config = {
+  drawer?: unknown;
   title?: string;
   details?: string;
   details_entity?: string;
@@ -57,6 +59,8 @@ export class HarborlineCard extends HTMLElement {
     },
   );
   #childConfig: unknown;
+  readonly #detailsDrawer: ConfiguredDrawer;
+  readonly #drawerTrigger = document.createElement("div");
   #hass?: HomeAssistant;
   #activate?: () => void;
   #generation = 0;
@@ -71,15 +75,25 @@ export class HarborlineCard extends HTMLElement {
     this.#message.className = "micro";
     this.#message.setAttribute("role", "status");
     this.#message.hidden = true;
-    this.#slot.append(this.#description, this.#content, this.#message);
+    this.#drawerTrigger.hidden = true;
+    this.#drawerTrigger.dataset.harborlineStopSurface = "";
+    this.#slot.append(
+      this.#description,
+      this.#drawerTrigger,
+      this.#content,
+      this.#message,
+    );
     mountCardShell(this.#surface, { content: this.#slot });
     const root = this.attachShadow({ mode: "open" });
     styles(root);
     root.append(this.#surface);
     registerCardShellInteraction(root);
+    this.#detailsDrawer = new ConfiguredDrawer(this);
   }
 
   setConfig(config: Config): void {
+    this.#detailsDrawer.setConfig(config.drawer, this.#drawerTrigger);
+    this.#drawerTrigger.hidden = !this.#drawerTrigger.childElementCount;
     const title = cleanText(config.title);
     const details = cleanText(config.details);
     const detailsEntity = config.tap_action?.entity ?? config.details_entity;
@@ -146,14 +160,17 @@ export class HarborlineCard extends HTMLElement {
 
   set hass(hass: HomeAssistant) {
     this.#hass = hass;
+    this.#detailsDrawer.hass = hass;
     this.#host.hass = hass;
   }
 
   connectedCallback(): void {
+    this.#detailsDrawer.connect();
     void this.#mount();
   }
 
   disconnectedCallback(): void {
+    this.#detailsDrawer.disconnect();
     this.#generation++;
     this.#host.clear();
   }
@@ -204,6 +221,7 @@ export class HarborlineCard extends HTMLElement {
         ]),
         field("card", { object: {} }),
         text("unavailable_text"),
+        drawerFields(),
       ],
       {
         card: "Nested card configuration",

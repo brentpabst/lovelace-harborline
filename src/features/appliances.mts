@@ -16,8 +16,7 @@ import {
   attachHarborlineCardType,
   mobileLayoutReady,
   makeDrawerHeader,
-  bindDrawerLifecycle,
-  showDrawer,
+  DrawerController,
   layoutDrawerBody,
   preserveDrawerPosition,
 } from "../ui/drawers.mjs";
@@ -1080,7 +1079,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     const dlg = el("dialog", "harborline-appliance-sheet");
     const titleId = "harborline-appliance-heading-" + ++sheetCounter;
     dlg.setAttribute("aria-labelledby", titleId);
-    bindDrawerLifecycle(dlg, {
+    const controller = new DrawerController(dlg, {
       backdrop: "surface",
       onClose: () => {
         dlg.remove();
@@ -1101,7 +1100,10 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     this.sheetTitleId = titleId;
     this.sheetSig = null;
     this.updateSheet(this.latest);
-    showDrawer(dlg, dlg.querySelector<HTMLElement>(".close-sheet"));
+    void controller.open({
+      focus: dlg.querySelector<HTMLElement>(".close-sheet"),
+      waitForStyles: false,
+    });
   }
   openHistory() {
     const id = this.config.entity;
