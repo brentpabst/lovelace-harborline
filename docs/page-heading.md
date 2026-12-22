@@ -36,3 +36,5 @@ fallbacks:
 ## Fixture checks
 
 Run `npm run build`, then `node tests/page-heading-browser.ts` with the Playwright Chromium browser installed. This tests the standalone component with modeled native and custom children, not a live Home Assistant instance.
+
+For real native Home Assistant validation, use `HARBORLINE_DISPOSABLE_PROFILE=header npm run test:ha:disposable` or the **Standalone heading in Home Assistant** GitHub workflow. The runner requires a local Docker engine, creates a fresh synthetic HA, and registers only the standalone heading resource. It exercises native controls and fallback text over two differently named views with no optional resources loaded. The fixture uses an unsupported radar type only to verify a scoped “Radar unavailable” label beside an independent native forecast; it does not add or claim header support for the Radar Card.

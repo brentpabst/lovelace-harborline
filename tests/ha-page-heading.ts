@@ -1,0 +1,130 @@
+/** Disposable HA's real Lovelace factory and no optional custom resources. */
+import assert from "node:assert/strict";
+import { realpath } from "node:fs/promises";
+import { resolve, sep } from "node:path";
+import { chromium } from "playwright";
+
+const origin = new URL(process.env.HARBORLINE_TEST_ORIGIN ?? "");
+assert.equal(origin.hostname, "127.0.0.1");
+assert.equal(origin.protocol, "http:");
+assert(!origin.username && !origin.password);
+const root = await realpath(resolve(".local"));
+const storage = await realpath(resolve(process.env.HARBORLINE_STORAGE ?? ""));
+assert(storage.startsWith(root + sep));
+const dashboard = process.env.HARBORLINE_TEST_ROUTE ?? "";
+assert.match(dashboard, /^[a-z0-9-]+$/);
+
+const browser = await chromium.launch();
+try {
+  for (const [width, colorScheme] of [
+    [390, "dark"],
+    [1440, "light"],
+  ] as const) {
+    const context = await browser.newContext({
+      storageState: storage,
+      viewport: { width, height: 850 },
+      colorScheme,
+      hasTouch: width === 390,
+      isMobile: width === 390,
+    });
+    const errors: string[] = [];
+    const writes: string[] = [];
+    await context.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin.origin) return route.abort();
+      if (
+        url.pathname.startsWith("/api/services/") &&
+        !url.pathname.endsWith("/weather/get_forecasts")
+      ) {
+        writes.push(url.pathname);
+        return route.abort();
+      }
+      return route.continue();
+    });
+    const page = await context.newPage();
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("response", (response) => {
+      if (
+        response.url().startsWith(origin.origin + "/local/harborline/") &&
+        response.status() >= 400
+      )
+        errors.push(String(response.status()) + " " + response.url());
+    });
+
+    for (const view of ["north-room", "south-room"]) {
+      await page.goto(new URL(`/${dashboard}/${view}`, origin).href);
+      const heading = page.locator("harborline-page-heading").first();
+      await heading
+        .getByRole("heading", { name: "Fixture Heading", exact: true })
+        .waitFor({
+          timeout: 45000,
+        });
+      const status = heading.locator(
+        '[data-heading-slot="status"] hui-tile-card',
+      );
+      await status
+        .getByText(
+          view === "north-room" ? "Native status" : "Native fallback",
+          {
+            exact: true,
+          },
+        )
+        .waitFor({ timeout: 20000 });
+      const action = heading.locator(
+        '[data-heading-slot="actions"] hui-button-card',
+      );
+      await action.getByText("Readings", { exact: true }).waitFor();
+      assert.equal(
+        await page.evaluate(() => !!customElements.get("harborline-page")),
+        false,
+      );
+      assert.equal(
+        await page.evaluate(() => !!customElements.get("mushroom-entity-card")),
+        false,
+      );
+      assert.equal(
+        await page.evaluate(() => !!customElements.get("weather-radar-card")),
+        false,
+      );
+
+      if (view === "south-room") {
+        const radar = page.locator("harborline-page-heading").nth(1);
+        await radar
+          .getByRole("heading", { name: "Optional radar", exact: true })
+          .waitFor();
+        const radarStatus = radar.locator('[data-heading-slot="status"]');
+        await radarStatus
+          .getByText("Radar unavailable", { exact: true })
+          .waitFor();
+        assert.equal(await radarStatus.locator("hui-tile-card").count(), 0);
+        assert.equal(
+          await radar.locator('[data-heading-slot="actions"]').isHidden(),
+          true,
+        );
+        await page
+          .locator("hui-weather-forecast-card")
+          .getByText("Fixture forecast", { exact: true })
+          .waitFor({ timeout: 20000 });
+      }
+    }
+
+    await page.goto(new URL(`/${dashboard}/native-only`, origin).href);
+    await page
+      .locator("hui-heading-card")
+      .getByText("No custom heading", { exact: true })
+      .waitFor({
+        timeout: 45000,
+      });
+    assert.equal(await page.locator("harborline-page-heading").count(), 0);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(writes, []);
+    await context.close();
+    console.log(
+      "PASS disposable HA header and independent forecast",
+      width,
+      colorScheme,
+    );
+  }
+} finally {
+  await browser.close();
+}

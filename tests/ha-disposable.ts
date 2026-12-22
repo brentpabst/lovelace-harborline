@@ -10,9 +10,14 @@ import { chmod, cp, mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { configuration, fixtures, image, route } from "./ha-fixtures.ts";
+import { headerProfile } from "./ha-heading-profile.ts";
+import { parse, stringify } from "yaml";
 import { checkoutDemo, resolveExample } from "../scripts/release-model.ts";
 
 const root = process.cwd();
+const profileName = process.env.HARBORLINE_DISPOSABLE_PROFILE;
+assert(!profileName || profileName === "header", "Unknown disposable profile");
+const profile = profileName === "header" ? headerProfile : undefined;
 const check = spawnSync(
   "docker",
   ["version", "--format", "{{.Server.Version}}"],
@@ -81,11 +86,15 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
 }
 function runCheck(env: NodeJS.ProcessEnv) {
   return new Promise<void>((resolveRun, rejectRun) => {
-    const child = spawn(process.execPath, ["tests/browser.ts"], {
-      cwd: root,
-      env,
-      stdio: "inherit",
-    });
+    const child = spawn(
+      process.execPath,
+      [profile?.verifier ?? "tests/browser.ts"],
+      {
+        cwd: root,
+        env,
+        stdio: "inherit",
+      },
+    );
     child.once("error", rejectRun);
     child.once("exit", (code, signal) =>
       code === 0
@@ -100,10 +109,9 @@ try {
   await cp(resolve(root, "dist"), resolve(volume, "www/harborline"), {
     recursive: true,
   });
-  const exportedDashboard = resolveExample(
-    checkoutDemo(),
-    "/local/harborline/assets",
-  );
+  const exportedDashboard =
+    profile?.dashboard ??
+    resolveExample(checkoutDemo(), "/local/harborline/assets");
   assert(
     Array.isArray(exportedDashboard.views),
     "Missing dashboard views in public example",
@@ -116,7 +124,19 @@ try {
     resolve(volume, "harborline.json"),
     JSON.stringify(exportedDashboard),
   );
-  await writeFile(resolve(volume, "configuration.yaml"), configuration({}));
+  const baseConfiguration = configuration({});
+  const config = profile
+    ? (parse(baseConfiguration) as {
+        lovelace: { resources: { url: string; type: string }[] };
+      })
+    : undefined;
+  if (config && profile) {
+    config.lovelace.resources = [{ url: profile.resource, type: "module" }];
+  }
+  await writeFile(
+    resolve(volume, "configuration.yaml"),
+    config ? stringify(config) : baseConfiguration,
+  );
   // Docker does not publish host ports for containers on an internal-only network.
   // Use a dedicated bridge with only the randomly assigned loopback port published.
   docker(["network", "create", "--driver", "bridge", name]);
