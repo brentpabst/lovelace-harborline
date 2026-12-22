@@ -5,6 +5,7 @@ import { resolve, sep } from "node:path";
 import { chromium } from "playwright";
 import {
   currentWeatherArtifact,
+  standaloneArtifacts,
   weatherArtifacts,
 } from "../scripts/package-card.ts";
 
@@ -16,7 +17,7 @@ const storage = await realpath(
   resolve(process.env.HARBORLINE_STORAGE ?? ".local/playwright.json"),
 );
 assert(storage.startsWith(localRoot + sep));
-const artifact = weatherArtifacts.find(
+const artifact = standaloneArtifacts.find(
   ({ tag }) => tag === process.env.HARBORLINE_STANDALONE,
 );
 assert(artifact, "Select exactly one standalone test artifact");
@@ -65,17 +66,51 @@ try {
     await page.goto(new URL("/" + route + "/home", origin).href);
     const card = page.locator(artifact.tag);
     await card.waitFor({ state: "visible", timeout: 45000 });
-    const temp = card.locator(current ? ".wx-now .temp" : ".wx-main-temp");
-    await temp.waitFor({ state: "visible", timeout: 25000 });
-    assert(
-      Number.isFinite(Number.parseFloat(await temp.innerText())),
-      "HA should supply a numeric weather reading",
-    );
-    const siblings = [
-      "harborline-ui-home-calendar",
-      "harborline-ui-home-team-tracker",
+    if (weatherArtifacts.some(({ tag }) => tag === artifact.tag)) {
+      const temp = card.locator(current ? ".wx-now .temp" : ".wx-main-temp");
+      await temp.waitFor({ state: "visible", timeout: 25000 });
+      assert(
+        Number.isFinite(Number.parseFloat(await temp.innerText())),
+        "HA should supply a numeric weather reading",
+      );
+    } else if (artifact.tag === "harborline-page-heading") {
+      await card.getByRole("heading", { name: "Standalone header" }).waitFor();
+      const native = card.locator("hui-tile-card");
+      await native.waitFor();
+      await native
+        .getByText("Native fallback reading", { exact: true })
+        .waitFor();
+      assert.equal(await card.locator("mushroom-entity-card").count(), 0);
+    } else if (artifact.tag === "harborline-ui-home-desktop-climate") {
+      const reading = card.locator(".desk-climate-reading");
+      await reading.waitFor();
+      assert.match(await reading.innerText(), /66/);
+    } else if (artifact.tag === "harborline-ui-security-alarm-panel") {
+      await card
+        .getByText("Alarm controls are read-only.", { exact: true })
+        .waitFor();
+      assert.equal(
+        await card.getByRole("button", { name: "Keypad" }).isDisabled(),
+        true,
+      );
+    } else if (artifact.tag === "harborline-appliance-cycle-card") {
+      await card.getByText("Standalone washer", { exact: true }).waitFor();
+      await card
+        .getByRole("button", { name: "Open Standalone washer details" })
+        .click();
+      const drawer = card.getByRole("dialog");
+      await drawer.waitFor();
+      await page.keyboard.press("Escape");
+      await drawer.waitFor({ state: "hidden" });
+    } else {
+      assert.fail("Missing explicit native assertion for " + artifact.tag);
+    }
+    const siblings: string[] = [
+      ...standaloneArtifacts
+        .map(({ tag }) => tag)
+        .filter((tag) => tag !== artifact.tag),
       "harborline-weather-feature",
-      current ? "harborline-ui-station-local" : "harborline-ui-home-weather",
+      "harborline-page",
     ];
     assert.deepEqual(
       await page.evaluate(
@@ -96,7 +131,7 @@ try {
     assert.deepEqual(writes, [], "No hardware writes are allowed");
     assert.deepEqual(errors, [], artifact.tag + " " + width);
     console.log(
-      "PASS native HA standalone weather",
+      "PASS native HA standalone card",
       artifact.tag,
       width,
       colorScheme,

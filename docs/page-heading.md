@@ -1,0 +1,38 @@
+# Reusable page heading
+
+Use a native Home Assistant Heading or view header for plain labels when it fits the dashboard. For the Harborline typography and optional controls, use the existing `custom:harborline-page-heading` directly. It has no view-name, route, clock, zone, or navigation dependencies.
+
+```yaml
+type: custom:harborline-page-heading
+title: Studio
+subtitle: Equipment and conditions
+slots:
+  status:
+    type: tile
+    entity: sensor.studio_temperature
+    tap_action:
+      action: more-info
+  actions:
+    type: button
+    entity: sensor.studio_temperature
+    name: Readings
+    tap_action:
+      action: more-info
+fallbacks:
+  status:
+    label: Studio readings unavailable
+    card:
+      type: tile
+      entity: sensor.studio_temperature
+      tap_action:
+        action: more-info
+```
+
+- Only `title` is needed. Without a nonblank title it shows **Dashboard**. Controls wrap below the title on narrow screens. The native Home Assistant dashboard navigation is not changed.
+- Both slots are optional and take one card config. `status` supports native `tile` or the already registered [Mushroom Entity Card](https://github.com/piitaya/lovelace-mushroom/blob/main/docs/cards/entity.md) (`custom:mushroom-entity-card`); `actions` supports native `button`. Mushroom is never required or installed automatically. An unconfigured slot is omitted. If a configured card is invalid or unavailable, that slot uses its explicitly configured native fallback (the same native type allowed by the slot), or displays a quiet text message. The fallback label is plain text and optional; all other header content stays in place.
+- Set these optional fields in Lovelace YAML; there is no new visual nested editor. Keep critical confirmations and entity-capability checks in the chosen child's configuration. The heading does not intercept clicks, run commands, or replace native action handling.
+- The existing `custom:harborline-page` variant mapping is retained as a compatibility path. This change does not migrate existing views. Use the dedicated clock/greeting and Security Activity controls for those features until their old wrappers have been migrated and validated in the disposable dashboard.
+
+## Fixture checks
+
+Run `npm run build`, then `node tests/page-heading-browser.ts` with the Playwright Chromium browser installed. This tests the standalone component with modeled native and custom children, not a live Home Assistant instance.
