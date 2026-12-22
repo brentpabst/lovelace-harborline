@@ -5,6 +5,7 @@ on:
     branches:
       [
         "main",
+        "feat/119-embedded-card",
         "feat/34-weather-entry",
         "feat/34-header-artifact",
         "feat/34-native-artifact-matrix",
@@ -19,7 +20,7 @@ permissions:
 
 jobs:
   card:
-    if: github.event_name == 'workflow_dispatch' || github.base_ref == 'main' || (github.head_ref == 'feat/34-station-artifact' || github.head_ref == 'feat/34-native-artifact-matrix' || github.head_ref == 'feat/34-native-weather-security' || github.head_ref == 'feat/34-native-station-profiles' || github.head_ref == 'feat/34-native-home-profile-completion' || github.head_ref == 'feat/34-native-sky-trend')
+    if: github.event_name == 'workflow_dispatch' || github.base_ref == 'main' || (github.base_ref == 'feat/119-embedded-card' && github.head_ref == 'feat/120-unified-card-shell') || (github.head_ref == 'feat/34-station-artifact' || github.head_ref == 'feat/34-native-artifact-matrix' || github.head_ref == 'feat/34-native-weather-security' || github.head_ref == 'feat/34-native-station-profiles' || github.head_ref == 'feat/34-native-home-profile-completion' || github.head_ref == 'feat/34-native-sky-trend')
     name: "Native HA: ${{ matrix.card }}${{ matrix.embedded_graph && ' with graph and theme' || '' }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 22
