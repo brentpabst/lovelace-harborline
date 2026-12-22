@@ -250,11 +250,16 @@ try {
         assert.equal(await fallback.innerText(), "Fixture graph unavailable");
         assert.equal(await graph.count(), 0);
       }
+      const history = cards.nth(2).locator("hui-history-graph-card");
+      await history.locator("state-history-charts canvas").first().waitFor({
+        state: "visible",
+        timeout: 30000,
+      });
       const second = cards.nth(1);
       const tile = second.locator("hui-tile-card");
       const originalUrl = page.url();
       await tile.getByText("Fixture native tile", { exact: true }).waitFor();
-      await tile.getByText("Fixture native tile", { exact: true }).click();
+      await tile.locator("ha-tile-container").click();
       const info = page.locator("ha-more-info-dialog").getByRole("dialog");
       await info.waitFor();
       await page.keyboard.press("Escape");

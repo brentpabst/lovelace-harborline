@@ -330,6 +330,17 @@ try {
                               name: "Fixture native tile",
                             },
                           },
+                          {
+                            type: "custom:harborline-card",
+                            title: "Fixture native history shell",
+                            card: {
+                              type: "history-graph",
+                              entities: [
+                                "sensor.harborline_example_station_temperature",
+                              ],
+                              hours_to_show: 1,
+                            },
+                          },
                         ]
                       : []),
                     ...(standalone.tag === "harborline-weather-trend"
@@ -761,7 +772,7 @@ try {
   if (
     selected === "harborline-ui-station-history" ||
     selected === "harborline-weather-trend" ||
-    Boolean(embeddedGraphModule)
+    selected === "harborline-card"
   ) {
     const wind = selected === "harborline-weather-trend";
     const entity = wind

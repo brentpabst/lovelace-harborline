@@ -7,7 +7,8 @@ type CardHelpers = {
 
 export type ChildCardPlatform = {
   loadCardHelpers?: () => Promise<CardHelpers>;
-  customElements?: Pick<CustomElementRegistry, "get">;
+  customElements?: Pick<CustomElementRegistry, "get"> &
+    Partial<Pick<CustomElementRegistry, "whenDefined">>;
 };
 
 export type ChildSlotResult =
@@ -132,9 +133,34 @@ export class ChildCardHost {
 
       const helpers = await this.#platform.loadCardHelpers?.();
       if (generation !== this.#generation) return "superseded";
-      const child = helpers?.createCardElement?.(config);
-      // HA may return an error card or a not-yet-defined element. This initial
-      // host intentionally supports only loaded children, not lazy-card internals.
+      let child = helpers?.createCardElement?.(config);
+      const nativeTag = `hui-${config.type}-card`;
+      // HA starts lazy imports in createCardElement and may return an unconfigured
+      // placeholder. Wait for the platform to register that native tag, then ask
+      // the same public helper to create the actual card. Never mount the placeholder.
+      const registry = this.#platform.customElements;
+      if (
+        this.#options.allowInstalledCustom &&
+        child?.localName === nativeTag &&
+        typeof child.setConfig !== "function" &&
+        registry?.whenDefined
+      ) {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        try {
+          const registered = await Promise.race([
+            registry.whenDefined(nativeTag).then(() => true),
+            new Promise<boolean>((resolve) => {
+              timer = setTimeout(() => resolve(false), 5000);
+            }),
+          ]);
+          if (generation !== this.#generation) return "superseded";
+          if (!registered) return "unavailable";
+        } finally {
+          clearTimeout(timer);
+        }
+        child = helpers?.createCardElement?.(config);
+      }
+      // HA may also return an error card instead of a usable child.
       if (
         !child ||
         child.localName === "hui-error-card" ||
