@@ -313,15 +313,23 @@ async function recordThemedHeading(
   // sample the palette while the stock theme is still being initialized.
   const expectedCanvas =
     proofTheme.Harborline.modes[palette]["harborline-canvas"].toLowerCase();
-  await page.waitForFunction(
-    ({ element, expected }) =>
-      element?.isConnected &&
+  // Re-resolve the locator after each paint; cold startup can replace the H1.
+  const deadline = Date.now() + 30_000;
+  let actualCanvas = "";
+  do {
+    actualCanvas = await heading.evaluate((element) =>
       getComputedStyle(element)
         .getPropertyValue("--harborline-canvas")
         .trim()
-        .toLowerCase() === expected,
-    { element: await heading.elementHandle(), expected: expectedCanvas },
-    { timeout: 30_000 },
+        .toLowerCase(),
+    );
+    if (actualCanvas === expectedCanvas) break;
+    await page.waitForTimeout(100);
+  } while (Date.now() < deadline);
+  assert.equal(
+    actualCanvas,
+    expectedCanvas,
+    `Harborline palette: ${width} ${palette}`,
   );
   await page.waitForFunction(() => {
     const families = [...document.fonts].map((font) =>
