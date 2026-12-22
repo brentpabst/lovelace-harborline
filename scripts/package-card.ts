@@ -1,13 +1,9 @@
 /** Pilot standalone dashboard resource. It does not change Marketplace publication. */
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { buildRelease } from "./build.ts";
-import {
-  createRuntimeArchive,
-  verifyRuntimeArchive,
-} from "./package-release.ts";
+import { createVersionedRuntimeArchive } from "./package-release.ts";
 import { root, runningAsScript } from "./release-model.ts";
 
 export const currentWeatherArtifact = {
@@ -267,31 +263,26 @@ export const standaloneArtifacts = [
 export async function packageStandaloneArtifacts(directory = root) {
   const manifest = await buildRelease(directory);
   return standaloneArtifacts.map((card) => {
-    const staging = mkdtempSync(join(tmpdir(), "harborline-card-"));
-    try {
-      const expected: Record<string, string> = {};
-      const sharedReading = "weather-reading.mjs";
-      const files =
-        weatherBrowserArtifacts.some(({ tag }) => tag === card.tag) &&
-        manifest.sha256[sharedReading]
-          ? [...card.files, sharedReading]
-          : card.files;
-      for (const file of files) {
-        const checksum = manifest.sha256[file];
-        assert(checksum, "Missing compiled input: " + file);
-        expected[file] = checksum;
-        const to = join(staging, file);
-        mkdirSync(dirname(to), { recursive: true });
-        cpSync(resolve(directory, "dist", file), to);
-      }
-      const bytes = createRuntimeArchive(staging, card.entry);
-      const count = verifyRuntimeArchive(bytes, card.entry, expected);
-      const output = join(directory, "release", card.file);
-      writeFileSync(output, bytes);
-      return { output, count };
-    } finally {
-      rmSync(staging, { recursive: true, force: true });
+    const expected: Record<string, string> = {};
+    const sharedReading = "weather-reading.mjs";
+    const files =
+      weatherBrowserArtifacts.some(({ tag }) => tag === card.tag) &&
+      manifest.sha256[sharedReading]
+        ? [...card.files, sharedReading]
+        : card.files;
+    for (const file of files) {
+      const checksum = manifest.sha256[file];
+      assert(checksum, "Missing compiled input: " + file);
+      expected[file] = checksum;
     }
+    const bytes = createVersionedRuntimeArchive(
+      resolve(directory, "dist"),
+      card.entry,
+      expected,
+    );
+    const output = join(directory, "release", card.file);
+    writeFileSync(output, bytes);
+    return { output, count: Object.keys(expected).length + 1 };
   });
 }
 

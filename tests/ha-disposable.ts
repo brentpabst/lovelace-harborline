@@ -18,6 +18,7 @@ import { dirname, resolve } from "node:path";
 import { unzipSync } from "fflate";
 import { parse, stringify } from "yaml";
 import { standaloneArtifacts } from "../scripts/package-card.ts";
+import { packageRelease } from "../scripts/package-release.ts";
 import { setTimeout as delay } from "node:timers/promises";
 import {
   configuration,
@@ -238,18 +239,22 @@ try {
   docker(["pull", image], 600000);
   await mkdir(resolve(volume, "www"), { recursive: true });
   const target = resolve(volume, "www/harborline");
-  if (standalone) {
+  if (standalone || (nativeLayout && !headerProof && !profile)) {
+    if (!standalone) await packageRelease(root);
     const archive = unzipSync(
-      await readFile(resolve(root, "release", standalone.file)),
+      await readFile(
+        resolve(root, "release", standalone?.file ?? "harborline.zip"),
+      ),
     );
     assert(
-      Object.hasOwn(archive, standalone.entry),
+      Object.hasOwn(archive, standalone?.entry ?? "harborline.js"),
       "Missing packaged card entry",
     );
-    assert(
-      !Object.hasOwn(archive, "harborline.js"),
-      "Suite must not be installed",
-    );
+    if (standalone)
+      assert(
+        !Object.hasOwn(archive, "harborline.js"),
+        "Suite must not be installed",
+      );
     for (const [path, bytes] of Object.entries(archive)) {
       assert(
         !path.startsWith("/") &&
@@ -325,6 +330,14 @@ try {
     !JSON.stringify(exportedDashboard).includes('"$binding"'),
     "Unresolved fixture card binding",
   );
+  // The themed fixture should not depend on asynchronous account defaults.
+  // Ask Lovelace itself to apply the installed theme to its synthetic views.
+  if (themeRoot && !headerProof && !profile) {
+    for (const view of exportedDashboard.views) {
+      assert(view && typeof view === "object" && !Array.isArray(view));
+      Object.assign(view, { theme: "Harborline" });
+    }
+  }
   await writeFile(
     resolve(volume, "harborline.json"),
     JSON.stringify(
