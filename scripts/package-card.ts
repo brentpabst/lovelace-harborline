@@ -58,16 +58,51 @@ export const weatherArtifacts = [
   stationWeatherArtifact,
 ] as const;
 
-export async function packageWeatherArtifacts(directory = root) {
+// These feature modules already register exactly one tag.
+const sharedSecurityAssets = [
+  "LICENSE",
+  "assets/dashboard/styles/cards/base-refined.css",
+  "styles/drawers.css",
+  "styles/theme.css",
+  "ui/assets.mjs",
+  "ui/chrome.mjs",
+  "ui/drawers.mjs",
+  "ui/markup.mjs",
+] as const;
+export const cameraArtifact = {
+  entry: "features/security-cameras.mjs",
+  file: "harborline-security-cameras.zip",
+  tag: "harborline-security-cameras",
+  files: [
+    ...sharedSecurityAssets,
+    "entity-id.mjs",
+    "features/security-cameras.mjs",
+  ],
+} as const;
+export const activityArtifact = {
+  entry: "features/activity.mjs",
+  file: "harborline-security-activity.zip",
+  tag: "harborline-security-timeline",
+  files: [...sharedSecurityAssets, "features/activity.mjs"],
+} as const;
+export const standaloneArtifacts = [
+  ...weatherArtifacts,
+  cameraArtifact,
+  activityArtifact,
+] as const;
+
+export async function packageStandaloneArtifacts(directory = root) {
   const manifest = await buildRelease(directory);
-  return weatherArtifacts.map((card) => {
+  return standaloneArtifacts.map((card) => {
     const staging = mkdtempSync(join(tmpdir(), "harborline-card-"));
     try {
       const expected: Record<string, string> = {};
       const sharedReading = "weather-reading.mjs";
-      const files = manifest.sha256[sharedReading]
-        ? [...card.files, sharedReading]
-        : card.files;
+      const files =
+        weatherArtifacts.some(({ tag }) => tag === card.tag) &&
+        manifest.sha256[sharedReading]
+          ? [...card.files, sharedReading]
+          : card.files;
       for (const file of files) {
         const checksum = manifest.sha256[file];
         assert(checksum, "Missing compiled input: " + file);
@@ -88,7 +123,7 @@ export async function packageWeatherArtifacts(directory = root) {
 }
 
 if (runningAsScript(import.meta.url)) {
-  for (const artifact of await packageWeatherArtifacts()) {
+  for (const artifact of await packageStandaloneArtifacts()) {
     console.log(artifact.output + ": " + artifact.count + " files");
   }
 }

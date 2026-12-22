@@ -33,3 +33,17 @@ The Station Conditions resource is a separate pilot ZIP:
 station bindings. It does not define Current Weather or its editor. Both pilot
 artifacts have isolated browser tests; do not infer Marketplace installation
 or support for independently packaging the other cards from these tests.
+
+Two additional manual Security resources use the same procedure:
+
+| Archive                            | JavaScript module (relative to extracted folder) | Card type                             |
+| ---------------------------------- | ------------------------------------------------ | ------------------------------------- |
+| `harborline-security-cameras.zip`  | `features/security-cameras.mjs`                  | `custom:harborline-security-cameras`  |
+| `harborline-security-activity.zip` | `features/activity.mjs`                          | `custom:harborline-security-timeline` |
+
+Cameras requires configured camera entities; unavailable cameras show the
+normal unavailable state without starting playback. Activity requires explicit
+source configuration and Home Assistant Recorder availability for past events.
+Neither needs a Harborline page wrapper, unrelated cards, or the optional
+theme. The Security archive smoke uses simulated input and does not verify
+real video playback, live services, or a native HA install for these two cards.
