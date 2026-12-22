@@ -120,7 +120,7 @@ const nativeStandaloneConfig: Record<string, object> = {
     entities: { wind_speed: "sensor.harborline_example_station_wind_speed" },
   },
   "harborline-ui-station-camera": {
-    entity: "camera.harborline_example_unavailable",
+    entity: "camera.harborline_example_station_unavailable",
     title: "Standalone sky camera",
   },
   "harborline-ui-station-rain": {
@@ -329,6 +329,14 @@ try {
                         ambient_motion: false,
                       }),
                     },
+                    ...(standalone.tag === "harborline-ui-station-camera"
+                      ? [
+                          {
+                            type: "custom:harborline-ui-station-camera",
+                            title: "Fixture unassigned camera",
+                          },
+                        ]
+                      : []),
                     ...(standalone.tag === "harborline-card"
                       ? [
                           {

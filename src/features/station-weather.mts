@@ -1170,17 +1170,16 @@ export function registerStationCards(
       this.syncCamera();
       super.update();
       // On phone widths the shared paint gate can create the mount after connection.
-      const target = this.content?.querySelector(".wx-camera-mount");
-      if (target) {
-        this.mountTarget = target;
-        if (!this.player || this.player.parentNode !== target)
-          void this.mountCamera();
-      }
+      const target = this.cameraMount();
+      this.observeMount(target);
+      if (target && (!this.player || this.player.parentNode !== target))
+        void this.mountCamera();
     }
     connectedCallback() {
-      super.connectedCallback();
       this.sizeObserver ??= new ResizeObserver(() => this.resizePlayer());
-      this.sizeObserver.observe(this);
+      super.connectedCallback();
+      // The desktop mount can already exist from a pre-connection render.
+      if (this.mountTarget) this.sizeObserver.observe(this.mountTarget);
       void this.mountCamera();
     }
     disconnectedCallback() {
@@ -1191,11 +1190,22 @@ export function registerStationCards(
       this.mounting = false;
       ++this.mountVersion;
     }
+    cameraMount(): HTMLElement | null {
+      const target = this.content?.querySelector(".wx-camera-mount");
+      return target instanceof HTMLElement ? target : null;
+    }
+    observeMount(target: HTMLElement | null) {
+      if (this.mountTarget === target) return;
+      if (this.mountTarget) this.sizeObserver?.unobserve(this.mountTarget);
+      this.mountTarget = target;
+      if (target) this.sizeObserver?.observe(target);
+    }
     ratio() {
-      const r = this.getBoundingClientRect(),
-        w = Math.round(r.width),
-        h = Math.round(r.height);
-      return w > 0 && h > 0 ? w + ":" + h : "16:9";
+      // The Lovelace host can be briefly collapsed while Sections lays it out.
+      // The actual full-bleed slot owns the player's native ratio and resize.
+      const { clientWidth: w = 0, clientHeight: h = 0 } =
+        this.mountTarget ?? {};
+      return w > 1 && h > 1 ? w + ":" + h : "16:9";
     }
     nativeConfig(ratio) {
       return {
@@ -1219,9 +1229,10 @@ export function registerStationCards(
         this.player.setConfig(this.nativeConfig(ratio));
     }
     async mountCamera() {
-      const target = this.content.querySelector(".wx-camera-mount"),
+      const target = this.cameraMount(),
         id = this.cameraEntity();
       if (!this.isConnected || !target) return;
+      this.observeMount(target);
       if (!entityId(id, "camera")) {
         target.textContent =
           "Choose a camera device or override the camera entity.";
@@ -1251,9 +1262,9 @@ export function registerStationCards(
         const player = helpers.createCardElement(this.nativeConfig(ratio));
         player.hass = this.hass;
         this.player = player;
-        this.content.querySelector(".wx-camera-mount")?.replaceChildren(player);
+        this.cameraMount()?.replaceChildren(player);
       } catch {
-        const placeholder = this.content.querySelector(".wx-camera-mount");
+        const placeholder = this.cameraMount();
         if (version === this.mountVersion && placeholder)
           placeholder.textContent = "Camera preview unavailable.";
       } finally {

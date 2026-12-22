@@ -21,7 +21,7 @@ permissions:
 jobs:
   card:
     if: github.event_name == 'workflow_dispatch' || github.base_ref == 'main' || (github.base_ref == 'feat/119-embedded-card' && github.head_ref == 'feat/120-unified-card-shell') || (github.head_ref == 'feat/34-station-artifact' || github.head_ref == 'feat/34-native-artifact-matrix' || github.head_ref == 'feat/34-native-weather-security' || github.head_ref == 'feat/34-native-station-profiles' || github.head_ref == 'feat/34-native-home-profile-completion' || github.head_ref == 'feat/34-native-sky-trend')
-    name: "Native HA: ${{ matrix.card }}${{ matrix.embedded_graph && ' with graph and theme' || '' }}"
+    name: "Native HA: ${{ matrix.card }}${{ matrix.embedded_graph && ' with graph and theme' || matrix.camera_theme && ' with Harborline theme' || '' }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 22
     strategy:
@@ -40,7 +40,6 @@ jobs:
           - harborline-security-timeline
           - harborline-ui-station-history
           - harborline-weather-trend
-          - harborline-ui-station-camera
           - harborline-ui-home-calendar
           - harborline-ui-home-assist
           - harborline-ui-home-security
@@ -53,11 +52,15 @@ jobs:
             embedded_graph: false
           - card: harborline-card
             embedded_graph: true
+          - card: harborline-ui-station-camera
+            camera_theme: false
+          - card: harborline-ui-station-camera
+            camera_theme: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - if: matrix.embedded_graph
+      - if: matrix.embedded_graph || matrix.camera_theme
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: brentpabst/lovelace-harborline-theme
@@ -81,10 +84,15 @@ jobs:
       - run: node scripts/package-card.ts
       - env:
           HARBORLINE_STANDALONE: ${{ matrix.card }}
-          HARBORLINE_VERIFY_THEME: ${{ matrix.embedded_graph && '1' || '0' }}
+          HARBORLINE_VERIFY_THEME: ${{ (matrix.embedded_graph || matrix.camera_theme) && '1' || '0' }}
         run: node tests/ha-disposable.ts
       - if: always() && matrix.card == 'harborline-card'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: embedded-card-${{ matrix.embedded_graph && 'graph-harborline' || 'absent-stock' }}
           path: .local/render-proof/embedded-card-*.png
+      - if: always() && matrix.card == 'harborline-ui-station-camera'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: station-camera-placeholder-${{ matrix.camera_theme && 'harborline' || 'stock' }}
+          path: .local/render-proof/station-camera-*.png
