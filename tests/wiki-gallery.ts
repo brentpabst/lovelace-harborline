@@ -823,6 +823,86 @@ export async function captureWikiGallery(
           await surface
             .getByText(/Tomorrow: sunny/i)
             .waitFor({ state: "visible" });
+        if (card.tag === "harborline-ui-station-forecast")
+          await surface
+            .getByText(example.label === "Hourly" ? /4\s*PM/i : /Tue.*1\/13/i)
+            .first()
+            .waitFor({ state: "visible" });
+        if (native && card.tag === "harborline-ui-station-camera") {
+          const geometry = await surface.evaluate(async (host) => {
+            const collect = (
+              node: Element | ShadowRoot,
+              selector: string,
+            ): Element[] => [
+              ...node.querySelectorAll(selector),
+              ...[...node.querySelectorAll("*")].flatMap((child) =>
+                child.shadowRoot ? collect(child.shadowRoot, selector) : [],
+              ),
+            ];
+            const deadline = performance.now() + 10_000;
+            const toBox = (node?: Element) => {
+              const r = node?.getBoundingClientRect();
+              return r
+                ? { x: r.x, y: r.y, width: r.width, height: r.height }
+                : undefined;
+            };
+            const measure = () => {
+              const slot = collect(host.shadowRoot!, ".wx-camera-mount")[0];
+              const player = collect(
+                host.shadowRoot!,
+                "hui-picture-entity-card",
+              )[0];
+              const img = collect(host.shadowRoot!, "hui-image")[0];
+              const outside = toBox(slot);
+              const placeholder = img?.shadowRoot?.querySelector(
+                "ha-camera-placeholder",
+              );
+              const icon = toBox(
+                placeholder?.shadowRoot?.querySelector("ha-svg-icon") ??
+                  undefined,
+              );
+              const frame = toBox(placeholder ?? undefined);
+              return {
+                ok: Boolean(
+                  outside &&
+                  icon &&
+                  frame &&
+                  icon.width > 0 &&
+                  icon.height > 0 &&
+                  Math.abs(outside.width - frame.width) <= 4 &&
+                  Math.abs(outside.height - frame.height) <= 4 &&
+                  Math.abs(
+                    outside.y + outside.height / 2 - (icon.y + icon.height / 2),
+                  ) <= 4 &&
+                  Math.abs(
+                    outside.x + outside.width / 2 - (icon.x + icon.width / 2),
+                  ) <= 4,
+                ),
+                slot: outside,
+                player: toBox(player),
+                image: toBox(img),
+                placeholder: frame,
+                icon,
+              };
+            };
+            let result = measure();
+            while (!result.ok && performance.now() < deadline) {
+              await new Promise((done) => setTimeout(done, 100));
+              result = measure();
+            }
+            return result;
+          });
+          if (!geometry.ok)
+            await surface.screenshot({
+              path: resolve(directory, "failed-native-camera-diagnostic.png"),
+              animations: "disabled",
+            });
+          assert(
+            geometry.ok,
+            "Unavailable native camera glyph is not centered: " +
+              JSON.stringify(geometry),
+          );
+        }
         if (native && card.tag === "harborline-card") {
           if (example.label === "Native tile")
             await surface

@@ -4,10 +4,10 @@ import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 
 const selector = "ha-card[data-harborline-card]:visible";
 
-export async function checkSharedShellStyles(
+/** Home Assistant animates newly inserted ha-cards; measure final geometry, not a transition frame. */
+export async function waitForCardShellMeasurements(
   scope: Locator | Page,
   proof: string,
-  themedFonts = false,
 ) {
   const locator = scope.locator(selector);
   await locator.first().waitFor({ state: "visible" });
@@ -15,6 +15,63 @@ export async function checkSharedShellStyles(
     .locator("[data-harborline-layout-pending]:visible")
     .first()
     .waitFor({ state: "hidden" });
+  await locator.evaluateAll(async (cards, label) => {
+    await document.fonts.ready;
+    const deadline = performance.now() + 5_000;
+    while (true) {
+      const pending = cards.flatMap((card) => {
+        if (!card.isConnected) return [];
+        const style = getComputedStyle(card);
+        const host = (card.getRootNode() as ShadowRoot).host?.localName;
+        const kind = card.getAttribute("data-harborline-surface");
+        const transition = card
+          .getAnimations()
+          .some(
+            (animation) =>
+              animation instanceof CSSTransition &&
+              animation.playState !== "finished" &&
+              animation.playState !== "idle",
+          );
+        if (kind === "standard") {
+          const bleed =
+            card.getAttribute("data-harborline-inset") === "full-bleed";
+          const header = card.querySelector(
+            ':scope > [data-harborline-pattern="card-header"]',
+          );
+          const block = style.getPropertyValue("--ds-card-block-inset").trim();
+          const inline = style
+            .getPropertyValue("--ds-card-inline-inset")
+            .trim();
+          const expected = bleed && !header ? ["0px", "0px"] : [block, inline];
+          if (
+            style.paddingBlockStart !== expected[0] ||
+            style.paddingInlineStart !== expected[1]
+          )
+            return [
+              `${host}: ${style.paddingBlockStart}/${style.paddingInlineStart} instead of ${expected.join("/")}`,
+            ];
+        }
+        return transition ? [`${host}: native CSS transition`] : [];
+      });
+      if (!pending.length) return;
+      if (performance.now() >= deadline)
+        throw Error(
+          `${label}: CardShell styles did not settle (${pending.join(", ")})`,
+        );
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => resolve()),
+      );
+    }
+  }, proof);
+}
+
+export async function checkSharedShellStyles(
+  scope: Locator | Page,
+  proof: string,
+  themedFonts = false,
+) {
+  await waitForCardShellMeasurements(scope, proof);
+  const locator = scope.locator(selector);
   const shapes = await locator.evaluateAll((cards) =>
     cards.map((card) => {
       const style = getComputedStyle(card);
