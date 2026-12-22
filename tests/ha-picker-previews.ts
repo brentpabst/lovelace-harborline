@@ -115,6 +115,17 @@ export async function verifyNativePicker(page: Page, dashboardUrl: string) {
             );
             continue;
           }
+          if (entry.type === "harborline-ui-station-heading") {
+            const fits = await preview.locator("h1").evaluate((heading) => {
+              const range = document.createRange();
+              range.selectNodeContents(heading);
+              return (
+                range.getBoundingClientRect().width <=
+                heading.getBoundingClientRect().width + 2
+              );
+            });
+            assert(fits, "Weather page title is clipped in the native picker");
+          }
           assert.equal(
             await content.locator("hui-error-card").count(),
             0,
