@@ -633,7 +633,12 @@ function registerSecurityCard(
   };
   const cards = (host.customCards ??= []);
   if (!cards.some((entry) => entry.type === tag))
-    cards.push({ type: tag, name, description, preview: false });
+    cards.push({
+      type: tag,
+      name,
+      description,
+      preview: tag === "harborline-ui-security-entry-points",
+    });
 }
 
 export function registerSecurityAlarmPanel() {

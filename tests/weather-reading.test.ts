@@ -29,26 +29,49 @@ const { registerStationCards } = await import(
 
 const speed = "sensor.harborline_example_wind_speed";
 const bearing = "sensor.harborline_example_wind_bearing";
+const cardinal = "sensor.harborline_example_wind_cardinal";
+const gust = "sensor.harborline_example_wind_gust";
+const lull = "sensor.harborline_example_wind_lull";
 const forecast = "weather.harborline_example_forecast";
 
 class FixtureCard {
   cfg = Object.freeze({
     presentation: "wind",
     entity: forecast,
+    ambient_motion: false,
     wind: speed,
-    entities: Object.freeze({ wind_speed: speed, wind_direction: bearing }),
+    entities: Object.freeze({
+      wind_speed: speed,
+      wind_direction: bearing,
+      wind_cardinal: cardinal,
+      wind_gust: gust,
+      wind_lull: lull,
+    }),
   });
   locale = "en";
   timezone = "UTC";
   states: Readonly<Record<string, object>>;
-  constructor(state: string) {
+  constructor(state: string, unit = "mph") {
+    const instant = new Date().toISOString();
     this.states = Object.freeze({
       [speed]: Object.freeze({
         state,
-        attributes: Object.freeze({ unit_of_measurement: "mph" }),
+        attributes: Object.freeze({ unit_of_measurement: unit }),
       }),
       [bearing]: Object.freeze({ state: "270" }),
+      [cardinal]: Object.freeze({ state: "W" }),
+      [gust]: Object.freeze({
+        entity_id: gust,
+        state,
+        attributes: Object.freeze({ unit_of_measurement: unit }),
+        last_updated: instant,
+      }),
+      [lull]: Object.freeze({
+        state: "0",
+        attributes: Object.freeze({ unit_of_measurement: unit }),
+      }),
       [forecast]: Object.freeze({
+        state: "sunny",
         attributes: Object.freeze({ wind_speed: 9, wind_speed_unit: "mph" }),
       }),
     });
@@ -56,8 +79,8 @@ class FixtureCard {
   entity(id: string) {
     return this.states[id];
   }
-  state() {
-    return undefined;
+  state(id: string) {
+    return (this.entity(id) as { state?: string } | undefined)?.state;
   }
   cardHeader() {
     return "";
@@ -66,7 +89,12 @@ class FixtureCard {
 const dependencies = {
   Base: FixtureCard,
   html: String,
-  localDate: (value: Date) => value.toISOString(),
+  localDate: (
+    value: Date,
+    timeZone?: string,
+    options?: Intl.DateTimeFormatOptions,
+    locale?: string,
+  ) => new Intl.DateTimeFormat(locale, { timeZone, ...options }).format(value),
   entityId: (value: unknown, domain?: string) =>
     typeof value === "string" &&
     (domain
@@ -81,45 +109,119 @@ const Wind = registry.get("harborline-weather-trend") as unknown as {
   prototype: { render(): string };
 };
 
-test("shared weather scalars keep calm zero distinct from missing values", () => {
+test("shared weather scalars reject missing and invalid observations", () => {
   for (const raw of Object.freeze([
     null,
     undefined,
     "",
+    "  ",
     "unknown",
     "unavailable",
     Infinity,
     "NaN",
+    false,
+    [],
+    {},
   ])) {
     assert.equal(weatherNumber(raw), null);
-    assert.equal(isCalmWind(weatherNumber(raw)), false);
+    assert.equal(isCalmWind(weatherNumber(raw), "mph"), false);
   }
   assert.equal(weatherNumber("0"), 0);
-  assert.equal(isCalmWind(weatherNumber("0")), true);
   assert.equal(weatherNumber("1.25"), 1.25);
+  assert.equal(isCalmWind(-1, "mph"), false);
+  assert.equal(isCalmWind("1.25", "mph"), false);
+  for (const unit of ["", undefined, null, "unknown", "°C"]) {
+    assert.equal(isCalmWind(0, unit), false);
+    assert.equal(isCalmWind(2, unit), false);
+  }
 });
 
-test("overview and station preserve station priority, calm, and unknown on immutable fixtures", () => {
-  for (const [state, reading, rendered] of [
-    ["0", 0, /<strong class="wx-mid">Calm<\/strong>/],
-    ["unavailable", null, /<strong class="wx-mid">—<\/strong>/],
-    ["1.25", 1.25, /<strong class="wx-mid">1\.3 mph<\/strong>/],
+test("Calm is strictly below three knots, before rounding, in each wind unit", () => {
+  for (const [unit, threshold] of [
+    ["kn", 3],
+    ["kt", 3],
+    ["kts", 3],
+    ["knots", 3],
+    ["mph", (3 * 1852) / 1609.344],
+    ["mi/h", (3 * 1852) / 1609.344],
+    ["km/h", 5.556],
+    ["m/s", (3 * 1852) / 3600],
   ] as const) {
-    const fixture = new FixtureCard(state);
+    assert.equal(isCalmWind(0, unit), true, unit);
+    assert.equal(isCalmWind(threshold - 0.000001, unit), true, unit);
+    assert.equal(isCalmWind(threshold, unit), false, unit);
+    assert.equal(isCalmWind(threshold + 0.000001, unit), false, unit);
+  }
+  assert.equal(isCalmWind(3.45, " MPH "), true);
+  assert.equal(isCalmWind(3.46, "mph"), false);
+});
+
+test("overview and station preserve station priority, display calm without direction, and leave observations immutable", () => {
+  for (const [state, unit, reading, calm, rendered] of [
+    ["0", "mph", 0, true, /<strong class="wx-mid">Calm<\/strong>/],
+    ["3.45", "mph", 3.45, true, /<strong class="wx-mid">Calm<\/strong>/],
+    ["3.46", "mph", 3.46, false, /<strong class="wx-mid">3\.5 mph W<\/strong>/],
+    ["2.99", "kn", 2.99, true, /<strong class="wx-mid">Calm<\/strong>/],
+    ["3", "kn", 3, false, /<strong class="wx-mid">3\.0 kn W<\/strong>/],
+    ["5.55", "km/h", 5.55, true, /<strong class="wx-mid">Calm<\/strong>/],
+    [
+      "5.556",
+      "km/h",
+      5.556,
+      false,
+      /<strong class="wx-mid">5\.6 km\/h W<\/strong>/,
+    ],
+    ["1.54", "m/s", 1.54, true, /<strong class="wx-mid">Calm<\/strong>/],
+    ["unavailable", "mph", null, false, /<strong class="wx-mid">— W<\/strong>/],
+    ["0", "", 0, false, /<strong class="wx-mid">0\.0 W<\/strong>/],
+  ] as const) {
+    const fixture = new FixtureCard(state, unit);
     const snapshot = JSON.stringify(fixture);
-    assert.deepEqual(
-      Overview.prototype.reading.call(
-        Object.assign(Object.create(Overview.prototype), fixture),
-        "wind",
-      ),
-      { value: reading, unit: "mph" },
-    );
-    assert.match(
-      Wind.prototype.render.call(
-        Object.assign(Object.create(Wind.prototype), fixture),
-      ),
-      rendered,
-    );
+    const overview = Object.assign(Object.create(Overview.prototype), fixture);
+    assert.deepEqual(overview.reading("wind"), { value: reading, unit });
+    const weather = overview.weatherData();
+    assert.equal(weather.direction, "W"); // Raw metadata is still available.
+    for (const output of [
+      overview.render(),
+      overview.details("weather").body,
+    ]) {
+      assert.equal(
+        output.includes('aria-label="Wind: calm"'),
+        calm,
+        state + unit,
+      );
+      if (calm) assert.doesNotMatch(output, /Wind[^"]*from W/);
+    }
+
+    const wind = Object.assign(Object.create(Wind.prototype), fixture);
+    const output = wind.render();
+    assert.match(output, rendered, state + unit);
+    assert.equal(output.includes('class="wx-needle"'), !calm);
+    assert.equal(output.includes("270° · From W"), !calm);
+    if (calm) assert.match(output, /<span>Gust<\/span><strong>Calm<\/strong>/);
     assert.equal(JSON.stringify(fixture), snapshot);
   }
+});
+
+test("daily Max Gust uses the largest actual observation today without rounding or changing chart data", () => {
+  const fixture = new FixtureCard("2", "kn");
+  const current = Date.now();
+  const today = Date.parse(new Date(current).toISOString().slice(0, 10));
+  const history = Object.freeze([
+    Object.freeze([today - 1, 50]),
+    Object.freeze([today, 2.99]),
+  ]);
+  const series = Object.freeze({ [gust]: history, [speed]: history });
+  const wind = Object.assign(Object.create(Wind.prototype), fixture, {
+    gust: Object.freeze({ rawById: series }),
+  });
+  const snapshot = JSON.stringify(wind);
+  assert.match(wind.render(), /<span>Max Gust<\/span><strong>Calm<\/strong>/);
+  assert.equal(JSON.stringify(wind), snapshot);
+  wind.gust = Object.freeze({
+    rawById: Object.freeze({
+      [gust]: Object.freeze([Object.freeze([today, 3])]),
+    }),
+  });
+  assert.match(wind.render(), /<span>Max Gust<\/span><strong>3 kn<\/strong>/);
 });

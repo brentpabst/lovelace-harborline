@@ -388,5 +388,6 @@ if (
     type: "harborline-page-heading",
     name: "Harborline Page Heading",
     description: "A reusable heading with optional YAML-configured controls.",
+    preview: true,
   });
 }
