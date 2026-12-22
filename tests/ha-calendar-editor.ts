@@ -32,38 +32,64 @@ export async function verifyCalendarEditor(
   const entities = editor.locator("ha-selector-object").first();
   await entities.getByRole("button", { name: "Add", exact: true }).click();
   const rowEditor = page.locator("dialog-form").last();
-  const field = rowEditor.locator("ha-selector-entity").first();
+  // The native dialog can keep inactive forms mounted while its stack changes.
+  const form = rowEditor.locator("ha-form:not([hidden])");
+  const field = form.locator("ha-selector-entity").first();
   const pickerField = field.locator("ha-entity-picker");
-  const search = field
-    .locator("ha-generic-picker input")
+  const combo = field.locator("ha-picker-combo-box");
+  const search = combo
+    .locator("ha-input-search input")
     .filter({ visible: true });
-  // A different HA form instance can be rendered after selecting the
-  // entity. Read the current form data via a live Locator (not a captured
-  // ElementHandle), then prove the row actually persists below.
   const selected = () =>
-    rowEditor
-      .locator("ha-form")
-      .first()
-      .evaluate(
-        (element) =>
-          (element as HTMLElement & { data?: { entity?: string } }).data
-            ?.entity,
-      );
+    form.evaluate(
+      (element) =>
+        (element as HTMLElement & { data?: { entity?: string } }).data?.entity,
+    );
   await pickerField.click();
+  await search.waitFor({ state: "visible" });
+  // HA signals the popup as shown after its opening transition. Do not select
+  // a row while the list is animating or before its current search is applied.
+  const openDeadline = Date.now() + 10000;
+  let shown: boolean;
+  do {
+    shown = await combo.evaluate(
+      (element) =>
+        (element as HTMLElement & { shown?: boolean }).shown === true,
+    );
+    if (shown) break;
+    await page.waitForTimeout(100);
+  } while (Date.now() < openDeadline);
+  assert(shown, "Native calendar picker must be fully opened");
   await search.fill(entity);
-  await field
-    .locator("ha-picker-combo-box ha-list-item-option")
-    .filter({ hasText: demoCalendar.name })
-    .first()
-    .click();
+  const options = combo
+    .locator("ha-list-item-option")
+    .filter({ visible: true });
+  const matching = options.filter({ hasText: demoCalendar.name });
+  await matching.waitFor({ state: "visible" });
+  // An exact registered entity, not a similarly named result. The native
+  // combobox handles Enter on its single result without pointer retargeting.
+  assert.equal(await options.count(), 1, "Unique calendar search result");
+  assert.equal(
+    await matching.evaluate(
+      (element) => (element as HTMLElement & { value?: string }).value,
+    ),
+    entity,
+    "Calendar picker result must be the registered fixture entity",
+  );
+  await search.press("Enter");
   await search.waitFor({ state: "hidden" });
-  const selectionDeadline = Date.now() + 5000;
+  const selectionDeadline = Date.now() + 10000;
   let actual: string | undefined;
   do {
     actual = await selected();
     if (actual === entity) break;
     await page.waitForTimeout(100);
   } while (Date.now() < selectionDeadline);
+  const pickerValue = await field.evaluate(
+    (element) => (element as HTMLElement & { value?: string }).value,
+  );
+  console.log("Native calendar selection", { pickerValue, formValue: actual });
+  assert.equal(pickerValue, entity, "Native calendar entity selector value");
   assert.equal(
     actual,
     entity,
