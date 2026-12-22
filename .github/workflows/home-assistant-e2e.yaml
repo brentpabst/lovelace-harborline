@@ -4,8 +4,17 @@ on:
   pull_request:
     paths:
       - examples/native-layout-comparison.yaml
+      - tests/ha-disposable.ts
+      - tests/ha-*-editor*.ts
+      - src/features/**
+      - src/ui/**
   push:
-    branches: ["feat/3-disposable-ha-e2e"]
+    branches:
+      - feat/3-disposable-ha-e2e
+      - feat/20-camera-editor
+      - feat/20-appliance-editor
+      - feat/20-read-only-editors
+      - feat/20-calendar-editor
 permissions:
   contents: read
 jobs:

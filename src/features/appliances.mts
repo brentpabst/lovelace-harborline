@@ -1,10 +1,20 @@
 import {
+  recorderHistoryGroups,
+  recorderHistoryPath,
+} from "../recorder-history.mjs";
+import {
   attachHarborlineCardType,
   mobileLayoutReady,
   makeDrawerHeader,
+  bindDrawerLifecycle,
+  showDrawer,
 } from "../ui/drawers.mjs";
-import { connect, createCardShell } from "../ui/chrome.mjs";
-import { makeCardHeader, sharedStylesheet } from "../ui/card-shell.mjs";
+import {
+  connect,
+  createCardShell,
+  makeCardHeader,
+  sharedStylesheet,
+} from "../ui/chrome.mjs";
 import type { HomeAssistant } from "../types.js";
 import type {
   ApplianceConfig,
@@ -17,7 +27,7 @@ import type {
 } from "./appliance-types.js";
 interface ApplianceHass extends Pick<HomeAssistant, "config" | "themes"> {
   states: ApplianceStates;
-  callApi?(method: "GET", path: string): Promise<ApplianceEntity[][]>;
+  callApi?(method: "GET", path: string): Promise<unknown>;
   callService(
     domain: "select" | "button",
     service: "select_option" | "press",
@@ -48,20 +58,19 @@ type Stage = [phase: string, label: string, icon: string];
 
 const css = new URL("../styles/appliance-card.css", import.meta.url);
 const detailsCss = new URL("../styles/appliance-drawer.css", import.meta.url);
-const dishwasherHistory = new Map<string, FinishLookup>();
-export function lastProgramEnd(
-  rows: ApplianceEntity[][],
-  start: number,
-  end: number,
-) {
-  const recorded = Array.isArray(rows) && Array.isArray(rows[0]) ? rows[0] : [];
+export function lastProgramEnd(rows: unknown, start: number, end: number) {
+  const recorded = recorderHistoryGroups(rows)[0] ?? [];
   const candidates = recorded
     .filter((r) => r.state === "program_ended")
     .map((r) => timestamp(r.last_changed || r.last_updated))
     .filter((t) => t > start + 1000 && t <= end);
   return candidates.length ? Math.max(...candidates) : NaN;
 }
-function findDishwasherFinish(hass: ApplianceHass, entity: string) {
+function findDishwasherFinish(
+  hass: ApplianceHass,
+  entity: string,
+  dishwasherHistory: Map<string, FinishLookup>,
+) {
   const state = hass.states[entity];
   if (
     !state ||
@@ -76,13 +85,11 @@ function findDishwasherFinish(hass: ApplianceHass, entity: string) {
   if (prior?.marker === marker && (prior.running || prior.retryAt > now))
     return prior.work;
   const item: FinishLookup = { marker, running: true, retryAt: Infinity };
-  const qs = new URLSearchParams({
-    filter_entity_id: entity,
-    minimal_response: "1",
-    no_attributes: "1",
-    end_time: new Date(now).toISOString(),
+  const url = recorderHistoryPath(start, [entity], {
+    minimalResponse: "1",
+    noAttributes: "1",
+    end: now,
   });
-  const url = `history/period/${new Date(start).toISOString()}?${qs}`;
   item.work = Promise.resolve()
     .then(() => hass.callApi("GET", url))
     .then((rows) => lastProgramEnd(rows, start, now))
@@ -133,16 +140,16 @@ const stageIndexes: Partial<Record<string, number>> = {
 };
 const timestamp = (s: unknown) =>
   typeof s === "string" && s.includes("T") ? Date.parse(s) : NaN;
-const washerWaterCache = new Map<string, WaterLookup>();
 const waterSetting = (s: unknown) =>
   fine(s) &&
   !["not selected", "not available"].includes(String(s).toLowerCase())
     ? readable(s)
     : "";
-export function priorWasherWater(response: ApplianceEntity[][], start: number) {
-  if (!Number.isFinite(start) || !Array.isArray(response?.[0])) return "";
+export function priorWasherWater(response: unknown, start: number) {
+  if (!Number.isFinite(start)) return "";
+  const [rows = []] = recorderHistoryGroups(response);
   return (
-    response[0]
+    rows
       .filter(
         (row) =>
           row.state === "on" && timestamp(row.attributes?.start_time) === start,
@@ -155,7 +162,11 @@ export function priorWasherWater(response: ApplianceEntity[][], start: number) {
       .sort((a, b) => b.time - a.time)[0]?.value || ""
   );
 }
-function recoverWasherWater(hass: ApplianceHass, entity: string) {
+function recoverWasherWater(
+  hass: ApplianceHass,
+  entity: string,
+  washerWaterCache: Map<string, WaterLookup>,
+) {
   const machine = hass.states[entity],
     start = timestamp(machine?.attributes?.start_time),
     now = Date.now();
@@ -184,17 +195,9 @@ function recoverWasherWater(hass: ApplianceHass, entity: string) {
     typeof hass.callApi !== "function"
   )
     return cached;
-  const query = new URLSearchParams({
-    filter_entity_id: entity,
-    end_time: new Date(now).toISOString(),
-  });
+  const path = recorderHistoryPath(start, [entity], { end: now });
   cached.work = Promise.resolve()
-    .then(() =>
-      hass.callApi(
-        "GET",
-        `history/period/${new Date(start).toISOString()}?${query}`,
-      ),
-    )
+    .then(() => hass.callApi("GET", path))
     .then((rows) => {
       if (!cached.value) cached.value = priorWasherWater(rows, start);
     })
@@ -671,8 +674,10 @@ class HarborlineApplianceCycleCard extends HTMLElement {
   declare latest: ReturnType<typeof applianceState>;
   declare runPhases: PhaseRecord | null;
   declare recordedEnd: number;
-  declare finishRequest: Promise<number>;
-  declare waterRequest: Promise<void>;
+  private waterRequest?: Promise<void>;
+  private finishRequest?: Promise<number>;
+  private readonly washerWater = new Map<string, WaterLookup>();
+  private readonly dishwasherHistory = new Map<string, FinishLookup>();
 
   constructor() {
     super();
@@ -695,9 +700,48 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       this.root,
     );
   }
+  static getConfigForm() {
+    return {
+      schema: [
+        { name: "title", selector: { text: {} } },
+        {
+          name: "kind",
+          required: true,
+          selector: {
+            select: {
+              mode: "list",
+              options: [
+                { value: "washer", label: "Washer" },
+                { value: "dryer", label: "Dryer" },
+                { value: "dishwasher", label: "Dishwasher" },
+              ],
+            },
+          },
+        },
+        { name: "entity", required: true, selector: { entity: {} } },
+      ],
+      computeLabel: ({ name }: { name: string }) =>
+        ({ kind: "Appliance type", entity: "Status entity" })[name],
+      computeHelper: ({ name }: { name: string }) =>
+        name === "entity"
+          ? "Choose the entity that reports the cycle state. Configure optional readings and device controls in YAML."
+          : undefined,
+    };
+  }
   setConfig(c: ApplianceConfig) {
     if (!c.entity || !["washer", "dryer", "dishwasher"].includes(c.kind))
       throw Error("Appliance kind and status entity are required.");
+    if (
+      this.config &&
+      (c.entity !== this.config.entity || c.kind !== this.config.kind)
+    ) {
+      this.washerWater.clear();
+      this.dishwasherHistory.clear();
+      this.waterRequest = undefined;
+      this.finishRequest = undefined;
+      this.recordedEnd = NaN;
+      this.runPhases = null;
+    }
     this.config = c;
     this.paint();
   }
@@ -719,23 +763,25 @@ class HarborlineApplianceCycleCard extends HTMLElement {
   getCardSize() {
     return 4;
   }
+  getGridOptions() {
+    return { columns: 12, rows: "auto" };
+  }
   openDetails() {
     if (!this.config?.entity || !this._hass) return;
     if (this.sheet?.open) return;
     const dlg = el("dialog", "harborline-appliance-sheet");
     const titleId = "harborline-appliance-heading-" + ++sheetCounter;
     dlg.setAttribute("aria-labelledby", titleId);
-    dlg.addEventListener("close", () => {
-      dlg.remove();
-      if (this.sheet === dlg) {
+    bindDrawerLifecycle(dlg, {
+      backdrop: "surface",
+      onClose: () => {
+        dlg.remove();
+        if (this.sheet !== dlg) return;
         this.sheet = null;
         this.sheetSig = null;
         this.sheetToast = "";
-        this.root.querySelector("button")?.focus({ preventScroll: true });
-      }
-    });
-    dlg.addEventListener("click", (e) => {
-      if (e.target === dlg) dlg.close();
+        return this.root.querySelector("button");
+      },
     });
     this.shadowRoot.append(dlg);
     if (!getComputedStyle(dlg).getPropertyValue("--sheet-surface").trim()) {
@@ -747,8 +793,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     this.sheetTitleId = titleId;
     this.sheetSig = null;
     this.updateSheet(this.latest);
-    dlg.showModal();
-    dlg.querySelector<HTMLElement>(".close-sheet")?.focus();
+    showDrawer(dlg, dlg.querySelector<HTMLElement>(".close-sheet"));
   }
   openHistory() {
     const id = this.config.entity;
@@ -799,22 +844,16 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     ) {
       const record = this.runPhases;
       record.queried = true;
-      const q = new URLSearchParams({
-        filter_entity_id: c.phase_entity,
-        minimal_response: "1",
-        no_attributes: "1",
-        include_start_time_state: "0",
+      const path = recorderHistoryPath(t, [c.phase_entity], {
+        minimalResponse: "1",
+        noAttributes: "1",
+        includeStartTimeState: "0",
       });
       Promise.resolve()
-        .then(() =>
-          this._hass.callApi(
-            "GET",
-            `history/period/${new Date(t).toISOString()}?${q}`,
-          ),
-        )
+        .then(() => this._hass.callApi("GET", path))
         .then((rows) => {
           if (this.runPhases !== record) return;
-          for (const row of rows?.[0] || []) {
+          for (const row of recorderHistoryGroups(rows)[0] ?? []) {
             if (timestamp(row.last_changed || row.last_updated) >= t)
               record.seen.add(normalizePhase(row.state));
           }
@@ -1113,7 +1152,9 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     if (gate && !gate(this.shadowRoot, () => this.paint())) return;
     const c = this.config;
     const water =
-      c.kind === "washer" ? recoverWasherWater(this._hass, c.entity) : null;
+      c.kind === "washer"
+        ? recoverWasherWater(this._hass, c.entity, this.washerWater)
+        : null;
     if (water?.work && this.waterRequest !== water.work) {
       this.waterRequest = water.work;
       water.work.then(() => {
@@ -1121,7 +1162,11 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       });
     }
     if (c.kind === "dishwasher") {
-      const work = findDishwasherFinish(this._hass, c.entity);
+      const work = findDishwasherFinish(
+        this._hass,
+        c.entity,
+        this.dishwasherHistory,
+      );
       if (work && this.finishRequest !== work) {
         this.finishRequest = work;
         work.then((t) => {
@@ -1237,14 +1282,15 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     if (focus) open.focus({ preventScroll: true });
   }
 }
-if (!customElements.get("harborline-appliance-cycle-card"))
-  customElements.define(
-    "harborline-appliance-cycle-card",
-    HarborlineApplianceCycleCard,
-  );
-window.customCards = window.customCards || [];
-window.customCards.push({
-  type: "harborline-appliance-cycle-card",
-  name: "Harborline Appliance Cycle",
-  description: "Appliance status and a detail sheet with supported controls.",
-});
+const tag = "harborline-appliance-cycle-card";
+if (!customElements.get(tag)) {
+  customElements.define(tag, HarborlineApplianceCycleCard);
+}
+window.customCards ??= [];
+if (!window.customCards.some((card) => card.type === tag)) {
+  window.customCards.push({
+    type: tag,
+    name: "Harborline Appliance Cycle",
+    description: "Appliance status and a detail sheet with supported controls.",
+  });
+}

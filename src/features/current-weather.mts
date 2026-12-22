@@ -433,8 +433,6 @@ export function createCurrentWeather(
         );
     }
   }
-  if (!customElements.get("harborline-ui-home-weather-editor"))
-    customElements.define("harborline-ui-home-weather-editor", WeatherEditor);
   return class CurrentWeather extends Base {
     declare forecasts: Record<
       "daily" | "hourly",
@@ -446,7 +444,9 @@ export function createCurrentWeather(
     static stylesheet = "styles/cards/current-weather-day-night.css";
     static extraStylesheets = ["styles/cards/weather-ambient-glimpse-hit.css"];
     static getConfigElement() {
-      return document.createElement("harborline-ui-home-weather-editor");
+      const tag = "harborline-ui-home-weather-editor";
+      if (!customElements.get(tag)) customElements.define(tag, WeatherEditor);
+      return document.createElement(tag);
     }
     static getStubConfig(): WeatherConfig {
       return { title: "Current Weather" };

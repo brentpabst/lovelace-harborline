@@ -1,3 +1,7 @@
+import {
+  recorderHistoryGroups,
+  recorderHistoryPath,
+} from "../recorder-history.mjs";
 import { choiceButton, renderCardShell } from "../ui/chrome.mjs";
 import { isCalmWind, weatherNumber as n } from "../weather-reading.mjs";
 type Point = [timestamp: number, value: number | null];
@@ -23,15 +27,27 @@ type StationDependencies = {
   clearSectionStyles: (card: any) => void;
 };
 // Independently reusable cards for a Home Assistant Sections weather view.
-export function registerStationCards({
-  Base,
-  Weather,
-  html,
-  localDate,
-  entityId,
-  syncSectionStyles,
-  clearSectionStyles,
-}: StationDependencies) {
+export type StationCardTag =
+  | "harborline-ui-station-heading"
+  | "harborline-ui-station-local"
+  | "harborline-ui-station-rain"
+  | "harborline-ui-station-history"
+  | "harborline-ui-station-camera"
+  | "harborline-ui-station-forecast"
+  | "harborline-weather-trend";
+
+export function registerStationCards(
+  {
+    Base,
+    Weather,
+    html,
+    localDate,
+    entityId,
+    syncSectionStyles,
+    clearSectionStyles,
+  }: StationDependencies,
+  only?: StationCardTag,
+) {
   const words = (input) =>
     typeof input === "string" && !["unavailable", "unknown"].includes(input)
       ? input.replace(/_/g, " ")
@@ -129,38 +145,42 @@ export function registerStationCards({
     rain: ["Rain", [["precipitation_rate", "Rain rate"]]],
     light: ["Light", [["illuminance", "Illuminance"]]],
   };
-  const horizons = [6, 24, 168],
-    histCache = new Map();
+  const horizons = [6, 24, 168];
+  const historyByClient = new WeakMap<
+    object,
+    Map<string, { until: number; request: Promise<HistoryRecord> }>
+  >();
   async function observedHistory(
-    hass: { callApi(method: string, path: string): Promise<unknown> },
+    hass: {
+      connection?: object;
+      callApi(method: string, path: string): Promise<unknown>;
+    },
     ids: string[],
     hours: number,
   ): Promise<HistoryRecord> {
+    const client = hass.connection ?? hass;
+    let histCache = historyByClient.get(client);
+    if (!histCache) {
+      histCache = new Map();
+      historyByClient.set(client, histCache);
+    }
     const key = hours + "|" + ids.join(","),
       cached = histCache.get(key);
     if (cached?.until > Date.now()) return cached.request;
     const end = Date.now(),
       start = end - hours * 3600000;
-    const param = new URLSearchParams({
-      filter_entity_id: ids.join(","),
-      end_time: new Date(end).toISOString(),
-      minimal_response: "",
-      no_attributes: "",
+    const path = recorderHistoryPath(start, ids, {
+      end,
+      minimalResponse: "",
+      noAttributes: "",
+      encodeStart: true,
     });
     const request = Promise.resolve()
-      .then(() =>
-        hass.callApi(
-          "GET",
-          "history/period/" +
-            encodeURIComponent(new Date(start).toISOString()) +
-            "?" +
-            param,
-        ),
-      )
+      .then(() => hass.callApi("GET", path))
       .then((rows) => {
         const all: Record<string, Point[]> = {},
           rawById: Record<string, Point[]> = {};
-        for (const group of Array.isArray(rows) ? rows : []) {
+        for (const group of recorderHistoryGroups(rows)) {
           const id = group?.[0]?.entity_id;
           if (!ids.includes(id)) continue;
           const stride = Math.max(1, Math.ceil(group.length / 400)),
@@ -183,11 +203,12 @@ export function registerStationCards({
         return { all, rawById, start, end, error: false };
       })
       .catch(() => {
-        histCache.delete(key);
+        if (histCache.get(key)?.request === request) histCache.delete(key);
         return { all: {}, start, end, error: true };
       });
     histCache.set(key, { until: Date.now() + 300000, request });
-    if (histCache.size > 45) histCache.delete(histCache.keys().next().value);
+    const oldest = histCache.keys().next().value;
+    if (histCache.size > 45 && oldest !== undefined) histCache.delete(oldest);
     return request;
   }
   function linePaths(
@@ -906,25 +927,6 @@ export function registerStationCards({
         : renderWindStation.call(this);
     }
   }
-  if (!customElements.get("harborline-weather-trend"))
-    customElements.define(
-      "harborline-weather-trend",
-      StationTrend as unknown as CustomElementConstructor,
-    );
-  ((
-    window as Window & {
-      customCards?: {
-        type: string;
-        name: string;
-        preview?: boolean;
-        description?: string;
-      }[];
-    }
-  ).customCards ??= []).push({
-    type: "harborline-weather-trend",
-    name: "Harborline Weather · Station trend",
-    description: "Wind and sunlight presentations of one station trend.",
-  });
   class CameraStation extends StationCard {
     constructor() {
       super();
@@ -947,6 +949,15 @@ export function registerStationCards({
     get hass() {
       return super.hass;
     }
+    update() {
+      super.update();
+      // On phone widths the shared paint gate can create the mount after connection.
+      const target = this.content?.querySelector(".wx-camera-mount");
+      if (target && target !== this.mountTarget) {
+        this.mountTarget = target;
+        void this.mountCamera();
+      }
+    }
     connectedCallback() {
       super.connectedCallback();
       this.sizeObserver ??= new ResizeObserver(() => this.resizePlayer());
@@ -955,6 +966,7 @@ export function registerStationCards({
     }
     disconnectedCallback() {
       this.sizeObserver?.disconnect();
+      this.mountTarget = null;
       this.player?.remove();
       this.player = null;
       this.mounting = false;
@@ -1393,43 +1405,31 @@ export function registerStationCards({
       );
     }
   }
-  const cards: [string, unknown, string][] = [
-    ["station-heading", StationHeader, "Weather page heading"],
-    ["station-local", LocalConditions, "Local conditions"],
-    ["station-rain", RainStation, "Station rain & lightning"],
-    ["station-history", History, "Station history"],
-    ["station-camera", CameraStation, "Sky camera"],
-    ["station-forecast", Forecast, "Forecast strip"],
+  const cards: [StationCardTag, unknown, string, string?][] = [
+    [
+      "harborline-weather-trend",
+      StationTrend,
+      "Station trend",
+      "Wind and sunlight presentations of one station trend.",
+    ],
+    ["harborline-ui-station-heading", StationHeader, "Weather page heading"],
+    ["harborline-ui-station-local", LocalConditions, "Local conditions"],
+    ["harborline-ui-station-rain", RainStation, "Station rain & lightning"],
+    ["harborline-ui-station-history", History, "Station history"],
+    ["harborline-ui-station-camera", CameraStation, "Sky camera"],
+    ["harborline-ui-station-forecast", Forecast, "Forecast strip"],
   ];
-  for (const [type, Ctor, name] of cards) {
-    const tag = "harborline-ui-" + type;
+  for (const [tag, Ctor, name, description] of cards) {
+    if (only && only !== tag) continue;
     if (!customElements.get(tag))
       customElements.define(tag, Ctor as CustomElementConstructor);
-    if (
-      !(
-        window as Window & {
-          customCards?: {
-            type: string;
-            name: string;
-            preview?: boolean;
-            description?: string;
-          }[];
-        }
-      ).customCards.some((c) => c.type === tag)
-    )
-      (
-        window as Window & {
-          customCards?: {
-            type: string;
-            name: string;
-            preview?: boolean;
-            description?: string;
-          }[];
-        }
-      ).customCards.push({
+    window.customCards ??= [];
+    if (!window.customCards.some((card) => card.type === tag)) {
+      window.customCards.push({
         type: tag,
         name: "Harborline Weather · " + name,
-        preview: false,
+        ...(description ? { description } : { preview: false }),
       });
+    }
   }
 }

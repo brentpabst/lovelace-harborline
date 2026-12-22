@@ -14,14 +14,139 @@ import {
   readFile,
   writeFile,
 } from "node:fs/promises";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { unzipSync } from "fflate";
+import { parse, stringify } from "yaml";
+import { standaloneArtifacts } from "../scripts/package-card.ts";
 import { setTimeout as delay } from "node:timers/promises";
-import { parse } from "yaml";
 import { configuration, fixtures, image, route } from "./ha-fixtures.ts";
+import { headerProfile } from "./ha-heading-profile.ts";
 import { checkoutDemo, resolveExample } from "../scripts/release-model.ts";
 
 const root = process.cwd();
 const nativeLayout = process.env.HARBORLINE_NATIVE_LAYOUT === "1";
+const headerProof = process.env.HARBORLINE_HEADER_PROOF;
+const themeRoot =
+  headerProof || process.env.HARBORLINE_VERIFY_THEME === "1"
+    ? resolve(root, ".local/proof-theme")
+    : undefined;
+const fixtureRoot = headerProof ? resolve(root, ".local/proof-cards") : root;
+const selected = process.env.HARBORLINE_STANDALONE;
+const standalone = standaloneArtifacts.find(({ tag }) => tag === selected);
+assert(!selected || standalone, "Unknown standalone card artifact");
+const nativeStandaloneConfig: Record<string, object> = {
+  "harborline-ui-home-calendar": {
+    title: "Fixture calendar",
+    entity: "calendar.harborline_example_events",
+  },
+  "harborline-ui-home-assist": {
+    title: "Fixture Assist",
+    start_listening: false,
+  },
+  "harborline-ui-home-security": {
+    title: "Fixture security",
+    alarm: "alarm_control_panel.harborline_example_panel",
+    read_only: true,
+  },
+  "harborline-ui-security-entry-points": {
+    read_only: true,
+    filter: "attention",
+    groups: {
+      doors: [
+        {
+          entity: "binary_sensor.harborline_example_offline_door",
+          name: "Fixture door",
+        },
+      ],
+    },
+  },
+  "harborline-ui-home-team-tracker": {
+    entity: "sensor.harborline_example_scoreboard",
+  },
+  "harborline-ui-home-team-scoreboard": {
+    entity: "sensor.harborline_example_scoreboard",
+  },
+  "harborline-ui-home-weather-alert-banner": {
+    nws: "sensor.harborline_example_active_alerts",
+  },
+  "harborline-ui-station-history": {
+    entities: { temperature: "sensor.harborline_example_station_temperature" },
+  },
+  "harborline-weather-trend": {
+    presentation: "wind",
+    entities: { wind_speed: "sensor.harborline_example_station_wind_speed" },
+  },
+  "harborline-ui-station-camera": {
+    entity: "camera.harborline_example_unavailable",
+    title: "Standalone sky camera",
+  },
+  "harborline-ui-station-rain": {
+    entities: {
+      precipitation_today:
+        "sensor.harborline_example_station_precipitation_today",
+    },
+  },
+  "harborline-ui-station-forecast": {
+    entity: "weather.harborline_example_forecast",
+    period: "hourly",
+  },
+  "harborline-security-cameras": {
+    cameras: ["camera.harborline_example_unavailable"],
+  },
+  "harborline-security-timeline": {
+    sources: [
+      {
+        entity: "binary_sensor.harborline_example_sample_contact",
+        role: "door",
+        label: "Standalone contact",
+      },
+    ],
+  },
+  "harborline-page-heading": {
+    title: "Standalone header",
+    slots: {
+      status: {
+        type: "custom:mushroom-entity-card",
+        entity: "sensor.harborline_example_station_temperature",
+      },
+    },
+    fallbacks: {
+      status: {
+        card: {
+          type: "tile",
+          entity: "sensor.harborline_example_station_temperature",
+          name: "Native fallback reading",
+        },
+      },
+    },
+  },
+  "harborline-ui-home-desktop-climate": {
+    title: "Standalone climate",
+    zones: [
+      { entity: "climate.harborline_example_studio", name: "Fixture studio" },
+    ],
+  },
+  "harborline-ui-security-alarm-panel": {
+    title: "Standalone alarm",
+    alarm: "alarm_control_panel.harborline_example_panel",
+    read_only: true,
+  },
+  "harborline-appliance-cycle-card": {
+    title: "Standalone washer",
+    kind: "washer",
+    entity: "sensor.harborline_example_washer",
+    phase_entity: "sensor.harborline_example_washer_phase",
+    program_entity: "sensor.harborline_example_washer_program",
+  },
+};
+const profileName = process.env.HARBORLINE_DISPOSABLE_PROFILE;
+assert(!profileName || profileName === "header", "Unknown disposable profile");
+const profile = profileName === "header" ? headerProfile : undefined;
+const mushroomModule = process.env.HARBORLINE_TEST_MUSHROOM_MODULE;
+assert(
+  !mushroomModule || profile,
+  "Mushroom fixture requires the header profile",
+);
 const check = spawnSync(
   "docker",
   ["version", "--format", "{{.Server.Version}}"],
@@ -88,9 +213,9 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
     process.exit(signal === "SIGINT" ? 130 : 143);
   });
 }
-function runCheck(env: NodeJS.ProcessEnv) {
+function runCheck(script: string, env: NodeJS.ProcessEnv) {
   return new Promise<void>((resolveRun, rejectRun) => {
-    const child = spawn(process.execPath, ["tests/browser.ts"], {
+    const child = spawn(process.execPath, [script], {
       cwd: root,
       env,
       stdio: "inherit",
@@ -106,13 +231,86 @@ function runCheck(env: NodeJS.ProcessEnv) {
 try {
   docker(["pull", image], 600000);
   await mkdir(resolve(volume, "www"), { recursive: true });
-  await cp(resolve(root, "dist"), resolve(volume, "www/harborline"), {
-    recursive: true,
-  });
-  const exportedDashboard = resolveExample(
-    checkoutDemo(),
-    "/local/harborline/assets",
-  );
+  const target = resolve(volume, "www/harborline");
+  if (standalone) {
+    const archive = unzipSync(
+      await readFile(resolve(root, "release", standalone.file)),
+    );
+    assert(
+      Object.hasOwn(archive, standalone.entry),
+      "Missing packaged card entry",
+    );
+    assert(
+      !Object.hasOwn(archive, "harborline.js"),
+      "Suite must not be installed",
+    );
+    for (const [path, bytes] of Object.entries(archive)) {
+      assert(
+        !path.startsWith("/") &&
+          path
+            .split("/")
+            .every((part) =>
+              /^[A-Za-z0-9_-]+(?:[.][A-Za-z0-9_-]+)*$/.test(part),
+            ),
+        "Invalid package member",
+      );
+      const file = resolve(target, path);
+      await mkdir(dirname(file), { recursive: true });
+      await writeFile(file, bytes);
+    }
+  } else {
+    await cp(resolve(fixtureRoot, "dist"), target, { recursive: true });
+  }
+  const exportedDashboard =
+    profile?.dashboard ??
+    (standalone
+      ? {
+          views: [
+            {
+              type: "sections",
+              path: "home",
+              title: "Standalone test",
+              sections: [
+                {
+                  type: "grid",
+                  cards: [
+                    {
+                      type: "custom:" + standalone.tag,
+                      ...(nativeStandaloneConfig[standalone.tag] ?? {
+                        entity: "weather.harborline_example_forecast",
+                        title: "Standalone Weather",
+                        ambient_motion: false,
+                      }),
+                    },
+                    ...(standalone.tag === "harborline-weather-trend"
+                      ? [
+                          {
+                            type: "custom:" + standalone.tag,
+                            presentation: "sky",
+                            entities: {
+                              illuminance:
+                                "sensor.harborline_example_sky_light",
+                            },
+                          },
+                        ]
+                      : []),
+                  ],
+                },
+              ],
+            },
+          ],
+        }
+      : resolveExample(
+          headerProof
+            ? JSON.parse(
+                await readFile(
+                  resolve(fixtureRoot, "dashboards/harborline.example.json"),
+                  "utf8",
+                ),
+              )
+            : checkoutDemo(),
+          "/local/harborline/assets",
+        ));
   assert(
     Array.isArray(exportedDashboard.views),
     "Missing dashboard views in public example",
@@ -140,7 +338,44 @@ try {
         : exportedDashboard,
     ),
   );
-  await writeFile(resolve(volume, "configuration.yaml"), configuration({}));
+  const themes = themeRoot
+    ? parse(
+        await readFile(resolve(themeRoot, "themes/harborline.yaml"), "utf8"),
+      )
+    : {};
+  const baseConfig = configuration(themes);
+  const config: { lovelace: { resources: { url: string; type: string }[] } } =
+    parse(baseConfig);
+  if (standalone)
+    config.lovelace.resources = [
+      { url: "/local/harborline/" + standalone.entry, type: "module" },
+    ];
+  if (profile) {
+    config.lovelace.resources = [{ url: profile.resource, type: "module" }];
+    if (mushroomModule) {
+      await cp(mushroomModule, resolve(volume, "www/fixture-mushroom.js"));
+      config.lovelace.resources.unshift({
+        url: "/local/fixture-mushroom.js",
+        type: "module",
+      });
+    }
+  }
+  if (themeRoot) {
+    await cp(
+      resolve(themeRoot, "assets/fonts"),
+      resolve(volume, "www/harborline-fonts"),
+      { recursive: true },
+    );
+    config.lovelace.resources.push({
+      url: "/local/harborline-fonts/fonts.js",
+      type: "module",
+    });
+  }
+  await writeFile(
+    resolve(volume, "configuration.yaml"),
+    standalone || themeRoot || profile ? stringify(config) : baseConfig,
+  );
+
   // Docker does not publish host ports for containers on an internal-only network.
   // Use a dedicated bridge with only the randomly assigned loopback port published.
   docker(["network", "create", "--driver", "bridge", name]);
@@ -251,7 +486,47 @@ try {
       "Onboarding step " + step.step + " failed: HTTP " + response.status,
     );
   }
-  for (const [entity, state] of Object.entries(fixtures())) {
+  if (themeRoot) {
+    const result = await request(
+      "/api/services/frontend/set_theme",
+      json({ name: "Harborline", name_dark: "Harborline" }, authorization),
+    );
+    assert(
+      result.ok,
+      "Harborline default theme could not be selected: HTTP " + result.status,
+    );
+  }
+  const fixtureClock = themeRoot
+    ? Date.parse("2026-12-01T15:14:13Z")
+    : Date.now();
+  const fixtureStates = {
+    ...fixtures(fixtureClock),
+    "sensor.harborline_example_sky_light": {
+      state: "125",
+      attributes: { unit_of_measurement: "lx" },
+    },
+    "sensor.harborline_example_active_alerts": {
+      state: "1",
+      attributes: {},
+    },
+    "binary_sensor.harborline_example_offline_door": {
+      state: "unavailable",
+      attributes: { device_class: "door" },
+    },
+    "sensor.harborline_example_scoreboard": {
+      state: "IN",
+      attributes: {
+        sport: "hockey",
+        team_abbr: "EXA",
+        opponent_abbr: "EXB",
+        team_score: 2,
+        opponent_score: 1,
+        clock: "5:20",
+        quarter: 2,
+      },
+    },
+  };
+  for (const [entity, state] of Object.entries(fixtureStates)) {
     const response = await request(
       "/api/states/" + entity,
       json(state, authorization),
@@ -291,6 +566,103 @@ try {
       }
       await delay(1000);
     }
+  }
+  if (selected === "harborline-security-timeline") {
+    const opened = await request(
+      "/api/states/binary_sensor.harborline_example_sample_contact",
+      json(
+        { state: "on", attributes: { device_class: "door" } },
+        authorization,
+      ),
+    );
+    assert(opened.ok, "Could not seed the fictional door event");
+    const contact = "binary_sensor.harborline_example_sample_contact";
+    const start = new Date(Date.now() - 60000).toISOString();
+    const params = new URLSearchParams({ filter_entity_id: contact });
+    const deadline = Date.now() + 20000;
+    let recorded = false;
+    while (Date.now() < deadline) {
+      const response = await request(
+        "/api/history/period/" + start + "?" + params,
+        { headers: authorization },
+      );
+      if (response.ok) {
+        const history = (await response.json()) as { state: string }[][];
+        const states = history.flat().map(({ state }) => state);
+        if (states.includes("off") && states.includes("on")) {
+          recorded = true;
+          break;
+        }
+      }
+      await delay(500);
+    }
+    assert(recorded, "Fictional door transition did not reach native Recorder");
+  }
+  if (
+    selected === "harborline-ui-station-history" ||
+    selected === "harborline-weather-trend"
+  ) {
+    const wind = selected === "harborline-weather-trend";
+    const entity = wind
+      ? "sensor.harborline_example_station_wind_speed"
+      : "sensor.harborline_example_station_temperature";
+    const unit = wind ? "mph" : "°F";
+    const changed = wind ? "12" : "67";
+    const spike = await request(
+      "/api/states/" + entity,
+      json(
+        { state: changed, attributes: { unit_of_measurement: unit } },
+        authorization,
+      ),
+    );
+    assert(spike.ok, "Could not seed fictional Station history");
+    const start = new Date(Date.now() - 60000).toISOString();
+    const params = new URLSearchParams({ filter_entity_id: entity });
+    const deadline = Date.now() + 20000;
+    let recorded = false;
+    while (Date.now() < deadline) {
+      const response = await request(
+        "/api/history/period/" + start + "?" + params,
+        { headers: authorization },
+      );
+      if (response.ok) {
+        const history = (await response.json()) as { state: string }[][];
+        const states = history.flat().map(({ state }) => state);
+        if (states.includes(wind ? "8" : "66") && states.includes(changed)) {
+          recorded = true;
+          break;
+        }
+      }
+      await delay(500);
+    }
+    assert(
+      recorded,
+      "Fictional station readings did not reach native Recorder",
+    );
+  }
+  for (const [entity, label] of [
+    ["sensor.harborline_example_team", "Demo hockey team"],
+    ["sensor.harborline_example_editor_alerts", "Demo NWS alerts"],
+  ]) {
+    const response = await request(
+      "/api/states/" + entity,
+      json(
+        {
+          state: "1",
+          attributes: {
+            friendly_name: label,
+            ...(label === "Demo NWS alerts"
+              ? { Alerts: [{ Event: "Demo weather advisory" }] }
+              : {}),
+          },
+        },
+        authorization,
+      ),
+    );
+    assert(
+      response.ok,
+      "Read-only editor fixture failed: HTTP " + response.status,
+    );
   }
   // The HTTP onboarding endpoints can become reachable before template platforms finish setup.
   const weatherPath = "/api/states/weather.harborline_example_forecast";
@@ -376,6 +748,68 @@ try {
     }
   }
 
+  const cameraFixture = await request(
+    "/api/states/camera.harborline_example_driveway",
+    json(
+      {
+        state: "idle",
+        attributes: { friendly_name: "Demo driveway", supported_features: 0 },
+      },
+      authorization,
+    ),
+  );
+  assert(cameraFixture.ok, "Synthetic camera state was not installed");
+
+  if (!standalone) {
+    // Record real transitions only in this disposable container's fake contact.
+    const contact = "binary_sensor.harborline_example_sample_contact";
+    for (const state of ["on", "off"]) {
+      const result = await request(
+        "/api/states/" + contact,
+        json(
+          {
+            state,
+            attributes: { device_class: "door", friendly_name: "Demo contact" },
+          },
+          authorization,
+        ),
+      );
+      assert(
+        result.ok,
+        "Fictional contact update failed: HTTP " + result.status,
+      );
+    }
+    const query = new URLSearchParams({
+      filter_entity_id: contact,
+      significant_changes_only: "0",
+    });
+    const history =
+      "/api/history/period/" +
+      new Date(Date.now() - 600000).toISOString() +
+      "?" +
+      query;
+    const deadline = Date.now() + 20000;
+    let rows: string[] = [];
+    let historyStatus = 0;
+    do {
+      const response = await request(history, { headers: authorization });
+      historyStatus = response.status;
+      if (response.ok) {
+        const result = (await response.json()) as { state?: string }[][];
+        rows = result.flat().map((row) => row.state ?? "");
+        if (rows.slice(-3).join(",") === "off,on,off") break;
+      }
+      await delay(400);
+    } while (Date.now() < deadline);
+    assert.deepEqual(
+      rows.slice(-3),
+      ["off", "on", "off"],
+      "Disposable contact history was not recorded (HTTP " +
+        historyStatus +
+        ")",
+    );
+    console.log("PASS actual Recorder history for the fictional contact");
+  }
   console.log(
     "Disposable HA onboarding, fictional states and forecast check passed",
   );
@@ -401,13 +835,24 @@ try {
     }),
     { mode: 0o600 },
   );
-  await runCheck({
+  const browserEnv = {
     ...process.env,
     HARBORLINE_STORAGE: storage,
     HARBORLINE_TEST_ORIGIN: origin,
     HARBORLINE_TEST_ROUTE: route,
     HARBORLINE_NATIVE_NAVIGATION: "1",
-  });
+    HARBORLINE_DISPOSABLE_HA: "1",
+  };
+  if (profile) {
+    await runCheck(profile.verifier, browserEnv);
+  } else if (headerProof) {
+    await runCheck("tests/ha-header-theme-proof.ts", browserEnv);
+  } else if (standalone) {
+    await runCheck("tests/ha-standalone-card.ts", browserEnv);
+  } else {
+    await runCheck("tests/browser.ts", browserEnv);
+    await runCheck("tests/ha-camera-editor.ts", browserEnv);
+  }
 } finally {
   cleanup();
 }

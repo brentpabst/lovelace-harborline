@@ -39,14 +39,8 @@ const page = (title: string, ...sections: JsonObject[]): JsonObject => ({
   max_columns: 3,
   sections,
 });
-const heading = (presentation: string, options: JsonObject = {}) =>
-  place(
-    card("harborline-page", {
-      title: presentation[0].toUpperCase() + presentation.slice(1),
-      presentation,
-      ...options,
-    }),
-  );
+const titleOnlyHeading = (title: string) =>
+  place(card("harborline-page-heading", { title }));
 
 export function makeDemo(): Demo {
   const station = {
@@ -84,7 +78,12 @@ export function makeDemo(): Demo {
     page(
       "Home",
       section(
-        heading("home", { sun_entity: eid("sun", "daylight") }),
+        place(
+          card("harborline-page-heading", {
+            title: "Home",
+            clock: { greeting: true, sun_entity: eid("sun", "daylight") },
+          }),
+        ),
         mobile(
           card("harborline-ui-home-weather-alert-banner", { nws, ...station }),
         ),
@@ -148,11 +147,18 @@ export function makeDemo(): Demo {
     page(
       "Security",
       section(
-        heading("security", {
-          activity: card("harborline-security-timeline", {
-            sources: [{ entity: contact, role: "door", label: "Demo contact" }],
+        place(
+          card("harborline-page-heading", {
+            title: "Security",
+            slots: {
+              actions: card("harborline-security-timeline", {
+                sources: [
+                  { entity: contact, role: "door", label: "Demo contact" },
+                ],
+              }),
+            },
           }),
-        }),
+        ),
         place(
           card("harborline-ui-security-alarm-panel", {
             alarm,
@@ -177,7 +183,7 @@ export function makeDemo(): Demo {
     page(
       "Weather",
       section(
-        heading("weather", station),
+        titleOnlyHeading("Weather"),
         ...paired("observations"),
         ...paired("wind"),
         place(
@@ -208,7 +214,7 @@ export function makeDemo(): Demo {
     page(
       "Appliances",
       section(
-        heading("appliances"),
+        titleOnlyHeading("Appliances"),
         ...paired("washer"),
         place(
           card("harborline-appliance-cycle-card", {

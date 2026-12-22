@@ -1,0 +1,305 @@
+import { sharedStylesheet, styles } from "./chrome.mjs";
+import { HeadingClockContent } from "./page-heading-clock.mjs";
+import type { HeadingClockConfig } from "./page-heading-clock.mjs";
+import { ChildCardHost } from "./child-card-host.mjs";
+import {
+  ActivityDrawerLauncher,
+  activityTimelineReady,
+  attachActivitySectionsSpacing,
+  isActivityConfig,
+} from "./activity-drawer-launcher.mjs";
+import type { ChildSlotResult } from "./child-card-host.mjs";
+import type { HomeAssistant } from "../types.js";
+
+const slotTypes = {
+  status: ["tile", "custom:mushroom-entity-card"],
+  actions: ["button"],
+} as const;
+const names = ["status", "actions"] as const;
+type SlotName = (typeof names)[number];
+type Slot = {
+  slot: HTMLElement;
+  target: HTMLElement;
+  message: HTMLElement;
+  host: ChildCardHost;
+  config: unknown;
+  fallback: unknown;
+  label: string;
+};
+const unavailableLabels = {
+  status: "Status unavailable",
+  actions: "Action unavailable",
+};
+type HeadingConfig = {
+  title?: string;
+  subtitle?: string;
+  clock?: HeadingClockConfig;
+  slots?: Partial<Record<SlotName, unknown>>;
+  fallbacks?: Partial<Record<SlotName, { card?: unknown; label?: string }>>;
+};
+
+function makeSlot(name: SlotName): Slot {
+  const slot = document.createElement("div");
+  slot.className = "page-heading-slot";
+  slot.dataset.headingSlot = name;
+  slot.hidden = true;
+  const target = document.createElement("div");
+  const message = document.createElement("p");
+  message.className = "page-heading-slot-message";
+  message.hidden = true;
+  slot.append(target, message);
+  return {
+    slot,
+    target,
+    message,
+    host: new ChildCardHost(target, slotTypes[name]),
+    config: undefined,
+    fallback: undefined,
+    label: unavailableLabels[name],
+  };
+}
+
+function ownConfig(config: unknown): unknown {
+  try {
+    return structuredClone(config);
+  } catch {
+    return undefined;
+  }
+}
+
+// Shared private implementation. Only the public canonical tag owns editor APIs.
+export class PageHeadingSurface extends HTMLElement {
+  readonly #frame = document.createElement("header");
+  readonly #text = document.createElement("div");
+  readonly #heading = document.createElement("h1");
+  readonly #subtitle = document.createElement("p");
+  readonly #slots = {
+    status: makeSlot("status"),
+    actions: makeSlot("actions"),
+  };
+  #generation = 0;
+  #clock?: HeadingClockContent;
+  #appearance?: HTMLLinkElement;
+  #activity?: ActivityDrawerLauncher;
+  #activitySpacing?: HTMLLinkElement;
+  #hass?: HomeAssistant;
+
+  constructor() {
+    super();
+    const shadow = this.attachShadow({ mode: "open" });
+    this.#frame.className = "harborline-page-heading";
+    this.#frame.dataset.harborlinePageHeading = "";
+    this.#text.className = "page-heading-text";
+    this.#subtitle.className = "page-heading-subtitle";
+    this.#subtitle.hidden = true;
+    this.#restoreTextLayout();
+    shadow.append(sharedStylesheet(), this.#frame);
+  }
+
+  setConfig(config: HeadingConfig): void {
+    this.#clearActivity();
+    const title = this.resolveHeadingTitle(config.title);
+    const subtitle =
+      typeof config.subtitle === "string" ? config.subtitle.trim() : "";
+    this.#subtitle.textContent = subtitle;
+    this.#subtitle.hidden = !subtitle;
+    this.#configureClock(config.clock, title);
+    for (const name of names) {
+      const slot = this.#slots[name];
+      slot.config = ownConfig(config.slots?.[name]);
+      // A non-cloneable configured value is invalid, not equivalent to no slot.
+      if (slot.config == null && config.slots?.[name] != null)
+        slot.config = false;
+      const fallback = config.fallbacks?.[name];
+      const card = ownConfig(fallback?.card);
+      const nativeType = slotTypes[name][0];
+      slot.fallback =
+        card &&
+        typeof card === "object" &&
+        "type" in card &&
+        card.type === nativeType
+          ? card
+          : undefined;
+      slot.label =
+        (typeof fallback?.label === "string" && fallback.label.trim()) ||
+        unavailableLabels[name];
+    }
+    this.#syncAppearance();
+    if (this.isConnected) this.#mountSlots();
+  }
+
+  protected resolveHeadingTitle(title?: string): string {
+    return typeof title === "string" && title.trim() ? title : "Dashboard";
+  }
+
+  set hass(hass: HomeAssistant) {
+    this.#hass = hass;
+    if (this.#clock) this.#clock.hass = hass;
+    if (this.#activity) this.#activity.hass = hass;
+    for (const name of names) this.#slots[name].host.hass = hass;
+  }
+
+  connectedCallback(): void {
+    this.#clock?.connect();
+    this.#mountSlots();
+  }
+
+  disconnectedCallback(): void {
+    this.#clock?.disconnect();
+    this.#generation++;
+    this.#clearActivity();
+    this.#syncAppearance();
+    for (const name of names) {
+      const { slot, host } = this.#slots[name];
+      host.clear();
+      slot.hidden = true;
+    }
+  }
+
+  #restoreTextLayout(): void {
+    this.#text.replaceChildren(this.#heading, this.#subtitle);
+    this.#frame.replaceChildren(
+      this.#text,
+      this.#slots.status.slot,
+      this.#slots.actions.slot,
+    );
+  }
+
+  #configureClock(config: HeadingClockConfig | undefined, title: string): void {
+    if (!config || typeof config !== "object" || Array.isArray(config)) {
+      if (this.#clock) {
+        this.#clock.destroy();
+        this.#clock = undefined;
+        delete this.#frame.dataset.headingClock;
+        delete this.dataset.harborlineSystem;
+        this.#restoreTextLayout();
+      }
+      this.#heading.textContent = title;
+      return;
+    }
+
+    const added = !this.#clock;
+    if (!this.#clock) {
+      this.#frame.dataset.headingClock = "";
+      this.dataset.harborlineSystem = "standard";
+      this.#clock = new HeadingClockContent(
+        this.shadowRoot,
+        this.#frame,
+        this.#heading,
+      );
+      // Keep the original direct-child selectors for installed Live Heading YAML.
+      this.#frame.replaceChildren(
+        this.#clock.eyebrow,
+        this.#heading,
+        this.#subtitle,
+        this.#clock.quote,
+        this.#clock.clock,
+        this.#slots.status.slot,
+        this.#slots.actions.slot,
+      );
+    }
+    this.#clock.configure(config, title, this.#hass);
+    if (added && this.isConnected) this.#clock.connect();
+  }
+
+  #clearActivity(): void {
+    if (!this.#activity) return;
+    this.#activity.disconnect();
+    this.#activity.dialog.remove();
+    this.#slots.actions.target.replaceChildren();
+    this.#activitySpacing?.remove();
+    this.#activitySpacing = undefined;
+    this.#activity = undefined;
+  }
+
+  #syncAppearance(): void {
+    this.#frame.toggleAttribute("data-heading-activity", !!this.#activity);
+    if (this.#clock || this.#activity) {
+      this.#appearance ??= styles(this.shadowRoot);
+      this.#heading.dataset.harborlineTitle = "page";
+    } else {
+      this.#appearance?.remove();
+      this.#appearance = undefined;
+      delete this.#heading.dataset.harborlineTitle;
+    }
+  }
+
+  #mountSlots(): void {
+    const generation = ++this.#generation;
+    for (const name of names) {
+      void this.#mountSlot(this.#slots[name], generation);
+    }
+  }
+
+  async #mountSlot(entry: Slot, generation: number): Promise<void> {
+    const { slot, target, message, host, config, fallback, label } = entry;
+    slot.hidden = true;
+    target.hidden = false;
+    message.hidden = true;
+    const current = () => generation === this.#generation && this.isConnected;
+    let result: ChildSlotResult;
+    if (entry === this.#slots.actions && isActivityConfig(config)) {
+      host.clear();
+      if (await activityTimelineReady(current)) {
+        if (!current()) return;
+        const activity = (this.#activity = new ActivityDrawerLauncher(
+          this,
+          config,
+        ));
+        if (this.#hass) activity.hass = this.#hass;
+        target.replaceChildren(activity.trigger, activity.status);
+        this.shadowRoot.append(activity.dialog);
+        this.#activitySpacing = attachActivitySectionsSpacing(this);
+        this.#syncAppearance();
+        slot.hidden = false;
+        return;
+      }
+      result = "unavailable";
+    } else {
+      result = await host.setConfig(config);
+    }
+    if (!current() || result === "empty" || result === "superseded") return;
+    if (result === "unavailable" && fallback) {
+      result = await host.setConfig(fallback);
+      if (!current() || result === "superseded") return;
+    }
+    if (result !== "mounted") {
+      target.hidden = true;
+      message.textContent = label;
+      message.hidden = false;
+    }
+    slot.hidden = false;
+  }
+
+  getCardSize(): number {
+    return 1;
+  }
+
+  getGridOptions() {
+    return { columns: this.#clock ? "full" : 12, rows: "auto" };
+  }
+}
+
+class HarborlinePageHeading extends PageHeadingSurface {
+  static getConfigForm() {
+    return { schema: [{ name: "title", selector: { text: {} } }] };
+  }
+  static getStubConfig() {
+    return { title: "Dashboard" };
+  }
+}
+
+if (!customElements.get("harborline-page-heading")) {
+  customElements.define("harborline-page-heading", HarborlinePageHeading);
+}
+
+window.customCards ??= [];
+if (
+  !window.customCards.some(({ type }) => type === "harborline-page-heading")
+) {
+  window.customCards.push({
+    type: "harborline-page-heading",
+    name: "Harborline Page Heading",
+    description: "A reusable heading with optional YAML-configured controls.",
+  });
+}

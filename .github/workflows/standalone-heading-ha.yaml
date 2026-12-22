@@ -1,0 +1,54 @@
+name: Standalone heading in Home Assistant
+
+on:
+  pull_request:
+    branches:
+      [
+        "feat/35-shared-page-heading",
+        "feat/36-native-heading-fixture",
+        "feat/36-real-mushroom-fixture",
+        "feat/36-header-title-editor",
+        "main",
+      ]
+    paths:
+      - ".github/workflows/standalone-heading-ha.yaml"
+      - "src/ui/page-heading.mts"
+      - "src/ui/child-card-host.mts"
+      - "src/styles/card-shell.css"
+      - "tests/ha-disposable.ts"
+      - "tests/ha-heading-profile.ts"
+      - "tests/ha-page-heading.ts"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  disposable:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        optional-resource: [absent, mushroom]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Fetch the pinned Mushroom resource (fixture only)
+        if: matrix.optional-resource == 'mushroom'
+        run: |
+          file="$RUNNER_TEMP/harborline-fixture-mushroom.js"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 \
+            https://github.com/piitaya/lovelace-mushroom/releases/download/v5.5.0/mushroom.js -o "$file"
+          printf '%s  %s\n' 'ba6a3ecd2a5bfa02b7143c83ff351c70c1a4d96e77e092fb35a8a37784f74a74' "$file" | sha256sum --check
+          echo "HARBORLINE_TEST_MUSHROOM_MODULE=$file" >> "$GITHUB_ENV"
+      - env:
+          HARBORLINE_DISPOSABLE_PROFILE: header
+        run: npm run test:ha:disposable

@@ -73,6 +73,13 @@ export function fixtures(now = Date.now()): Record<string, State> {
       state: "off",
       attributes: { friendly_name: "Demo calendar" },
     },
+    [sensor + "heading_quote"]: {
+      state: "ready",
+      attributes: {
+        q: "Small things make a good day.",
+        a: "Harborline fixture",
+      },
+    },
   };
 }
 export function configuration(
@@ -100,7 +107,7 @@ export function configuration(
     http: {},
     api: {},
     frontend: { themes },
-    recorder: {},
+    recorder: { commit_interval: 1 },
     history: {},
     lovelace: {
       resource_mode: "yaml",
