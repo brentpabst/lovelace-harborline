@@ -1074,7 +1074,7 @@ if (
     name: "Harborline Security Timeline",
     description:
       "Read-only security activity from explicitly configured Home Assistant Recorder sources.",
-    preview: true,
+    preview: false,
   });
 }
 

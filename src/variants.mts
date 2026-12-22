@@ -163,7 +163,11 @@ export function registerVariants() {
     customElements.define(tag, Presentation);
     window.customCards ??= [];
     if (!window.customCards.some((entry) => entry.type === tag)) {
-      window.customCards.push({ type: tag, ...pickerCopy[tag], preview: true });
+      window.customCards.push({
+        type: tag,
+        ...pickerCopy[tag],
+        preview: tag === "harborline-weather-feature",
+      });
     }
   }
 }

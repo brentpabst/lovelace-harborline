@@ -51,6 +51,7 @@ export async function verifyNativePicker(page: Page, dashboardUrl: string) {
       .locator("ha-input-search input, ha-textfield input, input")
       .first()
       .fill("harborline");
+    const unavailable: string[] = [];
     for (const entry of registry) {
       const control = picker.getByRole("button", {
         name: entry.name,
@@ -64,7 +65,19 @@ export async function verifyNativePicker(page: Page, dashboardUrl: string) {
         "Missing native description: " + entry.type,
       );
       if (entry.preview) {
-        await content.locator(entry.type).waitFor({ state: "visible" });
+        const preview = content.locator(entry.type);
+        const shown = await preview
+          .waitFor({ state: "visible", timeout: 2500 })
+          .then(
+            () => true,
+            () => false,
+          );
+        if (!shown) {
+          unavailable.push(
+            entry.type + ": " + (await content.textContent())?.trim(),
+          );
+          continue;
+        }
         assert.equal(
           await content.locator("hui-error-card").count(),
           0,
@@ -107,6 +120,7 @@ export async function verifyNativePicker(page: Page, dashboardUrl: string) {
       ),
       animations: "disabled",
     });
+    assert.deepEqual(unavailable, [], "Blank/error native references");
     console.log(
       "PASS native Harborline picker",
       width,
