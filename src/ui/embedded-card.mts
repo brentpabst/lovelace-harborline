@@ -60,6 +60,7 @@ export class HarborlineCard extends HTMLElement {
   );
   #childConfig: unknown;
   readonly #detailsDrawer: ConfiguredDrawer;
+  readonly #drawerTrigger = document.createElement("div");
   #hass?: HomeAssistant;
   #activate?: () => void;
   #generation = 0;
@@ -74,7 +75,14 @@ export class HarborlineCard extends HTMLElement {
     this.#message.className = "micro";
     this.#message.setAttribute("role", "status");
     this.#message.hidden = true;
-    this.#slot.append(this.#description, this.#content, this.#message);
+    this.#drawerTrigger.hidden = true;
+    this.#drawerTrigger.dataset.harborlineStopSurface = "";
+    this.#slot.append(
+      this.#description,
+      this.#drawerTrigger,
+      this.#content,
+      this.#message,
+    );
     mountCardShell(this.#surface, { content: this.#slot });
     const root = this.attachShadow({ mode: "open" });
     styles(root);
@@ -84,7 +92,8 @@ export class HarborlineCard extends HTMLElement {
   }
 
   setConfig(config: Config): void {
-    this.#detailsDrawer.setConfig(config.drawer, this.#slot);
+    this.#detailsDrawer.setConfig(config.drawer, this.#drawerTrigger);
+    this.#drawerTrigger.hidden = !this.#drawerTrigger.childElementCount;
     const title = cleanText(config.title);
     const details = cleanText(config.details);
     const detailsEntity = config.tap_action?.entity ?? config.details_entity;
