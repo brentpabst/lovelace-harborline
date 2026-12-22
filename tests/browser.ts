@@ -48,7 +48,8 @@ const proofTheme:
       ),
     )
   : undefined;
-const themeMeasurements: object[] = [];
+const themeMeasurements: { view: string; width: number; palette: Palette }[] =
+  [];
 
 async function checkHomeMasthead(masthead: Locator, width: number) {
   await masthead
@@ -855,9 +856,17 @@ try {
       JSON.stringify(themeMeasurements, null, 2) + "\n",
     );
 }
-if (proofTheme)
-  assert.equal(
-    themeMeasurements.length,
-    12,
-    "Three views at two widths and two palettes",
+if (proofTheme) {
+  const expected = ["home", "weather", "appliances"].flatMap((view) =>
+    [390, 768, 1366].flatMap((width) =>
+      ["dark", "light"].map((palette) => `${view}:${width}:${palette}`),
+    ),
   );
+  assert.deepEqual(
+    themeMeasurements
+      .map(({ view, width, palette }) => `${view}:${width}:${palette}`)
+      .sort(),
+    expected.sort(),
+    "Each themed view must be measured once at phone, tablet, and desktop widths in both palettes",
+  );
+}
