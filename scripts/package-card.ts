@@ -46,6 +46,7 @@ export const stationWeatherArtifact = {
       (file) => file !== currentWeatherArtifact.entry,
     ),
     "card-entries/station-weather.mjs",
+    "card-entries/station-register.mjs",
     "features/station-weather.mjs",
     "assets/dashboard/styles/cards/weather-station-tooltip-colors.css",
     "assets/dashboard/styles/cards/page-heading-type.css",
@@ -57,6 +58,31 @@ export const weatherArtifacts = [
   currentWeatherArtifact,
   stationWeatherArtifact,
 ] as const;
+
+const stationCatalog = [
+  ["station-rain", "harborline-ui-station-rain"],
+  ["station-forecast", "harborline-ui-station-forecast"],
+  ["station-history", "harborline-ui-station-history"],
+  ["station-camera", "harborline-ui-station-camera"],
+  ["weather-trend", "harborline-weather-trend"],
+] as const;
+export const weatherBrowserArtifacts = [
+  ...weatherArtifacts,
+  ...stationCatalog.map(([name, tag]) => {
+    const entry = `card-entries/${name}.mjs`;
+    return {
+      entry,
+      file: `harborline-${name}.zip`,
+      tag,
+      files: [
+        ...stationWeatherArtifact.files.filter(
+          (file) => file !== stationWeatherArtifact.entry,
+        ),
+        entry,
+      ],
+    };
+  }),
+];
 
 // These feature modules already register exactly one tag.
 const sharedSecurityAssets = [
@@ -86,7 +112,7 @@ export const activityArtifact = {
   files: [...sharedSecurityAssets, "features/activity.mjs"],
 } as const;
 export const standaloneArtifacts = [
-  ...weatherArtifacts,
+  ...weatherBrowserArtifacts,
   cameraArtifact,
   activityArtifact,
 ] as const;
@@ -99,7 +125,7 @@ export async function packageStandaloneArtifacts(directory = root) {
       const expected: Record<string, string> = {};
       const sharedReading = "weather-reading.mjs";
       const files =
-        weatherArtifacts.some(({ tag }) => tag === card.tag) &&
+        weatherBrowserArtifacts.some(({ tag }) => tag === card.tag) &&
         manifest.sha256[sharedReading]
           ? [...card.files, sharedReading]
           : card.files;
