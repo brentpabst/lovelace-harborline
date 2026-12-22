@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { makeDemo } from "../scripts/make-demo.ts";
 import { isObject } from "../scripts/release-model.ts";
 
-test("the example uses native plain headings and retains behavior-linked wrappers", () => {
+test("the example uses native plain headings and shared Home and Security headings", () => {
   const views = makeDemo().dashboard.views;
   assert(Array.isArray(views));
   for (const view of views) {
@@ -28,17 +28,61 @@ test("the example uses native plain headings and retains behavior-linked wrapper
         );
         break;
       case "home":
-        assert.equal(first.type, "custom:harborline-page");
-        assert.equal(first.presentation, "home");
-        assert.equal(first.sun_entity, "sun.harborline_example_daylight");
+        assert.deepEqual(first, {
+          type: "custom:harborline-page-heading",
+          title: "Home",
+          clock: {
+            greeting: true,
+            sun_entity: "sun.harborline_example_daylight",
+          },
+          grid_options: { columns: "full", rows: "auto" },
+        });
+        assert.equal(
+          section.cards.filter(
+            (card) =>
+              isObject(card) && card.type === "custom:harborline-page-heading",
+          ).length,
+          1,
+        );
+        assert(
+          !section.cards.some(
+            (card) => isObject(card) && card.type === "custom:harborline-page",
+          ),
+        );
         break;
       case "security":
-        assert.equal(first.type, "custom:harborline-page");
-        assert.equal(first.presentation, "security");
-        assert(isObject(first.activity));
-        assert.equal(
-          first.activity.type,
-          "custom:harborline-security-timeline",
+        assert.equal(view.type, "sections");
+        assert.deepEqual(first, {
+          type: "custom:harborline-page-heading",
+          title: "Security",
+          slots: {
+            actions: {
+              type: "custom:harborline-security-timeline",
+              sources: [
+                {
+                  entity: "binary_sensor.harborline_example_sample_contact",
+                  role: "door",
+                  label: "Demo contact",
+                },
+              ],
+            },
+          },
+          grid_options: { columns: "full", rows: "auto" },
+        });
+        assert.deepEqual(
+          section.cards.map((card) => isObject(card) && card.type),
+          [
+            "custom:harborline-page-heading",
+            "custom:harborline-ui-security-alarm-panel",
+            "custom:harborline-ui-security-entry-points",
+            "custom:harborline-security-cameras",
+          ],
+        );
+        assert(
+          section.cards
+            .slice(1, 3)
+            .every((card) => isObject(card) && card.read_only === true),
+          "Keep the fictional alarm and entry views read-only",
         );
         break;
       default:

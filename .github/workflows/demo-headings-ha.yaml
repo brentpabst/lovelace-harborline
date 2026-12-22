@@ -2,13 +2,26 @@ name: Demo headings in Home Assistant
 
 on:
   pull_request:
-    branches: ["feat/34-header-artifact", "main"]
+    branches:
+      [
+        "feat/34-header-artifact",
+        "feat/35-native-demo-headings",
+        "feat/35-shared-home-masthead",
+        "main",
+      ]
     paths:
       - ".github/workflows/demo-headings-ha.yaml"
       - "dashboards/harborline.example.json"
       - "scripts/make-demo.ts"
       - "tests/demo-headings.test.ts"
       - "tests/browser.ts"
+      - "tests/ha-fixtures.ts"
+      - "tests/ha-disposable.ts"
+      - "src/ui/activity-drawer-launcher.mts"
+      - "src/features/security-page.mts"
+      - "src/ui/page-heading*.mts"
+      - "src/features/home-clock.mts"
+      - "src/assets/dashboard/styles/cards/live-heading-clock-colon.css"
   workflow_dispatch:
 
 permissions:
@@ -29,3 +42,11 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ha:disposable
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: fictional-demo-heading-screenshots
+          path: .local/render-proof/*.png
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 7

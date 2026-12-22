@@ -234,10 +234,19 @@ export const headingArtifact = {
   files: [
     "LICENSE",
     "ui/page-heading.mjs",
+    "ui/page-heading-clock.mjs",
+    "ui/activity-drawer-launcher.mjs",
     "ui/child-card-host.mjs",
+    "ui/assets.mjs",
+    "ui/drawers.mjs",
     "ui/chrome.mjs",
     "ui/markup.mjs",
     "styles/card-shell.css",
+    "styles/drawers.css",
+    "styles/theme.css",
+    "assets/dashboard/styles/theme/sections-gutters.css",
+    "assets/dashboard/styles/cards/live-heading-clock-colon.css",
+    "assets/dashboard/styles/cards/page-heading-type.css",
   ],
 } as const;
 

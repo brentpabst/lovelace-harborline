@@ -5,15 +5,27 @@ export const route = "lovelace-harborline";
 const station = "sensor.harborline_example_station_";
 const sensor = "sensor.harborline_example_";
 export type State = { state: string; attributes: Record<string, unknown> };
-const numeric = (state: number, unit: string): State => ({ state: String(state), attributes: { unit_of_measurement: unit, state_class: "measurement" } });
+const numeric = (state: number, unit: string): State => ({
+  state: String(state),
+  attributes: { unit_of_measurement: unit, state_class: "measurement" },
+});
 export function fixtures(now = Date.now()): Record<string, State> {
   return {
-    [sensor + "washer"]: { state: "running", attributes: { friendly_name: "Demo washer", remaining_time: 32 } },
+    [sensor + "washer"]: {
+      state: "running",
+      attributes: { friendly_name: "Demo washer", remaining_time: 32 },
+    },
     [sensor + "washer_phase"]: { state: "wash", attributes: {} },
     [sensor + "washer_program"]: { state: "Normal", attributes: {} },
-    [sensor + "dryer"]: { state: "off", attributes: { friendly_name: "Demo dryer" } },
+    [sensor + "dryer"]: {
+      state: "off",
+      attributes: { friendly_name: "Demo dryer" },
+    },
     [sensor + "dryer_phase"]: { state: "idle", attributes: {} },
-    [sensor + "dishwasher"]: { state: "off", attributes: { friendly_name: "Demo dishwasher" } },
+    [sensor + "dishwasher"]: {
+      state: "off",
+      attributes: { friendly_name: "Demo dishwasher" },
+    },
     [sensor + "dishwasher_phase"]: { state: "idle", attributes: {} },
     [sensor + "cold_storage_temperature"]: numeric(39, "°F"),
     [sensor + "alert_feed"]: { state: "0", attributes: { Alerts: [] } },
@@ -25,35 +37,101 @@ export function fixtures(now = Date.now()): Record<string, State> {
     [station + "dew_point"]: numeric(52, "°F"),
     [station + "humidity"]: numeric(56, "%"),
     [station + "pressure"]: numeric(29.98, "inHg"),
-    "binary_sensor.harborline_example_sample_contact": { state: "off", attributes: { device_class: "door", friendly_name: "Demo contact" } },
-    "alarm_control_panel.harborline_example_panel": { state: "disarmed", attributes: { friendly_name: "Demo alarm", supported_features: 0 } },
-    "climate.harborline_example_studio": { state: "heat", attributes: { friendly_name: "Demo climate", temperature: 68, current_temperature: 66, min_temp: 60, max_temp: 80, hvac_modes: ["off", "heat"], supported_features: 1 } },
-    "sun.harborline_example_daylight": { state: "above_horizon", attributes: { next_rising: new Date(now + 15 * 3600000).toISOString(), next_setting: new Date(now + 3 * 3600000).toISOString() } },
-    "calendar.harborline_example_events": { state: "off", attributes: { friendly_name: "Demo calendar" } },
+    "binary_sensor.harborline_example_sample_contact": {
+      state: "off",
+      attributes: { device_class: "door", friendly_name: "Demo contact" },
+    },
+    "alarm_control_panel.harborline_example_panel": {
+      state: "disarmed",
+      attributes: { friendly_name: "Demo alarm", supported_features: 0 },
+    },
+    "climate.harborline_example_studio": {
+      state: "heat",
+      attributes: {
+        friendly_name: "Demo climate",
+        temperature: 68,
+        current_temperature: 66,
+        min_temp: 60,
+        max_temp: 80,
+        hvac_modes: ["off", "heat"],
+        supported_features: 1,
+      },
+    },
+    "sun.harborline_example_daylight": {
+      state: "above_horizon",
+      attributes: {
+        next_rising: new Date(now + 15 * 3600000).toISOString(),
+        next_setting: new Date(now + 3 * 3600000).toISOString(),
+      },
+    },
+    "calendar.harborline_example_events": {
+      state: "off",
+      attributes: { friendly_name: "Demo calendar" },
+    },
+    [sensor + "heading_quote"]: {
+      state: "ready",
+      attributes: {
+        q: "Small things make a good day.",
+        a: "Harborline fixture",
+      },
+    },
   };
 }
-export function configuration(themes: Record<string, unknown>, now = Date.now()) {
-  const times = (count: number, step: number) => Array.from({ length: count }, (_, i) => ({
-    datetime: new Date(now + (i + 1) * step).toISOString(),
-    condition: i % 3 === 0 ? "rainy" : "partlycloudy",
-    temperature: Math.round(18 + 3 * Math.sin(i / 3)), precipitation_probability: i % 3 === 0 ? 65 : 20,
-    ...(step >= 86400000 ? { templow: 11 + (i % 4) } : {}),
-  }));
+export function configuration(
+  themes: Record<string, unknown>,
+  now = Date.now(),
+) {
+  const times = (count: number, step: number) =>
+    Array.from({ length: count }, (_, i) => ({
+      datetime: new Date(now + (i + 1) * step).toISOString(),
+      condition: i % 3 === 0 ? "rainy" : "partlycloudy",
+      temperature: Math.round(18 + 3 * Math.sin(i / 3)),
+      precipitation_probability: i % 3 === 0 ? 65 : 20,
+      ...(step >= 86400000 ? { templow: 11 + (i % 4) } : {}),
+    }));
   return stringify({
-    homeassistant: { name: "Harborline Test", latitude: 0, longitude: 0, elevation: 0, time_zone: "UTC", country: "US", unit_system: "us_customary" },
+    homeassistant: {
+      name: "Harborline Test",
+      latitude: 0,
+      longitude: 0,
+      elevation: 0,
+      time_zone: "UTC",
+      country: "US",
+      unit_system: "us_customary",
+    },
     http: {},
     api: {},
     frontend: { themes },
-    recorder: {},
-    lovelace: { resource_mode: "yaml", resources: [{ url: "/local/harborline/harborline.js", type: "module" }], dashboards: {
-      [route]: { mode: "yaml", title: "Harborline demo", show_in_sidebar: true, filename: "harborline.json" },
-    } },
-    template: [{ weather: [{
-      name: "Harborline Example Forecast", default_entity_id: "weather.harborline_example_forecast", unique_id: "harborline_example_forecast",
-      condition: "{{ 'partlycloudy' }}", temperature: "{{ 18 }}",
-      temperature_unit: "°C", humidity: "{{ 56 }}",
-      forecast_hourly: "{{ " + JSON.stringify(times(24, 3600000)) + " }}",
-      forecast_daily: "{{ " + JSON.stringify(times(7, 86400000)) + " }}",
-    }] }],
+    recorder: { commit_interval: 1 },
+    history: {},
+    lovelace: {
+      resource_mode: "yaml",
+      resources: [{ url: "/local/harborline/harborline.js", type: "module" }],
+      dashboards: {
+        [route]: {
+          mode: "yaml",
+          title: "Harborline demo",
+          show_in_sidebar: true,
+          filename: "harborline.json",
+        },
+      },
+    },
+    template: [
+      {
+        weather: [
+          {
+            name: "Harborline Example Forecast",
+            default_entity_id: "weather.harborline_example_forecast",
+            unique_id: "harborline_example_forecast",
+            condition: "{{ 'partlycloudy' }}",
+            temperature: "{{ 18 }}",
+            temperature_unit: "°C",
+            humidity: "{{ 56 }}",
+            forecast_hourly: "{{ " + JSON.stringify(times(24, 3600000)) + " }}",
+            forecast_daily: "{{ " + JSON.stringify(times(7, 86400000)) + " }}",
+          },
+        ],
+      },
+    ],
   });
 }

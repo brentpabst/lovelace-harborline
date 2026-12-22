@@ -1,5 +1,14 @@
-import { sharedStylesheet } from "./chrome.mjs";
+import { sharedStylesheet, styles } from "./chrome.mjs";
+import { HeadingClockContent } from "./page-heading-clock.mjs";
+import type { HeadingClockConfig } from "./page-heading-clock.mjs";
 import { ChildCardHost } from "./child-card-host.mjs";
+import {
+  ActivityDrawerLauncher,
+  activityTimelineReady,
+  attachActivitySectionsSpacing,
+  isActivityConfig,
+} from "./activity-drawer-launcher.mjs";
+import type { ChildSlotResult } from "./child-card-host.mjs";
 import type { HomeAssistant } from "../types.js";
 
 const slotTypes = {
@@ -24,6 +33,7 @@ const unavailableLabels = {
 type HeadingConfig = {
   title?: string;
   subtitle?: string;
+  clock?: HeadingClockConfig;
   slots?: Partial<Record<SlotName, unknown>>;
   fallbacks?: Partial<Record<SlotName, { card?: unknown; label?: string }>>;
 };
@@ -57,7 +67,10 @@ function ownConfig(config: unknown): unknown {
   }
 }
 
-class HarborlinePageHeading extends HTMLElement {
+// Shared private implementation. Only the public canonical tag owns editor APIs.
+export class PageHeadingSurface extends HTMLElement {
+  readonly #frame = document.createElement("header");
+  readonly #text = document.createElement("div");
   readonly #heading = document.createElement("h1");
   readonly #subtitle = document.createElement("p");
   readonly #slots = {
@@ -65,31 +78,32 @@ class HarborlinePageHeading extends HTMLElement {
     actions: makeSlot("actions"),
   };
   #generation = 0;
+  #clock?: HeadingClockContent;
+  #appearance?: HTMLLinkElement;
+  #activity?: ActivityDrawerLauncher;
+  #activitySpacing?: HTMLLinkElement;
+  #hass?: HomeAssistant;
 
   constructor() {
     super();
     const shadow = this.attachShadow({ mode: "open" });
-    const header = document.createElement("header");
-    header.className = "harborline-page-heading";
-    header.dataset.harborlinePageHeading = "";
-    const text = document.createElement("div");
-    text.className = "page-heading-text";
+    this.#frame.className = "harborline-page-heading";
+    this.#frame.dataset.harborlinePageHeading = "";
+    this.#text.className = "page-heading-text";
     this.#subtitle.className = "page-heading-subtitle";
     this.#subtitle.hidden = true;
-    text.append(this.#heading, this.#subtitle);
-    header.append(text, this.#slots.status.slot, this.#slots.actions.slot);
-    shadow.append(sharedStylesheet(), header);
+    this.#restoreTextLayout();
+    shadow.append(sharedStylesheet(), this.#frame);
   }
 
   setConfig(config: HeadingConfig): void {
-    this.#heading.textContent =
-      typeof config.title === "string" && config.title.trim()
-        ? config.title
-        : "Dashboard";
+    this.#clearActivity();
+    const title = this.resolveHeadingTitle(config.title);
     const subtitle =
       typeof config.subtitle === "string" ? config.subtitle.trim() : "";
     this.#subtitle.textContent = subtitle;
     this.#subtitle.hidden = !subtitle;
+    this.#configureClock(config.clock, title);
     for (const name of names) {
       const slot = this.#slots[name];
       slot.config = ownConfig(config.slots?.[name]);
@@ -110,23 +124,103 @@ class HarborlinePageHeading extends HTMLElement {
         (typeof fallback?.label === "string" && fallback.label.trim()) ||
         unavailableLabels[name];
     }
+    this.#syncAppearance();
     if (this.isConnected) this.#mountSlots();
   }
 
+  protected resolveHeadingTitle(title?: string): string {
+    return typeof title === "string" && title.trim() ? title : "Dashboard";
+  }
+
   set hass(hass: HomeAssistant) {
+    this.#hass = hass;
+    if (this.#clock) this.#clock.hass = hass;
+    if (this.#activity) this.#activity.hass = hass;
     for (const name of names) this.#slots[name].host.hass = hass;
   }
 
   connectedCallback(): void {
+    this.#clock?.connect();
     this.#mountSlots();
   }
 
   disconnectedCallback(): void {
+    this.#clock?.disconnect();
     this.#generation++;
+    this.#clearActivity();
+    this.#syncAppearance();
     for (const name of names) {
       const { slot, host } = this.#slots[name];
       host.clear();
       slot.hidden = true;
+    }
+  }
+
+  #restoreTextLayout(): void {
+    this.#text.replaceChildren(this.#heading, this.#subtitle);
+    this.#frame.replaceChildren(
+      this.#text,
+      this.#slots.status.slot,
+      this.#slots.actions.slot,
+    );
+  }
+
+  #configureClock(config: HeadingClockConfig | undefined, title: string): void {
+    if (!config || typeof config !== "object" || Array.isArray(config)) {
+      if (this.#clock) {
+        this.#clock.destroy();
+        this.#clock = undefined;
+        delete this.#frame.dataset.headingClock;
+        delete this.dataset.harborlineSystem;
+        this.#restoreTextLayout();
+      }
+      this.#heading.textContent = title;
+      return;
+    }
+
+    const added = !this.#clock;
+    if (!this.#clock) {
+      this.#frame.dataset.headingClock = "";
+      this.dataset.harborlineSystem = "standard";
+      this.#clock = new HeadingClockContent(
+        this.shadowRoot,
+        this.#frame,
+        this.#heading,
+      );
+      // Keep the original direct-child selectors for installed Live Heading YAML.
+      this.#frame.replaceChildren(
+        this.#clock.eyebrow,
+        this.#heading,
+        this.#subtitle,
+        this.#clock.quote,
+        this.#clock.clock,
+        this.#slots.status.slot,
+        this.#slots.actions.slot,
+      );
+    }
+    this.#clock.configure(config, title, this.#hass);
+    if (added && this.isConnected) this.#clock.connect();
+  }
+
+  #clearActivity(): void {
+    if (!this.#activity) return;
+    this.#activity.disconnect();
+    this.#activity.dialog.remove();
+    this.#slots.actions.target.replaceChildren();
+    this.#activitySpacing?.remove();
+    this.#activitySpacing = undefined;
+    this.#activity = undefined;
+  }
+
+  #syncAppearance(): void {
+    this.#frame.toggleAttribute("data-heading-activity", !!this.#activity);
+    if (this.#clock || this.#activity) {
+      this.#appearance ??= styles(this.shadowRoot);
+      this.#heading.dataset.harborlineTitle = "page";
+    } else {
+      this.#appearance?.remove();
+      this.#appearance = undefined;
+      delete this.#heading.dataset.harborlineTitle;
     }
   }
 
@@ -143,7 +237,27 @@ class HarborlinePageHeading extends HTMLElement {
     target.hidden = false;
     message.hidden = true;
     const current = () => generation === this.#generation && this.isConnected;
-    let result = await host.setConfig(config);
+    let result: ChildSlotResult;
+    if (entry === this.#slots.actions && isActivityConfig(config)) {
+      host.clear();
+      if (await activityTimelineReady(current)) {
+        if (!current()) return;
+        const activity = (this.#activity = new ActivityDrawerLauncher(
+          this,
+          config,
+        ));
+        if (this.#hass) activity.hass = this.#hass;
+        target.replaceChildren(activity.trigger, activity.status);
+        this.shadowRoot.append(activity.dialog);
+        this.#activitySpacing = attachActivitySectionsSpacing(this);
+        this.#syncAppearance();
+        slot.hidden = false;
+        return;
+      }
+      result = "unavailable";
+    } else {
+      result = await host.setConfig(config);
+    }
     if (!current() || result === "empty" || result === "superseded") return;
     if (result === "unavailable" && fallback) {
       result = await host.setConfig(fallback);
@@ -162,9 +276,11 @@ class HarborlinePageHeading extends HTMLElement {
   }
 
   getGridOptions() {
-    return { columns: 12, rows: "auto" };
+    return { columns: this.#clock ? "full" : 12, rows: "auto" };
   }
 }
+
+class HarborlinePageHeading extends PageHeadingSurface {}
 
 if (!customElements.get("harborline-page-heading")) {
   customElements.define("harborline-page-heading", HarborlinePageHeading);

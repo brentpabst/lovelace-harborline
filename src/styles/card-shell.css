@@ -5,6 +5,9 @@
 .harborline-page-heading {
   padding: 0 18px 6px;
 }
+.harborline-page-heading[hidden] {
+  display: none;
+}
 .harborline-page-heading h1 {
   margin: 0;
   font: 400 clamp(42px, 6vw, 74px)/1.02
@@ -85,4 +88,27 @@
   font: 400 var(--harborline-text-sm, 14px)/1.4
     var(--harborline-font-body, Lato, system-ui, sans-serif);
   color: var(--secondary-text-color);
+}
+
+/* Keep the existing Activity affordance next to its title when it fits. */
+.harborline-page-heading[data-heading-activity]:not([data-heading-clock]) {
+  padding: 8px 2px 4px;
+  gap: 10px;
+}
+[data-heading-activity] .activity-trigger[data-harborline-pattern] {
+  min-block-size: 44px;
+  white-space: nowrap;
+}
+[data-heading-activity] .launch-status {
+  margin: 4px 0;
+  color: var(--secondary-text-color);
+}
+@media (max-width: 700px) {
+  .harborline-page-heading[data-heading-activity]:not([data-heading-clock]) {
+    padding-block: 4px 0;
+  }
+  [data-heading-activity]:not([data-heading-clock])
+    > :is(.page-heading-text, [data-heading-slot="actions"]) {
+    flex-basis: auto;
+  }
 }

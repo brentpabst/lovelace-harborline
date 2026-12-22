@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { mkdir, realpath } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { chromium } from "playwright";
+import type { HomeAssistant, LovelaceCard } from "../src/types.js";
+import type { Locator, Page } from "playwright";
 
 const localRoot = await realpath(resolve(".local"));
 const state = await realpath(
@@ -29,6 +31,234 @@ await mkdir(proofRoot, { recursive: true });
 const browser = await chromium.launch({
   executablePath: process.env.HARBORLINE_CHROMIUM || undefined,
 });
+const nativeNavigation = process.env.HARBORLINE_NATIVE_NAVIGATION === "1";
+
+async function checkHomeMasthead(masthead: Locator, width: number) {
+  await masthead
+    .getByRole("heading", { level: 1, name: "Hello, Harborline!", exact: true })
+    .waitFor({ state: "visible" });
+  assert.equal(await masthead.locator("h1").count(), 1, "One Home H1");
+  const clock = masthead.locator(".clock");
+  assert.equal(
+    await clock.isVisible(),
+    width > 700,
+    "Preserve the clock breakpoint",
+  );
+  const observed = await masthead.evaluate((el) => {
+    const shadow = el.shadowRoot;
+    const value = (selector: string) =>
+      shadow?.querySelector(selector)?.textContent;
+    return {
+      now: Date.now(),
+      date: value(".date"),
+      minute: value(".minute"),
+      seconds: value(".seconds"),
+      period: value(".period"),
+      sun: Array.from(
+        shadow?.querySelectorAll<HTMLTimeElement>(".sun-times time") ?? [],
+      ).map((node) => ({
+        label: node.textContent,
+        iso: node.dateTime,
+        aria: node.getAttribute("aria-label"),
+        hidden: node.parentElement?.hidden,
+      })),
+    };
+  });
+  const date = new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+  const time = new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  });
+  // The fresh fixture uses UTC, unlike the browser. Tolerate a one-second paint boundary.
+  assert(
+    [0, 1000, 2000].some((lag) => {
+      const stamp = new Date(observed.now - lag);
+      const parts = Object.fromEntries(
+        time.formatToParts(stamp).map(({ type, value }) => [type, value]),
+      );
+      return (
+        observed.date === date.format(stamp) &&
+        observed.minute === parts.hour + ":" + parts.minute &&
+        observed.seconds === ":" + parts.second &&
+        observed.period === parts.dayPeriod
+      );
+    }),
+    "Clock text must use the Home Assistant time zone, including seconds and date",
+  );
+  assert.equal(observed.sun.length, 2);
+  const solar = new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+  const weekday = new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    weekday: "short",
+  });
+  for (const [index, entry] of observed.sun.entries()) {
+    assert(
+      !entry.hidden && Date.parse(entry.iso) > observed.now,
+      "Future solar event",
+    );
+    const stamp = new Date(entry.iso);
+    const day =
+      date.format(stamp) === observed.date ? "" : weekday.format(stamp) + " ";
+    const label = day + solar.format(stamp);
+    assert.equal(entry.label, label);
+    assert.equal(entry.aria, (index === 0 ? "Sunrise: " : "Sunset: ") + label);
+  }
+  assert(
+    await masthead.locator("blockquote").isHidden(),
+    "Unconfigured quote is omitted",
+  );
+
+  // Exercise optional quote binding only inside the disposable browser; never write Lovelace or a device.
+  await masthead.evaluate((element) => {
+    const heading = element as LovelaceCard<Record<string, unknown>> & {
+      hass?: HomeAssistant;
+    };
+    heading.setConfig({
+      title: "Home",
+      clock: {
+        greeting: true,
+        sun_entity: "sun.harborline_example_daylight",
+        quote_entity: "sensor.harborline_example_heading_quote",
+      },
+    });
+  });
+  await masthead
+    .getByText("Small things make a good day.", { exact: true })
+    .waitFor({ state: "visible" });
+  await masthead
+    .getByText("— Harborline fixture", { exact: true })
+    .waitFor({ state: "visible" });
+  assert.equal(
+    await masthead.locator("h1").count(),
+    1,
+    "Quote must not add another title",
+  );
+  console.log(
+    "PASS shared Home masthead: one title, HA time zone/seconds, sunrise/sunset, greeting and optional quote",
+    width,
+  );
+}
+
+async function checkSecurityActivity(
+  page: Page,
+  header: Locator,
+  proof: string,
+) {
+  await header
+    .getByRole("heading", { name: "Security", level: 1, exact: true })
+    .waitFor({ state: "visible" });
+  assert.equal(
+    await header.locator("h1").count(),
+    1,
+    proof + ": one Security H1",
+  );
+  assert.equal(
+    await page
+      .locator("harborline-page, harborline-ui-security-navigation")
+      .count(),
+    0,
+    proof + ": no page wrapper",
+  );
+  assert.equal(
+    await page.locator("hui-sections-view").count(),
+    1,
+    proof + ": native Sections",
+  );
+  for (const tag of [
+    "harborline-ui-security-alarm-panel",
+    "harborline-ui-security-entry-points",
+    "harborline-security-cameras",
+  ]) {
+    await page.locator(tag).waitFor({ state: "visible" });
+    assert.equal(await page.locator(tag).count(), 1);
+  }
+  const timeline = page.locator("harborline-security-timeline");
+  assert.equal(await timeline.count(), 0, "Timeline loads only in the drawer");
+  const trigger = header.getByRole("button", {
+    name: "Open security activity",
+    exact: true,
+  });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const drawer = page.getByRole("dialog", {
+    name: "Recent activity",
+    exact: true,
+  });
+  await drawer.waitFor({ state: "visible" });
+  const close = drawer.getByRole("button", {
+    name: "Close activity",
+    exact: true,
+  });
+  assert(
+    await close.evaluate((node) => node.matches(":focus")),
+    "Focus starts on the drawer close button",
+  );
+  assert.equal(await timeline.count(), 1, "One mounted read-only timeline");
+  const range = drawer.getByRole("combobox", { name: "Activity time range" });
+  await range.selectOption("6");
+  const entries = drawer.getByRole("button", {
+    name: "Entry points",
+    exact: true,
+  });
+  await entries.click();
+  assert.equal(await entries.getAttribute("aria-pressed"), "true");
+  const record = drawer.getByRole("button", { name: /Demo contact opened/i });
+  await record.click();
+  const detail = page.getByRole("dialog", {
+    name: "Demo contact opened",
+    exact: true,
+  });
+  const history = detail.getByRole("link", { name: /Open HA History/ });
+  await history.waitFor({ state: "visible" });
+  assert.equal(
+    new URL((await history.getAttribute("href"))!, origin).searchParams.get(
+      "entity_id",
+    ),
+    "binary_sensor.harborline_example_sample_contact",
+  );
+  await page.keyboard.press("Escape");
+  await detail.waitFor({ state: "hidden" });
+  await drawer.waitFor({ state: "visible" });
+  await record.and(page.locator(":focus")).waitFor({ state: "visible" });
+  assert(
+    await drawer.evaluate((node) => node.scrollWidth <= node.clientWidth + 2),
+    proof + ": drawer fits the viewport",
+  );
+  await page.screenshot({
+    path: resolve(proofRoot, "activity-" + proof + ".png"),
+    animations: "disabled",
+  });
+  await page.keyboard.press("Escape");
+  await drawer.waitFor({ state: "hidden" });
+  await timeline.waitFor({ state: "detached" });
+  await trigger.and(page.locator(":focus")).waitFor({ state: "visible" });
+
+  await page.keyboard.press("Enter");
+  await drawer.waitFor({ state: "visible" });
+  assert.equal(await range.inputValue(), "6");
+  assert.equal(await entries.getAttribute("aria-pressed"), "true");
+  await close.click();
+  await timeline.waitFor({ state: "detached" });
+  await trigger.and(page.locator(":focus")).waitFor({ state: "visible" });
+  console.log(
+    "PASS shared Security heading and Recorder drawer with focus restoration",
+    proof,
+  );
+}
+
 const views = {
   home: { card: "harborline-ui-home-calendar", drawers: ["View calendar"] },
   security: {
@@ -58,6 +288,7 @@ try {
       colorScheme,
       hasTouch: width === 390,
       isMobile: width === 390,
+      timezoneId: nativeNavigation ? "Pacific/Honolulu" : undefined,
     });
     const deviceWrites: string[] = [];
     // No third-party network, and only the documented weather forecast read is a permitted service endpoint.
@@ -96,7 +327,6 @@ try {
         transport.send(message);
       });
     });
-    const nativeNavigation = process.env.HARBORLINE_NATIVE_NAVIGATION === "1";
     if (nativeNavigation)
       await page.goto(new URL(`/${route}/home`, origin).href);
     for (const [view, check] of Object.entries(views)) {
@@ -116,7 +346,29 @@ try {
       }
       await page.locator(check.card).first().waitFor({ state: "visible" });
       const proof = `${view}-${width}-${colorScheme}`;
-      if (view === "weather" || view === "appliances") {
+      const canonical = page.locator("harborline-page-heading");
+      if (view === "home") {
+        if (nativeNavigation) {
+          assert.equal(
+            await canonical.count(),
+            1,
+            "Exactly one shared Home heading",
+          );
+          assert.equal(
+            await page.locator("harborline-page").count(),
+            0,
+            "No Home wrapper",
+          );
+          await checkHomeMasthead(canonical, width);
+        } else {
+          await page
+            .locator(
+              "harborline-page-heading, harborline-page, harborline-ui-live-heading",
+            )
+            .first()
+            .waitFor({ state: "visible" });
+        }
+      } else if (view === "weather" || view === "appliances") {
         const title = view === "weather" ? "Weather" : "Appliances";
         const heading = page
           .locator("hui-heading-card")
@@ -138,17 +390,34 @@ try {
           ),
           `${proof}: heading overflow`,
         );
+      } else if (nativeNavigation) {
+        assert.equal(
+          await canonical.count(),
+          1,
+          proof + ": shared Security heading",
+        );
+        await checkSecurityActivity(page, canonical, proof);
       } else {
         await page
-          .locator("harborline-page")
+          .locator(
+            "harborline-page-heading, harborline-page, harborline-ui-security-navigation",
+          )
           .first()
           .waitFor({ state: "visible" });
       }
+      if (nativeNavigation && view !== "home" && view !== "security")
+        assert.equal(
+          await canonical.count(),
+          0,
+          "Home config must not add a header on another route",
+        );
       await page.screenshot({
         path: resolve(proofRoot, proof + ".png"),
         animations: "disabled",
       });
-      for (const name of check.drawers) {
+      for (const name of nativeNavigation && view === "security"
+        ? []
+        : check.drawers) {
         await page.getByRole("button", { name, exact: true }).first().click();
         const dialog = page.getByRole("dialog").first();
         await dialog.waitFor({ state: "visible" });
