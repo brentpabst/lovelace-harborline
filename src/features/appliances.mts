@@ -82,7 +82,7 @@ function findDishwasherFinish(
     start = now - 7 * 86400000;
   const marker = state.last_changed;
   const prior = dishwasherHistory.get(entity);
-  if (prior?.marker === marker && (prior.running || prior.retryAt > now))
+  if (prior && prior.marker === marker && (prior.running || prior.retryAt > now))
     return prior.work;
   const item: FinishLookup = { marker, running: true, retryAt: Infinity };
   const url = recorderHistoryPath(start, [entity], {
