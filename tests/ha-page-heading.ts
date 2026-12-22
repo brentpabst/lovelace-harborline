@@ -175,6 +175,128 @@ try {
     assert.equal(await page.locator("harborline-page-heading").count(), 0);
     assert.deepEqual(errors, []);
     assert.deepEqual(writes, []);
+    if (width === 1440 && !withMushroom) {
+      await page.evaluate(async () => {
+        const app = document.querySelector("home-assistant") as HTMLElement & {
+          hass: { callWS(args: object): Promise<unknown> };
+        };
+        await app.hass.callWS({
+          type: "lovelace/dashboards/create",
+          url_path: "header-editor-fixture",
+          title: "Header editor fixture",
+          require_admin: false,
+          show_in_sidebar: false,
+        });
+        await app.hass.callWS({
+          type: "lovelace/config/save",
+          url_path: "header-editor-fixture",
+          config: {
+            title: "Header editor fixture",
+            views: [
+              {
+                title: "Editor",
+                path: "editor",
+                cards: [
+                  {
+                    type: "custom:harborline-page-heading",
+                    title: "Before visual edit",
+                    subtitle: "YAML owned",
+                    slots: {
+                      status: {
+                        type: "custom:mushroom-entity-card",
+                        entity: "sensor.harborline_example_station_temperature",
+                      },
+                    },
+                    fallbacks: { status: { label: "YAML fallback" } },
+                  },
+                ],
+              },
+            ],
+          },
+        });
+      });
+      await page.goto(
+        new URL("/header-editor-fixture/editor?edit=1", origin).href,
+      );
+      await page
+        .getByRole("heading", { name: "Before visual edit", exact: true })
+        .waitFor();
+      await page
+        .getByRole("button", { name: "Edit", exact: true })
+        .last()
+        .click();
+      const title = page.getByRole("textbox", { name: "Title", exact: true });
+      await title.fill("After visual edit");
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await page.goto(new URL("/header-editor-fixture/editor", origin).href);
+      await page
+        .getByRole("heading", { name: "After visual edit", exact: true })
+        .waitFor();
+      await page.getByText("YAML fallback", { exact: true }).waitFor();
+      await page.getByText("YAML owned", { exact: true }).waitFor();
+      const saved = await page.evaluate(async () => {
+        const app = document.querySelector("home-assistant") as HTMLElement & {
+          hass: {
+            callWS(args: object): Promise<{ views: { cards: object[] }[] }>;
+          };
+        };
+        return (
+          await app.hass.callWS({
+            type: "lovelace/config",
+            url_path: "header-editor-fixture",
+          })
+        ).views[0].cards[0];
+      });
+      assert.deepEqual(saved, {
+        type: "custom:harborline-page-heading",
+        title: "After visual edit",
+        subtitle: "YAML owned",
+        slots: {
+          status: {
+            type: "custom:mushroom-entity-card",
+            entity: "sensor.harborline_example_station_temperature",
+          },
+        },
+        fallbacks: { status: { label: "YAML fallback" } },
+      });
+
+      await page.goto(
+        new URL("/header-editor-fixture/editor?edit=1", origin).href,
+      );
+      await page
+        .getByRole("button", { name: "Add card", exact: true })
+        .first()
+        .click();
+      await page.getByText("By card", { exact: true }).click();
+      const picker = page.locator("hui-card-picker");
+      await picker
+        .locator("ha-input-search input, ha-textfield input, input")
+        .first()
+        .fill("Harborline Page Heading");
+      await picker
+        .getByRole("button", { name: "Harborline Page Heading", exact: true })
+        .click();
+
+      const editor = page.locator("hui-dialog-edit-card");
+      await editor
+        .locator("ha-form ha-selector-text input")
+        .fill("Added from picker");
+      await editor.getByRole("button", { name: "Save", exact: true }).click();
+      await editor
+        .locator("wa-dialog dialog[open]")
+        .waitFor({ state: "hidden" });
+      await page.goto(new URL("/header-editor-fixture/editor", origin).href);
+      await page
+        .getByRole("heading", { name: "Added from picker", exact: true })
+        .waitFor();
+      await page
+        .getByRole("heading", { name: "After visual edit", exact: true })
+        .waitFor();
+      await page.getByText("YAML fallback", { exact: true }).waitFor();
+      console.log(
+        "PASS native Header picker add and Title edit/save/reopen with nested YAML preserved",
+      );
+    }
     await context.close();
     console.log(
       "PASS disposable HA header and independent forecast",
