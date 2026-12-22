@@ -714,6 +714,8 @@ export const genericCaptureExamples: DocCard["examples"] = [
       type: "tile",
       entity: id("sensor", "station_temperature"),
       name: "Demo room",
+      icon: "mdi:thermometer",
+      state_content: ["state"],
       tap_action: { action: "more-info" },
     },
   }),

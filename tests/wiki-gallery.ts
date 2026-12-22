@@ -172,18 +172,22 @@ export async function captureWikiGallery(
             { timeout: 30_000 },
           );
           await page.evaluate(() => {
-            // Keep the real disposable HA model and native elements mounted,
-            // but make the background app invisible to the isolated card PNG.
-            // Otherwise antialiasing at a fractional card edge can pick up
-            // underlying dashboard text on the final row of pixels.
+            // Native HA leaf elements consume entity and formatters through
+            // the root Lit context. Keep the real context provider visible and
+            // mount the isolated surface within its shadow tree; only the
+            // existing dashboard backdrop is hidden (no private HA data).
             const app = document.querySelector<HTMLElement>("home-assistant")!;
-            app.style.visibility = "hidden";
-            app.style.opacity = "0";
-            app.style.pointerEvents = "none";
+            const tree = app.shadowRoot!;
+            for (const node of tree.children) {
+              if (!(node instanceof HTMLElement)) continue;
+              node.style.visibility = "hidden";
+              node.style.opacity = "0";
+              node.style.pointerEvents = "none";
+            }
             const main = document.createElement("main");
             main.id = "wiki-capture";
             main.style.visibility = "visible";
-            document.body.append(main);
+            tree.append(main);
           });
         } else
           await page.goto(new URL("/ordinary-dashboard/wiki", origin).href);
@@ -228,12 +232,16 @@ export async function captureWikiGallery(
         );
         await page.evaluate(
           async ({ tag, config, dark, compact, palette, native, scenario }) => {
-            const main = document.querySelector<HTMLElement>(
-              native ? "#wiki-capture" : "main",
-            )!;
+            const main = native
+              ? document
+                  .querySelector("home-assistant")!
+                  .shadowRoot!.querySelector<HTMLElement>("#wiki-capture")!
+              : document.querySelector<HTMLElement>("main")!;
             // Exact theme values from the committed public YAML; no approximated palette.
-            for (const [name, value] of Object.entries(palette))
+            for (const [name, value] of Object.entries(palette)) {
               document.documentElement.style.setProperty("--" + name, value);
+              main.style.setProperty("--" + name, value);
+            }
             document.body.style.margin = "0";
             document.body.style.background = "var(--primary-background-color)";
             document.body.style.color = "var(--primary-text-color)";
@@ -249,6 +257,10 @@ export async function captureWikiGallery(
             if (native)
               main.style.cssText +=
                 ";position:absolute;z-index:2147483647;inset-inline:0;top:0;width:calc(100% - 32px);background:var(--primary-background-color);visibility:visible;";
+            main.style.fontFamily = "var(--ha-font-family-body)";
+            main.style.color = "var(--primary-text-color)";
+            for (const [name, value] of Object.entries(palette))
+              main.style.setProperty("--" + name, value);
             const now = new Date(),
               stamp = now.toISOString();
             const times = (by: number) =>
@@ -691,7 +703,9 @@ export async function captureWikiGallery(
         );
         await page.waitForFunction(() => {
           const host =
-            document.querySelector("#wiki-capture > *") ??
+            document
+              .querySelector("home-assistant")
+              ?.shadowRoot?.querySelector("#wiki-capture > *") ??
             document.querySelector("main > *");
           function ready(root: Element | ShadowRoot): boolean {
             const importsDone = (sheet: CSSStyleSheet): boolean => {
@@ -739,6 +753,20 @@ export async function captureWikiGallery(
               .getByText("Trend chart unavailable", { exact: true })
               .waitFor({ state: "visible" });
         }
+        if (
+          native &&
+          card.tag === "harborline-card" &&
+          example.label === "Native tile"
+        )
+          await surface
+            .getByText(/66(?:[.,]0+)?\s*°F/)
+            .waitFor({ state: "visible" });
+        if (
+          native &&
+          card.tag === "harborline-page-heading" &&
+          example.label === "Nested status and action"
+        )
+          await surface.getByText(/63\s*%/).waitFor({ state: "visible" });
         if (native)
           await surface.evaluate(async (host) => {
             // Native HA icon assets are asynchronous; ensure visible mdi icons have

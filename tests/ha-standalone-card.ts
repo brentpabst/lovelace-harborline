@@ -201,8 +201,18 @@ try {
       await card
         .getByRole("heading", { name: "Fixture temperatures" })
         .waitFor();
-      if (!process.env.HARBORLINE_TEST_MINI_GRAPH_MODULE)
-        await card.getByText("Fixture history", { exact: true }).waitFor();
+      if (!process.env.HARBORLINE_TEST_MINI_GRAPH_MODULE) {
+        const description = card.getByText("Fixture history", { exact: true });
+        await description.waitFor();
+        assert(
+          await description.evaluate(
+            (el) =>
+              el.parentElement?.hasAttribute("data-harborline-card-content") &&
+              !el.closest("header"),
+          ),
+          "Supporting copy must not enlarge the standard 36px heading row",
+        );
+      }
       assert.equal(
         await card
           .locator(
@@ -283,6 +293,22 @@ try {
         await fallback.waitFor();
         assert.equal(await fallback.innerText(), "Fixture graph unavailable");
         assert.equal(await graph.count(), 0);
+        const inset = await fallback.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return [
+            style.paddingBlockStart,
+            style.paddingBlockEnd,
+            style.paddingInlineStart,
+            style.paddingInlineEnd,
+          ];
+        });
+        assert.deepEqual(
+          inset,
+          width > 1049
+            ? ["16px", "16px", "18px", "18px"]
+            : ["11px", "11px", "15px", "15px"],
+          "Missing child gets standard insets instead of touching the full-bleed edge",
+        );
       }
       const history = cards.nth(2).locator("hui-history-graph-card");
       await history.locator("state-history-charts canvas").first().waitFor({

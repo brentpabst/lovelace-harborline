@@ -44,6 +44,7 @@ const cleanText = (value: unknown) =>
 export class HarborlineCard extends HTMLElement {
   readonly #surface = createCardShell({ className: "embedded-card" });
   readonly #slot = cardContent();
+  readonly #description = document.createElement("p");
   readonly #content = document.createElement("div");
   readonly #message = document.createElement("p");
   readonly #host = new ChildCardHost(
@@ -65,10 +66,12 @@ export class HarborlineCard extends HTMLElement {
     super();
     this.#content.className = "embedded-card-content";
     this.#content.dataset.harborlineStopSurface = "";
+    this.#description.className = "micro embedded-card-description";
+    this.#description.hidden = true;
     this.#message.className = "micro";
     this.#message.setAttribute("role", "status");
     this.#message.hidden = true;
-    this.#slot.append(this.#content, this.#message);
+    this.#slot.append(this.#description, this.#content, this.#message);
     mountCardShell(this.#surface, { content: this.#slot });
     const root = this.attachShadow({ mode: "open" });
     styles(root);
@@ -115,13 +118,14 @@ export class HarborlineCard extends HTMLElement {
     }
     const header = makeCardHeader({
       title,
-      subtitle: details,
       icon: cleanText(config.icon),
       showChevron: config.show_chevron !== false,
       detailPopup: action === "more-info",
       onDetails: this.#activate,
     });
-    this.#hasHeader = Boolean(header);
+    this.#description.textContent = details;
+    this.#description.hidden = !details;
+    this.#hasHeader = Boolean(header || details);
     if (title) this.#surface.setAttribute("aria-label", title);
     else this.#surface.removeAttribute("aria-label");
     mountCardShell(this.#surface, {

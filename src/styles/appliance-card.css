@@ -102,10 +102,6 @@ ha-card[data-kind="dishwasher"] {
   background: color-mix(in srgb, var(--acc) 15%, transparent);
   box-shadow: inset 0 -2px color-mix(in srgb, var(--acc) 70%, transparent);
 }
-[data-mode="idle"] .card-header__icon,
-[data-mode="unavailable"] .card-header__icon {
-  color: var(--secondary-text-color, #afbdcc);
-}
 @media (max-width: 500px) {
   ha-card.cycle-card {
     min-height: 166px;

@@ -23,6 +23,7 @@ export function shellParityView() {
             type: "custom:harborline-appliance-cycle-card",
             kind: "washer",
             title: "Fixture washer",
+            icon: "mdi:washing-machine",
             entity: "sensor.harborline_example_washer",
             phase_entity: "sensor.harborline_example_washer_phase",
             program_entity: "sensor.harborline_example_washer_program",
@@ -70,6 +71,30 @@ export function shellParityView() {
   };
 }
 
+const surface = (card: Locator) =>
+  card.locator("ha-card[data-harborline-card]").first();
+
+async function waitForShellInset(
+  card: Locator,
+  expected: [block: string, inline: string],
+) {
+  await surface(card).evaluate(async (outer, [block, inline]) => {
+    // Home Assistant can transition padding while the dashboard theme mounts.
+    const deadline = performance.now() + 5_000;
+    while (performance.now() < deadline) {
+      const { paddingBlockStart, paddingInlineStart } = getComputedStyle(outer);
+      if (paddingBlockStart === block && paddingInlineStart === inline) return;
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => resolve()),
+      );
+    }
+    const { paddingBlockStart, paddingInlineStart } = getComputedStyle(outer);
+    throw Error(
+      `Shared CardShell on ${outer.getAttribute("aria-label")} did not settle to ${block}/${inline}: ${paddingBlockStart}/${paddingInlineStart}`,
+    );
+  }, expected);
+}
+
 const measure = (card: Locator) =>
   card
     .locator("ha-card[data-harborline-card]")
@@ -79,12 +104,22 @@ const measure = (card: Locator) =>
       const styles = getComputedStyle(outer);
       const header = outer.querySelector(
         ':scope > [data-harborline-pattern="card-header"]',
-      )!;
-      const title = header.querySelector("[data-harborline-title]")!;
-      const icon = header.querySelector(".card-header__icon")!;
+      );
+      if (!header)
+        throw Error(
+          "Missing configured shared header on " +
+            outer.getAttribute("aria-label"),
+        );
+      const title = header.querySelector("[data-harborline-title]");
+      const icon = header.querySelector(".card-header__icon");
       const button = header.querySelector<HTMLButtonElement>(
         "button[data-harborline-action]",
-      )!;
+      );
+      if (!title || !icon || !button)
+        throw Error(
+          "Expected configured title, icon and action on " +
+            outer.getAttribute("aria-label"),
+        );
       const box = (el: Element) => {
         const rect = el.getBoundingClientRect();
         return [
@@ -193,6 +228,13 @@ export async function verifyCardShellParity(
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
+  const width = page.viewportSize()!.width;
+  const desktop = width > 1049;
+  const inset: [string, string] = desktop ? ["16px", "18px"] : ["11px", "15px"];
+  await Promise.all([
+    waitForShellInset(washer, inset),
+    waitForShellInset(shell, inset),
+  ]);
   const appliance = await measure(washer);
   const wrapper = await measure(shell);
   assert.deepEqual(
@@ -200,12 +242,7 @@ export async function verifyCardShellParity(
     appliance,
     "Visual chrome must match the actual Appliance card",
   );
-  const width = page.viewportSize()!.width;
-  const desktop = width > 1049;
-  assert.deepEqual(
-    wrapper.inset,
-    desktop ? ["16px", "18px"] : ["11px", "15px"],
-  );
+  assert.deepEqual(wrapper.inset, inset);
   assert.equal(wrapper.headerHeight, 36);
   assert.deepEqual(
     wrapper.icon,
