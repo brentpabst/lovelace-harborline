@@ -1,7 +1,88 @@
-:host{display:block;min-width:0}
-.harborline-page-heading{padding:0 18px 6px}
-.harborline-page-heading h1{margin:0;font:400 clamp(42px,6vw,74px)/1.02 var(--harborline-font-display,'Libre Baskerville',Palatino,Georgia,serif);letter-spacing:-.025em;color:var(--primary-text-color)}
-.harborline-card-header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
-.harborline-card-header .name{display:flex;align-items:center;gap:10px;min-width:0}
-.harborline-card-header .card-title{margin:0;font:750 17px/1.24 var(--harborline-font-body,Lato,system-ui,sans-serif);text-transform:none;letter-spacing:normal;color:var(--primary-text-color)}
-@media(max-width:700px){.harborline-page-heading{padding:0 6px 4px}.harborline-page-heading h1{font-size:clamp(37px,10vw,48px)}}
+:host {
+  display: block;
+  min-width: 0;
+}
+.harborline-page-heading {
+  padding: 0 18px 6px;
+}
+.harborline-page-heading h1 {
+  margin: 0;
+  font: 400 clamp(42px, 6vw, 74px)/1.02
+    var(
+      --harborline-font-display,
+      "Libre Baskerville",
+      Palatino,
+      Georgia,
+      serif
+    );
+  letter-spacing: -0.025em;
+  color: var(--primary-text-color);
+}
+.harborline-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.harborline-card-header .name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.harborline-card-header .card-title {
+  margin: 0;
+  font: 750 17px/1.24 var(--harborline-font-body, Lato, system-ui, sans-serif);
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--primary-text-color);
+}
+@media (max-width: 700px) {
+  .harborline-page-heading {
+    padding: 0 6px 4px;
+  }
+  .harborline-page-heading h1 {
+    font-size: clamp(37px, 10vw, 48px);
+  }
+}
+
+.harborline-page-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.page-heading-text {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+.page-heading-subtitle {
+  margin: 5px 0 0;
+  font: 400 var(--harborline-text-sm, 14px)/1.4
+    var(--harborline-font-body, Lato, system-ui, sans-serif);
+  color: var(--secondary-text-color);
+}
+.page-heading-slot {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.page-heading-slot:not([hidden]) {
+  display: block;
+}
+@media (max-width: 700px) {
+  .page-heading-text {
+    flex-basis: 100%;
+  }
+  .page-heading-slot {
+    flex-basis: 100%;
+  }
+}
+.page-heading-slot-message {
+  margin: 0;
+  font: 400 var(--harborline-text-sm, 14px)/1.4
+    var(--harborline-font-body, Lato, system-ui, sans-serif);
+  color: var(--secondary-text-color);
+}

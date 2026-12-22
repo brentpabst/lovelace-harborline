@@ -41,4 +41,4 @@ jobs:
       - if: matrix.node == '22.18.0'
         run: npm run test:package
       - if: matrix.node == '22.18.0'
-        run: node scripts/package-card.ts && node tests/standalone-weather.ts && node tests/standalone-feature-cards.ts
+        run: node scripts/package-card.ts && node tests/standalone-weather.ts && node tests/standalone-feature-cards.ts && node tests/page-heading-browser.ts release/harborline-page-heading.zip

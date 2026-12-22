@@ -227,6 +227,20 @@ export const homeArtifacts = [
   },
 ];
 
+export const headingArtifact = {
+  entry: "ui/page-heading.mjs",
+  tag: "harborline-page-heading",
+  file: "harborline-page-heading.zip",
+  files: [
+    "LICENSE",
+    "ui/page-heading.mjs",
+    "ui/child-card-host.mjs",
+    "ui/chrome.mjs",
+    "ui/markup.mjs",
+    "styles/card-shell.css",
+  ],
+} as const;
+
 export const standaloneArtifacts = [
   ...weatherBrowserArtifacts,
   cameraArtifact,
@@ -236,6 +250,7 @@ export const standaloneArtifacts = [
   ...hockeyArtifacts,
   applianceArtifact,
   ...homeArtifacts,
+  headingArtifact,
 ] as const;
 
 export async function packageStandaloneArtifacts(directory = root) {
