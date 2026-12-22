@@ -70,10 +70,7 @@ export function makeDemo(): Demo {
       program_entity: eid("sensor", "washer_program"),
     }),
   };
-  const paired = (binding: keyof typeof bindings) => [
-    mobile({ $binding: binding }),
-    wide({ $binding: binding }),
-  ];
+
   const views = [
     page(
       "Home",
@@ -87,32 +84,23 @@ export function makeDemo(): Demo {
         mobile(
           card("harborline-ui-home-weather-alert-banner", { nws, ...station }),
         ),
-        mobile(
+        place(
           card("harborline-ui-home-security", {
             title: "Security",
-            compact: true,
+            responsive: true,
             read_only: true,
             alarm,
             groups,
           }),
-          6,
         ),
-        mobile(
+        place(
           card("harborline-weather-feature", {
             title: "Weather",
             presentation: "glimpse",
-            compact: true,
+            responsive: true,
             details_path: "/lovelace-harborline/weather",
             ...weatherConfig,
           }),
-          6,
-        ),
-        mobile(
-          card("harborline-hockey-feature", {
-            presentation: "pill",
-            entity: eid("sensor", "scoreboard"),
-          }),
-          6,
         ),
         mobile(
           card("harborline-ui-home-assist", {
@@ -135,9 +123,9 @@ export function makeDemo(): Demo {
             zones: [{ entity: eid("climate", "studio"), label: "Demo zone" }],
           }),
         ),
-        wide(
+        place(
           card("harborline-hockey-feature", {
-            presentation: "card",
+            presentation: "auto",
             title: "Demo game",
             entity: eid("sensor", "scoreboard"),
           }),
@@ -198,8 +186,8 @@ export function makeDemo(): Demo {
             },
           }),
         ),
-        ...paired("observations"),
-        ...paired("wind"),
+        place({ $binding: "observations" }),
+        place({ $binding: "wind" }),
         place(
           card("harborline-ui-station-forecast", {
             entity: weather,
@@ -229,7 +217,7 @@ export function makeDemo(): Demo {
       "Appliances",
       section(
         titleOnlyHeading("Appliances"),
-        ...paired("washer"),
+        place({ $binding: "washer" }),
         place(
           card("harborline-appliance-cycle-card", {
             kind: "dryer",

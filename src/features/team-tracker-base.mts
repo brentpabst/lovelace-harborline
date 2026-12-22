@@ -66,7 +66,10 @@ export class NavyTeamTracker extends HarborlineCard {
     return { entity: "" };
   }
   setConfig(cfg) {
-    this.toggleAttribute("native-pill-width", cfg.grid_options?.columns === 6);
+    this.toggleAttribute(
+      "native-pill-width",
+      cfg.presentation === "auto" || cfg.grid_options?.columns === 6,
+    );
     super.setConfig(cfg);
     this.updatePillRow();
   }
@@ -75,6 +78,7 @@ export class NavyTeamTracker extends HarborlineCard {
     this.updatePillRow();
   }
   disconnectedCallback() {
+    super.disconnectedCallback();
     this.pillGridItem?.removeAttribute("data-harborline-pill-row-start");
     this.pillGridItem = null;
   }

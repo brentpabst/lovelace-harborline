@@ -884,7 +884,9 @@ try {
   const sizes = galleryWidths.flatMap((width) =>
     [false, true].flatMap((dark) => [
       { width, dark, themed: false },
-      ...([390, 1366].includes(width) ? [{ width, dark, themed: true }] : []),
+      ...([390, 768, 1366].includes(width)
+        ? [{ width, dark, themed: true }]
+        : []),
     ]),
   );
   const visualProof = process.env.HARBORLINE_VISUAL_ARTIFACTS;
@@ -1277,6 +1279,39 @@ try {
         }
         return ready(document.querySelector("main")!);
       });
+      if (viewConfig.path === "home" && [390, 768, 1366].includes(width)) {
+        const cards = [
+          ["harborline-ui-home-security", ".card.security"],
+          ["harborline-weather-feature", ".card.weather"],
+          ["harborline-hockey-feature", ".card.scoreboard"],
+        ] as const;
+        for (const [tag, full] of cards) {
+          const card = page.locator("main > " + tag);
+          assert.equal(
+            await card.count(),
+            1,
+            "Single configuration for " + tag,
+          );
+          await card.evaluate((el) => {
+            const host = el as HTMLElement;
+            // Model the real Sections allocation without introducing a second card.
+            host.style.display = "block";
+            host.style.inlineSize = "min(100%, 340px)";
+          });
+          await card.locator(".home-status-pill").waitFor({ state: "visible" });
+          assert.equal(await card.locator(full).count(), 0);
+          await card.evaluate((el) => {
+            (el as HTMLElement).style.inlineSize = "440px";
+          });
+          await card.locator(full).waitFor({ state: "visible" });
+          assert.equal(await card.locator(".home-status-pill").count(), 0);
+          await card.evaluate((el) => {
+            const host = el as HTMLElement;
+            host.style.removeProperty("inline-size");
+            host.style.removeProperty("display");
+          });
+        }
+      }
       // Check the actual shared shells, not merely registered custom elements.
       const surfaces = page.locator(
         "main ha-card[data-harborline-surface]:visible",

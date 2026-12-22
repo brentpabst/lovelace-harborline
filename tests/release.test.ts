@@ -22,7 +22,7 @@ import {
   root,
 } from "../scripts/release-model.ts";
 
-test("the authored demo reproduces the same four unique views and paired layouts", () => {
+test("the authored demo reproduces the same four unique views with one placement per responsive feature", () => {
   const definition = checkoutDemo();
   assert.deepEqual(definition, makeDemo());
   assert.equal(
@@ -41,6 +41,15 @@ test("the authored demo reproduces the same four unique views and paired layouts
   assert(!JSON.stringify(dashboard).includes("$binding"));
   assert.match(JSON.stringify(dashboard), /max-width: 700px/);
   assert.match(JSON.stringify(dashboard), /min-width: 701px/);
+  const content = JSON.stringify(dashboard);
+  for (const marker of [
+    '"presentation":"local"',
+    '"presentation":"wind"',
+    '"kind":"washer"',
+    '"presentation":"auto"',
+  ]) {
+    assert.equal(content.split(marker).length - 1, 1, marker);
+  }
 });
 
 test("the validator rejects repeated YAML keys and broken bindings", () => {
@@ -59,7 +68,7 @@ test("the validator rejects repeated YAML keys and broken bindings", () => {
   assert.throws(
     () =>
       resolveExample({
-        dashboard: { views: [{ $binding: "sample" }] },
+        dashboard: { views: [{ $binding: "sample" }, { $binding: "sample" }] },
         bindings: { sample: { type: "tile" } },
       }),
     /placed once/,

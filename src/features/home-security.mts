@@ -45,7 +45,9 @@ export function securityEditorForm(
         ? [entity("alarm", ["alarm_control_panel"])]
         : []),
       flag("read_only"),
-      ...(presentation === "summary" ? [flag("compact")] : []),
+      ...(presentation === "summary"
+        ? [flag("compact"), flag("responsive")]
+        : []),
       ...(presentation === "entries"
         ? [
             choice("default_filter", [

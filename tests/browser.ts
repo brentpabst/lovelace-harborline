@@ -430,6 +430,8 @@ try {
   for (const [width, colorScheme] of [
     [390, "dark"],
     [390, "light"],
+    [768, "dark"],
+    [768, "light"],
     [1366, "dark"],
     [1366, "light"],
   ] as const) {
@@ -560,6 +562,25 @@ try {
             "Hello, Harborline!",
           );
           await checkHomeMasthead(canonical, width);
+          const expected = [
+            ["harborline-ui-home-security", ".card.security"],
+            ["harborline-weather-feature", ".card.weather"],
+            ["harborline-hockey-feature", ".card.scoreboard"],
+          ] as const;
+          for (const [tag, full] of expected) {
+            const card = page.locator(tag);
+            assert.equal(await card.count(), 1, proof + " single " + tag);
+            const cardWidth = await card.evaluate((outer, tagName) => {
+              const inner =
+                tagName === "harborline-ui-home-security"
+                  ? outer
+                  : outer.shadowRoot?.firstElementChild;
+              return inner?.clientWidth ?? 0;
+            }, tag);
+            assert(cardWidth > 0, proof + " measured " + tag);
+            const presentation = cardWidth <= 380 ? ".home-status-pill" : full;
+            await card.locator(presentation).waitFor({ state: "visible" });
+          }
         } else {
           await page
             .locator(

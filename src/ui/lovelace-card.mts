@@ -102,6 +102,8 @@ export class HarborlineCard extends HTMLElement {
   declare previous: string;
   declare returnAction: string;
   declare drawerTicket: symbol;
+  private widthObserver?: ResizeObserver;
+  private compactWidth = false;
   static stylesheet = null;
   static rows = 3;
   constructor() {
@@ -142,6 +144,7 @@ export class HarborlineCard extends HTMLElement {
   }
   setConfig(config) {
     this.cfg = { ...config };
+    this.observePresentation();
     this.update();
   }
   set hass(value) {
@@ -169,10 +172,46 @@ export class HarborlineCard extends HTMLElement {
   }
   connectedCallback() {
     attachHarborlineCardType(this.shadowRoot);
+    this.observePresentation();
     this.update();
   }
+  disconnectedCallback() {
+    this.widthObserver?.disconnect();
+    this.widthObserver = undefined;
+  }
+  protected get responsivePresentation() {
+    return (
+      this.cfg?.responsive === true && typeof this.cfg?.compact !== "boolean"
+    );
+  }
+  private observePresentation() {
+    if (!this.isConnected || !this.responsivePresentation) {
+      this.widthObserver?.disconnect();
+      this.widthObserver = undefined;
+      return;
+    }
+    const updateWidth = (width: number) => {
+      // A hidden card is not a compact card. Wait for its first usable width.
+      if (width <= 0) return;
+      const compact = width <= 380;
+      if (this.compactWidth === compact) return;
+      this.compactWidth = compact;
+      this.update();
+    };
+    if (!this.widthObserver && typeof ResizeObserver === "function") {
+      this.widthObserver = new ResizeObserver(([entry]) =>
+        updateWidth(entry.contentRect.width),
+      );
+      this.widthObserver.observe(this);
+    }
+    updateWidth(this.clientWidth);
+  }
   get compact() {
-    return this.hasAttribute("compact") || this.cfg?.compact === true;
+    return (
+      this.hasAttribute("compact") ||
+      this.cfg?.compact === true ||
+      (this.responsivePresentation && this.compactWidth)
+    );
   }
   get timezone() {
     return this.hass?.config?.time_zone;
