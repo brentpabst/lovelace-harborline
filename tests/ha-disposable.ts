@@ -395,6 +395,56 @@ try {
     }
   }
 
+  if (!standalone) {
+    // Record real transitions only in this disposable container's fake contact.
+    const contact = "binary_sensor.harborline_example_sample_contact";
+    for (const state of ["on", "off"]) {
+      const result = await request(
+        "/api/states/" + contact,
+        json(
+          {
+            state,
+            attributes: { device_class: "door", friendly_name: "Demo contact" },
+          },
+          authorization,
+        ),
+      );
+      assert(
+        result.ok,
+        "Fictional contact update failed: HTTP " + result.status,
+      );
+    }
+    const query = new URLSearchParams({
+      filter_entity_id: contact,
+      significant_changes_only: "0",
+    });
+    const history =
+      "/api/history/period/" +
+      new Date(Date.now() - 600000).toISOString() +
+      "?" +
+      query;
+    const deadline = Date.now() + 20000;
+    let rows: string[] = [];
+    let historyStatus = 0;
+    do {
+      const response = await request(history, { headers: authorization });
+      historyStatus = response.status;
+      if (response.ok) {
+        const result = (await response.json()) as { state?: string }[][];
+        rows = result.flat().map((row) => row.state ?? "");
+        if (rows.slice(-3).join(",") === "off,on,off") break;
+      }
+      await delay(400);
+    } while (Date.now() < deadline);
+    assert.deepEqual(
+      rows.slice(-3),
+      ["off", "on", "off"],
+      "Disposable contact history was not recorded (HTTP " +
+        historyStatus +
+        ")",
+    );
+    console.log("PASS actual Recorder history for the fictional contact");
+  }
   console.log(
     "Disposable HA onboarding, fictional states and forecast check passed",
   );

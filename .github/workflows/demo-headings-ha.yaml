@@ -3,7 +3,12 @@ name: Demo headings in Home Assistant
 on:
   pull_request:
     branches:
-      ["feat/34-header-artifact", "feat/35-native-demo-headings", "main"]
+      [
+        "feat/34-header-artifact",
+        "feat/35-native-demo-headings",
+        "feat/35-shared-home-masthead",
+        "main",
+      ]
     paths:
       - ".github/workflows/demo-headings-ha.yaml"
       - "dashboards/harborline.example.json"
@@ -11,6 +16,9 @@ on:
       - "tests/demo-headings.test.ts"
       - "tests/browser.ts"
       - "tests/ha-fixtures.ts"
+      - "tests/ha-disposable.ts"
+      - "src/ui/activity-drawer-launcher.mts"
+      - "src/features/security-page.mts"
       - "src/ui/page-heading*.mts"
       - "src/features/home-clock.mts"
       - "src/assets/dashboard/styles/cards/live-heading-clock-colon.css"

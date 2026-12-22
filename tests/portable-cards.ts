@@ -87,6 +87,13 @@ function nestedHarborlineCards(value: unknown): Record<string, unknown>[] {
     ...["sections", "cards", "card", "badges", "activity"].flatMap((key) =>
       nestedHarborlineCards(config[key]),
     ),
+    ...["status", "actions"].flatMap((key) =>
+      nestedHarborlineCards(
+        config.slots && typeof config.slots === "object"
+          ? (config.slots as Record<string, unknown>)[key]
+          : null,
+      ),
+    ),
   ];
 }
 
@@ -126,9 +133,11 @@ try {
           await request.continue();
         });
       }
+      const legacySecurity =
+        route === "ordinary-dashboard" && palette === "other";
       await page.goto(new URL(`/${route}/home`, origin).href);
       await page.evaluate(
-        async ({ dark, color, palette }) => {
+        async ({ dark, color, palette, legacySecurity }) => {
           const view = document.querySelector("main");
           if (!view) throw Error("Missing render fixture mount");
           for (const [name, value] of Object.entries({
@@ -208,6 +217,10 @@ try {
               throw Error("Fixture attempted a device service");
             },
           };
+          const activity = {
+            type: "custom:harborline-security-timeline",
+            sources: [{ entity: contact, role: "door", label: "Demo contact" }],
+          };
           const cards: [string, Record<string, unknown>][] = [
             [
               "harborline-ui-home-calendar",
@@ -227,18 +240,12 @@ try {
                 ],
               },
             ],
-            [
-              "harborline-page",
-              {
-                presentation: "security",
-                activity: {
-                  type: "custom:harborline-security-timeline",
-                  sources: [
-                    { entity: contact, role: "door", label: "Demo contact" },
-                  ],
-                },
-              },
-            ],
+            legacySecurity
+              ? ["harborline-page", { presentation: "security", activity }]
+              : [
+                  "harborline-page-heading",
+                  { title: "Security", slots: { actions: activity } },
+                ],
             [
               "harborline-weather-feature",
               {
@@ -264,7 +271,7 @@ try {
             view.append(card);
           }
         },
-        { dark, color, palette },
+        { dark, color, palette, legacySecurity },
       );
       for (const tag of [
         "harborline-ui-home-calendar",
@@ -299,6 +306,19 @@ try {
       for (const [button, surface] of orderedControls) {
         const label = `${proof} ${surface}`;
         const trigger = page.getByRole("button", { name: button, exact: true });
+        if (surface === "Activity / Security") {
+          assert.equal(
+            await page
+              .getByRole("heading", { name: "Security", level: 1 })
+              .count(),
+            1,
+          );
+          assert.equal(
+            await page.locator("harborline-security-timeline").count(),
+            0,
+          );
+          assert.equal(await trigger.getAttribute("aria-haspopup"), "dialog");
+        }
         if (
           surface === "Calendar / Home" ||
           surface === "Washer / Appliances"
@@ -373,14 +393,29 @@ try {
           await page.keyboard.press("Escape");
           await details.waitFor({ state: "hidden" });
           await dialog.waitFor({ state: "visible" });
+          await record
+            .and(page.locator(":focus"))
+            .waitFor({ state: "visible" });
         }
         await page.keyboard.press("Escape");
         await dialog.waitFor({ state: "hidden" });
+        if (surface === "Activity / Security") {
+          await page
+            .locator("harborline-security-timeline")
+            .waitFor({ state: "detached" });
+          await trigger
+            .and(page.locator(":focus"))
+            .waitFor({ state: "visible" });
+        }
       }
       assert.deepEqual(missing, [], `${proof}: missing runtime assets`);
       assert.deepEqual(errors, [], `${proof}: JavaScript errors`);
       await page.close();
-      console.log("PASS", proof, "(4 drawers)");
+      console.log(
+        "PASS",
+        proof,
+        "(4 drawers, " + (legacySecurity ? "legacy" : "shared") + " Activity)",
+      );
     }
   }
   // Instantiate every public dashboard card/variant, not just the drawer subset above.
