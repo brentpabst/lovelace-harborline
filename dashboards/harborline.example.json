@@ -275,9 +275,8 @@
             "type": "grid",
             "cards": [
               {
-                "type": "heading",
-                "heading": "Weather",
-                "heading_style": "title",
+                "type": "custom:harborline-page-heading",
+                "title": "Weather",
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"
@@ -401,9 +400,8 @@
             "type": "grid",
             "cards": [
               {
-                "type": "heading",
-                "heading": "Appliances",
-                "heading_style": "title",
+                "type": "custom:harborline-page-heading",
+                "title": "Appliances",
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"

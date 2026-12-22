@@ -3,11 +3,12 @@ import { test } from "node:test";
 import { makeDemo } from "../scripts/make-demo.ts";
 import { isObject } from "../scripts/release-model.ts";
 
-test("the example uses native plain headings and the shared Home clock without moving Security", () => {
+test("the example uses one shared header with optional clock content without moving Security", () => {
   const views = makeDemo().dashboard.views;
   assert(Array.isArray(views));
   for (const view of views) {
     assert(isObject(view) && Array.isArray(view.sections));
+    assert.equal(view.type, "sections", "Keep native Sections");
     const section = view.sections[0];
     assert(isObject(section) && Array.isArray(section.cards));
     const first = section.cards[0];
@@ -16,11 +17,17 @@ test("the example uses native plain headings and the shared Home clock without m
       case "weather":
       case "appliances":
         assert.deepEqual(first, {
-          type: "heading",
-          heading: view.title,
-          heading_style: "title",
+          type: "custom:harborline-page-heading",
+          title: view.title,
           grid_options: { columns: "full", rows: "auto" },
         });
+        assert.equal(
+          section.cards.filter(
+            (card) =>
+              isObject(card) && card.type === "custom:harborline-page-heading",
+          ).length,
+          1,
+        );
         assert(
           !section.cards.some(
             (card) => isObject(card) && card.type === "custom:harborline-page",

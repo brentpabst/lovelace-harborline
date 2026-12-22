@@ -1,10 +1,11 @@
 /** Optional test of the same generated entry in a disposable, fictional Home Assistant. */
 import assert from "node:assert/strict";
-import { mkdir, realpath } from "node:fs/promises";
+import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { chromium } from "playwright";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
-import type { Locator } from "playwright";
+import type { Locator, Page } from "playwright";
+import { parse } from "yaml";
 
 const localRoot = await realpath(resolve(".local"));
 const state = await realpath(
@@ -32,6 +33,19 @@ const browser = await chromium.launch({
   executablePath: process.env.HARBORLINE_CHROMIUM || undefined,
 });
 const nativeNavigation = process.env.HARBORLINE_NATIVE_NAVIGATION === "1";
+type Palette = "light" | "dark";
+const verifyTheme = process.env.HARBORLINE_VERIFY_THEME === "1";
+const proofTheme:
+  | { Harborline: { modes: Record<Palette, Record<string, string>> } }
+  | undefined = verifyTheme
+  ? parse(
+      await readFile(
+        resolve(localRoot, "proof-theme/themes/harborline.yaml"),
+        "utf8",
+      ),
+    )
+  : undefined;
+const themeMeasurements: object[] = [];
 
 async function checkHomeMasthead(masthead: Locator, width: number) {
   await masthead
@@ -152,6 +166,105 @@ async function checkHomeMasthead(masthead: Locator, width: number) {
   );
 }
 
+async function recordThemedHeading(
+  page: Page,
+  host: Locator,
+  primaryCard: Locator,
+  view: "home" | "weather" | "appliances",
+  width: number,
+  palette: Palette,
+  name: string,
+) {
+  if (!proofTheme) return;
+  const heading = host.getByRole("heading", { level: 1, name, exact: true });
+  await heading.waitFor({ state: "visible" });
+  await page.waitForFunction(() => {
+    const families = [...document.fonts].map((font) =>
+      font.family.replace(/["']/g, ""),
+    );
+    return ["Harborline Libre Baskerville", "Harborline Lato"].every((family) =>
+      families.includes(family),
+    );
+  });
+  const fonts = await page.evaluate(async () => {
+    const faces = await Promise.all([
+      document.fonts.load('700 18px "Harborline Libre Baskerville"'),
+      document.fonts.load('400 18px "Harborline Lato"'),
+    ]);
+    await document.fonts.ready;
+    return faces.map((group) =>
+      group.map((font) => [font.family, font.weight, font.status]),
+    );
+  });
+  assert(fonts.every((group) => group.some((font) => font[2] === "loaded")));
+  await page.waitForTimeout(200);
+  const title = await heading.evaluate((el) => {
+    function box(rect: DOMRect) {
+      return [rect.x, rect.y, rect.width, rect.height].map(
+        (n) => Math.round(n * 100) / 100,
+      );
+    }
+    const style = getComputedStyle(el);
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return {
+      tag: el.tagName.toLowerCase(),
+      text: el.textContent?.trim(),
+      element: box(el.getBoundingClientRect()),
+      textBox: box(range.getBoundingClientRect()),
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+      fontFamily: style.fontFamily,
+      fontSize: style.fontSize,
+      lineHeight: style.lineHeight,
+      fontWeight: style.fontWeight,
+      letterSpacing: style.letterSpacing,
+      color: style.color,
+      canvas: style.getPropertyValue("--harborline-canvas").trim(),
+      displayToken: style.getPropertyValue("--harborline-font-display").trim(),
+    };
+  });
+  assert.equal(
+    title.canvas.toLowerCase(),
+    proofTheme.Harborline.modes[palette]["harborline-canvas"].toLowerCase(),
+    "Expected the exact Harborline palette, not stock colors",
+  );
+  assert.match(title.fontFamily, /^"Harborline Libre Baskerville"/);
+  assert.equal(title.fontSize, width === 390 ? "39px" : "74px");
+  const box = await host.boundingBox();
+  const first = await primaryCard.boundingBox();
+  assert(box && first);
+  const clock = view === "home" ? host.locator(".clock") : null;
+  const clockVisible = clock ? await clock.isVisible() : null;
+  const details = {
+    variant: "restored",
+    revision: process.env.HARBORLINE_HEADER_REVISION,
+    themeRevision: process.env.HARBORLINE_HEADER_THEME_REVISION,
+    view,
+    width,
+    palette,
+    tag: "harborline-page-heading",
+    title,
+    box,
+    firstContentY: Math.round(first.y * 100) / 100,
+    clockVisible,
+    clockBox: clockVisible ? await clock?.boundingBox() : null,
+    clockText: clockVisible
+      ? (await clock?.innerText())?.replace(/\s+/g, " ")
+      : null,
+    fonts,
+  };
+  themeMeasurements.push(details);
+  console.log("HEADER_METRICS " + JSON.stringify(details));
+  await page.screenshot({
+    path: resolve(
+      proofRoot,
+      "themed-" + view + "-" + width + "-" + palette + ".png",
+    ),
+    animations: "disabled",
+  });
+}
+
 const views = {
   home: { card: "harborline-ui-home-calendar", drawers: ["View calendar"] },
   security: {
@@ -220,6 +333,8 @@ try {
         transport.send(message);
       });
     });
+    if (proofTheme)
+      await page.clock.setFixedTime(new Date("2026-12-01T15:14:13Z"));
     if (nativeNavigation)
       await page.goto(new URL(`/${route}/home`, origin).href);
     for (const [view, check] of Object.entries(views)) {
@@ -237,7 +352,11 @@ try {
       } else if (!nativeNavigation) {
         await page.goto(new URL(`/${route}/${view}`, origin).href);
       }
-      await page.locator(check.card).first().waitFor({ state: "visible" });
+      const visibleCard = page
+        .locator(check.card)
+        .filter({ visible: true })
+        .first();
+      await visibleCard.waitFor({ state: "visible" });
       const proof = `${view}-${width}-${colorScheme}`;
       const canonical = page.locator("harborline-page-heading");
       if (view === "home") {
@@ -252,6 +371,15 @@ try {
             0,
             "No Home wrapper",
           );
+          await recordThemedHeading(
+            page,
+            canonical,
+            visibleCard,
+            "home",
+            width,
+            colorScheme,
+            "Hello, Harborline!",
+          );
           await checkHomeMasthead(canonical, width);
         } else {
           await page
@@ -263,14 +391,27 @@ try {
         }
       } else if (view === "weather" || view === "appliances") {
         const title = view === "weather" ? "Weather" : "Appliances";
-        const heading = page
-          .locator("hui-heading-card")
-          .getByText(title, { exact: true });
+        const heading = canonical.getByRole("heading", {
+          level: 1,
+          name: title,
+          exact: true,
+        });
+        assert.equal(await canonical.count(), 1, "One shared view heading");
+        assert.equal(
+          await canonical.locator(".clock").count(),
+          0,
+          "Title-only view heading",
+        );
+        assert.equal(
+          await canonical.locator(".page-heading-slot:not([hidden])").count(),
+          0,
+          "Unconfigured slots hidden",
+        );
         await heading.waitFor({ state: "visible" });
         assert.equal(
           await heading.count(),
           1,
-          `${proof}: one visible native heading expected`,
+          `${proof}: one visible shared heading expected`,
         );
         assert.equal(
           await page.locator("harborline-page").count(),
@@ -283,17 +424,26 @@ try {
           ),
           `${proof}: heading overflow`,
         );
+        await recordThemedHeading(
+          page,
+          canonical,
+          visibleCard,
+          view,
+          width,
+          colorScheme,
+          title,
+        );
       } else {
         await page
           .locator("harborline-page")
           .first()
           .waitFor({ state: "visible" });
       }
-      if (nativeNavigation && view !== "home")
+      if (nativeNavigation && view === "security")
         assert.equal(
           await canonical.count(),
           0,
-          "Home config must not add a header on another route",
+          "Plain title migration must leave Security unchanged",
         );
       await page.screenshot({
         path: resolve(proofRoot, proof + ".png"),
@@ -318,4 +468,15 @@ try {
   }
 } finally {
   await browser.close();
+  if (proofTheme)
+    await writeFile(
+      resolve(proofRoot, "header-theme-metrics.json"),
+      JSON.stringify(themeMeasurements, null, 2) + "\n",
+    );
 }
+if (proofTheme)
+  assert.equal(
+    themeMeasurements.length,
+    12,
+    "Three views at two widths and two palettes",
+  );

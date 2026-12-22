@@ -45,7 +45,7 @@ clock:
 
 A configured clock uses Home Assistant’s time zone, a 12-hour time with seconds, and the same date and sunrise/sunset labels as the legacy Live Heading. It is hidden at widths of 700 px or less; the title and available quote remain visible. `greeting: true` uses the signed-in user’s first name when available, otherwise the configured title. `eyebrow` is an optional desktop label. Quote and author attributes default to `q` and `a`; override them with `quote_attribute` and `author_attribute`. Missing quotes or unavailable/past solar events are omitted.
 
-Existing `custom:harborline-ui-live-heading` and `custom:harborline-page` with `presentation: home` keep accepting their old top-level settings. There is no automatic update of saved views. The fictional Home view now uses this configuration; Security retains its old Activity launcher.
+Existing `custom:harborline-ui-live-heading` and `custom:harborline-page` with `presentation: home` keep accepting their old top-level settings. There is no automatic update of saved views. The fictional Home view uses this clock configuration. The fictional Weather and Appliances view titles use the same card with only a title. Security retains its existing Activity launcher.
 
 ## Fixture checks
 

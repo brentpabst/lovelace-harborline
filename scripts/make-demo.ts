@@ -48,8 +48,8 @@ const heading = (presentation: string, options: JsonObject = {}) =>
     }),
   );
 
-const plainHeading = (title: string) =>
-  place({ type: "heading", heading: title, heading_style: "title" });
+const titleOnlyHeading = (title: string) =>
+  place(card("harborline-page-heading", { title }));
 
 export function makeDemo(): Demo {
   const station = {
@@ -185,7 +185,7 @@ export function makeDemo(): Demo {
     page(
       "Weather",
       section(
-        plainHeading("Weather"),
+        titleOnlyHeading("Weather"),
         ...paired("observations"),
         ...paired("wind"),
         place(
@@ -216,7 +216,7 @@ export function makeDemo(): Demo {
     page(
       "Appliances",
       section(
-        plainHeading("Appliances"),
+        titleOnlyHeading("Appliances"),
         ...paired("washer"),
         place(
           card("harborline-appliance-cycle-card", {

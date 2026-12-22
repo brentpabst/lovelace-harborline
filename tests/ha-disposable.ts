@@ -23,6 +23,10 @@ import { configuration, fixtures, image, route } from "./ha-fixtures.ts";
 import { checkoutDemo, resolveExample } from "../scripts/release-model.ts";
 
 const root = process.cwd();
+const themeRoot =
+  process.env.HARBORLINE_VERIFY_THEME === "1"
+    ? resolve(root, ".local/proof-theme")
+    : undefined;
 const selected = process.env.HARBORLINE_STANDALONE;
 const standalone = weatherArtifacts.find(({ tag }) => tag === selected);
 assert(!selected || standalone, "Unknown standalone weather artifact");
@@ -179,16 +183,32 @@ try {
     resolve(volume, "harborline.json"),
     JSON.stringify(exportedDashboard),
   );
-  const baseConfig = configuration({});
+  const themes = themeRoot
+    ? parse(
+        await readFile(resolve(themeRoot, "themes/harborline.yaml"), "utf8"),
+      )
+    : {};
+  const baseConfig = configuration(themes);
   const config: { lovelace: { resources: { url: string; type: string }[] } } =
     parse(baseConfig);
   if (standalone)
     config.lovelace.resources = [
       { url: "/local/harborline/" + standalone.entry, type: "module" },
     ];
+  if (themeRoot) {
+    await cp(
+      resolve(themeRoot, "assets/fonts"),
+      resolve(volume, "www/harborline-fonts"),
+      { recursive: true },
+    );
+    config.lovelace.resources.push({
+      url: "/local/harborline-fonts/fonts.js",
+      type: "module",
+    });
+  }
   await writeFile(
     resolve(volume, "configuration.yaml"),
-    standalone ? stringify(config) : baseConfig,
+    standalone || themeRoot ? stringify(config) : baseConfig,
   );
 
   // Docker does not publish host ports for containers on an internal-only network.
@@ -301,7 +321,20 @@ try {
       "Onboarding step " + step.step + " failed: HTTP " + response.status,
     );
   }
-  for (const [entity, state] of Object.entries(fixtures())) {
+  if (themeRoot) {
+    const result = await request(
+      "/api/services/frontend/set_theme",
+      json({ name: "Harborline", name_dark: "Harborline" }, authorization),
+    );
+    assert(
+      result.ok,
+      "Harborline default theme could not be selected: HTTP " + result.status,
+    );
+  }
+  const fixtureClock = themeRoot
+    ? Date.parse("2026-12-01T15:14:13Z")
+    : Date.now();
+  for (const [entity, state] of Object.entries(fixtures(fixtureClock))) {
     const response = await request(
       "/api/states/" + entity,
       json(state, authorization),

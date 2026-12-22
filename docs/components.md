@@ -24,6 +24,6 @@ This is the source map, not a recommendation to install every listed library. Na
 
 ## Page headings in the example
 
-The fictional Weather and Appliances views use a native Home Assistant Heading at title size. Their former demo headings showed only a title: the weather-station status/battery and location/eyebrow options were not configured in this sample. The native heading intentionally uses HA's own type and spacing, not the larger custom heading. Existing private dashboards that use those station fields or the older Harborline wrappers keep their current behavior; this is not an automatic migration.
+The fictional Weather and Appliances views use the same reusable Harborline heading as Home, configured with only a title. That keeps the view titles in the same display type, without requesting weather-station status, a clock, or any child controls. Native Sections, navigation and subsection headings are independent of the view title and stay native. Existing private dashboards that use older Harborline wrappers keep their current behavior.
 
 Home uses the one existing [reusable Harborline heading](page-heading.md) with its clock and greeting explicitly enabled. The old Home and Live Heading tags remain compatible adapters; the example no longer needs either. Security still uses its existing Activity launcher and drawer and is not migrated here.
