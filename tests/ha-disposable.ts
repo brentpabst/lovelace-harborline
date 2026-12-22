@@ -330,6 +330,13 @@ try {
     !JSON.stringify(exportedDashboard).includes('"$binding"'),
     "Unresolved fixture card binding",
   );
+  // The themed fixture should not depend on asynchronous account defaults.
+  // Ask Lovelace itself to apply the installed theme to its synthetic views.
+  if (themeRoot && !headerProof && !profile) {
+    for (const view of exportedDashboard.views) {
+      Object.assign(view, { theme: "Harborline" });
+    }
+  }
   await writeFile(
     resolve(volume, "harborline.json"),
     JSON.stringify(
