@@ -458,7 +458,10 @@ try {
       }
       await delay(500);
     }
-    assert(recorded, "Fictional station readings did not reach native Recorder");
+    assert(
+      recorded,
+      "Fictional station readings did not reach native Recorder",
+    );
   }
   // The HTTP onboarding endpoints can become reachable before template platforms finish setup.
   const weatherPath = "/api/states/weather.harborline_example_forecast";
