@@ -42,7 +42,41 @@ const fixtureRoot = headerProof ? resolve(root, ".local/proof-cards") : root;
 const selected = process.env.HARBORLINE_STANDALONE;
 const standalone = standaloneArtifacts.find(({ tag }) => tag === selected);
 assert(!selected || standalone, "Unknown standalone card artifact");
+const embeddedGraphModule = process.env.HARBORLINE_TEST_MINI_GRAPH_MODULE;
+assert(!embeddedGraphModule || selected === "harborline-card");
 const nativeStandaloneConfig: Record<string, object> = {
+  "harborline-card": {
+    title: "Fixture temperatures",
+    details: embeddedGraphModule ? undefined : "Fixture history",
+    icon: "mdi:thermometer",
+    details_entity: "sensor.harborline_example_station_temperature",
+    content_inset: "full-bleed",
+    unavailable_text: "Fixture graph unavailable",
+    card: {
+      type: "custom:mini-graph-card",
+      entities: ["sensor.harborline_example_station_temperature"],
+      name: "Fixture trend",
+      hours_to_show: 24,
+      height: 50,
+      font_size: 95,
+      line_width: 2,
+      points_per_hour: 6,
+      decimals: 1,
+      group: false,
+      align_state: "left",
+      show: {
+        icon: false,
+        name: false,
+        state: true,
+        legend: false,
+        points: false,
+        fill: "fade",
+        labels: false,
+        labels_secondary: false,
+      },
+      tap_action: { action: "more-info" },
+    },
+  },
   "harborline-ui-home-calendar": {
     title: "Fixture calendar",
     entity: "calendar.harborline_example_events",
@@ -294,6 +328,36 @@ try {
                         ambient_motion: false,
                       }),
                     },
+                    ...(standalone.tag === "harborline-card"
+                      ? [
+                          {
+                            type: "custom:harborline-card",
+                            title: "Fixture native shell",
+                            show_chevron: false,
+                            tap_action: {
+                              action: "navigate",
+                              navigation_path: "#fixture-linked-content",
+                            },
+                            card: {
+                              type: "tile",
+                              entity:
+                                "sensor.harborline_example_station_temperature",
+                              name: "Fixture native tile",
+                            },
+                          },
+                          {
+                            type: "custom:harborline-card",
+                            title: "Fixture native history shell",
+                            card: {
+                              type: "history-graph",
+                              entities: [
+                                "sensor.harborline_example_station_temperature",
+                              ],
+                              hours_to_show: 1,
+                            },
+                          },
+                        ]
+                      : []),
                     ...(standalone.tag === "harborline-weather-trend"
                       ? [
                           {
@@ -370,6 +434,13 @@ try {
     config.lovelace.resources = [
       { url: "/local/harborline/" + standalone.entry, type: "module" },
     ];
+  if (embeddedGraphModule) {
+    await cp(embeddedGraphModule, resolve(volume, "www/fixture-mini-graph.js"));
+    config.lovelace.resources.unshift({
+      url: "/local/fixture-mini-graph.js",
+      type: "module",
+    });
+  }
   if (profile) {
     config.lovelace.resources = [{ url: profile.resource, type: "module" }];
     if (mushroomModule) {
@@ -715,7 +786,8 @@ try {
   }
   if (
     selected === "harborline-ui-station-history" ||
-    selected === "harborline-weather-trend"
+    selected === "harborline-weather-trend" ||
+    selected === "harborline-card"
   ) {
     const wind = selected === "harborline-weather-trend";
     const entity = wind

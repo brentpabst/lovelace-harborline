@@ -274,16 +274,23 @@ export const sharedStylesheet = (): HTMLLinkElement => {
 };
 interface CardHeaderOptions {
   title: string;
+  tone?: "compact";
+  showChevron?: boolean;
+  detailPopup?: boolean;
   icon?: string;
   onDetails?: (event: MouseEvent) => void;
 }
 export function makeCardHeader({
   title,
   icon,
+  tone,
+  showChevron = true,
+  detailPopup = true,
   onDetails,
 }: CardHeaderOptions): HTMLElement {
   const header = document.createElement("header");
   header.className = "card-head harborline-card-header";
+  if (tone) header.dataset.headerTone = tone;
   const name = document.createElement("div");
   name.className = "name";
   if (icon) {
@@ -295,13 +302,24 @@ export function makeCardHeader({
   }
   const heading = document.createElement("h2");
   heading.className = "card-title";
-  heading.textContent = title;
+  if (onDetails && !showChevron) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "harborline-card-title-trigger";
+    button.textContent = title;
+    if (detailPopup) button.setAttribute("aria-haspopup", "dialog");
+    button.addEventListener("click", onDetails);
+    heading.append(button);
+  } else {
+    heading.textContent = title;
+  }
   name.append(heading);
   header.append(name);
-  if (onDetails) {
+  if (onDetails && showChevron) {
     const template = document.createElement("template");
     template.innerHTML = cardTrigger(`Open ${title} details`);
     const detail = template.content.firstElementChild as HTMLButtonElement;
+    if (!detailPopup) detail.removeAttribute("aria-haspopup");
     detail.addEventListener("click", onDetails);
     header.append(detail);
   }

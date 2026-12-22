@@ -184,6 +184,69 @@ try {
   await verifyCalendarEditor(page, dashboardUrl, route);
   await verifyAllEditorForms(page, origin);
   await verifyNativePicker(page, dashboardUrl);
+  await page.goto(dashboardUrl + "?edit=1");
+  const section = page.locator("hui-grid-section").first();
+  await section.getByRole("button", { name: "Add card", exact: true }).click();
+  await page.getByText("By card", { exact: true }).click();
+  const embeddedPicker = page.locator("hui-card-picker");
+  await embeddedPicker
+    .locator("ha-input-search input, ha-textfield input, input")
+    .first()
+    .fill("Harborline Card");
+  await embeddedPicker
+    .getByRole("button", { name: "Harborline Card", exact: true })
+    .click();
+  const embeddedEditor = page.locator("hui-dialog-edit-card");
+  const embeddedTitle = embeddedEditor
+    .locator("ha-form ha-selector-text input")
+    .first();
+  await embeddedTitle.fill("Fixture embedded editor");
+  const nested = embeddedEditor.locator("ha-form ha-selector-object");
+  await nested.waitFor();
+  const markdown = {
+    type: "markdown",
+    content: "Fictional nested Markdown content",
+  };
+  await nested.evaluate((selector, config) => {
+    selector.dispatchEvent(
+      new CustomEvent("value-changed", {
+        detail: { value: config },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }, markdown);
+  await embeddedEditor
+    .getByRole("button", { name: "Save", exact: true })
+    .click();
+  await embeddedEditor
+    .locator("wa-dialog dialog[open]")
+    .waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.reload();
+  const wrapper = page.locator("#view harborline-card");
+  await wrapper
+    .getByRole("heading", { name: "Fixture embedded editor" })
+    .waitFor();
+  await wrapper.getByText(markdown.content, { exact: true }).waitFor();
+  await page.goto(dashboardUrl + "?edit=1");
+  await page
+    .locator("hui-grid-section")
+    .first()
+    .getByRole("button", { name: "Edit card", exact: true })
+    .last()
+    .press("Space");
+  await embeddedEditor
+    .locator("wa-dialog dialog[open]")
+    .waitFor({ state: "visible" });
+  assert.equal(await embeddedTitle.inputValue(), "Fixture embedded editor");
+  await nested.waitFor();
+  assert.deepEqual(
+    await nested.evaluate(
+      (el) => (el as HTMLElement & { value: unknown }).value,
+    ),
+    markdown,
+  );
   assert.deepEqual(
     serviceCalls,
     [],

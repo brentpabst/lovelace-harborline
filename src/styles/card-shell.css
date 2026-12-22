@@ -145,3 +145,42 @@
     }
   }
 }
+
+.harborline-card-header[data-header-tone="compact"] {
+  min-block-size: 36px;
+}
+.harborline-card-header[data-header-tone="compact"] .name {
+  gap: 10px;
+}
+.harborline-card-header[data-header-tone="compact"] .card-title {
+  color: var(--primary-text-color);
+  font: 500 13px/20px
+    var(
+      --harborline-font-body,
+      var(--ha-font-family-body, Lato, system-ui, sans-serif)
+    );
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.harborline-card-header[data-header-tone="compact"] ha-icon {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 23px;
+  block-size: 23px;
+  --mdc-icon-size: 21px;
+  flex: none;
+}
+
+.harborline-card-title-trigger {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  text-transform: inherit;
+  cursor: pointer;
+}

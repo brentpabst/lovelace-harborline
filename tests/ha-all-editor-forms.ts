@@ -50,6 +50,11 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
     cases.set(key, clean);
   };
   source.forEach(add);
+  add({
+    type: "custom:harborline-card",
+    title: "Synthetic embedded card",
+    card: { type: "markdown", content: "Synthetic nested text" },
+  });
   const hockey = source.find(
     (config) => config.type === "custom:harborline-hockey-feature",
   );
