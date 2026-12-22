@@ -10,6 +10,7 @@ on:
       - tests/ha-disposable.ts
       - tests/browser.ts
       - tests/ha-fixtures.ts
+      - tests/ha-picker-previews.ts
       - dashboards/**
       - scripts/make-demo.ts
       - src/styles/**
@@ -35,6 +36,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: brentpabst/lovelace-harborline-theme
+          ref: e2f13f6efe33196dba3fa448073d24bd0afc3d540d1ba12bae84a00a812696db
+          path: .local/proof-theme
+          persist-credentials: false
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
           node-version-file: .node-version
@@ -44,6 +51,7 @@ jobs:
       - run: npm run test:ha:disposable
         env:
           HARBORLINE_NATIVE_LAYOUT: "1"
+          HARBORLINE_VERIFY_THEME: "1"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

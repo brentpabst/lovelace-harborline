@@ -184,6 +184,8 @@ header[data-heading-clock] > h1 {
     }
     header[data-heading-clock] > h1 {
       max-inline-size: none;
+      --ds-page-title: 400 clamp(30px, 11cqi, 48px) / 1.08
+        var(--ds-font-display, Georgia, serif);
       font-size: clamp(30px, 11cqi, 48px);
     }
     [data-heading-clock] .clock {
