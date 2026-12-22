@@ -143,9 +143,15 @@
 .wx-wind {
   display: grid;
   grid-template-columns: minmax(82px, 0.8fr) minmax(0, 1.2fr);
-  align-items: center;
+  align-items: start;
   gap: 10px;
   min-height: 117px;
+}
+.wx-wind-indicator {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
 }
 .wx-compass {
   display: block;
@@ -167,13 +173,19 @@
   fill: var(--harborline-ui-accent);
 }
 .wx-wind-dir {
+  width: 100%;
+  min-block-size: 2.5em;
+  margin: 0;
   font-size: 12px;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
   color: var(--harborline-ui-muted);
 }
 .wx-mid {
   font: 700 clamp(18px, 5.7cqw, 27px)/1.15 var(--wx-serif);
   display: block;
-  margin: 4px 0 8px;
+  margin: 0 0 8px;
 }
 .wx-metrics {
   display: grid;

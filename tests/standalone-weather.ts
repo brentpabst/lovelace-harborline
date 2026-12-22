@@ -77,18 +77,32 @@ try {
       artifact.tag === "harborline-ui-station-history";
     const caseMatrix = (["light", "dark"] as const).flatMap((colorScheme) =>
       affected
-        ? [390, 1366].flatMap((width) =>
-            [false, true].map((themed) => ({ colorScheme, width, themed })),
+        ? (artifact.tag === "harborline-weather-trend"
+            ? [
+                { width: 320 },
+                { width: 390 },
+                { width: 1366 },
+                { width: 1366, cardWidth: 320 },
+              ]
+            : [{ width: 390 }, { width: 1366 }]
+          ).flatMap(({ width, cardWidth }) =>
+            [false, true].map((themed) => ({
+              colorScheme,
+              width,
+              themed,
+              cardWidth,
+            })),
           )
         : [
             {
               colorScheme,
               width: colorScheme === "dark" ? 390 : 1366,
               themed: false,
+              cardWidth: undefined,
             },
           ],
     );
-    for (const { colorScheme, width, themed } of caseMatrix) {
+    for (const { colorScheme, width, themed, cardWidth } of caseMatrix) {
       const page = await browser.newPage({
         viewport: { width, height: 850 },
         colorScheme,
@@ -135,7 +149,7 @@ try {
         assert.equal(editor, "harborline-normalized-editor");
       }
       await page.evaluate(
-        ({ tag, dark, themed }) => {
+        ({ tag, dark, themed, cardWidth }) => {
           if (themed) {
             for (const [name, value] of Object.entries({
               "--harborline-radius-card": "22px",
@@ -152,6 +166,8 @@ try {
               document.documentElement.style.setProperty(name, value);
           }
           const card = document.createElement(tag) as LovelaceCard;
+          if (cardWidth)
+            document.querySelector("main")!.style.width = cardWidth + "px";
           const id = "weather.harborline_example_weather";
           const camera = "camera.harborline_example_station";
           const speed = "sensor.harborline_example_wind_speed";
@@ -244,7 +260,7 @@ try {
           card.hass = Object.freeze(hass);
           document.querySelector("main")?.append(card);
         },
-        { tag: artifact.tag, dark: colorScheme === "dark", themed },
+        { tag: artifact.tag, dark: colorScheme === "dark", themed, cardWidth },
       );
       if (isCurrent || artifact.tag === "harborline-ui-station-local") {
         const temp = page.locator(
@@ -327,6 +343,101 @@ try {
           .getByRole("tooltip")
           .getByText("Calm", { exact: true })
           .waitFor();
+        await page.keyboard.press("Escape");
+        // Real packaged card: the direction slot must always occupy the same
+        // layout area beneath the compass, never above the speed.
+        const readWindLayout = () =>
+          page.evaluate(() => {
+            const root = document.querySelector(
+              "harborline-weather-trend",
+            )!.shadowRoot!;
+            const rect = (selector: string) => {
+              const element = root.querySelector(selector);
+              if (!element) throw Error("Missing wind layout: " + selector);
+              const box = element.getBoundingClientRect();
+              return {
+                y: box.y,
+                height: box.height,
+                x: box.x,
+                width: box.width,
+              };
+            };
+            const card = rect(".wx-wind");
+            const direction = rect(".wx-wind-dir");
+            const compass = rect(".wx-compass");
+            const elements = [
+              rect(".wx-mid"),
+              rect(".wx-metrics"),
+              rect(".wx-mini"),
+            ];
+            const label = root.querySelector(".wx-wind-dir")!;
+            return {
+              card,
+              direction,
+              compass,
+              elements,
+              text: label.textContent,
+              hidden: label.getAttribute("aria-hidden"),
+              scrollWidth: label.scrollWidth,
+              clientWidth: label.clientWidth,
+              scrollHeight: label.scrollHeight,
+              clientHeight: label.clientHeight,
+            };
+          });
+        const updateWind = (state: string, cardinal: string, bearing: string) =>
+          page.evaluate(
+            ({ state, cardinal, bearing }) => {
+              const card = document.querySelector(
+                "harborline-weather-trend",
+              ) as LovelaceCard;
+              const hass = card.hass!;
+              const prefix = "sensor.harborline_example_wind_";
+              const next = { ...hass.states };
+              for (const [suffix, value] of [
+                ["speed", state],
+                ["bearing", bearing],
+                ["cardinal", cardinal],
+              ] as const) {
+                const key = prefix + suffix;
+                next[key] = { ...next[key]!, state: value };
+              }
+              card.hass = { ...hass, states: next };
+            },
+            { state, cardinal, bearing },
+          );
+        const calmLayout = await readWindLayout();
+        assert.equal(calmLayout.text, "");
+        assert.equal(calmLayout.hidden, "true");
+        assert(
+          calmLayout.direction.y >=
+            calmLayout.compass.y + calmLayout.compass.height,
+        );
+        assert(calmLayout.elements[0]!.y < calmLayout.direction.y);
+        for (const [state, cardinal, bearing, speedText, label] of [
+          ["3.46", "W", "270", "3.5 mph", "270° · From W"],
+          ["9.2", "WNW", "293", "9.2 mph", "293° · From WNW"],
+          ["4", "unknown", "unavailable", "4.0 mph", "Direction unavailable"],
+          ["3.45", "WNW", "293", "Calm", ""],
+        ] as const) {
+          await updateWind(state, cardinal, bearing);
+          await page
+            .locator(".wx-mid")
+            .getByText(speedText, { exact: true })
+            .waitFor();
+          const layout = await readWindLayout();
+          assert.equal(layout.text, label);
+          assert.equal(layout.hidden, label ? null : "true");
+          assert(layout.scrollWidth <= layout.clientWidth);
+          assert(layout.scrollHeight <= layout.clientHeight);
+          assert.deepEqual(layout.card, calmLayout.card);
+          assert.deepEqual(layout.direction, calmLayout.direction);
+          assert.deepEqual(layout.compass, calmLayout.compass);
+          assert.deepEqual(layout.elements, calmLayout.elements);
+          assert.equal(
+            await page.locator(".wx-needle").count(),
+            label && bearing !== "unavailable" ? 1 : 0,
+          );
+        }
       } else if (artifact.tag === "harborline-ui-station-history") {
         await page
           .getByRole("button", { name: "Wind & gusts", exact: true })
@@ -355,6 +466,7 @@ try {
       const proof = [
         artifact.tag,
         width,
+        ...(cardWidth ? [`card ${cardWidth}px`] : []),
         colorScheme,
         themed ? "Harborline fixture palette" : "stock",
       ].join(" ");

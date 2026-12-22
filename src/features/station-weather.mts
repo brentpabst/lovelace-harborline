@@ -918,18 +918,18 @@ export function registerStationCards(
       this,
       "Wind",
       "",
-      '<div class="wx-wind">' +
+      '<div class="wx-wind"><div class="wx-wind-indicator">' +
         compass(b) +
-        "<div>" +
+        '<p class="wx-wind-dir"' +
+        (calm ? ' aria-hidden="true">' : ">") +
         (calm
           ? ""
-          : '<p class="wx-wind-dir">' +
-            (b === null
-              ? "Direction unavailable"
-              : html(Math.round(b) + "°" + (dir ? " · From " + dir : ""))) +
-            "</p>") +
+          : b === null
+            ? "Direction unavailable"
+            : html(Math.round(b) + "°" + (dir ? " · From " + dir : ""))) +
+        "</p></div><div>" +
         '<strong class="wx-mid">' +
-        html(windMeasure(this, "wind_speed") + (dir ? " " + dir : "")) +
+        html(windMeasure(this, "wind_speed")) +
         "</strong>" +
         '<div class="wx-metrics">' +
         decorate("Gust", windMeasure(this, "wind_gust")) +
