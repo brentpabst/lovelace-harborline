@@ -8,6 +8,8 @@ on:
         "feat/34-header-artifact",
         "feat/34-native-artifact-matrix",
         "feat/34-native-weather-security",
+        "feat/34-native-station-profiles",
+        "feat/34-native-home-profile-completion",
       ]
   workflow_dispatch:
 
@@ -16,7 +18,7 @@ permissions:
 
 jobs:
   card:
-    if: github.event_name == 'workflow_dispatch' || (github.head_ref == 'feat/34-station-artifact' || github.head_ref == 'feat/34-native-artifact-matrix' || github.head_ref == 'feat/34-native-weather-security' || github.head_ref == 'feat/34-native-station-profiles')
+    if: github.event_name == 'workflow_dispatch' || (github.head_ref == 'feat/34-station-artifact' || github.head_ref == 'feat/34-native-artifact-matrix' || github.head_ref == 'feat/34-native-weather-security' || github.head_ref == 'feat/34-native-station-profiles' || github.head_ref == 'feat/34-native-home-profile-completion' || github.head_ref == 'feat/34-native-sky-trend')
     name: "Native HA: ${{ matrix.card }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 22
@@ -37,6 +39,13 @@ jobs:
           - harborline-ui-station-history
           - harborline-weather-trend
           - harborline-ui-station-camera
+          - harborline-ui-home-calendar
+          - harborline-ui-home-assist
+          - harborline-ui-home-security
+          - harborline-ui-security-entry-points
+          - harborline-ui-home-team-tracker
+          - harborline-ui-home-team-scoreboard
+          - harborline-ui-home-weather-alert-banner
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

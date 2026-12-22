@@ -27,6 +27,40 @@ const selected = process.env.HARBORLINE_STANDALONE;
 const standalone = standaloneArtifacts.find(({ tag }) => tag === selected);
 assert(!selected || standalone, "Unknown standalone card artifact");
 const nativeStandaloneConfig: Record<string, object> = {
+  "harborline-ui-home-calendar": {
+    title: "Fixture calendar",
+    entity: "calendar.harborline_example_events",
+  },
+  "harborline-ui-home-assist": {
+    title: "Fixture Assist",
+    start_listening: false,
+  },
+  "harborline-ui-home-security": {
+    title: "Fixture security",
+    alarm: "alarm_control_panel.harborline_example_panel",
+    read_only: true,
+  },
+  "harborline-ui-security-entry-points": {
+    read_only: true,
+    filter: "attention",
+    groups: {
+      doors: [
+        {
+          entity: "binary_sensor.harborline_example_offline_door",
+          name: "Fixture door",
+        },
+      ],
+    },
+  },
+  "harborline-ui-home-team-tracker": {
+    entity: "sensor.harborline_example_scoreboard",
+  },
+  "harborline-ui-home-team-scoreboard": {
+    entity: "sensor.harborline_example_scoreboard",
+  },
+  "harborline-ui-home-weather-alert-banner": {
+    nws: "sensor.harborline_example_active_alerts",
+  },
   "harborline-ui-station-history": {
     entities: { temperature: "sensor.harborline_example_station_temperature" },
   },
@@ -233,6 +267,17 @@ try {
                       ambient_motion: false,
                     }),
                   },
+                  ...(standalone.tag === "harborline-weather-trend"
+                    ? [
+                        {
+                          type: "custom:" + standalone.tag,
+                          presentation: "sky",
+                          entities: {
+                            illuminance: "sensor.harborline_example_sky_light",
+                          },
+                        },
+                      ]
+                    : []),
                 ],
               },
             ],
@@ -380,7 +425,34 @@ try {
       "Onboarding step " + step.step + " failed: HTTP " + response.status,
     );
   }
-  for (const [entity, state] of Object.entries(fixtures())) {
+  const fixtureStates = {
+    ...fixtures(),
+    "sensor.harborline_example_sky_light": {
+      state: "125",
+      attributes: { unit_of_measurement: "lx" },
+    },
+    "sensor.harborline_example_active_alerts": {
+      state: "1",
+      attributes: {},
+    },
+    "binary_sensor.harborline_example_offline_door": {
+      state: "unavailable",
+      attributes: { device_class: "door" },
+    },
+    "sensor.harborline_example_scoreboard": {
+      state: "IN",
+      attributes: {
+        sport: "hockey",
+        team_abbr: "EXA",
+        opponent_abbr: "EXB",
+        team_score: 2,
+        opponent_score: 1,
+        clock: "5:20",
+        quarter: 2,
+      },
+    },
+  };
+  for (const [entity, state] of Object.entries(fixtureStates)) {
     const response = await request(
       "/api/states/" + entity,
       json(state, authorization),

@@ -64,7 +64,8 @@ try {
         errors.push(String(response.status()) + " " + response.url());
     });
     await page.goto(new URL("/" + route + "/home", origin).href);
-    const card = page.locator(artifact.tag);
+    const cards = page.locator(artifact.tag);
+    const card = cards.first();
     await card.waitFor({ state: "visible", timeout: 45000 });
     if (weatherArtifacts.some(({ tag }) => tag === artifact.tag)) {
       const temp = card.locator(current ? ".wx-now .temp" : ".wx-main-temp");
@@ -73,6 +74,66 @@ try {
         Number.isFinite(Number.parseFloat(await temp.innerText())),
         "HA should supply a numeric weather reading",
       );
+    } else if (artifact.tag === "harborline-ui-home-calendar") {
+      await card
+        .getByText("Fixture calendar", { exact: true })
+        .first()
+        .waitFor();
+      await card.getByRole("button", { name: "View calendar" }).click();
+      const drawer = card.getByRole("dialog");
+      await drawer.waitFor();
+      await page.keyboard.press("Escape");
+      await drawer.waitFor({ state: "hidden" });
+    } else if (artifact.tag === "harborline-ui-home-assist") {
+      await page.evaluate(() =>
+        document.addEventListener(
+          "hass-action",
+          (event) => {
+            const action = (event as CustomEvent).detail.config.tap_action;
+            document.body.dataset.action = action.action;
+            document.body.dataset.listening = String(action.start_listening);
+            event.stopImmediatePropagation();
+          },
+          { capture: true, once: true },
+        ),
+      );
+      await card.getByRole("button", { name: /fixture assist/i }).click();
+      const body = page.locator("body");
+      assert.equal(await body.getAttribute("data-action"), "assist");
+      assert.equal(await body.getAttribute("data-listening"), "false");
+    } else if (artifact.tag === "harborline-ui-home-security") {
+      await card
+        .getByText("Fixture security", { exact: true })
+        .first()
+        .waitFor();
+      await card
+        .getByText(/Disarmed/)
+        .first()
+        .waitFor();
+    } else if (artifact.tag === "harborline-ui-security-entry-points") {
+      await card.getByText("Fixture door", { exact: true }).first().waitFor();
+      await card.getByText("Unavailable", { exact: true }).first().waitFor();
+      assert.equal(
+        await card.locator(".entry-sensor-action button").count(),
+        0,
+      );
+    } else if (
+      artifact.tag === "harborline-ui-home-team-scoreboard" ||
+      artifact.tag === "harborline-ui-home-team-tracker"
+    ) {
+      await card
+        .getByRole("button", { name: /open game details|EXA vs EXB/i })
+        .click();
+      const drawer = card.getByRole("dialog", { name: "Game details" });
+      await drawer.getByText("EXA", { exact: true }).first().waitFor();
+      await page.keyboard.press("Escape");
+      await drawer.waitFor({ state: "hidden" });
+    } else if (artifact.tag === "harborline-ui-home-weather-alert-banner") {
+      await card.getByRole("button", { name: /NWS alert active/ }).click();
+      const drawer = card.getByRole("dialog", { name: "Weather alerts" });
+      await drawer.waitFor();
+      await page.keyboard.press("Escape");
+      await drawer.waitFor({ state: "hidden" });
     } else if (artifact.tag === "harborline-ui-station-history") {
       const chart = card.getByRole("img", {
         name: "Temperature & dew point · last 24 hours",
@@ -89,6 +150,9 @@ try {
         (await chart.locator(".wx-mini-line").getAttribute("d")) ?? "",
         /L/,
       );
+      assert.equal(await cards.count(), 2);
+      const sky = cards.nth(1).locator(".wx-sky-grid");
+      await sky.getByText("125 lx", { exact: true }).waitFor();
     } else if (artifact.tag === "harborline-ui-station-camera") {
       await card.locator(".wx-camera-mount hui-picture-entity-card").waitFor();
     } else if (artifact.tag === "harborline-ui-station-rain") {
