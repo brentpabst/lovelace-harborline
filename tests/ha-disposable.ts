@@ -19,7 +19,13 @@ import { unzipSync } from "fflate";
 import { parse, stringify } from "yaml";
 import { standaloneArtifacts } from "../scripts/package-card.ts";
 import { setTimeout as delay } from "node:timers/promises";
-import { configuration, fixtures, image, route } from "./ha-fixtures.ts";
+import {
+  configuration,
+  fixtures,
+  image,
+  route,
+  demoCalendar,
+} from "./ha-fixtures.ts";
 import { headerProfile } from "./ha-heading-profile.ts";
 import { checkoutDemo, resolveExample } from "../scripts/release-model.ts";
 
@@ -499,6 +505,101 @@ try {
   const fixtureClock = themeRoot
     ? Date.parse("2026-12-01T15:14:13Z")
     : Date.now();
+  // A real local-only calendar fixture, not a synthetic /api/states entry.
+  // The entity is registered by HA itself and its event API serves fictional data.
+  const calendarFlow = await request(
+    "/api/config/config_entries/flow",
+    json({ handler: "local_calendar" }, authorization),
+  );
+  assert(
+    calendarFlow.ok,
+    "Local calendar config flow failed: HTTP " + calendarFlow.status,
+  );
+  const flow = (await calendarFlow.json()) as {
+    flow_id?: string;
+    type?: string;
+  };
+  assert(
+    flow.flow_id && flow.type === "form",
+    "Expected Local Calendar setup form",
+  );
+  const calendarEntry = await request(
+    "/api/config/config_entries/flow/" + flow.flow_id,
+    json(
+      { calendar_name: demoCalendar.name, import: "create_empty" },
+      authorization,
+    ),
+  );
+  assert(
+    calendarEntry.ok,
+    "Create local calendar failed: HTTP " + calendarEntry.status,
+  );
+  assert.equal(
+    ((await calendarEntry.json()) as { type: string }).type,
+    "create_entry",
+  );
+  let calendarState = 0;
+  const calendarDeadline = Date.now() + 30000;
+  do {
+    calendarState = (
+      await request("/api/states/" + demoCalendar.entity, {
+        headers: authorization,
+      })
+    ).status;
+    if (calendarState === 200) break;
+    await delay(500);
+  } while (Date.now() < calendarDeadline);
+  assert.equal(calendarState, 200, "Native fixture calendar not registered");
+  const dates = new Set(
+    [fixtureClock, Date.now()].map((value) =>
+      new Date(value).toISOString().slice(0, 10),
+    ),
+  );
+  for (const day of dates) {
+    const midnight = Date.parse(day + "T00:00:00Z");
+    const tomorrow = new Date(midnight + 86400000).toISOString().slice(0, 10);
+    for (const event of [
+      {
+        summary: demoCalendar.allDaySummary,
+        start_date: day,
+        end_date: tomorrow,
+      },
+      {
+        summary: demoCalendar.timedSummary,
+        start_date_time: new Date(midnight + 18 * 3600000).toISOString(),
+        end_date_time: new Date(midnight + 19 * 3600000).toISOString(),
+      },
+    ]) {
+      const created = await request(
+        "/api/services/calendar/create_event",
+        json({ entity_id: demoCalendar.entity, ...event }, authorization),
+      );
+      assert(
+        created.ok,
+        "Create fictional calendar event failed: HTTP " + created.status,
+      );
+    }
+    const params = new URLSearchParams({
+      start: new Date(midnight).toISOString(),
+      end: new Date(midnight + 86400000).toISOString(),
+    });
+    const retrieved = await request(
+      "/api/calendars/" + demoCalendar.entity + "?" + params,
+      { headers: authorization },
+    );
+    assert(
+      retrieved.ok,
+      "Fixture calendar event API failed: HTTP " + retrieved.status,
+    );
+    const entries = (await retrieved.json()) as Array<{ summary: string }>;
+    assert.deepEqual(
+      entries.map((event) => event.summary).sort(),
+      [demoCalendar.allDaySummary, demoCalendar.timedSummary].sort(),
+    );
+  }
+  console.log(
+    "PASS registered local calendar with fictional all-day and timed events",
+  );
   const fixtureStates = {
     ...fixtures(fixtureClock),
     "sensor.harborline_example_sky_light": {

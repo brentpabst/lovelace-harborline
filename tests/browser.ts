@@ -6,6 +6,7 @@ import { chromium } from "playwright";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 import type { Locator, Page } from "playwright";
 import { parse } from "yaml";
+import { demoCalendar } from "./ha-fixtures.ts";
 
 const localRoot = await realpath(resolve(".local"));
 const state = await realpath(
@@ -512,6 +513,11 @@ try {
       const proof = `${view}-${width}-${colorScheme}`;
       const canonical = page.locator("harborline-page-heading");
       if (view === "home") {
+        if (process.env.HARBORLINE_DISPOSABLE_HA === "1") {
+          await visibleCard
+            .getByText(demoCalendar.allDaySummary, { exact: true })
+            .waitFor({ state: "visible" });
+        }
         if (nativeNavigation) {
           assert.equal(
             await canonical.count(),

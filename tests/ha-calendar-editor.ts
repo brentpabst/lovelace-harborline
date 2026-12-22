@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import type { Page } from "playwright";
+import { demoCalendar } from "./ha-fixtures.ts";
 
 export async function verifyCalendarEditor(
   page: Page,
@@ -9,7 +10,7 @@ export async function verifyCalendarEditor(
   const name = "Navy Home · Calendar";
   const tag = "harborline-ui-home-calendar";
   const label = "Calendar editor fixture";
-  const entity = "calendar.harborline_example_events";
+  const entity = demoCalendar.entity;
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(dashboardUrl + "?edit=1");
   const section = page.locator("hui-grid-section");
@@ -48,7 +49,7 @@ export async function verifyCalendarEditor(
     await search.fill(entity);
     await field
       .locator("ha-picker-combo-box ha-list-item-option")
-      .filter({ hasText: "Demo calendar" })
+      .filter({ hasText: demoCalendar.name })
       .first()
       .click();
     await search.waitFor({ state: "hidden" });
