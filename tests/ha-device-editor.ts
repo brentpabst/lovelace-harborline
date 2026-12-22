@@ -475,9 +475,11 @@ try {
         fieldName(item),
         deviceFixtures[item.group][0],
       );
+      // Cameras also offer Add inside the detection list. Submit the row
+      // through HA's actual dialog footer, not the nested list action.
       await add.row
-        .getByRole("button", { name: /^(Add|Save)$/ })
-        .filter({ visible: true })
+        .locator('ha-dialog-footer ha-button[slot="primaryAction"]')
+        .getByRole("button", { name: "Add", exact: true })
         .click();
       await add.form.waitFor({ state: "hidden" });
     } else {
