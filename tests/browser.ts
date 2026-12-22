@@ -449,6 +449,16 @@ try {
       isMobile: width === 390,
       timezoneId: nativeNavigation ? "Pacific/Honolulu" : undefined,
     });
+    if (proofTheme) {
+      // Seed the same per-browser preference used by HA's theme picker. Pixel
+      // emulation alone does not control a persisted HA profile's color mode.
+      await context.addInitScript((dark) => {
+        window.localStorage.setItem(
+          "selectedTheme",
+          JSON.stringify({ theme: "Harborline", dark }),
+        );
+      }, colorScheme === "dark");
+    }
     const deviceWrites: string[] = [];
     const mockedClimateCalls: Record<string, unknown>[] = [];
     let checkingNativeControls = false;
