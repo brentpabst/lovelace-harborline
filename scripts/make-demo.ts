@@ -43,8 +43,20 @@ const titleOnlyHeading = (title: string) =>
   place(card("harborline-page-heading", { title }));
 
 export function makeDemo(): Demo {
+  // The synthetic demo has no actual device registry. Bind each fictional
+  // reading explicitly rather than asking a legacy anchor to imply siblings.
   const station = {
-    station_entity: eid("sensor", "station_precipitation_rate"),
+    entities: {
+      temperature: eid("sensor", "station_temperature"),
+      dew_point: eid("sensor", "station_dew_point"),
+      humidity: eid("sensor", "station_humidity"),
+      sea_level_pressure: eid("sensor", "station_pressure"),
+      wind_speed: eid("sensor", "station_wind_speed"),
+      wind_gust: eid("sensor", "station_wind_gust"),
+      precipitation_rate: eid("sensor", "station_precipitation_rate"),
+      precipitation_today: eid("sensor", "station_precipitation_today"),
+      battery: eid("sensor", "station_battery"),
+    },
   };
   const weather = eid("weather", "forecast");
   const nws = eid("sensor", "alert_feed");

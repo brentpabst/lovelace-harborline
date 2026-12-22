@@ -1,0 +1,306 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { HomeAssistant } from "../src/types.js";
+
+const built = (file: string) =>
+  new URL("../dist/" + file, import.meta.url).href;
+const { stationBindings } = await import(
+  built("features/weather-device-roles.mjs")
+);
+const first = "fixture-weather-a";
+const second = "fixture-weather-b";
+const statusDevice = "fixture-weather-status";
+const forecast = "weather.harborline_example_forecast";
+const id = (key: string, domain = "sensor") =>
+  domain + ".harborline_example_" + key;
+
+function fixture() {
+  const hass: HomeAssistant = {
+    devices: {
+      [first]: { id: first, name: "Example station" },
+      [second]: { id: second, name: "Second station" },
+      [statusDevice]: { id: statusDevice, name: "Example status" },
+    },
+    entities: {},
+    states: {
+      [forecast]: {
+        state: "sunny",
+        attributes: { temperature: 88, temperature_unit: "°F" },
+      },
+    },
+  };
+  const add = (
+    entity: string,
+    device: string,
+    state: string,
+    deviceClass?: string,
+    translationKey?: string,
+    friendlyName?: string,
+    platform = "weatherflow_forecast",
+  ) => {
+    hass.entities![entity] = {
+      entity_id: entity,
+      device_id: device,
+      platform,
+      ...(translationKey ? { translation_key: translationKey } : {}),
+    };
+    hass.states[entity] = {
+      state,
+      attributes: {
+        ...(deviceClass ? { device_class: deviceClass } : {}),
+        ...(friendlyName ? { friendly_name: friendlyName } : {}),
+      },
+    };
+  };
+  add(id("alpha"), first, "64", "temperature", "temperature");
+  add(id("beta"), first, "52", "temperature", "dew_point");
+  add(id("gamma"), first, "62", "temperature", "feels_like");
+  add(
+    id("delta"),
+    first,
+    "11",
+    "wind_speed",
+    undefined,
+    "Example station Wind Speed",
+  );
+  add(id("epsilon"), first, "18", "wind_speed", "wind_gust");
+  add(id("zeta"), first, "2", "wind_speed", "wind_lull");
+  add(id("eta"), first, "0", "precipitation_intensity");
+  add(
+    id("theta"),
+    first,
+    "3.2",
+    "precipitation",
+    undefined,
+    "Example station Precipitation today",
+  );
+  add(
+    id("iota"),
+    first,
+    "8",
+    "precipitation",
+    undefined,
+    "Example station Precipitation yesterday",
+  );
+  add(
+    id("kappa"),
+    first,
+    "18",
+    "precipitation",
+    undefined,
+    "Example station Precipitation today Checked",
+  );
+  add(id("lambda"), first, "26000", "illuminance");
+  add(id("mu"), second, "77", "temperature", "temperature");
+  add(id("nu"), second, "0", "wind_speed", "wind_speed");
+  add(id("xi"), second, "6000", "illuminance");
+  add(
+    id("omicron", "binary_sensor"),
+    statusDevice,
+    "on",
+    undefined,
+    "data_available",
+  );
+  add(
+    id("untrusted"),
+    first,
+    "9",
+    "wind_speed",
+    undefined,
+    "Example station Wind Speed",
+    "mqtt",
+  );
+  add(id("camera_first", "camera"), first, "idle");
+  add(id("camera_second", "camera"), second, "idle");
+  return { hass, add };
+}
+
+test("Device-scoped weather roles distinguish renamed readings, periods and wind types", () => {
+  const { hass } = fixture();
+  const config = Object.freeze({ station_device: first });
+  const fake = stationBindings(hass, config);
+  for (const [role, key] of [
+    ["temperature", "alpha"],
+    ["dew_point", "beta"],
+    ["apparent_temperature", "gamma"],
+    ["wind_speed", "delta"],
+    ["wind_gust", "epsilon"],
+    ["wind_lull", "zeta"],
+    ["precipitation_rate", "eta"],
+    ["precipitation_today", "theta"],
+    ["precipitation_yesterday", "iota"],
+    ["illuminance", "lambda"],
+  ])
+    assert.equal(fake.sensors[role], id(key));
+  const switched = stationBindings(hass, { station_device: second });
+  assert.equal(switched.sensors.temperature, id("mu"));
+  assert.equal(switched.sensors.wind_speed, id("nu"));
+  assert.equal(switched.sensors.illuminance, id("xi"));
+  assert.equal(switched.sensors.wind_gust, undefined);
+  assert.deepEqual(config, { station_device: first });
+});
+
+test("Legacy station anchors follow the registry and explicit overrides win without any inferred IDs", () => {
+  const { hass } = fixture();
+  const anchor = id("eta");
+  assert.equal(
+    stationBindings(hass, { station_entity: anchor }).sensors.temperature,
+    id("alpha"),
+  );
+  const noRegistry = { states: hass.states };
+  const legacy = stationBindings(noRegistry, { station_entity: anchor });
+  assert.equal(legacy.sensors.precipitation_rate, anchor);
+  assert.equal(legacy.sensors.wind_speed, undefined);
+  const explicit = stationBindings(
+    noRegistry,
+    {
+      station_device: first,
+      wind: id("delta"),
+      entities: { wind_speed: id("nu") },
+    },
+    true,
+  );
+  assert.equal(explicit.sensors.wind_speed, id("delta"));
+  assert.equal(explicit.sensors.temperature, undefined);
+  const switched = stationBindings(hass, {
+    station_device: second,
+    station_entity: anchor,
+    entities: { dew_point: id("beta") },
+  });
+  assert.equal(switched.sensors.temperature, id("mu"));
+  assert.equal(switched.sensors.dew_point, id("beta"));
+  assert.equal(switched.sensors.wind_gust, undefined);
+  const separate = stationBindings(hass, {
+    station_device: first,
+    station_status_device: statusDevice,
+  });
+  assert.equal(separate.status.data_available, id("omicron", "binary_sensor"));
+});
+
+test("Ambiguous and unavailable readings remain absent rather than choosing another sensor", () => {
+  const { hass, add } = fixture();
+  add(id("another_wind"), first, "7", "wind_speed", "wind_speed");
+  assert.equal(
+    stationBindings(hass, { station_device: first }).sensors.wind_speed,
+    undefined,
+  );
+  hass.states[id("alpha")] = {
+    state: "unavailable",
+    attributes: { device_class: "temperature" },
+  };
+  hass.states[id("omicron", "binary_sensor")] = {
+    state: "unavailable",
+    attributes: {},
+  };
+  const selected = stationBindings(hass, {
+    station_device: first,
+    station_status_device: statusDevice,
+  });
+  assert.equal(selected.sensors.temperature, undefined);
+  assert.equal(selected.dataAvailability.status, "unavailable");
+  assert.equal(selected.sensors.wind_gust, id("epsilon"));
+});
+
+const registry = new Map<string, CustomElementConstructor>();
+Object.defineProperties(globalThis, {
+  HTMLElement: { configurable: true, value: class {} },
+  customElements: {
+    configurable: true,
+    value: {
+      get: (tag: string) => registry.get(tag),
+      define: (tag: string, ctor: CustomElementConstructor) =>
+        registry.set(tag, ctor),
+    },
+  },
+  window: { configurable: true, value: {} },
+});
+const { createCurrentWeather } = await import(
+  built("features/current-weather.mjs")
+);
+const { registerStationCards } = await import(
+  built("features/station-weather.mjs")
+);
+class Base {
+  declare hass: HomeAssistant;
+  declare cfg: Record<string, unknown>;
+  entity(id: string) {
+    return this.hass.states[id];
+  }
+  state(id: string) {
+    return this.entity(id)?.state;
+  }
+}
+const deps = {
+  html: String,
+  localDate: (x: Date) => x.toISOString(),
+  entityId: (value: unknown, domain?: string) =>
+    typeof value === "string" && (!domain || value.startsWith(domain + ".")),
+  syncSectionStyles: () => {},
+  clearSectionStyles: () => {},
+};
+const Weather = createCurrentWeather(Base, deps);
+registerStationCards({ Base, Weather, ...deps });
+const card = (tag: string) =>
+  registry.get(tag) as unknown as {
+    getConfigForm(config?: object): {
+      schema: {
+        name: string;
+        selector?: Record<string, unknown>;
+        schema?: { name: string }[];
+      }[];
+    };
+    prototype: { cameraEntity(): string };
+  };
+
+test("Trend type precedes device and changes exposed readings; camera device switching rebinds", () => {
+  const trend = card("harborline-weather-trend");
+  for (const [presentation, included, excluded] of [
+    ["wind", "wind_lull", "illuminance"],
+    ["sky", "illuminance", "wind_gust"],
+  ]) {
+    const { schema } = trend.getConfigForm({ presentation });
+    assert.equal(schema[0].name, "presentation");
+    assert.equal(schema[1].name, "station_device");
+    assert.ok(schema[1].selector?.device);
+    const fields = schema
+      .find((field) => field.name === "entities")
+      ?.schema?.map((field) => field.name);
+    assert.ok(fields?.includes(included));
+    assert.ok(!fields?.includes(excluded));
+  }
+  const camera = card("harborline-ui-station-camera");
+  const { hass } = fixture();
+  assert.equal(camera.getConfigForm().schema[0].name, "device");
+  assert.equal(
+    camera.prototype.cameraEntity.call({ hass, cfg: { device: first } }),
+    id("camera_first", "camera"),
+  );
+  assert.equal(
+    camera.prototype.cameraEntity.call({ hass, cfg: { device: second } }),
+    id("camera_second", "camera"),
+  );
+  assert.equal(
+    camera.prototype.cameraEntity.call({
+      hass,
+      cfg: { device: second, entity: id("camera_first", "camera") },
+    }),
+    id("camera_first", "camera"),
+  );
+});
+
+test("Current Weather's chosen station does not silently fall back to unrelated weather entity readings", () => {
+  const { hass } = fixture();
+  const target = Object.create(Weather.prototype);
+  target._hass = hass;
+  // The lightweight test base does not have HarborlineCard's hass accessor.
+  Object.defineProperty(target, "hass", { value: hass });
+  target.cfg = { station_device: first, entity: forecast };
+  assert.equal(Weather.prototype.reading.call(target, "temperature").value, 64);
+  target.cfg = { station_device: "missing-device", entity: forecast };
+  assert.equal(
+    Weather.prototype.reading.call(target, "temperature").value,
+    null,
+  );
+  target.cfg = { entity: forecast };
+  assert.equal(Weather.prototype.reading.call(target, "temperature").value, 88);
+});

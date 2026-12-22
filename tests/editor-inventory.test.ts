@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFile } from "node:fs/promises";
 import { standaloneArtifacts } from "../scripts/package-card.ts";
 
 type Editable = {
@@ -38,7 +39,15 @@ test("every registered Harborline card and compatibility presentation has a visu
     "harborline-ui-home-section-title",
   ]);
   assert(expected.size >= 23);
+  const assignmentInventory = await readFile(
+    new URL("../docs/device-assignment.md", import.meta.url),
+    "utf8",
+  );
   for (const tag of expected) {
+    assert(
+      assignmentInventory.includes("`" + tag + "`"),
+      "Device assignment model is not documented: " + tag,
+    );
     const picker = cards.find((card) => card.type === tag);
     assert(
       picker?.name.trim() && picker.description?.trim(),

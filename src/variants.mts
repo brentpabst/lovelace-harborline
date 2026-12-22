@@ -4,6 +4,7 @@ import {
   normalizedEditor,
   type EditorAdapter,
   type EditorNode,
+  type EditorOptions,
 } from "./ui/editor-schema.mjs";
 import { styles, connect } from "./ui/chrome.mjs";
 const mapping = {
@@ -114,12 +115,15 @@ export function registerVariants() {
     const entries = Object.entries(variants);
     const defaultPresentation = entries[0][0];
     type EditorCtor = CustomElementConstructor & {
-      getConfigForm?: () => {
+      getConfigForm?: (config?: Record<string, unknown>) => {
         schema: EditorNode[];
         computeLabel?: (field: { name: string }) => string;
         computeHelper?: (field: { name: string }) => string | undefined;
       };
       getEditorAdapters?: () => EditorAdapter[];
+      getDeviceEditorOptions?: (
+        config: Record<string, unknown>,
+      ) => EditorOptions;
       getStubConfig?: () => object;
     };
     const ctor = (presentation: unknown) =>
@@ -128,35 +132,34 @@ export function registerVariants() {
           ? (variants as Record<string, string>)[String(presentation)]
           : entries[0][1],
       ) as EditorCtor | undefined;
-    const forms = new Map<string, ReturnType<typeof form>>();
     Presentation.getConfigElement = () =>
       normalizedEditor(
         (config) => {
           const key = String(config.presentation ?? defaultPresentation);
-          let definition = forms.get(key);
-          if (!definition) {
-            const inner = ctor(key)?.getConfigForm?.();
-            const presentation = choice(
-              "presentation",
-              entries.map(([value]) => ({
-                value,
-                label: value[0].toUpperCase() + value.slice(1),
-              })),
-              true,
-            );
-            definition = form([presentation, ...(inner?.schema ?? [])]);
-            if (inner?.computeLabel)
-              definition.computeLabel = (field) =>
-                field.name === "presentation"
-                  ? "Presentation"
-                  : inner.computeLabel(field);
-            if (inner?.computeHelper)
-              definition.computeHelper = inner.computeHelper;
-            forms.set(key, definition);
-          }
+          const inner = ctor(key)?.getConfigForm?.(config);
+          const presentation = choice(
+            "presentation",
+            entries.map(([value]) => ({
+              value,
+              label: value[0].toUpperCase() + value.slice(1),
+            })),
+            true,
+          );
+          const definition = form([presentation, ...(inner?.schema ?? [])]);
+          if (inner?.computeLabel)
+            definition.computeLabel = (field) =>
+              field.name === "presentation"
+                ? "Presentation"
+                : inner.computeLabel!(field);
+          if (inner?.computeHelper)
+            definition.computeHelper = inner.computeHelper;
           return definition;
         },
         (config) => ctor(config.presentation)?.getEditorAdapters?.() ?? [],
+        {
+          forConfig: (config) =>
+            ctor(config.presentation)?.getDeviceEditorOptions?.(config) ?? {},
+        },
       );
     Presentation.getStubConfig = () => ({
       ...ctor(defaultPresentation)?.getStubConfig?.(),
