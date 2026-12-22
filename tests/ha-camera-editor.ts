@@ -201,7 +201,17 @@ try {
     .locator("ha-form ha-selector-text input")
     .first();
   await embeddedTitle.fill("Fixture embedded editor");
-  const nested = embeddedEditor.locator("ha-form ha-selector-object");
+  // The card body YAML is the top-level selector; the optional Drawer
+  // section has its own YAML selector and must round-trip independently.
+  const nested = embeddedEditor.locator("ha-form ha-selector-object").first();
+  const drawerSection = embeddedEditor
+    .locator("ha-expansion-panel")
+    .filter({ hasText: "Optional drawer" });
+  const drawerToggle = drawerSection.getByText("Optional drawer", {
+    exact: true,
+  });
+  const drawerObject = drawerSection.locator("ha-selector-object");
+  const drawerInputs = drawerSection.locator("ha-selector-text input");
   await nested.waitFor();
   const markdown = {
     type: "markdown",
@@ -216,6 +226,23 @@ try {
       }),
     );
   }, markdown);
+  await drawerToggle.click();
+  await drawerInputs.nth(0).fill("fictional-editor-drawer");
+  await drawerInputs.nth(1).fill("Fixture editor details");
+  await drawerInputs.nth(2).fill("Open editor details");
+  const drawerMarkdown = {
+    type: "markdown",
+    content: "Fictional drawer notes",
+  };
+  await drawerObject.evaluate((selector, config) => {
+    selector.dispatchEvent(
+      new CustomEvent("value-changed", {
+        detail: { value: config },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }, drawerMarkdown);
   await embeddedEditor
     .getByRole("button", { name: "Save", exact: true })
     .click();
@@ -229,6 +256,19 @@ try {
     .getByRole("heading", { name: "Fixture embedded editor" })
     .waitFor();
   await wrapper.getByText(markdown.content, { exact: true }).waitFor();
+  await wrapper
+    .getByRole("button", { name: "Open editor details", exact: true })
+    .click();
+  const savedDrawer = wrapper.getByRole("dialog", {
+    name: "Fixture editor details",
+  });
+  await savedDrawer
+    .getByText(drawerMarkdown.content, { exact: true })
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await savedDrawer.waitFor({ state: "hidden" });
+  await page.waitForURL((url) => !url.hash);
+
   await page.goto(dashboardUrl + "?edit=1");
   await page
     .locator("hui-grid-section")
@@ -246,6 +286,12 @@ try {
       (el) => (el as HTMLElement & { value: unknown }).value,
     ),
     markdown,
+  );
+  assert.deepEqual(
+    await drawerObject.evaluate(
+      (el) => (el as HTMLElement & { value: unknown }).value,
+    ),
+    drawerMarkdown,
   );
   assert.deepEqual(
     serviceCalls,
