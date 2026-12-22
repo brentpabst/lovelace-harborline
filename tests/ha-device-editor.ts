@@ -171,8 +171,20 @@ async function chooseDevice(
   owner: { id: string; name: string },
 ) {
   const control = (await field(form, key)).ui.locator("ha-selector-device");
+  const generic = control.locator("ha-generic-picker");
+  await generic.evaluate((element) => {
+    element.removeAttribute("data-fixture-picker-opened");
+    element.addEventListener(
+      "picker-opened",
+      () => element.setAttribute("data-fixture-picker-opened", ""),
+      { once: true },
+    );
+  });
   await control.locator("ha-device-picker").click();
-  const picker = control.locator("ha-generic-picker ha-picker-combo-box");
+  await control
+    .locator("ha-generic-picker[data-fixture-picker-opened]")
+    .waitFor({ state: "attached" });
+  const picker = generic.locator("ha-picker-combo-box");
   const search = picker.locator("input:visible").last();
   await search.fill(owner.name);
   // Use HA's native keyboard selection after the exact filtered option is
