@@ -9,6 +9,7 @@ on:
         "feat/34-native-artifact-matrix",
         "feat/34-native-weather-security",
         "feat/34-native-station-profiles",
+        "feat/34-native-home-profile-completion",
       ]
   workflow_dispatch:
 
@@ -17,7 +18,7 @@ permissions:
 
 jobs:
   card:
-    if: github.event_name == 'workflow_dispatch' || (github.head_ref == 'feat/34-station-artifact' || github.head_ref == 'feat/34-native-artifact-matrix' || github.head_ref == 'feat/34-native-weather-security' || github.head_ref == 'feat/34-native-station-profiles' || github.head_ref == 'feat/34-native-home-profile-completion')
+    if: github.event_name == 'workflow_dispatch' || (github.head_ref == 'feat/34-station-artifact' || github.head_ref == 'feat/34-native-artifact-matrix' || github.head_ref == 'feat/34-native-weather-security' || github.head_ref == 'feat/34-native-station-profiles' || github.head_ref == 'feat/34-native-home-profile-completion' || github.head_ref == 'feat/34-native-sky-trend')
     name: "Native HA: ${{ matrix.card }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 22
