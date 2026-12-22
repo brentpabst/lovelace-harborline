@@ -31,18 +31,44 @@ export async function verifyCalendarEditor(
   const entities = editor.locator("ha-selector-object").first();
   await entities.getByRole("button", { name: "Add", exact: true }).click();
   const rowEditor = page.locator("dialog-form").last();
-  await rowEditor.locator("ha-entity-picker").click();
-  const search = page
+  const field = rowEditor.locator("ha-selector-entity").first();
+  const pickerField = field.locator("ha-entity-picker");
+  const search = field
     .locator("ha-generic-picker input")
-    .filter({ visible: true })
-    .last();
-  await search.fill(entity);
-  await page
-    .getByText("Demo calendar", { exact: true })
-    .filter({ visible: true })
-    .last()
-    .click();
-  await search.waitFor({ state: "hidden" });
+    .filter({ visible: true });
+  const selected = () =>
+    field.evaluate(
+      (element) => (element as HTMLElement & { value?: string }).value,
+    );
+  // Target the native picker option, not a page-wide matching label.
+  // If the popover closes before HA commits the selection, reopen and select
+  // via the real UI; never submit the required row until its value is verified.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await pickerField.click();
+    await search.fill(entity);
+    await field
+      .locator("ha-picker-combo-box ha-list-item-option")
+      .filter({ hasText: "Demo calendar" })
+      .first()
+      .click();
+    await search.waitFor({ state: "hidden" });
+    try {
+      await page.waitForFunction(
+        ({ field, entity }) =>
+          (field as HTMLElement & { value?: string }).value === entity,
+        { field: await field.elementHandle(), entity },
+        { timeout: 3000 },
+      );
+      break;
+    } catch (error) {
+      if (attempt === 1) throw error;
+    }
+  }
+  assert.equal(
+    await selected(),
+    entity,
+    "Native calendar row must contain the selected entity before save",
+  );
   const rowAdd = rowEditor.getByRole("button", { name: "Add", exact: true });
   await rowAdd.click();
   await rowAdd.waitFor({ state: "hidden" });
