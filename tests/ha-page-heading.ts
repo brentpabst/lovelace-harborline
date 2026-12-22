@@ -259,6 +259,29 @@ try {
         },
         fallbacks: { status: { label: "YAML fallback" } },
       });
+
+      await page.goto(
+        new URL("/header-editor-fixture/editor?edit=1", origin).href,
+      );
+      await page
+        .getByRole("button", { name: /add card/i })
+        .first()
+        .click();
+      await page.getByText("Harborline Page Heading", { exact: true }).click();
+      await page
+        .getByRole("textbox", { name: "Title", exact: true })
+        .fill("Added from picker");
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await page.goto(new URL("/header-editor-fixture/editor", origin).href);
+      await page
+        .getByRole("heading", { name: "Added from picker", exact: true })
+        .waitFor();
+      await page
+        .getByRole("heading", { name: "After visual edit", exact: true })
+        .waitFor();
+      console.log(
+        "PASS native header editor add, save, reopen, and nested YAML preservation",
+      );
     }
     await context.close();
     console.log(
