@@ -10,6 +10,10 @@ A set of reusable Lovelace dashboard controls for Home Assistant. The example co
 
 [Home Assistant Marketplace packages one item type per repository](https://contributors.home-assistant.io/marketplace/reference/repository-structure/). This repository is the **Dashboard** package; the theme has its own repository.
 
+## Card documentation
+
+Read the [card guide](docs/wiki/Home.md) for configuration, appearance and fictional YAML examples for every public card. The [wiki maintenance guide](docs/wiki-maintenance.md) explains regenerating and publishing the same reviewed documentation to GitHub Wiki.
+
 ## Build
 
 Requires Node 24 and npm. Use the version in `.node-version`. TypeScript builds the browser modules and runs the project scripts and tests; Python is not needed. The locked dependencies are development-only and do not ship with the cards.

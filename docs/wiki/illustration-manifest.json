@@ -1,0 +1,5330 @@
+{
+  "themeRevision": "db4da7107a63950868bbea323870cfdc16df55b3b020098cc946e50169207fd6",
+  "cardsRevision": "5b3b6684d32438f63d1d0fc58b2a0daab95197f9afe95a4417933a70f08cc34a",
+  "runtimeTree": "a7350f42eba247ecfe7b853830338844f6b738e5e94c407f16c384ce8182d15c",
+  "captureEnvironment": "disposable-home-assistant",
+  "fontAssets": {
+    "fonts.js": "eb1f5c9062ae78fdd9ea10ea0b125142685dd599f44f6ddd89841aae83c1fdfb",
+    "fonts.css": "06cbb6b59947ba923b38827c655ade29a2703832d8f11085b121199e7c282d5b",
+    "Lato-Regular.ttf": "d636e4683231f931eda222d588e944d082bfd3bdba02f928bee461c0f185b251",
+    "Lato-Bold.ttf": "8a0aace75d33794eece4b28187bfc1df0bbd2888b5d8a56e01788c8d65d16be1",
+    "Lato-Black.ttf": "808c62839c62dbce7de689af7603666fc7f8b81e0df537d8a5212c87580d4337",
+    "LibreBaskerville-Variable.ttf": "05a95421961341c5b2556285e8415df9db27dab4f4abe22b446b3c6a8b916c5d"
+  },
+  "captures": [
+    {
+      "file": "card-native-tile-light.png",
+      "tag": "harborline-card",
+      "example": "Native tile",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 148,
+      "hash": "963f94ab75826b331387f572187681d1b4f4714cd71aebc39f17d6b696f842d5",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "card-native-tile-dark.png",
+      "tag": "harborline-card",
+      "example": "Native tile",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 148,
+      "hash": "cb259f3296e264cf3f2997503f16deb06a2bb89ad5639a6f83a0c283421510cb",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "card-missing-optional-child-light.png",
+      "tag": "harborline-card",
+      "example": "Missing optional child",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 120,
+      "hash": "430d8acaf0772ad6762dd8016096b86c6901f332dea18bcfaea7de4e9eeabf36",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "card-missing-optional-child-dark.png",
+      "tag": "harborline-card",
+      "example": "Missing optional child",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 128,
+      "hash": "d5c3fb02bb01e1b58776aaa5def701b6af2a68cc46a38506d2658f606ef55bcd",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "page-heading-title-light.png",
+      "tag": "harborline-page-heading",
+      "example": "Title",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 1200,
+      "height": 81,
+      "hash": "25b36028b1554d160419e56e99c91fce0968ad0572c6229d912a1616afd1998c",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "fontFamilies": [
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "page-heading-title-dark.png",
+      "tag": "harborline-page-heading",
+      "example": "Title",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 1200,
+      "height": 81,
+      "hash": "e575774e7e33b2b3d2efa794924c7130fb0bc7208e9048e8784930205f3b4d22",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "fontFamilies": [
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "page-heading-clock-light.png",
+      "tag": "harborline-page-heading",
+      "example": "Clock",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 1200,
+      "height": 128,
+      "hash": "0883fb2fc24701bfbe47a6e595e4dcd749ce50d7870637fabc36ecc9bc060a28",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "minute": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "seconds": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "28.12px",
+          "weight": "400",
+          "lineHeight": "26.4328px"
+        },
+        "period": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "28.12px",
+          "weight": "400",
+          "lineHeight": "26.4328px"
+        },
+        "date": {
+          "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "size": "12px",
+          "weight": "500",
+          "lineHeight": "16.8px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "page-heading-clock-dark.png",
+      "tag": "harborline-page-heading",
+      "example": "Clock",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 1200,
+      "height": 128,
+      "hash": "015f8316c4b6b720aae3db8c4c271e11262b277ac027979d7e67bbb20aacfa6f",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "minute": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "seconds": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "28.12px",
+          "weight": "400",
+          "lineHeight": "26.4328px"
+        },
+        "period": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "28.12px",
+          "weight": "400",
+          "lineHeight": "26.4328px"
+        },
+        "date": {
+          "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "size": "12px",
+          "weight": "500",
+          "lineHeight": "16.8px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "page-heading-nested-status-and-action-light.png",
+      "tag": "harborline-page-heading",
+      "example": "Nested status and action",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 1110,
+      "height": 87,
+      "hash": "7171be95b77fb48265a28a3197611e53e29f5189eeb4a93083f24460161e9757",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "page-heading-nested-status-and-action-dark.png",
+      "tag": "harborline-page-heading",
+      "example": "Nested status and action",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 1110,
+      "height": 87,
+      "hash": "40c0ca3531ec49594666484f5ec9c9db16b4128e0cb143004b20c1e37d4bf7d6",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-calendar-calendar-light.png",
+      "tag": "harborline-ui-home-calendar",
+      "example": "Calendar",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 334,
+      "hash": "aa8e012c980a5e74ac1f92df24648740b66273623f8984ff0f9e8fa4b3fe7af2",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Libre Baskerville\", \"Palatino Linotype\", Palatino, P052, \"Book Antiqua\", Georgia, serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-calendar-calendar-dark.png",
+      "tag": "harborline-ui-home-calendar",
+      "example": "Calendar",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 334,
+      "hash": "a1f3cb0055a25ed023a4e87dbee0fa0a732a9d09987e1637e3d38b1791749a6e",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Libre Baskerville\", \"Palatino Linotype\", Palatino, P052, \"Book Antiqua\", Georgia, serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-assist-assist-light.png",
+      "tag": "harborline-ui-home-assist",
+      "example": "Assist",
+      "palette": "light",
+      "viewport": 390,
+      "width": 358,
+      "height": 64,
+      "hash": "b5e2e5e0021fb6ce344ff8cc66329579b1086c4ca94f9649c245617f0df82951",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-assist-assist-dark.png",
+      "tag": "harborline-ui-home-assist",
+      "example": "Assist",
+      "palette": "dark",
+      "viewport": 390,
+      "width": 358,
+      "height": 64,
+      "hash": "65ad24df394802c086fe308a37044f3c0b896a31bb9e3207b71d6ce47e8fedaf",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-desktop-climate-climate-light.png",
+      "tag": "harborline-ui-home-desktop-climate",
+      "example": "Climate",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 247,
+      "hash": "151b20f2b79f0174e002520566485b0504a5eac8e9b34b014a620c616a2da5a6",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-desktop-climate-climate-dark.png",
+      "tag": "harborline-ui-home-desktop-climate",
+      "example": "Climate",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 227,
+      "hash": "a51400ea35c5344da17df50d7e058fec56963b82af385face2f831a7a9df27ae",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-security-summary-light.png",
+      "tag": "harborline-ui-home-security",
+      "example": "Summary",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 256,
+      "hash": "a1e2819a9b0eec9ffd14398362309585af3abdf8d1da8a775f4393e245552da6",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-security-summary-dark.png",
+      "tag": "harborline-ui-home-security",
+      "example": "Summary",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 272,
+      "hash": "2c0bb4202784d5a592928ffb386306fcacb8771f87bf1b7f55baa736ef0d0e8e",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-security-compact-light.png",
+      "tag": "harborline-ui-home-security",
+      "example": "Compact",
+      "palette": "light",
+      "viewport": 390,
+      "width": 358,
+      "height": 64,
+      "hash": "2fa833d49bd8205d32fcfb1b9036f393d272072ce3b5c3f5b9aa91cc0f91780c",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-security-compact-dark.png",
+      "tag": "harborline-ui-home-security",
+      "example": "Compact",
+      "palette": "dark",
+      "viewport": 390,
+      "width": 358,
+      "height": 64,
+      "hash": "8deaab121c41e0038eef4adfb8867501b1015b828cf87023a3b135c2ec25472e",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-security-alarm-panel-alarm-light.png",
+      "tag": "harborline-ui-security-alarm-panel",
+      "example": "Alarm",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 266,
+      "hash": "d931f88edc9c32d989cdb0fc19bbd20135887ccb5f6bb9f3838b670c9889c436",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Libre Baskerville\", \"Palatino Linotype\", Palatino, P052, \"Book Antiqua\", Georgia, serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-security-alarm-panel-alarm-dark.png",
+      "tag": "harborline-ui-security-alarm-panel",
+      "example": "Alarm",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 266,
+      "hash": "e2d8cf03ccaacbf01d3f3aa14cb2e5df80366211596e81d4797303fa8d4b9d3b",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Libre Baskerville\", \"Palatino Linotype\", Palatino, P052, \"Book Antiqua\", Georgia, serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-security-entry-points-entries-light.png",
+      "tag": "harborline-ui-security-entry-points",
+      "example": "Entries",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 244,
+      "hash": "b4b6d8db4735ea876f8e2588ddfdde5888001e4a15193764ad39a383620e222b",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-security-entry-points-entries-dark.png",
+      "tag": "harborline-ui-security-entry-points",
+      "example": "Entries",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 244,
+      "hash": "5b72d6bdac3a2b1d8d4756a5b329d9d992be87bdd543fc7da203f8e2f06e3ecc",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "security-timeline-timeline-light.png",
+      "tag": "harborline-security-timeline",
+      "example": "Timeline",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 865,
+      "hash": "a6153a824d773db867dd237337a24953348290786ba68ae633bbe4769883742b",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "security-timeline-timeline-dark.png",
+      "tag": "harborline-security-timeline",
+      "example": "Timeline",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 865,
+      "hash": "cf23ccb26cee6f5366eea2a262a033e9ce97b310968fc03319294c6abdaa2028",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "security-cameras-cameras-light.png",
+      "tag": "harborline-security-cameras",
+      "example": "Cameras",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 375,
+      "hash": "096b2b21ce4b910634bc86ad229176a80d6f0a1598d386c347566ecb5c7bbacd",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "security-cameras-cameras-dark.png",
+      "tag": "harborline-security-cameras",
+      "example": "Cameras",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 386,
+      "hash": "a25018ec365c103d884467be6461b191e8a33adf8665c4489b96593e16c09797",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-weather-current-weather-light.png",
+      "tag": "harborline-ui-home-weather",
+      "example": "Current Weather",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 250,
+      "hash": "963e081320772707f4fc50107665dbaa7f788049067fdec4834edd968ddc4bee",
+      "typography": {
+        "eyebrow": {
+          "family": "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
+          "size": "9px",
+          "weight": "800",
+          "lineHeight": "11.7px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Libre Baskerville\", \"Palatino Linotype\", Palatino, P052, \"Book Antiqua\", Georgia, serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-weather-current-weather-dark.png",
+      "tag": "harborline-ui-home-weather",
+      "example": "Current Weather",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 245,
+      "hash": "265cb2cd5142c5f0002b9c81066b2893c6c189dc0848ef213a5de4aa864296f0",
+      "typography": {
+        "eyebrow": {
+          "family": "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
+          "size": "9px",
+          "weight": "800",
+          "lineHeight": "11.7px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Libre Baskerville\", \"Palatino Linotype\", Palatino, P052, \"Book Antiqua\", Georgia, serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-weather-compact-light.png",
+      "tag": "harborline-ui-home-weather",
+      "example": "Compact",
+      "palette": "light",
+      "viewport": 390,
+      "width": 358,
+      "height": 64,
+      "hash": "b7036e73a6479756bcacb34a10ad49388d232d05efb5e06708dbc82e24d727c5",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-weather-compact-dark.png",
+      "tag": "harborline-ui-home-weather",
+      "example": "Compact",
+      "palette": "dark",
+      "viewport": 390,
+      "width": 358,
+      "height": 64,
+      "hash": "b80777dbbe7a8daf79cab6fbd89ef468873689f50198c3f3eb1d870aa4a69380",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-station-local-station-conditions-light.png",
+      "tag": "harborline-ui-station-local",
+      "example": "Station conditions",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 338,
+      "hash": "82832eced969d07c446a658d804eedeaecd36f88c913c617dbc965b01e4588a8",
+      "typography": {
+        "eyebrow": {
+          "family": "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
+          "size": "9px",
+          "weight": "800",
+          "lineHeight": "11.7px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-station-local-station-conditions-dark.png",
+      "tag": "harborline-ui-station-local",
+      "example": "Station conditions",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 333,
+      "hash": "7424ac4d76d03f3dc8203a51c2a4c8351300e7a6ef08731350074e232db2ad5a",
+      "typography": {
+        "eyebrow": {
+          "family": "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
+          "size": "9px",
+          "weight": "800",
+          "lineHeight": "11.7px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "weather-trend-wind-light.png",
+      "tag": "harborline-weather-trend",
+      "example": "Wind",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 225,
+      "hash": "e9d07ddedc49890802b93bc4df3c18b216453f2fdbfdb93d730895f3fb6088e7",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "weather-trend-wind-dark.png",
+      "tag": "harborline-weather-trend",
+      "example": "Wind",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 220,
+      "hash": "00e1571f234867921514a7cf8adb30373c51eb02aa8573320cfd51336ab9367b",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "weather-trend-sky-light.png",
+      "tag": "harborline-weather-trend",
+      "example": "Sky",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 208,
+      "hash": "689567ccd2bacc57339711106d1359efa7cc9582348e66124ac2d46c639c64a0",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "weather-trend-sky-dark.png",
+      "tag": "harborline-weather-trend",
+      "example": "Sky",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 206,
+      "hash": "e3adee34ac412ed71c2815f59e4dc19c9178165898737e5fc9d9eb46e76e53d8",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-station-forecast-hourly-light.png",
+      "tag": "harborline-ui-station-forecast",
+      "example": "Hourly",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 142,
+      "hash": "3b4d6a31141fbbb7b67c345054bc66b247be1907be2096af478d8695d768df63",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-station-forecast-hourly-dark.png",
+      "tag": "harborline-ui-station-forecast",
+      "example": "Hourly",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 144,
+      "hash": "3c480e25341091dcf36cfcf9147d69d2cacb88df4f7ed7da1d49a5c8a672dbe0",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-station-forecast-daily-light.png",
+      "tag": "harborline-ui-station-forecast",
+      "example": "Daily",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 146,
+      "hash": "4e8860825508baf690e1445dcdd58881d0b797a148d2c604ddfab68f62cfc9a6",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-station-forecast-daily-dark.png",
+      "tag": "harborline-ui-station-forecast",
+      "example": "Daily",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 147,
+      "hash": "10b157f3dd583b3b7576d956c8c81307cd4693efd05f9b6fa05fe13954c7e172",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-station-rain-rain-and-lightning-light.png",
+      "tag": "harborline-ui-station-rain",
+      "example": "Rain and lightning",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 189,
+      "hash": "a4f9c81ac6aae8967a9bf64fbb62a1ab3749fdd5c0e740e76211b51f0adedd20",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-station-rain-rain-and-lightning-dark.png",
+      "tag": "harborline-ui-station-rain",
+      "example": "Rain and lightning",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 184,
+      "hash": "175dea1be246952aaae9f5b083a42fecfa2ee0a2e4bb823036353e1ece71986d",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-station-history-history-light.png",
+      "tag": "harborline-ui-station-history",
+      "example": "History",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 266,
+      "hash": "78d521440c999f1d1887a4fefc90e120a977c008e8c0dd2b7ffde6eba864e1f0",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-station-history-history-dark.png",
+      "tag": "harborline-ui-station-history",
+      "example": "History",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 264,
+      "hash": "7a565de96b7e7fc14294053a5d4170a39a19fa26d87152081639d857b3dffc33",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-station-camera-station-camera-light.png",
+      "tag": "harborline-ui-station-camera",
+      "example": "Station camera",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 428,
+      "hash": "7508700b2a0a9fe40df54212d5439ff2644e82056f64fcb0e421ba18caa128ef",
+      "typography": {
+        "fontFamilies": []
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-station-camera-station-camera-dark.png",
+      "tag": "harborline-ui-station-camera",
+      "example": "Station camera",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 428,
+      "hash": "778a34abf3e0fc8c51733d1ec3ae91e7c823f03f612e8cca3706c731f0d7b004",
+      "typography": {
+        "fontFamilies": []
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-weather-alert-banner-alert-light.png",
+      "tag": "harborline-ui-home-weather-alert-banner",
+      "example": "Alert",
+      "palette": "light",
+      "viewport": 390,
+      "width": 358,
+      "height": 63,
+      "hash": "287bcb2c3004a21645b93fa5a251ac9c326ca839a47236766c75ac72ba3ef03c",
+      "typography": {
+        "fontFamilies": [
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-weather-alert-banner-alert-dark.png",
+      "tag": "harborline-ui-home-weather-alert-banner",
+      "example": "Alert",
+      "palette": "dark",
+      "viewport": 390,
+      "width": 358,
+      "height": 63,
+      "hash": "0cc16497ff95e6a89592fdcb8bb5c896c87bc0fc5b410be7eaa87fdc6de64ad1",
+      "typography": {
+        "fontFamilies": [
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-team-tracker-compact-team-light.png",
+      "tag": "harborline-ui-home-team-tracker",
+      "example": "Compact team",
+      "palette": "light",
+      "viewport": 390,
+      "width": 358,
+      "height": 64,
+      "hash": "1fa6e20d7e0261186d56dfaefd9671c4324de0b43dff663f0a30342c4e545798",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-team-tracker-compact-team-dark.png",
+      "tag": "harborline-ui-home-team-tracker",
+      "example": "Compact team",
+      "palette": "dark",
+      "viewport": 390,
+      "width": 358,
+      "height": 64,
+      "hash": "fa4f3f7ad2ec7db7c9026f7b71e645379e572b600159576c48e0b6ee30d7c77d",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-team-scoreboard-scoreboard-light.png",
+      "tag": "harborline-ui-home-team-scoreboard",
+      "example": "Scoreboard",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 281,
+      "hash": "33165470fbb132a305efc17789cfbba4b71bf54d7d9ea30f670c8fa452cb9e03",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-team-scoreboard-scoreboard-dark.png",
+      "tag": "harborline-ui-home-team-scoreboard",
+      "example": "Scoreboard",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 281,
+      "hash": "dbf21b8b1194119aa1b22a9557f993b6572d202a5f7db43549aaad483dfeabdb",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "appliance-cycle-card-washer-light.png",
+      "tag": "harborline-appliance-cycle-card",
+      "example": "Washer",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 262,
+      "hash": "ec54b6221b331edc62e8413f4d876af46e6bf91521011952854c229e8de4b481",
+      "typography": {
+        "eyebrow": {
+          "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "size": "11px",
+          "weight": "650",
+          "lineHeight": "normal"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "appliance-cycle-card-washer-dark.png",
+      "tag": "harborline-appliance-cycle-card",
+      "example": "Washer",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 245,
+      "hash": "2cc8277f164493333731ccaf47b0c0e4a48e89c3b6a6c0adf5894ce273aa47dc",
+      "typography": {
+        "eyebrow": {
+          "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "size": "11px",
+          "weight": "650",
+          "lineHeight": "normal"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "appliance-cycle-card-dryer-light.png",
+      "tag": "harborline-appliance-cycle-card",
+      "example": "Dryer",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 243,
+      "hash": "20d57fc5960276c4f1818881fd5707c2bc67555873f4510af17a0f4bbb40083c",
+      "typography": {
+        "eyebrow": {
+          "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "size": "11px",
+          "weight": "650",
+          "lineHeight": "normal"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "appliance-cycle-card-dryer-dark.png",
+      "tag": "harborline-appliance-cycle-card",
+      "example": "Dryer",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 245,
+      "hash": "2c79dca243d25f4700b008ec9d0fd9b9897c2a6e90913fdeaade4d00796d7c22",
+      "typography": {
+        "eyebrow": {
+          "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "size": "11px",
+          "weight": "650",
+          "lineHeight": "normal"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "appliance-cycle-card-dishwasher-light.png",
+      "tag": "harborline-appliance-cycle-card",
+      "example": "Dishwasher",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 204,
+      "hash": "8484ebb1ee15d5e2f990488e782f67fffac2a751642402ddfc294730e5fe6bd7",
+      "typography": {
+        "eyebrow": {
+          "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "size": "11px",
+          "weight": "650",
+          "lineHeight": "normal"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "appliance-cycle-card-dishwasher-dark.png",
+      "tag": "harborline-appliance-cycle-card",
+      "example": "Dishwasher",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 209,
+      "hash": "2b03f04fa725c64b62aea281b401993be6e8f960e11b84ba5aa65111d7b40eb7",
+      "typography": {
+        "eyebrow": {
+          "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "size": "11px",
+          "weight": "650",
+          "lineHeight": "normal"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "appliance-cycle-card-washer-idle-light.png",
+      "tag": "harborline-appliance-cycle-card",
+      "example": "Washer idle",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 142,
+      "hash": "603a16cf5d1253e9f6902f2d46220f252c33524a21e46fa76540434f6afe4079",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "appliance-cycle-card-washer-idle-dark.png",
+      "tag": "harborline-appliance-cycle-card",
+      "example": "Washer idle",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 142,
+      "hash": "11a17cbf1add032668f76cf30a133ff0fcb1724c671bbf8de92c7c4793be4124",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "appliance-cycle-card-dryer-idle-light.png",
+      "tag": "harborline-appliance-cycle-card",
+      "example": "Dryer idle",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 142,
+      "hash": "9bb5ac316eceedf463d9df25414c9530c70f3ef344505dc3afa112b9ccc8b2b0",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "appliance-cycle-card-dryer-idle-dark.png",
+      "tag": "harborline-appliance-cycle-card",
+      "example": "Dryer idle",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 142,
+      "hash": "40d41b6a3c3c02841600a3bfe665135755059218be4da587a8bf5806ee54d6e7",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "appliance-cycle-card-dishwasher-idle-light.png",
+      "tag": "harborline-appliance-cycle-card",
+      "example": "Dishwasher idle",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 142,
+      "hash": "264e7ab38b1ba9acd2a3c011cad2de3e547caeeb478a23bff074a0743f73ad99",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "appliance-cycle-card-dishwasher-idle-dark.png",
+      "tag": "harborline-appliance-cycle-card",
+      "example": "Dishwasher idle",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 142,
+      "hash": "d32bca7652ff2283ef9e69ce3ec20f1509ca98ffcf1b3c519a6768166c7f6bb4",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "appliance-cycle-card-washer-delayed-light.png",
+      "tag": "harborline-appliance-cycle-card",
+      "example": "Washer delayed",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 178,
+      "hash": "552282cfc530cd90910b0d7a01f661bb4a082945caf39286c9101f578e6aa2f4",
+      "typography": {
+        "eyebrow": {
+          "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "size": "11px",
+          "weight": "650",
+          "lineHeight": "normal"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "appliance-cycle-card-washer-delayed-dark.png",
+      "tag": "harborline-appliance-cycle-card",
+      "example": "Washer delayed",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 178,
+      "hash": "42f46edb5fc7faf6d03806b8e5f1c21316c630f6698286589f512a76b1f8abbc",
+      "typography": {
+        "eyebrow": {
+          "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "size": "11px",
+          "weight": "650",
+          "lineHeight": "normal"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-live-heading-legacy-heading-light.png",
+      "tag": "harborline-ui-live-heading",
+      "example": "Legacy heading",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 1200,
+      "height": 128,
+      "hash": "0883fb2fc24701bfbe47a6e595e4dcd749ce50d7870637fabc36ecc9bc060a28",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "minute": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "seconds": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "28.12px",
+          "weight": "400",
+          "lineHeight": "26.4328px"
+        },
+        "period": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "28.12px",
+          "weight": "400",
+          "lineHeight": "26.4328px"
+        },
+        "date": {
+          "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "size": "12px",
+          "weight": "500",
+          "lineHeight": "16.8px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-live-heading-legacy-heading-dark.png",
+      "tag": "harborline-ui-live-heading",
+      "example": "Legacy heading",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 1200,
+      "height": 128,
+      "hash": "015f8316c4b6b720aae3db8c4c271e11262b277ac027979d7e67bbb20aacfa6f",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "minute": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "seconds": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "28.12px",
+          "weight": "400",
+          "lineHeight": "26.4328px"
+        },
+        "period": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "28.12px",
+          "weight": "400",
+          "lineHeight": "26.4328px"
+        },
+        "date": {
+          "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "size": "12px",
+          "weight": "500",
+          "lineHeight": "16.8px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-section-title-legacy-section-light.png",
+      "tag": "harborline-ui-home-section-title",
+      "example": "Legacy section",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 36,
+      "hash": "731e29553b98d2123b12509f32bd6f20ca1da3500e90869731507a05a5436ad7",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-home-section-title-legacy-section-dark.png",
+      "tag": "harborline-ui-home-section-title",
+      "example": "Legacy section",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 36,
+      "hash": "8091c85a9015c35889e9400fb613aa52fffd7d95f36ce427c97583b2b0687f8f",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-station-heading-legacy-station-light.png",
+      "tag": "harborline-ui-station-heading",
+      "example": "Legacy station",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 78,
+      "hash": "403e01af5d3861868668ec579014e63aacab2f8d06c522ac573438b9810a286c",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "fontFamilies": [
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-station-heading-legacy-station-dark.png",
+      "tag": "harborline-ui-station-heading",
+      "example": "Legacy station",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 78,
+      "hash": "68f57be91f2952daf311e50c263930b706833a8f6822b1c72c10cb77503714fb",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "fontFamilies": [
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-security-navigation-legacy-security-light.png",
+      "tag": "harborline-ui-security-navigation",
+      "example": "Legacy security",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 87,
+      "hash": "2ab24e3f995afbf9f06299ad064a37b5e24a15986075007c657fafb0c9041515",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "ui-security-navigation-legacy-security-dark.png",
+      "tag": "harborline-ui-security-navigation",
+      "example": "Legacy security",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 87,
+      "hash": "614ff98aa1b2a0b0bab5d2397acebd07726e3f73af316faaf78ded6fadc0057b",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "page-home-light.png",
+      "tag": "harborline-page",
+      "example": "Home",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 1200,
+      "height": 95,
+      "hash": "17e69a20672ad4dd4188b768465ebd6b17a3cece5620b13fed3800a37c5c48f8",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "minute": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "seconds": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "28.12px",
+          "weight": "400",
+          "lineHeight": "26.4328px"
+        },
+        "period": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "28.12px",
+          "weight": "400",
+          "lineHeight": "26.4328px"
+        },
+        "date": {
+          "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "size": "12px",
+          "weight": "500",
+          "lineHeight": "16.8px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "page-home-dark.png",
+      "tag": "harborline-page",
+      "example": "Home",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 1200,
+      "height": 95,
+      "hash": "5e111af3620cabad937013a2e6463998691dd37a81a3f1e2c082d36c2ff84457",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "minute": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "seconds": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "28.12px",
+          "weight": "400",
+          "lineHeight": "26.4328px"
+        },
+        "period": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "28.12px",
+          "weight": "400",
+          "lineHeight": "26.4328px"
+        },
+        "date": {
+          "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "size": "12px",
+          "weight": "500",
+          "lineHeight": "16.8px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "page-security-light.png",
+      "tag": "harborline-page",
+      "example": "Security",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 1200,
+      "height": 87,
+      "hash": "29fe5070857ebac0cde06093f955147e9fd4eac2f891803008dc41b10f77406f",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "page-security-dark.png",
+      "tag": "harborline-page",
+      "example": "Security",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 1200,
+      "height": 87,
+      "hash": "cd37c667d7afb6c39baf22f1817f0abb778fa99510588d4b5c3cc9b0794371a5",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "page-weather-light.png",
+      "tag": "harborline-page",
+      "example": "Weather",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 1200,
+      "height": 78,
+      "hash": "d05543e23a97ce98b20c8368a5218f37afbc60f649eeddd1abf337b324ec8c7f",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "fontFamilies": [
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "page-weather-dark.png",
+      "tag": "harborline-page",
+      "example": "Weather",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 1200,
+      "height": 78,
+      "hash": "927548efad5a5362b27c9d83e091e4433cda134cd28903ad1e5bf11d133ee3c9",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "fontFamilies": [
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "page-appliances-light.png",
+      "tag": "harborline-page",
+      "example": "Appliances",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 1200,
+      "height": 81,
+      "hash": "85e4eb57660ca400d35f8e400319ccca4e10031dff9e3412e9fa64d714f4268a",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "fontFamilies": [
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "page-appliances-dark.png",
+      "tag": "harborline-page",
+      "example": "Appliances",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 1200,
+      "height": 81,
+      "hash": "b47a6138ba481f301961ce5a7c741aa763c36c752880488e8ed07bf9763622c3",
+      "typography": {
+        "title": {
+          "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "size": "74px",
+          "weight": "400",
+          "lineHeight": "75.48px"
+        },
+        "fontFamilies": [
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "page-section-light.png",
+      "tag": "harborline-page",
+      "example": "Section",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 1200,
+      "height": 20,
+      "hash": "f7a8560e46b904d6445a6e25ec0d7a9f512c37290e51cd03cfcfa6b93af251f4",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "page-section-dark.png",
+      "tag": "harborline-page",
+      "example": "Section",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 1200,
+      "height": 20,
+      "hash": "7d2f4f4ba173b650bddb64c19342aa091fcd0bebc20a56f3dd6776f3dc2e8c46",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "weather-feature-glimpse-light.png",
+      "tag": "harborline-weather-feature",
+      "example": "Glimpse",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 245,
+      "hash": "963e081320772707f4fc50107665dbaa7f788049067fdec4834edd968ddc4bee",
+      "typography": {
+        "eyebrow": {
+          "family": "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
+          "size": "9px",
+          "weight": "800",
+          "lineHeight": "11.7px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Libre Baskerville\", \"Palatino Linotype\", Palatino, P052, \"Book Antiqua\", Georgia, serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "weather-feature-glimpse-dark.png",
+      "tag": "harborline-weather-feature",
+      "example": "Glimpse",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 250,
+      "hash": "a22baaa49490fe96989ea55a970b1ee694196064c874a398280b275d78ffab32",
+      "typography": {
+        "eyebrow": {
+          "family": "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
+          "size": "9px",
+          "weight": "800",
+          "lineHeight": "11.7px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Libre Baskerville\", \"Palatino Linotype\", Palatino, P052, \"Book Antiqua\", Georgia, serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "weather-feature-local-light.png",
+      "tag": "harborline-weather-feature",
+      "example": "Local",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 333,
+      "hash": "82832eced969d07c446a658d804eedeaecd36f88c913c617dbc965b01e4588a8",
+      "typography": {
+        "eyebrow": {
+          "family": "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
+          "size": "9px",
+          "weight": "800",
+          "lineHeight": "11.7px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "weather-feature-local-dark.png",
+      "tag": "harborline-weather-feature",
+      "example": "Local",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 331,
+      "hash": "7424ac4d76d03f3dc8203a51c2a4c8351300e7a6ef08731350074e232db2ad5a",
+      "typography": {
+        "eyebrow": {
+          "family": "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
+          "size": "9px",
+          "weight": "800",
+          "lineHeight": "11.7px"
+        },
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "hockey-feature-pill-light.png",
+      "tag": "harborline-hockey-feature",
+      "example": "Pill",
+      "palette": "light",
+      "viewport": 390,
+      "width": 358,
+      "height": 64,
+      "hash": "1fa6e20d7e0261186d56dfaefd9671c4324de0b43dff663f0a30342c4e545798",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "hockey-feature-pill-dark.png",
+      "tag": "harborline-hockey-feature",
+      "example": "Pill",
+      "palette": "dark",
+      "viewport": 390,
+      "width": 358,
+      "height": 64,
+      "hash": "fa4f3f7ad2ec7db7c9026f7b71e645379e572b600159576c48e0b6ee30d7c77d",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "hockey-feature-card-light.png",
+      "tag": "harborline-hockey-feature",
+      "example": "Card",
+      "palette": "light",
+      "viewport": 1366,
+      "width": 760,
+      "height": 278,
+      "hash": "fa3d4085104bcb576f6369848a407280b15d8289594ee7e87a7f4cac88bc8cd5",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    },
+    {
+      "file": "hockey-feature-card-dark.png",
+      "tag": "harborline-hockey-feature",
+      "example": "Card",
+      "palette": "dark",
+      "viewport": 1366,
+      "width": 760,
+      "height": 281,
+      "hash": "3ef1c331494aaf72cfa5f990425f34d46daa3a92d2c45141239805f8f8acb31c",
+      "typography": {
+        "fontFamilies": [
+          "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
+          "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif"
+        ]
+      },
+      "loadedFonts": [
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Libre Baskerville",
+            "weight": "400 700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "400",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "700",
+            "status": "loaded"
+          }
+        ],
+        [
+          {
+            "family": "Harborline Lato",
+            "weight": "900",
+            "status": "loaded"
+          }
+        ]
+      ]
+    }
+  ]
+}

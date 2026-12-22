@@ -1,0 +1,34 @@
+# Maintain the Harborline wiki
+
+The reviewed source of the user guide lives in [docs/wiki](wiki/Home.md). This keeps card documentation, fixture illustrations and changes reviewable in feature branches before publishing to GitHub Wiki. Every public registration gets a page. Compatibility wrappers document their presentations and link to the concrete schema. The generated tables are derived from the actual registered card editors rather than manually copying schemas.
+
+- Update `scripts/wiki-catalog.ts` when adding a new card or changing its semantics/examples.
+- `npm run docs:wiki` generates the Markdown pages using the current built card registry. Include the generated Markdown in the same PR as a configuration change. Do not edit generated pages directly.
+- Generate or refresh illustrations with the exact, clean public [Harborline Theme](https://github.com/brentpabst/lovelace-harborline-theme) checkout and the pinned Chromium. For example: `HARBORLINE_WIKI_THEME_ROOT=../lovelace-harborline-theme npm run docs:wiki:images`. This runs the real disposable Home Assistant E2E suite (Docker and pinned Chromium required locally), then captures actual components with native HA card/icon elements and fictional states using the Theme YAML and its bundled local font loader/resources. The examples with nested native Tiles are rendered in real Lovelace subviews so HA supplies their actual fictional entity context. Synthetic forecasts use a separate cache identity and the capture waits for populated forecast rows and Outlook, not loading placeholders. The native unavailable camera must fill its reserved slot and center its glyph before capture. The existing docs-branch GitHub Actions native test also emits this gallery as a screenshot artifact. For faster local diagnostics only, `npm run docs:wiki:preview` captures the loopback component fixture; those images are not publishable. It waits for nested CSS imports and font faces and records actual typography, Theme commit, card runtime tree and asset hashes in `docs/wiki/illustration-manifest.json`. Screenshots are not live Home Assistant or native picker images. No real app state or external font requests are needed. Optional camera playback is intentionally unavailable.
+- Run `npm run docs:wiki:check` to validate the registry, generated Markdown and the referenced images. Review the renders, label them as fictional, and never commit a real Home Assistant screenshot or household entity.
+- Generate documentation only for the reviewed source version; do not document a future unmerged schema as a released feature.
+
+## Publish the reviewed pages to GitHub Wiki
+
+GitHub stores wiki pages in a separate Git repository. The public wiki feature must be enabled and initialized; if empty, create the first Home page from the GitHub Wiki tab. The owner or a collaborator with wiki-write access can then sync the reviewed content from the selected release tag or merged source. Use an already authorized Git authentication method; do not put a token in a URL, a wiki file, or a workflow secret for this task.
+
+From the reviewed checkout:
+
+```sh
+npm ci
+npm run docs:wiki:check
+git clone https://github.com/brentpabst/lovelace-harborline.wiki.git ../harborline-wiki
+node scripts/wiki.ts --check --stage ../harborline-wiki
+cd ../harborline-wiki
+git diff --stat
+git status --short
+# Check each changed page and image. Keep unrelated pages intact.
+git add Home.md _Sidebar.md *.md illustration-manifest.json images/
+git diff --cached --stat
+git commit -m "Update Harborline card documentation"
+git push
+```
+
+The stage command verifies the current card runtime tree matches the native capture, then replaces newly generated files only and converts internal Markdown links to GitHub Wiki page links. It does not delete unrelated pages, push commits, or change GitHub permissions. If an obsolete Harborline page remains in the Wiki, review and remove it explicitly. Check the live Wiki Home, navigation, several card pages and their images after publication.
+
+See [GitHub's official wiki editing guide](https://docs.github.com/en/communities/documenting-your-project-with-wikis/adding-or-editing-wiki-pages) and [Home Assistant's native editor API](https://contributors.home-assistant.io/frontend/custom-ui/card-editor/).

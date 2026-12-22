@@ -1682,6 +1682,14 @@ try {
     coverage.size,
     "card type/presentation combinations",
   );
+  if (process.env.HARBORLINE_WIKI_ARTIFACTS) {
+    const { captureWikiGallery } = await import("./wiki-gallery.ts");
+    await captureWikiGallery(
+      browser,
+      origin,
+      process.env.HARBORLINE_WIKI_ARTIFACTS,
+    );
+  }
 } finally {
   await browser?.close();
   await new Promise<void>((done, fail) =>

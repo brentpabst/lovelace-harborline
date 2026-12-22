@@ -30,6 +30,8 @@ jobs:
           npm run format:check -- --base "$FORMAT_BASE"
       - run: npm run typecheck:runtime
       - run: npm run check
+      - name: Check generated card reference
+        run: node scripts/wiki.ts --check
       - name: Guard source-only repository
         run: |
           test -z "$(git ls-files -- dist/ release/)"

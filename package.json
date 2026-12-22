@@ -20,7 +20,11 @@
     "test:package": "npm run package && node tests/portable-cards.ts --zip release/harborline.zip",
     "test:ha:disposable": "npm run build && node tests/ha-disposable.ts",
     "format": "node scripts/format-source.ts --write",
-    "format:check": "node scripts/format-source.ts --check"
+    "format:check": "node scripts/format-source.ts --check",
+    "docs:wiki": "npm run build && node scripts/wiki.ts",
+    "docs:wiki:check": "npm run build && node scripts/wiki.ts --check",
+    "docs:wiki:images": "HARBORLINE_WIKI_ARTIFACTS=docs/wiki/images HARBORLINE_VERIFY_THEME=1 npm run test:ha:disposable",
+    "docs:wiki:preview": "npm run build && HARBORLINE_WIKI_ARTIFACTS=.local/wiki-preview/images node tests/portable-cards.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

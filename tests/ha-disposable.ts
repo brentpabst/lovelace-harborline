@@ -37,7 +37,10 @@ const nativeLayout = process.env.HARBORLINE_NATIVE_LAYOUT === "1";
 const headerProof = process.env.HARBORLINE_HEADER_PROOF;
 const themeRoot =
   headerProof || process.env.HARBORLINE_VERIFY_THEME === "1"
-    ? resolve(root, ".local/proof-theme")
+    ? resolve(
+        root,
+        process.env.HARBORLINE_WIKI_THEME_ROOT ?? ".local/proof-theme",
+      )
     : undefined;
 const fixtureRoot = headerProof ? resolve(root, ".local/proof-cards") : root;
 const selected = process.env.HARBORLINE_STANDALONE;
@@ -404,8 +407,12 @@ try {
     !JSON.stringify(exportedDashboard).includes('"$binding"'),
     "Unresolved fixture card binding",
   );
+  const wikiNativeViews = process.env.HARBORLINE_WIKI_ARTIFACTS
+    ? (await import("../scripts/wiki-catalog.ts")).nativeWikiViews()
+    : [];
   const views = [
     ...exportedDashboard.views,
+    ...wikiNativeViews,
     ...(embeddedGraphModule && !standalone ? [shellParityView()] : []),
   ];
   // The themed fixture should not depend on asynchronous account defaults.

@@ -48,7 +48,11 @@ const proofTheme:
   | undefined = verifyTheme
   ? parse(
       await readFile(
-        resolve(localRoot, "proof-theme/themes/harborline.yaml"),
+        resolve(
+          process.env.HARBORLINE_WIKI_THEME_ROOT ??
+            resolve(localRoot, "proof-theme"),
+          "themes/harborline.yaml",
+        ),
         "utf8",
       ),
     )
@@ -400,6 +404,35 @@ async function recordThemedHeading(
   assert(box && first);
   const clock = view === "home" ? host.locator(".clock") : null;
   const clockVisible = clock ? await clock.isVisible() : null;
+  const clockTypography = clockVisible
+    ? await host.evaluate((element) => {
+        const root = element.shadowRoot!;
+        return Object.fromEntries(
+          ["minute", "seconds", "period", "date"].map((role) => {
+            const node = root.querySelector(".clock ." + role);
+            if (!node) throw Error("Clock role missing: " + role);
+            const css = getComputedStyle(node);
+            return [
+              role,
+              {
+                family: css.fontFamily,
+                size: css.fontSize,
+                weight: css.fontWeight,
+                lineHeight: css.lineHeight,
+              },
+            ];
+          }),
+        );
+      })
+    : null;
+  if (clockTypography) {
+    for (const role of ["minute", "seconds", "period"])
+      assert.match(
+        clockTypography[role].family,
+        /^"Harborline Libre Baskerville"/,
+      );
+    assert.match(clockTypography.date.family, /^"Harborline Lato"/);
+  }
   const details = {
     variant: "restored",
     revision: process.env.HARBORLINE_HEADER_REVISION,
@@ -412,6 +445,7 @@ async function recordThemedHeading(
     box,
     firstContentY: Math.round(first.y * 100) / 100,
     clockVisible,
+    clockTypography,
     clockBox: clockVisible ? await clock?.boundingBox() : null,
     clockText: clockVisible
       ? (await clock?.innerText())?.replace(/\s+/g, " ")
@@ -865,6 +899,15 @@ try {
     assert.deepEqual(errors, []);
     assert.deepEqual(deviceWrites, []);
     await context.close();
+  }
+  if (process.env.HARBORLINE_WIKI_ARTIFACTS) {
+    const { captureWikiGallery } = await import("./wiki-gallery.ts");
+    await captureWikiGallery(
+      browser,
+      origin,
+      process.env.HARBORLINE_WIKI_ARTIFACTS,
+      { storageState: state, route },
+    );
   }
 } finally {
   await browser.close();

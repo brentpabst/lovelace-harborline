@@ -11,8 +11,10 @@
 
 ## Source control and releases
 
+- Categorize new issues with relevant existing repository labels (for example bug, enhancement, documentation or accessibility). Set the native Bug, Feature or Task issue type when the connector supports it; labels do not set issue types. Never claim an unavailable issue type or Project status was set.
 - Open or reuse the GitHub issue before changing code. Create a branch for each work item: `feat/<number>-<slug>`, `fix/<number>-<slug>`, or `docs/<number>-<slug>`. Use small commits with `Refs #N`.
 - Open a pull request to the intended base branch. Link the issue and report the checks that ran. Do not push directly to `main`. Merging a pull request, creating a release tag, and publishing require the owner’s explicit approval for that step.
+- When a card or its editor changes, update the catalog and regenerate affected wiki pages and synthetic screenshots. Run `npm run docs:wiki:check`; keep the Wiki in sync only after review.
 - Track source, tests, documentation, and dependency locks. Never commit generated `dist/` or `release/` files or private Home Assistant data. Publish versions only through the release workflow (manual dispatch from `main` or an approved stable tag) after checks and explicit owner authorization. Never move an existing release tag.
 
 - Apply the pinned default Prettier rules to new or edited files only. Use `npm run format` or pass exact paths; run `npm run format:check` before review. Do not hand-format generated output or touch unrelated files.
