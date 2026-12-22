@@ -489,6 +489,40 @@ class NavyCalendar extends NavyCard {
   static cardSurface = true;
   static rows = 6;
   static stylesheet = "styles/cards/calendar-swoosh.css";
+  static getConfigForm() {
+    return {
+      schema: [
+        { name: "title", selector: { text: {} } },
+        {
+          name: "entities",
+          required: true,
+          selector: {
+            entity: { filter: [{ domain: "calendar" }], multiple: true },
+          },
+        },
+        {
+          name: "days_to_show",
+          selector: { number: { min: 1, max: 31, step: 1, mode: "box" } },
+        },
+      ],
+      computeLabel: ({ name }: { name: string }) =>
+        ({ entities: "Calendars", days_to_show: "Days to show" })[name],
+      computeHelper: ({ name }: { name: string }) =>
+        name === "days_to_show" ? "Defaults to 14 days." : undefined,
+      assertConfig: (cfg: Record<string, unknown>) => {
+        if (
+          cfg.entity !== undefined ||
+          (cfg.entities !== undefined &&
+            (!Array.isArray(cfg.entities) ||
+              !cfg.entities.every((source) => entityId(source, "calendar"))))
+        ) {
+          throw new Error(
+            "Use YAML to edit the legacy single calendar or per-calendar display options.",
+          );
+        }
+      },
+    };
+  }
   setConfig(c) {
     const sourceList = c?.entities ?? (c?.entity ? [c.entity] : []);
     const options = Array.isArray(sourceList)
