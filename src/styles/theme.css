@@ -20,8 +20,9 @@
     var(--ha-card-border-radius, 12px)
   );
   --ds-gutter: 16px;
-  --ds-card-padding: 16px 18px;
-  --ds-card-padding-phone: 11px 15px;
+  --ds-card-block: 16px;
+  --ds-card-inline: 18px;
+  --ds-card-padding: var(--ds-card-block) var(--ds-card-inline);
   --ds-card-content-gap: var(--harborline-card-content-gap, 8px);
   --ds-title: 700 1.25rem/1.2 var(--ds-font-display);
   --ds-eyebrow: 500 13px/20px var(--ds-font-ui);
@@ -141,7 +142,8 @@ progress[data-harborline-pattern="progress"] {
 @media (max-width: 1049px) {
   :host,
   :root {
-    --ds-card-padding: var(--ds-card-padding-phone);
+    --ds-card-block: 11px;
+    --ds-card-inline: 15px;
     --ds-title: 700 1.5rem/normal var(--ds-font-display);
   }
   [data-harborline-title="section"][data-harborline-title],
@@ -326,4 +328,35 @@ ha-card[data-harborline-card].card-surface {
   [data-harborline-card].card-surface:hover .card-surface__trigger svg {
     opacity: 1;
   }
+}
+
+/* Keep a single visible surface without reaching across a child's shadow root. */
+ha-card[data-harborline-card].embedded-card {
+  display: grid;
+  gap: var(--ds-card-content-gap, 8px);
+  min-inline-size: 0;
+  padding: var(--ds-card-padding);
+  overflow-wrap: anywhere;
+}
+
+.embedded-card[data-content-inset="full-bleed"] .embedded-card-content {
+  margin-inline: calc(0px - var(--ds-card-inline));
+  margin-block-end: calc(0px - var(--ds-card-block));
+  clip-path: inset(0 round 0 0 var(--ds-radius) var(--ds-radius));
+}
+
+.embedded-card-content {
+  min-inline-size: 0;
+  --ha-card-background: transparent;
+  --ha-card-border-width: 0px;
+  --ha-card-box-shadow: none;
+}
+
+.embedded-card .micro {
+  margin: 0;
+  color: var(--secondary-text-color, currentColor);
+}
+
+.embedded-card[data-embedded-action] > :not(.embedded-card-content) {
+  cursor: pointer;
 }

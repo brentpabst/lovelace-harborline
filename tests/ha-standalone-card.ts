@@ -1,6 +1,6 @@
 /** Browser verification against a synthetic, one-card, local Home Assistant. */
 import assert from "node:assert/strict";
-import { realpath } from "node:fs/promises";
+import { mkdir, realpath } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { chromium } from "playwright";
 import {
@@ -28,10 +28,21 @@ const browser = await chromium.launch({
   executablePath: process.env.HARBORLINE_CHROMIUM || undefined,
 });
 try {
-  for (const [width, colorScheme] of [
-    [390, "dark"],
-    [1366, "light"],
-  ] as const) {
+  const viewports =
+    artifact.tag === "harborline-card"
+      ? ([
+          [390, "dark"],
+          [390, "light"],
+          [800, "dark"],
+          [800, "light"],
+          [1366, "dark"],
+          [1366, "light"],
+        ] as const)
+      : ([
+          [390, "dark"],
+          [1366, "light"],
+        ] as const);
+  for (const [width, colorScheme] of viewports) {
     const context = await browser.newContext({
       storageState: storage,
       viewport: { width, height: 850 },
@@ -39,6 +50,14 @@ try {
       hasTouch: width === 390,
       isMobile: width === 390,
     });
+    if (process.env.HARBORLINE_VERIFY_THEME === "1") {
+      await context.addInitScript((dark) => {
+        window.localStorage.setItem(
+          "selectedTheme",
+          JSON.stringify({ theme: "Harborline", dark }),
+        );
+      }, colorScheme === "dark");
+    }
     const errors: string[] = [];
     const writes: string[] = [];
     await context.route("**/*", (r) => {
@@ -178,6 +197,73 @@ try {
         .first()
         .waitFor({ timeout: 30000 });
       assert.match(await events.innerText(), /opened/i);
+    } else if (artifact.tag === "harborline-card") {
+      await card
+        .getByRole("heading", { name: "Fixture temperatures" })
+        .waitFor();
+      await card.getByText("Fixture history", { exact: true }).waitFor();
+      assert.equal(
+        await card
+          .locator(".card-head .card-title")
+          .evaluate((el) => getComputedStyle(el).textTransform),
+        "uppercase",
+      );
+      assert.equal(
+        await card.locator(".card-head ha-icon").getAttribute("icon"),
+        "mdi:thermometer",
+      );
+      await card
+        .getByRole("button", { name: "Open Fixture temperatures details" })
+        .click();
+      const shellInfo = page.locator("ha-more-info-dialog");
+      await shellInfo.waitFor();
+      await page.keyboard.press("Escape");
+      await shellInfo.waitFor({ state: "hidden" });
+      const graph = card.locator("mini-graph-card");
+      const fallback = card.getByRole("status");
+      if (process.env.HARBORLINE_TEST_MINI_GRAPH_MODULE) {
+        await graph.getByText("Fixture trend", { exact: true }).waitFor();
+        await graph.locator("svg path[d]").first().waitFor({ timeout: 30000 });
+        assert.equal(await fallback.isVisible(), false);
+        const wrapperWidth = await card
+          .locator("ha-card.embedded-card")
+          .evaluate((el) => el.getBoundingClientRect().width);
+        const contentWidth = await card
+          .locator(".embedded-card-content")
+          .evaluate((el) => el.getBoundingClientRect().width);
+        assert(
+          contentWidth >= wrapperWidth - 4,
+          "Full-bleed graph reaches the outer surface edges",
+        );
+      } else {
+        await fallback.waitFor();
+        assert.equal(await fallback.innerText(), "Fixture graph unavailable");
+        assert.equal(await graph.count(), 0);
+      }
+      const second = cards.nth(1);
+      const tile = second.locator("hui-tile-card");
+      const originalUrl = page.url();
+      await tile.getByText("Fixture native tile", { exact: true }).waitFor();
+      await tile.getByText("Fixture native tile", { exact: true }).click();
+      const info = page.locator("ha-more-info-dialog");
+      await info.waitFor();
+      await page.keyboard.press("Escape");
+      await info.waitFor({ state: "hidden" });
+      assert.equal(
+        page.url(),
+        originalUrl,
+        "Tile gesture must not also trigger shell navigation",
+      );
+      await second
+        .getByRole("button", { name: "Fixture native shell" })
+        .press("Space");
+      await page.waitForURL((url) => url.hash === "#fixture-linked-content");
+      assert(
+        await card.evaluate((host) => {
+          const shell = host.shadowRoot?.querySelector("ha-card");
+          return shell && getComputedStyle(shell).borderTopLeftRadius !== "0px";
+        }),
+      );
     } else if (artifact.tag === "harborline-page-heading") {
       await card.getByRole("heading", { name: "Standalone header" }).waitFor();
       const native = card.locator("hui-tile-card");
@@ -235,6 +321,17 @@ try {
     }
     assert.deepEqual(writes, [], "No hardware writes are allowed");
     assert.deepEqual(errors, [], artifact.tag + " " + width);
+    if (artifact.tag === "harborline-card") {
+      await mkdir(".local/render-proof", { recursive: true });
+      await page.screenshot({
+        path:
+          ".local/render-proof/embedded-card-" +
+          width +
+          "-" +
+          colorScheme +
+          ".png",
+      });
+    }
     console.log(
       "PASS native HA standalone card",
       artifact.tag,

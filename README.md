@@ -36,6 +36,8 @@ The build formats emitted browser JavaScript before recording its hashes or crea
 
 This ZIP targets [native Home Assistant Marketplace 2026.12 or later](https://contributors.home-assistant.io/marketplace/guides/dashboard/#ship-it-as-a-zip-file). The standalone HACS dashboard loader does not support this ZIP-only multi-file format; use native Marketplace or the [manual install](docs/install.md).
 
+Use the [generic Harborline Card](docs/embedded-card.md) when an existing native or custom card needs shared outer chrome without custom feature code.
+
 See the [optional dashboard add-ons](docs/install.md#optional-dashboard-add-ons) before adding third-party controls such as weather radar. The Cards bundle and public demo do not require them.
 
 ## Source ownership
