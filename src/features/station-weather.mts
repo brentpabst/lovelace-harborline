@@ -1128,11 +1128,7 @@ export function registerStationCards(
     }
   }
   class LocalConditions extends Weather {
-    static extraStylesheets = [
-      ...Weather.extraStylesheets,
-      cardCSS,
-      "__HARBORLINE_CSS__station-weather-01.css__",
-    ];
+    static extraStylesheets = [...Weather.extraStylesheets, cardCSS];
     static getConfigElement() {
       return undefined;
     }
