@@ -202,9 +202,7 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
             "home-assistant",
           ) as HTMLElement & {
             hass: {
-              callWS: (
-                message: object,
-              ) => Promise<{
+              callWS: (message: object) => Promise<{
                 views: Array<{ sections: Array<{ cards: Config[] }> }>;
               }>;
             };
