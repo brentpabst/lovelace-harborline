@@ -59,14 +59,12 @@ class NavyTeamScoreboard extends TeamTracker {
       kind: "eyebrow",
       action: clickable ? "team-tracker" : null,
       actionLabel: "Open game details",
-      wholeCard: clickable,
     });
     if (!active) {
       liveStatus(this, g, {});
       return renderCardShell(
-        { className: "card scoreboard", label: title },
-        hdr +
-          '<p class="scoreboard-empty">' +
+        { className: "card scoreboard", label: title, header: hdr },
+        '<p class="scoreboard-empty">' +
           html([g.matchup, g.subtitle].filter(Boolean).join(" · ")) +
           "</p>",
       );
@@ -84,9 +82,13 @@ class NavyTeamScoreboard extends TeamTracker {
         .map(html)
         .join(" · ");
     return renderCardShell(
-      { className: "card scoreboard", label: title, opensOnClick: clickable },
-      hdr +
-        board(this, g) +
+      {
+        className: "card scoreboard",
+        label: title,
+        header: hdr,
+        activation: clickable ? "card" : "button",
+      },
+      board(this, g) +
         (footer ? '<div class="scoreboard-footer">' + footer + "</div>" : ""),
     );
   }

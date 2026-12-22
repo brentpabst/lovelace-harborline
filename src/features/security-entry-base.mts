@@ -198,8 +198,12 @@ function press(key, label, css, extra = "") {
 }
 const section = (card, title, style, body) =>
   renderCardShell(
-    { className: "card entry-security-card " + style, label: title },
-    card.cardHeader({ title, kind: "eyebrow" }) + body,
+    {
+      className: "card entry-security-card " + style,
+      label: title,
+      header: card.cardHeader({ title, kind: "eyebrow" }),
+    },
+    body,
   );
 
 class NavySecurityAlarmPanel extends SecurityBase {
@@ -210,7 +214,7 @@ class NavySecurityAlarmPanel extends SecurityBase {
     return securityEditor("alarm");
   }
   static stylesheet = "__HARBORLINE_CSS__security-entry-01.css__";
-  static extraStylesheets = ["styles/cards/security.css"];
+  static extraStylesheets = ["styles/cards/security-lock-actions.css"];
   static rows = 4;
   setConfig(config) {
     if (!config?.alarm_device && !valid(config?.alarm, "alarm_control_panel"))
@@ -353,8 +357,8 @@ class NavySecurityEntryPoints extends SecurityBase {
   declare entryFilter: string;
   declare mobileQuery: MediaQueryList;
   declare resizeEntry: () => void;
-  static stylesheet = "__HARBORLINE_CSS__security-entry-02.css__";
-  static extraStylesheets = ["styles/cards/security.css"];
+  static stylesheet = "__HARBORLINE_CSS__security-entry-01.css__";
+  static extraStylesheets = ["styles/cards/security-lock-actions.css"];
   static rows = 4;
   constructor() {
     super();

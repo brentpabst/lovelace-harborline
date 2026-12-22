@@ -1,71 +1,106 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import type * as Chrome from "../src/ui/chrome.mjs";
 
-const { renderCardShell, cardTrigger } = (await import(
+const { renderCardShell, cardHeader } = (await import(
   new URL("../dist/ui/chrome.mjs", import.meta.url).href
-)) as {
-  renderCardShell(
-    options: {
-      className?: string;
-      label?: string;
-      variant?: "standard" | "hero";
-      opensOnClick?: boolean;
-    },
-    markup: string,
-  ): string;
-  cardTrigger(label: string, action?: string): string;
-};
+)) as typeof Chrome;
+
 const read = (path: string) =>
   readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
-test("hero and standard cards use one native shell and one labeled drawer trigger", () => {
-  const trigger = cardTrigger('View "details"', "details");
-  for (const variant of ["standard", "hero"] as const) {
+test("shell variants use one native surface, one optional shared header, and one content slot", () => {
+  const header = cardHeader({
+    title: "A <title>",
+    icon: 'mdi:alarm" data-bad="unsafe',
+    action: "details",
+    actionLabel: 'View "details"',
+  });
+  for (const variant of ["standard", "hero", "media"] as const) {
     const shell = renderCardShell(
-      { variant, label: "A <card>", opensOnClick: true },
-      "<h2>Contents</h2>" + trigger,
+      { variant, label: "A <card>", activation: "card", header },
+      "<p>Contents</p>",
     );
     assert.match(shell, /^<ha-card data-harborline-card /);
     assert(shell.includes('data-harborline-surface="' + variant + '"'));
-    assert.match(shell, /class=" card-surface" aria-label="A &lt;card&gt;"/);
+    assert(shell.includes('data-harborline-activation="card"'));
+    assert.match(shell, /aria-label="A &lt;card&gt;"/);
+    assert.match(shell, /A &lt;title&gt;<\/h2>/);
+    assert.doesNotMatch(shell, /data-bad="unsafe"/);
     assert.match(
       shell,
       /aria-label="View &quot;details&quot;" aria-haspopup="dialog"/,
     );
-    assert.equal(shell.match(/class="card-surface__trigger"/g)?.length, 1);
-    assert.match(shell, /<h2>Contents<\/h2>/);
+    assert.equal(
+      shell.match(/data-harborline-pattern="card-header"/g)?.length,
+      1,
+    );
+    assert.equal(shell.match(/data-harborline-action\b/g)?.length, 1);
+    assert.match(
+      shell,
+      /<\/header><div data-harborline-card-content><p>Contents<\/p>/,
+    );
   }
-  assert.doesNotMatch(
-    renderCardShell({}, "<p>Status only</p>"),
-    /card-surface/,
-  );
 });
 
-test("whole-surface cards share interaction styles instead of defining feature-specific hover", () => {
+test("empty/status-only headers have no gap or fake action, and routes are not dialogs", () => {
+  assert.equal(cardHeader(), "");
+  assert.equal(cardHeader({ title: " " }), "");
+  const readonly = cardHeader({
+    title: "Conditions",
+    action: "details",
+    actionLabel: "Open",
+    disabled: true,
+  });
+  assert.match(readonly, /Conditions/);
+  assert.doesNotMatch(readonly, /button|ha-icon/);
+  const navigation = cardHeader({
+    action: "navigate",
+    actionLabel: "Open Weather",
+    popup: false,
+  });
+  assert.match(navigation, /data-action="navigate"/);
+  assert.doesNotMatch(navigation, /aria-haspopup|card-header__copy/);
+  const titleAction = cardHeader({
+    title: "Accessible title",
+    action: "navigate",
+    actionLabel: "Open",
+    showChevron: false,
+  });
+  assert.match(
+    titleAction,
+    /h2[^>]*><button[^>]+>Accessible title<\/button><\/h2>/,
+  );
+  assert.doesNotMatch(titleAction, /card-surface__trigger|<svg/);
+  const fullBleed = renderCardShell({ variant: "media" }, "<p>Frame</p>");
+  assert.match(fullBleed, /data-harborline-inset="full-bleed"/);
+  assert.doesNotMatch(fullBleed, /card-header|card-surface__trigger/);
+});
+
+test("the shared shell controls feedback, not feature-specific overlays and styles", () => {
   const css = read("src/styles/theme.css");
-  assert.match(css, /\.card-surface:hover \.card-surface__trigger/);
-  assert.match(css, /\.card-surface__trigger:focus-visible/);
-  assert.match(css, /:not\(\.card-surface__trigger\)\s*\{[\s\S]*?z-index:\s*2/);
+  assert.match(css, /data-harborline-activation="card"\]:hover/);
+  assert.match(css, /\[data-harborline-action\]:focus-visible/);
+  assert.match(css, /font: var\(--ds-standard-title\);/);
   assert.doesNotMatch(
-    read("src/styles/appliance-card.css"),
-    /\.more:(?:hover|focus-visible)/,
+    css,
+    /--ds-standard-title\) !important|\.card-surface__trigger::after/,
   );
   assert.doesNotMatch(
-    read("src/assets/dashboard/styles/cards/card-surface-v3.css"),
-    /\.card-surface__trigger/,
+    read("src/styles/appliance-card.css"),
+    /card-title|\.more:(?:hover|focus-visible)/,
+  );
+  assert.doesNotMatch(
+    read("src/styles/extracted/security-cameras-01.css"),
+    /\.head\s+h2/,
+  );
+  assert.doesNotMatch(
+    read("src/styles/extracted/activity-01.css"),
+    /h2\.card-title|\.card-title\s*\{/,
   );
   assert.doesNotMatch(
     read("src/features/appliances.mts"),
-    /isCardSurfaceClick|this\.root\.addEventListener\("click"/,
+    /this\.root\.addEventListener\("click"/,
   );
-});
-
-test("shared header roles own typography and trigger feedback", () => {
-  const shared = read("src/styles/theme.css");
-  const local = read("src/assets/dashboard/styles/cards/card-header.css");
-  assert.match(shared, /font: var\(--ds-standard-title\);/);
-  assert.doesNotMatch(shared, /--ds-standard-title\) !important/);
-  assert.doesNotMatch(local, /card-header__title|!important/);
-  assert.match(shared, /\.card-surface__trigger:is\(:focus-visible, :active\)/);
 });

@@ -422,9 +422,9 @@
 .weather-ambient .wx-glimpse-main .wx-now {
   margin-block-start: 3px;
 }
-.weather-ambient > .weather-readings {
+.weather-ambient > [data-harborline-card-content] > .weather-readings {
   margin-block-start: 6px;
 }
-.weather-ambient > .wx-outlook {
+.weather-ambient > [data-harborline-card-content] > .wx-outlook {
   margin-block-start: 7px;
 }

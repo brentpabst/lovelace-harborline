@@ -2,9 +2,11 @@ import { isEntityId } from "../entity-id.mjs";
 import type { HomeAssistant } from "../types.js";
 import { ChildCardHost, nativeLeafCardTypes } from "./child-card-host.mjs";
 import {
+  cardContent,
   createCardShell,
   makeCardHeader,
-  sharedStylesheet,
+  mountCardShell,
+  registerCardShellInteraction,
   styles,
 } from "./chrome.mjs";
 import {
@@ -41,7 +43,8 @@ const cleanText = (value: unknown) =>
 
 export class HarborlineCard extends HTMLElement {
   readonly #surface = createCardShell({ className: "embedded-card" });
-  readonly #header = document.createElement("div");
+  readonly #slot = cardContent();
+  readonly #description = document.createElement("p");
   readonly #content = document.createElement("div");
   readonly #message = document.createElement("p");
   readonly #host = new ChildCardHost(
@@ -57,27 +60,23 @@ export class HarborlineCard extends HTMLElement {
   #hass?: HomeAssistant;
   #activate?: () => void;
   #generation = 0;
+  #hasHeader = false;
 
   constructor() {
     super();
-    this.#header.hidden = true;
     this.#content.className = "embedded-card-content";
+    this.#content.dataset.harborlineStopSurface = "";
+    this.#description.className = "micro embedded-card-description";
+    this.#description.hidden = true;
     this.#message.className = "micro";
     this.#message.setAttribute("role", "status");
     this.#message.hidden = true;
-    this.#surface.append(this.#header, this.#content, this.#message);
-    this.#surface.addEventListener("click", (event) => {
-      const path = event.composedPath();
-      if (
-        path.includes(this.#content) ||
-        path.some((node) => node instanceof HTMLButtonElement)
-      )
-        return;
-      this.#activate?.();
-    });
+    this.#slot.append(this.#description, this.#content, this.#message);
+    mountCardShell(this.#surface, { content: this.#slot });
     const root = this.attachShadow({ mode: "open" });
     styles(root);
-    root.append(sharedStylesheet(), this.#surface);
+    root.append(this.#surface);
+    registerCardShellInteraction(root);
   }
 
   setConfig(config: Config): void {
@@ -117,32 +116,24 @@ export class HarborlineCard extends HTMLElement {
         );
       };
     }
-    this.#surface.toggleAttribute(
-      "data-embedded-action",
-      Boolean(this.#activate),
-    );
-    this.#header.replaceChildren();
-    if (title) {
-      this.#header.append(
-        makeCardHeader({
-          title,
-          icon: cleanText(config.icon),
-          tone: "compact",
-          showChevron: config.show_chevron !== false,
-          detailPopup: action === "more-info",
-          onDetails: this.#activate,
-        }),
-      );
-    }
-    this.#surface.dataset.contentInset =
-      config.content_inset === "full-bleed" ? "full-bleed" : "padded";
-    if (details) {
-      const description = document.createElement("p");
-      description.className = "micro";
-      description.textContent = details;
-      this.#header.append(description);
-    }
-    this.#header.hidden = !title && !details;
+    const header = makeCardHeader({
+      title,
+      icon: cleanText(config.icon),
+      showChevron: config.show_chevron !== false,
+      detailPopup: action === "more-info",
+      onDetails: this.#activate,
+    });
+    this.#description.textContent = details;
+    this.#description.hidden = !details;
+    this.#hasHeader = Boolean(header || details);
+    if (title) this.#surface.setAttribute("aria-label", title);
+    else this.#surface.removeAttribute("aria-label");
+    mountCardShell(this.#surface, {
+      header,
+      content: this.#slot,
+      activation: this.#activate ? "card" : "button",
+      inset: config.content_inset === "full-bleed" ? "full-bleed" : "inset",
+    });
     this.#message.textContent =
       cleanText(config.unavailable_text) || "Embedded card unavailable";
     try {
@@ -168,10 +159,7 @@ export class HarborlineCard extends HTMLElement {
   }
 
   getCardSize(): number {
-    return Math.max(
-      1,
-      this.#host.getCardSize() + (this.#header.hidden ? 0 : 1),
-    );
+    return Math.max(1, this.#host.getCardSize() + (this.#hasHeader ? 1 : 0));
   }
 
   getGridOptions() {
@@ -193,42 +181,43 @@ export class HarborlineCard extends HTMLElement {
     if (result === "unavailable") this.#showUnavailable();
   }
 
-  static getConfigElement() {
-    return normalizedEditor(
-      form(
-        [
-          text("title"),
-          text("details"),
-          field("icon", { icon: {} }),
-          entity("details_entity"),
-          flag("show_chevron", true),
-          section("tap_action", "Card action", [
-            choice("action", [
-              { value: "none", label: "None" },
-              { value: "more-info", label: "Entity details" },
-              { value: "navigate", label: "Internal navigation" },
-            ]),
-            entity("entity"),
-            text("navigation_path"),
+  static getConfigForm() {
+    return form(
+      [
+        text("title"),
+        text("details"),
+        field("icon", { icon: {} }),
+        entity("details_entity"),
+        flag("show_chevron", true),
+        section("tap_action", "Card action", [
+          choice("action", [
+            { value: "none", label: "None" },
+            { value: "more-info", label: "Entity details" },
+            { value: "navigate", label: "Internal navigation" },
           ]),
-          choice("content_inset", [
-            { value: "padded", label: "Padded" },
-            { value: "full-bleed", label: "Full bleed" },
-          ]),
-          field("card", { object: {} }),
-          text("unavailable_text"),
-        ],
-        {
-          card: "Nested card configuration",
-          unavailable_text: "Unavailable message",
-          details_entity: "Details entity (optional)",
-        },
-        {
-          card: "Paste the configuration for one supported native or installed custom card.",
-        },
-      ),
-      [],
+          entity("entity"),
+          text("navigation_path"),
+        ]),
+        choice("content_inset", [
+          { value: "padded", label: "Padded" },
+          { value: "full-bleed", label: "Full bleed" },
+        ]),
+        field("card", { object: {} }),
+        text("unavailable_text"),
+      ],
+      {
+        card: "Nested card configuration",
+        unavailable_text: "Unavailable message",
+        details_entity: "Details entity (optional)",
+      },
+      {
+        card: "Paste the configuration for one supported native or installed custom card.",
+      },
     );
+  }
+
+  static getConfigElement() {
+    return normalizedEditor(this.getConfigForm(), []);
   }
 
   static getStubConfig() {

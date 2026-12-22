@@ -29,7 +29,8 @@ const browser = await chromium.launch({
 });
 try {
   const viewports =
-    artifact.tag === "harborline-card"
+    artifact.tag === "harborline-card" ||
+    artifact.tag === "harborline-ui-station-camera"
       ? ([
           [390, "dark"],
           [390, "light"],
@@ -173,7 +174,71 @@ try {
       const sky = cards.nth(1).locator(".wx-sky-grid");
       await sky.getByText("125 lx", { exact: true }).waitFor();
     } else if (artifact.tag === "harborline-ui-station-camera") {
-      await card.locator(".wx-camera-mount hui-picture-entity-card").waitFor();
+      const frame = card.locator(".wx-camera-mount");
+      const native = frame.locator("hui-picture-entity-card");
+      const placeholder = native.locator("hui-image ha-camera-placeholder");
+      await placeholder.waitFor({ state: "attached" });
+      await frame.evaluate(async (mount) => {
+        const deadline = performance.now() + 5_000;
+        const size = (box?: DOMRect) =>
+          box && { x: box.x, y: box.y, w: box.width, h: box.height };
+        while (true) {
+          const target = mount.getBoundingClientRect();
+          const image = mount
+            .querySelector("hui-picture-entity-card")
+            ?.shadowRoot?.querySelector("hui-image");
+          const fallback = image?.shadowRoot?.querySelector(
+            "ha-camera-placeholder",
+          );
+          const area = fallback?.getBoundingClientRect();
+          const glyph = fallback?.shadowRoot
+            ?.querySelector("ha-svg-icon")
+            ?.getBoundingClientRect();
+          if (
+            area &&
+            glyph &&
+            target.width >= 100 &&
+            target.height >= 70 &&
+            glyph.width > 0 &&
+            glyph.height > 0 &&
+            Math.abs(target.width - area.width) < 4 &&
+            Math.abs(target.height - area.height) < 4 &&
+            Math.abs(target.x + target.width / 2 - glyph.x - glyph.width / 2) <
+              4 &&
+            Math.abs(
+              target.y + target.height / 2 - glyph.y - glyph.height / 2,
+            ) < 4
+          )
+            return;
+          if (performance.now() >= deadline)
+            throw Error(
+              "Native unavailable camera must fill the frame and show its entire centered glyph: " +
+                JSON.stringify({
+                  frame: size(target),
+                  native: size(image?.getBoundingClientRect()),
+                  placeholder: size(area),
+                  glyph: size(glyph),
+                }),
+            );
+          await new Promise<void>((resolve) =>
+            requestAnimationFrame(() => resolve()),
+          );
+        }
+      });
+      assert.equal(await native.locator("ha-camera-stream").count(), 0);
+      const missing = cards.nth(1);
+      await missing
+        .getByText("Choose a camera device or override the camera entity.")
+        .waitFor();
+      assert.equal(await missing.locator("hui-picture-entity-card").count(), 0);
+      await mkdir(".local/render-proof", { recursive: true });
+      await frame.screenshot({
+        path: resolve(
+          ".local/render-proof",
+          `station-camera-${width}-${colorScheme}.png`,
+        ),
+        animations: "disabled",
+      });
     } else if (artifact.tag === "harborline-ui-station-rain") {
       const today = card.locator(".wx-rain-pair").getByText(/0\.31/);
       await today.waitFor();
@@ -201,16 +266,28 @@ try {
       await card
         .getByRole("heading", { name: "Fixture temperatures" })
         .waitFor();
-      if (!process.env.HARBORLINE_TEST_MINI_GRAPH_MODULE)
-        await card.getByText("Fixture history", { exact: true }).waitFor();
+      if (!process.env.HARBORLINE_TEST_MINI_GRAPH_MODULE) {
+        const description = card.getByText("Fixture history", { exact: true });
+        await description.waitFor();
+        assert(
+          await description.evaluate(
+            (el) =>
+              el.parentElement?.hasAttribute("data-harborline-card-content") &&
+              !el.closest("header"),
+          ),
+          "Supporting copy must not enlarge the standard 36px heading row",
+        );
+      }
       assert.equal(
         await card
-          .locator(".card-head .card-title")
+          .locator(
+            "[data-harborline-pattern='card-header'] [data-harborline-title]",
+          )
           .evaluate((el) => getComputedStyle(el).textTransform),
         "uppercase",
       );
       assert.equal(
-        await card.locator(".card-head ha-icon").getAttribute("icon"),
+        await card.locator(".card-header__icon").getAttribute("icon"),
         "mdi:thermometer",
       );
       await card
@@ -281,6 +358,22 @@ try {
         await fallback.waitFor();
         assert.equal(await fallback.innerText(), "Fixture graph unavailable");
         assert.equal(await graph.count(), 0);
+        const inset = await fallback.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return [
+            style.paddingBlockStart,
+            style.paddingBlockEnd,
+            style.paddingInlineStart,
+            style.paddingInlineEnd,
+          ];
+        });
+        assert.deepEqual(
+          inset,
+          width > 1049
+            ? ["16px", "16px", "18px", "18px"]
+            : ["11px", "11px", "15px", "15px"],
+          "Missing child gets standard insets instead of touching the full-bleed edge",
+        );
       }
       const history = cards.nth(2).locator("hui-history-graph-card");
       await history.locator("state-history-charts canvas").first().waitFor({

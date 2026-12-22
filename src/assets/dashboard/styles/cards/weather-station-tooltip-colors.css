@@ -56,19 +56,10 @@
 }
 .wx-panel {
   height: 100%;
-  padding: 13px 16px 14px;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-.wx-panel-heading {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.wx-panel-heading .card-header__title--section {
-  font-family: var(--wx-serif);
 }
 .wx-conditions {
   display: grid;
@@ -442,9 +433,6 @@
   }
 }
 @container (max-width:340px) {
-  .wx-panel {
-    padding-inline: 12px;
-  }
   .wx-conditions {
     gap: 7px;
   }
@@ -589,7 +577,9 @@
     column-gap: 18px;
     align-items: center;
   }
-  .wx-panel:has(.wx-history-controls) > :is(.wx-plot, .wx-empty, .wx-legend) {
+  .wx-panel:has(.wx-history-controls)
+    > [data-harborline-card-content]
+    > :is(.wx-plot, .wx-empty, .wx-legend) {
     grid-column: 1 / -1;
   }
 }
@@ -734,9 +724,7 @@
   min-height: 224px;
   aspect-ratio: 16/9;
   position: relative;
-  overflow: hidden;
-  border-radius: var(--harborline-ui-radius-card, 22px);
-  background: #0b111b;
+  --ds-card-background: #0b111b;
   isolation: isolate;
 }
 .wx-media-bleed :is(.wx-camera-mount, .wx-radar) {

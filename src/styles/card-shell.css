@@ -21,26 +21,6 @@
   letter-spacing: -0.025em;
   color: var(--primary-text-color);
 }
-.harborline-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-}
-.harborline-card-header .name {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.harborline-card-header .card-title {
-  margin: 0;
-  font: 750 17px/1.24 var(--harborline-font-body, Lato, system-ui, sans-serif);
-  text-transform: none;
-  letter-spacing: normal;
-  color: var(--primary-text-color);
-}
 @media (max-width: 700px) {
   .harborline-page-heading {
     padding: 0 6px 4px;
@@ -144,43 +124,4 @@
       font-size: clamp(30px, 11cqi, 48px);
     }
   }
-}
-
-.harborline-card-header[data-header-tone="compact"] {
-  min-block-size: 36px;
-}
-.harborline-card-header[data-header-tone="compact"] .name {
-  gap: 10px;
-}
-.harborline-card-header[data-header-tone="compact"] .card-title {
-  color: var(--primary-text-color);
-  font: 500 13px/20px
-    var(
-      --harborline-font-body,
-      var(--ha-font-family-body, Lato, system-ui, sans-serif)
-    );
-  letter-spacing: 0.045em;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-
-.harborline-card-header[data-header-tone="compact"] ha-icon {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 23px;
-  block-size: 23px;
-  --mdc-icon-size: 21px;
-  flex: none;
-}
-
-.harborline-card-title-trigger {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  text-align: start;
-  text-transform: inherit;
-  cursor: pointer;
 }

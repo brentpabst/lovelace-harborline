@@ -614,10 +614,12 @@ export function createHomeSecurityCard({
         );
       }
       return renderCardShell(
-        { className: "card security", label: title },
-        this.cardHeader({ title, kind: "eyebrow" }) +
-          this.alarmMarkup() +
-          list.map((g) => this.groupMarkup(g)).join(""),
+        {
+          className: "card security",
+          label: title,
+          header: this.cardHeader({ title, kind: "eyebrow" }),
+        },
+        this.alarmMarkup() + list.map((g) => this.groupMarkup(g)).join(""),
       );
     }
     controlConfig(kind, id) {

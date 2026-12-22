@@ -28,6 +28,7 @@ import {
   demoCalendar,
 } from "./ha-fixtures.ts";
 import { headerProfile } from "./ha-heading-profile.ts";
+import { shellParityView } from "./ha-card-shell-parity.ts";
 import { fixtureDeviceStates } from "./ha-device-fixture.ts";
 import { checkoutDemo, resolveExample } from "../scripts/release-model.ts";
 
@@ -43,7 +44,7 @@ const selected = process.env.HARBORLINE_STANDALONE;
 const standalone = standaloneArtifacts.find(({ tag }) => tag === selected);
 assert(!selected || standalone, "Unknown standalone card artifact");
 const embeddedGraphModule = process.env.HARBORLINE_TEST_MINI_GRAPH_MODULE;
-assert(!embeddedGraphModule || selected === "harborline-card");
+assert(!embeddedGraphModule || !selected || selected === "harborline-card");
 const nativeStandaloneConfig: Record<string, object> = {
   "harborline-card": {
     title: "Fixture temperatures",
@@ -119,7 +120,7 @@ const nativeStandaloneConfig: Record<string, object> = {
     entities: { wind_speed: "sensor.harborline_example_station_wind_speed" },
   },
   "harborline-ui-station-camera": {
-    entity: "camera.harborline_example_unavailable",
+    entity: "camera.harborline_example_station_unavailable",
     title: "Standalone sky camera",
   },
   "harborline-ui-station-rain": {
@@ -328,6 +329,14 @@ try {
                         ambient_motion: false,
                       }),
                     },
+                    ...(standalone.tag === "harborline-ui-station-camera"
+                      ? [
+                          {
+                            type: "custom:harborline-ui-station-camera",
+                            title: "Fixture unassigned camera",
+                          },
+                        ]
+                      : []),
                     ...(standalone.tag === "harborline-card"
                       ? [
                           {
@@ -395,32 +404,34 @@ try {
     !JSON.stringify(exportedDashboard).includes('"$binding"'),
     "Unresolved fixture card binding",
   );
+  const views = [
+    ...exportedDashboard.views,
+    ...(embeddedGraphModule && !standalone ? [shellParityView()] : []),
+  ];
   // The themed fixture should not depend on asynchronous account defaults.
   // Ask Lovelace itself to apply the installed theme to its synthetic views.
   if (themeRoot && !headerProof && !profile) {
-    for (const view of exportedDashboard.views) {
+    for (const view of views) {
       assert(view && typeof view === "object" && !Array.isArray(view));
       Object.assign(view, { theme: "Harborline" });
     }
   }
   await writeFile(
     resolve(volume, "harborline.json"),
-    JSON.stringify(
-      nativeLayout
-        ? {
-            ...exportedDashboard,
-            views: [
-              ...exportedDashboard.views,
-              parse(
-                await readFile(
-                  resolve(root, "examples/native-layout-comparison.yaml"),
-                  "utf8",
-                ),
+    JSON.stringify({
+      ...exportedDashboard,
+      views: nativeLayout
+        ? [
+            ...views,
+            parse(
+              await readFile(
+                resolve(root, "examples/native-layout-comparison.yaml"),
+                "utf8",
               ),
-            ],
-          }
-        : exportedDashboard,
-    ),
+            ),
+          ]
+        : views,
+    }),
   );
   const themes = themeRoot
     ? parse(
@@ -464,7 +475,9 @@ try {
   }
   await writeFile(
     resolve(volume, "configuration.yaml"),
-    standalone || themeRoot || profile ? stringify(config) : baseConfig,
+    standalone || themeRoot || profile || embeddedGraphModule
+      ? stringify(config)
+      : baseConfig,
   );
 
   // Docker does not publish host ports for containers on an internal-only network.
@@ -787,7 +800,8 @@ try {
   if (
     selected === "harborline-ui-station-history" ||
     selected === "harborline-weather-trend" ||
-    selected === "harborline-card"
+    selected === "harborline-card" ||
+    Boolean(embeddedGraphModule && !standalone)
   ) {
     const wind = selected === "harborline-weather-trend";
     const entity = wind

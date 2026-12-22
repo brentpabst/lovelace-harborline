@@ -9,6 +9,7 @@ on:
         "feat/36-real-mushroom-fixture",
         "feat/36-header-title-editor",
         "main",
+        "feat/119-embedded-card",
       ]
     paths:
       - ".github/workflows/standalone-heading-ha.yaml"

@@ -7,6 +7,11 @@ import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 import type { Locator, Page } from "playwright";
 import { parse } from "yaml";
 import { demoCalendar } from "./ha-fixtures.ts";
+import { checkSharedShellStyles } from "./shared-shell-browser.ts";
+import {
+  shellParityPath,
+  verifyCardShellParity,
+} from "./ha-card-shell-parity.ts";
 
 const localRoot = await realpath(resolve(".local"));
 const state = await realpath(
@@ -692,6 +697,11 @@ try {
           .waitFor({ state: "visible" });
       }
       if (nativeNavigation) {
+        await checkSharedShellStyles(
+          page,
+          proof + (proofTheme ? " Harborline" : " stock"),
+          Boolean(proofTheme),
+        );
         const cards = page.locator("ha-card:visible");
         const geometry = await cards.evaluateAll((elements) =>
           elements.map((node) => {
@@ -754,6 +764,14 @@ try {
       }
       console.log("PASS", proof);
     }
+    if (process.env.HARBORLINE_TEST_MINI_GRAPH_MODULE)
+      await verifyCardShellParity(
+        page,
+        new URL("/" + route + "/" + shellParityPath, origin),
+        proofRoot,
+        Boolean(proofTheme),
+        colorScheme,
+      );
     if (nativeLayout) {
       await page.goto(new URL(nativePath, origin).href);
       const studio = page

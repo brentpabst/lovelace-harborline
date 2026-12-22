@@ -41,6 +41,10 @@ export function fixtures(now = Date.now()): Record<string, State> {
     [station + "battery"]: numeric(63, "%"),
     [sensor + "cold_storage_temperature"]: numeric(39, "°F"),
     [sensor + "freezer_temperature"]: numeric(0, "°F"),
+    "camera.harborline_example_station_unavailable": {
+      state: "unavailable",
+      attributes: { friendly_name: "Fixture unavailable sky camera" },
+    },
     "climate.harborline_example_unavailable": {
       state: "unavailable",
       attributes: { supported_features: 0 },

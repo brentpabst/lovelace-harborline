@@ -761,26 +761,6 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer]
   }
 }
 
-/* Match the Home Climate header on mobile without restyling the appliance body. */
-@media (max-width: 1049px) {
-  :host(harborline-appliance-cycle-card)
-    ha-card.cycle-card
-    [data-harborline-cycle-title] {
-    margin: 0;
-    color: var(--primary-text-color);
-    font: 700 1.5rem/normal
-      var(
-        --harborline-font-display,
-        "Libre Baskerville",
-        Palatino,
-        Georgia,
-        serif
-      );
-    letter-spacing: normal;
-    text-transform: none;
-  }
-}
-
 /* Calendar detail rows retain the hero surface, even inside a light drawer. */
 dialog.harborline-detail-drawer[open]
   > .agenda.dialog-rows

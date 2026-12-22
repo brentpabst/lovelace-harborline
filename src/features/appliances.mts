@@ -25,6 +25,7 @@ import {
   connect,
   createCardShell,
   makeCardHeader,
+  mountCardShell,
   sharedStylesheet,
 } from "../ui/chrome.mjs";
 import type { HomeAssistant } from "../types.js";
@@ -902,7 +903,6 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     connect(this, this.shadowRoot);
     this.root = createCardShell({
       className: "cycle-card",
-      opensOnClick: true,
     });
     this.cssLink = el("link");
     this.cssLink.rel = "stylesheet";
@@ -1519,6 +1519,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     const sig = JSON.stringify(v);
     if (this.sig === sig) return;
     this.sig = sig;
+    this.root.setAttribute("aria-label", c.title);
     this.root.dataset.kind = c.kind;
     this.root.dataset.mode = v.mode;
     const head = makeCardHeader({
@@ -1526,10 +1527,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       icon: c.icon,
       onDetails: c.entity ? () => this.openDetails() : undefined,
     });
-    head
-      .querySelector("h2,h3")
-      ?.setAttribute("data-harborline-cycle-title", "");
-    const open = head.querySelector("button");
+    const open = head?.querySelector("button");
     const body = el("div", "body");
     const left = el("div", "status");
     const quiet = ["off", "idle", "finished"].includes(v.mode);
@@ -1597,7 +1595,11 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     const focus = this.shadowRoot.activeElement?.classList.contains(
       "card-surface__trigger",
     );
-    this.root.replaceChildren(head, body, foot);
+    mountCardShell(this.root, {
+      header: head,
+      content: [body, foot],
+      activation: open ? "card" : "button",
+    });
     if (focus) open?.focus({ preventScroll: true });
   }
 }
