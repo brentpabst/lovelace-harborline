@@ -27,6 +27,7 @@ import {
   demoCalendar,
 } from "./ha-fixtures.ts";
 import { headerProfile } from "./ha-heading-profile.ts";
+import { fixtureDeviceStates } from "./ha-device-fixture.ts";
 import { checkoutDemo, resolveExample } from "../scripts/release-model.ts";
 
 const root = process.cwd();
@@ -953,6 +954,18 @@ try {
   } else {
     await runCheck("tests/browser.ts", browserEnv);
     await runCheck("tests/ha-camera-editor.ts", browserEnv);
+    // Keep registry fixture devices out of the legacy entity-only editor tests.
+    for (const [entity, state] of Object.entries(fixtureDeviceStates)) {
+      const response = await request(
+        "/api/states/" + entity,
+        json(state, authorization),
+      );
+      assert(
+        response.ok,
+        "Fictional device state failed: HTTP " + response.status,
+      );
+    }
+    await runCheck("tests/ha-device-editor.ts", browserEnv);
   }
 } finally {
   cleanup();

@@ -20,6 +20,7 @@ import {
   isActivityConfig,
 } from "./activity-drawer-launcher.mjs";
 import type { ChildSlotResult } from "./child-card-host.mjs";
+import { describeActivitySlot } from "../features/security-device-roles.mjs";
 import type { HomeAssistant } from "../types.js";
 
 const slotTypes = {
@@ -354,8 +355,21 @@ class HarborlinePageHeading extends PageHeadingSurface {
   static getEditorAdapters() {
     return [timelineRangeAdapter(["slots", "actions", "range_hours"])];
   }
+  static getDeviceEditorOptions() {
+    return {
+      describe: (config: Record<string, unknown>, hass?: HomeAssistant) =>
+        describeActivitySlot(
+          (config.slots as Record<string, unknown> | undefined)?.actions,
+          hass,
+        ),
+    };
+  }
   static getConfigElement() {
-    return normalizedEditor(this.getConfigForm(), this.getEditorAdapters());
+    return normalizedEditor(
+      this.getConfigForm(),
+      this.getEditorAdapters(),
+      this.getDeviceEditorOptions(),
+    );
   }
   static getStubConfig() {
     return { title: "Dashboard" };

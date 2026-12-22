@@ -1,0 +1,559 @@
+/** Real HA visual editor, selectors and storage with fictional display registry
+ * rows behind the standard loopback WebSocket protocol. No device services. */
+import assert from "node:assert/strict";
+import { realpath } from "node:fs/promises";
+import { resolve, sep } from "node:path";
+import { chromium, type Locator, type Page } from "playwright";
+import {
+  deviceFixtures,
+  fixtureDeviceRegistry,
+  fixtureEntityRegistry,
+  fixtureDeviceStates,
+  representativeEntity,
+  type DeviceFixtureGroup,
+} from "./ha-device-fixture.ts";
+import { applianceDeviceEditorCases } from "./ha-appliance-device-editor.ts";
+import { securityDeviceEditorCases } from "./ha-security-device-editor.ts";
+import { weatherDeviceEditorCases } from "./ha-weather-device-editor.ts";
+
+type Config = Record<string, unknown>;
+type Choice = { field: string; label: string; value: string };
+export type DeviceEditorCase = {
+  tag: string;
+  group: DeviceFixtureGroup;
+  deviceField?: string;
+  devicePath?: readonly string[];
+  deviceConfigPath?: readonly string[];
+  rowPath?: readonly string[];
+  roleLabel?: string;
+  choice?: Choice;
+  switchTo?: { choice: Choice; group: DeviceFixtureGroup };
+  config?: Config;
+};
+
+const fieldName = (item: DeviceEditorCase) => item.deviceField ?? "device";
+const cases = [
+  ...weatherDeviceEditorCases,
+  ...applianceDeviceEditorCases,
+  ...securityDeviceEditorCases,
+  {
+    tag: "harborline-weather-trend",
+    group: "wind",
+    deviceField: "station_device",
+    choice: { field: "presentation", label: "Wind", value: "wind" },
+    switchTo: {
+      group: "sky",
+      choice: {
+        field: "presentation",
+        label: "Sky and sunlight",
+        value: "sky",
+      },
+    },
+  },
+] satisfies DeviceEditorCase[];
+
+type FormSchema = { name: string; title?: string; selector?: object };
+type NativeForm = HTMLElement & { schema?: FormSchema[] };
+
+let mark = 0;
+async function field(form: Locator, name: string) {
+  const marker = "fixture-device-field-" + ++mark;
+  await form.waitFor({ state: "visible" });
+  const schema = await form.evaluate(
+    (value, { name, marker }) => {
+      const node = value as NativeForm;
+      const item = node.schema?.find((candidate) => candidate.name === name);
+      if (!item) return;
+      const children = [
+        ...(node.shadowRoot?.querySelector(".root")?.children ?? []),
+      ];
+      const control = children.find((child) => {
+        const selector = child as HTMLElement & {
+          schema?: FormSchema;
+          name?: string;
+        };
+        return selector.schema?.name === name || selector.name === name;
+      });
+      if (!control) return;
+      control.setAttribute("data-fixture-device-field", marker);
+      return item;
+    },
+    { name, marker },
+  );
+  assert(schema, "Native schema/field missing: " + name);
+  return {
+    ui: form.locator('[data-fixture-device-field="' + marker + '"]'),
+    schema,
+  };
+}
+
+async function through(form: Locator, path: readonly string[]) {
+  let current = form;
+  for (const name of path) {
+    const section = await field(current, name);
+    assert(section.schema.title, "Native expandable missing: " + name);
+    let child = section.ui.locator("ha-form").first();
+    if (!(await child.isVisible())) {
+      await section.ui
+        .getByText(section.schema.title, { exact: true })
+        .first()
+        .click();
+      child = section.ui.locator("ha-form").first();
+    }
+    await child.waitFor({ state: "visible" });
+    current = child;
+  }
+  return current;
+}
+
+// The shared editor describes effective matches without writing IDs to YAML.
+async function checkAssignment(
+  editor: Locator,
+  owner: { id: string },
+  proof: string,
+) {
+  const dashboardStatus = editor.getByRole("list", {
+    name: "Device assignments",
+    exact: true,
+  });
+  const candidateIds = fixtureEntityRegistry
+    .filter((row) => row.di === owner.id)
+    .map((row) => row.ei);
+  const assignment = candidateIds.flatMap((id) => [
+    id,
+    String(fixtureDeviceStates[id].attributes.friendly_name),
+  ]);
+  try {
+    await dashboardStatus.waitFor({ state: "visible", timeout: 5000 });
+    const dashboardStatusText = await dashboardStatus.textContent();
+    assert(
+      assignment.some((name) => (dashboardStatusText ?? "").includes(name)),
+      proof + " did not preview the selected device: " + dashboardStatusText,
+    );
+  } catch (error) {
+    throw new Error(proof + " has no effective device preview", {
+      cause: error,
+    });
+  }
+}
+const selectorValue = (selector: Locator) =>
+  selector.evaluate((node) => (node as HTMLElement & { value: unknown }).value);
+
+async function choose(form: Locator, choice: Choice) {
+  const native = (await field(form, choice.field)).ui.locator(
+    "ha-selector-select",
+  );
+  await native.getByText(choice.label, { exact: true }).first().click();
+  assert.equal(await selectorValue(native), choice.value);
+}
+
+async function chooseDevice(
+  page: Page,
+  form: Locator,
+  key: string,
+  owner: { id: string; name: string },
+) {
+  const control = (await field(form, key)).ui.locator("ha-selector-device");
+  await control.locator("ha-device-picker").click();
+  const search = page.locator("ha-generic-picker input:visible").last();
+  await search.fill(owner.name);
+  await page
+    .getByText(owner.name, { exact: true })
+    .filter({ visible: true })
+    .last()
+    .click();
+  await search.waitFor({ state: "hidden" });
+  assert.equal(await selectorValue(control), owner.id);
+}
+
+async function rowForm(
+  page: Page,
+  root: Locator,
+  path: readonly string[],
+  edit: boolean,
+) {
+  const form = await through(root, path.slice(0, -1));
+  const object = (await field(form, path.at(-1)!)).ui.locator(
+    "ha-selector-object",
+  );
+  const action = edit ? "Edit" : "Add";
+  await object
+    .getByRole("button", { name: new RegExp("^" + action + "(?: |$)", "i") })
+    .last()
+    .click();
+  const row = page.locator("dialog-form").last();
+  await row.locator("ha-form").first().waitFor({ state: "visible" });
+  return { row, form: row.locator("ha-form").first() };
+}
+
+function fromConfig(config: unknown, path: readonly string[]): unknown {
+  return path.reduce<unknown>(
+    (value, part) =>
+      value && typeof value === "object" ? (value as Config)[part] : undefined,
+    config,
+  );
+}
+
+const origin = new URL(process.env.HARBORLINE_TEST_ORIGIN ?? "");
+assert(origin.protocol === "http:" && origin.hostname === "127.0.0.1");
+assert(process.env.HARBORLINE_DISPOSABLE_HA === "1");
+const storage = await realpath(process.env.HARBORLINE_STORAGE ?? "");
+assert(storage.startsWith((await realpath(resolve(".local"))) + sep));
+const route = "harborline-device-editor-test";
+const nativePalette =
+  process.env.HARBORLINE_VERIFY_THEME === "1" ? "Harborline" : undefined;
+const browser = await chromium.launch({
+  executablePath: process.env.HARBORLINE_CHROMIUM || undefined,
+});
+let proof: Page | undefined;
+try {
+  const context = await browser.newContext({ storageState: storage });
+  await context.route("**/*", (request) => {
+    const url = new URL(request.request().url());
+    return url.origin === origin.origin &&
+      !url.pathname.startsWith("/api/services/")
+      ? request.continue()
+      : request.abort();
+  });
+  const page = await context.newPage();
+  proof = page;
+  page.setDefaultTimeout(22_000);
+  const serviceCalls: string[] = [];
+  const registryRequests = new Set<string>();
+  await page.routeWebSocket("**/*", (socket) => {
+    if (new URL(socket.url()).host !== origin.host) {
+      socket.close();
+      return;
+    }
+    const server = socket.connectToServer();
+    const queries = new Map<number, string>();
+    socket.onMessage((message) => {
+      if (typeof message === "string") {
+        const req = JSON.parse(message);
+        if (req.type === "call_service") {
+          serviceCalls.push(String(req.domain));
+          return;
+        }
+        if (
+          [
+            "config/device_registry/list",
+            "config/entity_registry/list_for_display",
+          ].includes(req.type)
+        )
+          queries.set(req.id, req.type);
+      }
+      server.send(message);
+    });
+    server.onMessage((message) => {
+      if (typeof message === "string") {
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(message);
+        } catch {
+          socket.send(message);
+          return;
+        }
+        const transform = (input: unknown) => {
+          if (!input || typeof input !== "object") return input;
+          const raw = input as {
+            id?: number;
+            type?: string;
+            success?: boolean;
+            result?: unknown;
+          };
+          if (typeof raw.id !== "number") return raw;
+          const type = queries.get(raw.id);
+          if (!type || raw.type !== "result" || !raw.success) return raw;
+          queries.delete(raw.id);
+          registryRequests.add(type);
+          if (type === "config/device_registry/list")
+            return {
+              ...raw,
+              result: [
+                ...(Array.isArray(raw.result) ? raw.result : []),
+                ...fixtureDeviceRegistry,
+              ],
+            };
+          const response = raw.result as { entities: unknown[] };
+          return {
+            ...raw,
+            result: {
+              ...response,
+              entities: [...response.entities, ...fixtureEntityRegistry],
+            },
+          };
+        };
+        socket.send(
+          JSON.stringify(
+            Array.isArray(parsed) ? parsed.map(transform) : transform(parsed),
+          ),
+        );
+      } else socket.send(message);
+    });
+  });
+
+  await page.goto(new URL("/lovelace-harborline/home", origin).href);
+  await page.waitForFunction(() => {
+    const app = document.querySelector("home-assistant") as HTMLElement & {
+      hass?: { devices?: Record<string, { name: string }> };
+    };
+    return Object.values(app?.hass?.devices ?? {}).some(
+      ({ name }) => name === "Fixture division station 1",
+    );
+  });
+  assert.equal(
+    registryRequests.size,
+    2,
+    "Both native registry feeds were used",
+  );
+  const publicNames = await page.evaluate(() => {
+    const cards =
+      (
+        window as Window & {
+          customCards?: Array<{ type: string; name: string }>;
+        }
+      ).customCards ?? [];
+    return Object.fromEntries(cards.map((card) => [card.type, card.name]));
+  });
+  const views = cases.map((item, index) => ({
+    type: "sections",
+    title: "Fictional device editor " + index,
+    path: "device-" + index,
+    ...(nativePalette ? { theme: nativePalette } : {}),
+    sections: [
+      {
+        type: "grid",
+        cards:
+          item.config || !publicNames[item.tag]
+            ? [{ type: "custom:" + item.tag, ...item.config }]
+            : [{ type: "heading", heading: "Fictional device test" }],
+      },
+    ],
+  }));
+  await page.evaluate(
+    async ({ route, views }) => {
+      const app = document.querySelector("home-assistant") as HTMLElement & {
+        hass: { callWS: (message: Config) => Promise<unknown> };
+      };
+      await app.hass.callWS({
+        type: "lovelace/dashboards/create",
+        url_path: route,
+        title: "Fictional device-first editors",
+        mode: "storage",
+        show_in_sidebar: false,
+        require_admin: true,
+      });
+      await app.hass.callWS({
+        type: "lovelace/config/save",
+        url_path: route,
+        config: { views },
+      });
+    },
+    { route, views },
+  );
+
+  for (const [index, item] of (cases as DeviceEditorCase[]).entries()) {
+    const testLabel =
+      item.tag +
+      (item.choice ? " " + item.choice.value : "") +
+      " " +
+      item.group +
+      (item.rowPath ? " " + item.rowPath.join(".") : "");
+    console.log("Testing device picker:", testLabel);
+    const view = "device-" + index;
+    const editUrl = new URL("/" + route + "/" + view + "?edit=1", origin).href;
+    await page.setViewportSize({ width: 1366, height: 890 });
+    await page.emulateMedia({ colorScheme: index % 2 ? "dark" : "light" });
+    await page.goto(editUrl);
+    const section = page.locator("hui-grid-section");
+    const openExisting = () =>
+      section
+        .getByRole("button", { name: "Edit card", exact: true })
+        .last()
+        .press("Space");
+    if (item.config || !publicNames[item.tag]) {
+      await openExisting();
+    } else {
+      await section
+        .getByRole("button", { name: "Add card", exact: true })
+        .click();
+      await page.getByText("By card", { exact: true }).click();
+      const picker = page.locator("hui-card-picker");
+      const label = publicNames[item.tag];
+      await picker
+        .locator("ha-input-search input, ha-textfield input, input")
+        .first()
+        .fill(label);
+      await picker.getByRole("button", { name: label, exact: true }).click();
+    }
+    const editor = page.locator("hui-dialog-edit-card");
+    const dialog = editor.locator("wa-dialog dialog[open]");
+    const root = editor.locator("ha-form").first();
+    const save = async () => {
+      await editor.getByRole("button", { name: "Save", exact: true }).click();
+      await dialog.waitFor({ state: "hidden" });
+    };
+    const assertSaved = async (
+      owner: { id: string },
+      group: DeviceFixtureGroup,
+      choice?: Choice,
+    ) => {
+      const saved = await page.evaluate(
+        async ({ route, view, tag }) => {
+          const app = document.querySelector(
+            "home-assistant",
+          ) as HTMLElement & {
+            hass: {
+              callWS: (message: Config) => Promise<{
+                views: Array<{
+                  path: string;
+                  sections: Array<{ cards: Config[] }>;
+                }>;
+              }>;
+            };
+          };
+          const result = await app.hass.callWS({
+            type: "lovelace/config",
+            url_path: route,
+            force: true,
+          });
+          return result.views
+            .find((item) => item.path === view)
+            ?.sections.flatMap((section) => section.cards)
+            .find((card) => card.type === "custom:" + tag);
+        },
+        { route, view, tag: item.tag },
+      );
+      assert(saved, testLabel + " not persisted by HA");
+      if (choice)
+        assert.equal(
+          saved[choice.field],
+          choice.value,
+          testLabel + " variant persisted",
+        );
+      const value = item.rowPath
+        ? (fromConfig(saved, item.rowPath) as Config[])?.at(-1)?.[
+            fieldName(item)
+          ]
+        : fromConfig(
+            saved,
+            item.deviceConfigPath ?? item.devicePath ?? [fieldName(item)],
+          );
+      assert.equal(value, owner.id, testLabel + " saved the chosen device");
+      for (const entity of [
+        ...representativeEntity[item.group],
+        ...representativeEntity[group],
+      ])
+        assert(
+          !JSON.stringify(saved).includes(entity),
+          "Auto entity leaked into saved config: " + testLabel,
+        );
+    };
+    await dialog.waitFor({ state: "visible" });
+    if (item.choice) {
+      const ordered = await root.evaluate(
+        (form) => (form as NativeForm).schema?.map((node) => node.name) ?? [],
+      );
+      assert(
+        ordered.indexOf(item.choice.field) >= 0 &&
+          ordered.indexOf(item.choice.field) < ordered.indexOf(fieldName(item)),
+        "Type must precede device: " + testLabel,
+      );
+      await choose(root, item.choice);
+    }
+    if (item.rowPath) {
+      const add = await rowForm(page, root, item.rowPath, false);
+      if (item.roleLabel)
+        await choose(add.form, {
+          field: "role",
+          label: item.roleLabel,
+          value: item.roleLabel.toLowerCase(),
+        });
+      await chooseDevice(
+        page,
+        add.form,
+        fieldName(item),
+        deviceFixtures[item.group][0],
+      );
+      await add.row
+        .getByRole("button", { name: /^(Add|Save)$/ })
+        .filter({ visible: true })
+        .click();
+      await add.form.waitFor({ state: "hidden" });
+    } else {
+      const path = item.devicePath ?? [fieldName(item)];
+      await chooseDevice(
+        page,
+        await through(root, path.slice(0, -1)),
+        path.at(-1)!,
+        deviceFixtures[item.group][0],
+      );
+    }
+    await checkAssignment(editor, deviceFixtures[item.group][0], testLabel);
+    await save();
+    await assertSaved(deviceFixtures[item.group][0], item.group, item.choice);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme: index % 2 ? "light" : "dark" });
+    await page.goto(editUrl);
+    await openExisting();
+    await dialog.waitFor({ state: "visible" });
+    if (item.switchTo) await choose(root, item.switchTo.choice);
+    const group = item.switchTo?.group ?? item.group;
+    const second = deviceFixtures[group][1];
+    if (item.rowPath) {
+      const edit = await rowForm(page, root, item.rowPath, true);
+      assert.equal(
+        await selectorValue(
+          (await field(edit.form, fieldName(item))).ui.locator(
+            "ha-selector-device",
+          ),
+        ),
+        deviceFixtures[item.group][0].id,
+      );
+      await chooseDevice(page, edit.form, fieldName(item), second);
+      await edit.row
+        .getByRole("button", { name: "Save", exact: true })
+        .filter({ visible: true })
+        .click();
+      await edit.form.waitFor({ state: "hidden" });
+    } else {
+      const path = item.devicePath ?? [fieldName(item)];
+      const container = await through(root, path.slice(0, -1));
+      if (!item.switchTo)
+        assert.equal(
+          await selectorValue(
+            (await field(container, path.at(-1)!)).ui.locator(
+              "ha-selector-device",
+            ),
+          ),
+          deviceFixtures[item.group][0].id,
+        );
+      await chooseDevice(page, container, path.at(-1)!, second);
+    }
+    await checkAssignment(editor, second, testLabel + " switched");
+    await save();
+    await assertSaved(second, group, item.switchTo?.choice ?? item.choice);
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await page.reload();
+    await page
+      .locator("#view " + item.tag)
+      .first()
+      .waitFor({ state: "attached" });
+    console.log("PASS native Device add/switch/save/reopen:", testLabel);
+  }
+  assert.deepEqual(
+    serviceCalls,
+    [],
+    "Device selection/editing must not call services",
+  );
+} catch (error) {
+  await proof
+    ?.screenshot({
+      path: resolve(".local/render-proof/device-editor-failure.png"),
+    })
+    .catch(() => {});
+  throw error;
+} finally {
+  await browser.close();
+}

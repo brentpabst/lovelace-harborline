@@ -5,6 +5,7 @@ import {
   normalizedEditor,
   timelineRangeAdapter,
 } from "../ui/editor-schema.mjs";
+import { describeActivitySlot } from "./security-device-roles.mjs";
 import type { HomeAssistant } from "../types.js";
 import {
   ActivityDrawerLauncher,
@@ -34,8 +35,18 @@ class NavySecurityNavigation extends HTMLElement {
   static getEditorAdapters() {
     return [timelineRangeAdapter(["activity", "range_hours"])];
   }
+  static getDeviceEditorOptions() {
+    return {
+      describe: (config: Record<string, unknown>, hass?: HomeAssistant) =>
+        describeActivitySlot(config.activity, hass),
+    };
+  }
   static getConfigElement() {
-    return normalizedEditor(this.getConfigForm(), this.getEditorAdapters());
+    return normalizedEditor(
+      this.getConfigForm(),
+      this.getEditorAdapters(),
+      this.getDeviceEditorOptions(),
+    );
   }
   constructor() {
     super();

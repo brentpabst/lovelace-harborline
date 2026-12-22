@@ -121,7 +121,24 @@ function readGroup(owner, group) {
             (group === "doors" && valid(id, "cover"))
           )
     )
-      return [];
+      return item?.device
+        ? [
+            {
+              id: undefined,
+              group,
+              index,
+              icon: groupIcons[group],
+              name: item.name || "Selected device",
+              reading: unknown,
+              flags: [],
+              rank: unknown.rank,
+              tone: unknown.tone,
+              status: "Select a compatible entity",
+              note: "",
+              pairedLock: undefined,
+            },
+          ]
+        : [];
     const device = owner.entity(id);
     const reading =
       group === "locks" ? lockState(owner, id) : contactState(owner, id);
@@ -196,7 +213,7 @@ class NavySecurityAlarmPanel extends SecurityBase {
   static extraStylesheets = ["styles/cards/security.css"];
   static rows = 4;
   setConfig(config) {
-    if (!valid(config?.alarm, "alarm_control_panel"))
+    if (!config?.alarm_device && !valid(config?.alarm, "alarm_control_panel"))
       throw Error("Set an alarm_control_panel entity in alarm.");
     super.setConfig(config);
   }
@@ -204,6 +221,7 @@ class NavySecurityAlarmPanel extends SecurityBase {
   get keypadAvailable() {
     return (
       this.cfg?.read_only !== true &&
+      this.alarmExplicitlyBound &&
       this.alarmData.available &&
       this.alarmData.pin
     );
@@ -273,7 +291,7 @@ class NavySecurityAlarmPanel extends SecurityBase {
     const isDisarmed = actual === "disarmed";
     const note = !a.available
       ? "Alarm state unavailable. Controls are disabled."
-      : this.cfg.read_only === true
+      : this.cfg.read_only === true || !this.alarmExplicitlyBound
         ? "Alarm controls are read-only."
         : !a.pin
           ? "Read-only until the panel requires a code."
@@ -376,7 +394,9 @@ class NavySecurityEntryPoints extends SecurityBase {
     const paired = new Set();
     // Never infer associations by similar names. Only a configured lock paired by exact ID.
     const doors = readGroup(this, "doors").map((door) => {
-      const other = locks.find((lock) => lock.id === door.pairedLock);
+      const other = locks.find(
+        (lock) => lock.id && lock.id === door.pairedLock,
+      );
       if (!other || !valid(door.id, "binary_sensor")) {
         return {
           ...door,
@@ -645,6 +665,7 @@ interface PointState {
 interface SecurityParent extends HTMLElement {
   cfg?: Record<string, any>;
   alarmData: { available: boolean; pin: boolean; [key: string]: any };
+  alarmExplicitlyBound: boolean;
   entity(id: string): import("../types.js").EntityState;
   state(id: string): string;
   locale?: string;
