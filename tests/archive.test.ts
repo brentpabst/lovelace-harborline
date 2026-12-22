@@ -81,6 +81,26 @@ test("a reproducible ZIP contains the entry and every emitted dependency as veri
   );
 });
 
+test("Marketplace ZIP keeps the existing public appliance stylesheet path", () => {
+  const manifest = JSON.parse(
+    readFileSync(resolve(root, "release/build-manifest.json"), "utf8"),
+  ) as { entry: string; sha256: Record<string, string> };
+  const files = unzipSync(
+    createVersionedRuntimeArchive(
+      resolve(root, "dist"),
+      manifest.entry,
+      manifest.sha256,
+    ),
+  );
+  const asset = "assets/appliances-polish.css";
+  const versioned = Object.keys(files).find((path) =>
+    path.endsWith("/" + asset),
+  );
+  assert(versioned);
+  assert.deepEqual(files[asset], files[versioned]);
+  assert.equal(sha256(Buffer.from(files[asset])), manifest.sha256[asset]);
+});
+
 test("stable nested entries rotate their entire runtime graph when any asset changes", () => {
   const dir = mkdtempSync(join(tmpdir(), "harborline-archive-address-"));
   try {

@@ -87,6 +87,16 @@ export function createVersionedRuntimeArchive(
       mkdirSync(join(staging, posix.dirname(target)), { recursive: true });
       writeFileSync(join(staging, target), source);
       versioned[target] = digest;
+      // Existing dashboards can import this standalone stylesheet from card-mod.
+      // Immutable internal references still use the copy in the runtime directory.
+      if (
+        entry === "harborline.js" &&
+        path === "assets/appliances-polish.css"
+      ) {
+        mkdirSync(join(staging, posix.dirname(path)), { recursive: true });
+        writeFileSync(join(staging, path), source);
+        versioned[path] = digest;
+      }
     }
     assert(Object.hasOwn(expected, entry), "Missing original browser entry");
     const relative = posix.relative(
@@ -143,7 +153,7 @@ export async function packageRelease(outputRoot = root): Promise<string> {
     entry,
     compiled.sha256,
   );
-  const count = Object.keys(compiled.sha256).length + 1;
+  const count = Object.keys(unzipSync(bytes)).length;
   writeFileSync(join(outputRoot, "release", archive), bytes);
   return `${archive}: ${count} files, ${bytes.length} bytes, SHA-256 ${sha256(Buffer.from(bytes))}`;
 }
