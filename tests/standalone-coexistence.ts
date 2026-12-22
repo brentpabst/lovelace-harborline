@@ -6,10 +6,18 @@ import { createServer } from "node:http";
 import { unzipSync } from "fflate";
 import { chromium } from "playwright";
 import { standaloneArtifacts } from "../scripts/package-card.ts";
-import { createRuntimeArchive } from "../scripts/package-release.ts";
+import { createVersionedRuntimeArchive } from "../scripts/package-release.ts";
 
 const archives = new Map<string, ReturnType<typeof unzipSync>>();
-archives.set("suite", unzipSync(createRuntimeArchive("dist", "harborline.js")));
+const manifest = JSON.parse(
+  await readFile("release/build-manifest.json", "utf8"),
+) as { sha256: Record<string, string> };
+archives.set(
+  "suite",
+  unzipSync(
+    createVersionedRuntimeArchive("dist", "harborline.js", manifest.sha256),
+  ),
+);
 for (const [index, artifact] of standaloneArtifacts.entries()) {
   archives.set(
     String(index),

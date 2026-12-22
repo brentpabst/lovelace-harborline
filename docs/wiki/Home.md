@@ -6,7 +6,7 @@ Harborline is a collection of reusable Lovelace dashboard controls. Install the 
 
 ## Getting started
 
-1. Read [Install and roll back](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/install.md). Install Dashboard (not Theme) through native Marketplace, reload your browser, and start on a test dashboard. The ZIP is a multi-file Marketplace package, not a single-file legacy HACS resource.
+1. Read [Install and roll back](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/install.md). Install Dashboard (not Theme) through native Marketplace, reload your browser, and start on a test dashboard. The ZIP is a multi-file Marketplace package, not a single-file legacy HACS resource. Keep the entire versioned dependency directory with its entry: replacing individual files can cause a mixed-version load.
 
 2. In your dashboard’s edit mode choose **Add card**, search for Harborline, and use the visual editor to bind your own devices/entities. Pick a presentation or appliance kind first where relevant. Home Assistant shows the native unconfigured preview where safe, or a descriptive entry otherwise. It does not show both. No fictional entity is inserted into your real dashboard. [Card picker behavior](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/native-card-picker.md).
 
