@@ -802,11 +802,11 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer]
   }
 }
 
-/* Calendar detail labels belong to the drawer palette, not the navy hero. */
+/* Calendar detail rows retain the hero surface, even inside a light drawer. */
 dialog.harborline-detail-drawer[open]
   > .agenda.dialog-rows
   :is(.event-date, .event-date small, .event-time, .empty) {
-  color: var(--sheet-muted);
+  color: var(--harborline-ui-hero-muted, inherit);
 }
 @media (min-width: 601px) {
   /* Reserve the same scrollbar space in every shared drawer. */

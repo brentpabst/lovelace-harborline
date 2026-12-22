@@ -67,6 +67,8 @@ const matrix = [
   [390, true, "harborline", "#1b283a"],
   [1366, false, "harborline", "#fffdfa"],
   [1366, true, "harborline", "#1b283a"],
+  [390, true, "default", "#202020"],
+  [1366, false, "default", "#ffffff"],
 ] as const;
 const controls = [
   ["View calendar", "Calendar / Home"],
@@ -77,6 +79,20 @@ const controls = [
   ["Open Demo dishwasher details", "Dishwasher / Appliances"],
 ] as const;
 // Walk only the Lovelace composition keys, not arbitrary data or action objects.
+function contrastRatio(a: string, b: string): number {
+  const luminance = (color: string) => {
+    const rgb = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color);
+    assert(rgb, "Expected an opaque computed color, got " + color);
+    const channels = rgb.slice(1).map((channel) => {
+      const srgb = Number(channel) / 255;
+      return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+    });
+    return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+  };
+  const values = [luminance(a), luminance(b)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+
 function nestedHarborlineCards(value: unknown): Record<string, unknown>[] {
   if (Array.isArray(value)) return value.flatMap(nestedHarborlineCards);
   if (!value || typeof value !== "object") return [];
@@ -238,6 +254,30 @@ try {
               path: string,
               params?: unknown,
             ) => {
+              if (method === "GET" && path.startsWith("calendars/")) {
+                const at = (offset: number) => {
+                  const date = new Date();
+                  date.setUTCDate(date.getUTCDate() + offset);
+                  return date.toISOString().slice(0, 10);
+                };
+                return [
+                  {
+                    summary: "Fixture: morning",
+                    start: { date: at(0) },
+                    end: { date: at(1) },
+                  },
+                  {
+                    summary: "Fixture: evening",
+                    start: { date: at(0) },
+                    end: { date: at(1) },
+                  },
+                  {
+                    summary: "Fixture: tomorrow",
+                    start: { date: at(1) },
+                    end: { date: at(2) },
+                  },
+                ] as T;
+              }
               if (
                 method !== "POST" ||
                 !path.startsWith("services/weather/get_forecasts")
@@ -507,6 +547,56 @@ try {
           `rgb(${channels.map((part) => parseInt(part, 16)).join(", ")})`,
           label,
         );
+        if (surface === "Calendar / Home") {
+          await dialog.getByRole("heading", { name: /^Today/ }).waitFor();
+          const frames = await dialog.evaluate(async (drawer) => {
+            const sample = () =>
+              [...drawer.querySelectorAll(".event-day")].map((group) => {
+                const heading = group.querySelector(".event-date")!;
+                const date = heading.querySelector("small")!;
+                const agenda = group.closest(".agenda")!;
+                return {
+                  day: group.getAttribute("aria-label"),
+                  events: [...group.querySelectorAll(".event-name")].map(
+                    (event) => event.textContent?.trim(),
+                  ),
+                  foreground: [heading, date].map(
+                    (text) => getComputedStyle(text).color,
+                  ),
+                  background: getComputedStyle(agenda).backgroundColor,
+                };
+              });
+            const first = sample();
+            await new Promise<void>((done) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => done())),
+            );
+            return [first, sample()];
+          });
+          assert.deepEqual(
+            frames[0],
+            frames[1],
+            label + " date first-paint stability",
+          );
+          assert.deepEqual(
+            frames[0].map(({ day, events }) => [day, events]),
+            [
+              ["Today", ["Fixture: morning", "Fixture: evening"]],
+              ["Tomorrow", ["Fixture: tomorrow"]],
+            ],
+            label + " calendar event grouping",
+          );
+          for (const group of frames[0]) {
+            for (const color of group.foreground)
+              assert(
+                contrastRatio(color, group.background) >= 4.5,
+                label +
+                  " date WCAG AA contrast " +
+                  color +
+                  " / " +
+                  group.background,
+              );
+          }
+        }
         if (surface === "Dishwasher / Appliances") {
           await dialog.getByText("Rinse aid", { exact: true }).waitFor();
           await dialog.getByText("PowerDisk", { exact: true }).waitFor();
