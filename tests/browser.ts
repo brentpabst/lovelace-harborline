@@ -471,6 +471,11 @@ try {
     if (nativeNavigation)
       await page.goto(new URL(`/${route}/home`, origin).href);
     for (const [view, check] of Object.entries(views)) {
+      // Freeze the clock only for the Home masthead screenshot. Recorder
+      // fixtures are seeded at real wall-clock time; Activity ranges must use
+      // that same clock or the themed test filters out every recorded event.
+      if (proofTheme && view === "security")
+        await page.clock.setFixedTime(new Date());
       if (nativeNavigation && view !== "home") {
         // Follow the native Lovelace view tab, not a synthetic click on our card.
         const href = `/${route}/${view}`;
