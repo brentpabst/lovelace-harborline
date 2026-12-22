@@ -155,7 +155,12 @@ for (const artifact of [
                 (isAppliance
                   ? { title, entity: washer, kind: "washer" }
                   : isHockey
-                    ? { entity: team }
+                    ? {
+                        entity: team,
+                        ...(tag.endsWith("-scoreboard")
+                          ? { presentation: "auto" }
+                          : {}),
+                      }
                     : isClimate
                       ? {
                           title,
@@ -294,6 +299,30 @@ for (const artifact of [
           .waitFor({ state: "visible" });
         await page.keyboard.press("Escape");
         await dialog.waitFor({ state: "hidden" });
+        if (artifact.tag === "harborline-ui-home-team-scoreboard") {
+          const scoreboard = page.locator(artifact.tag);
+          assert.equal(await scoreboard.count(), 1);
+          await scoreboard.evaluate((element) => {
+            (element as HTMLElement).style.inlineSize = "340px";
+          });
+          const pill = scoreboard.locator(".home-status-pill");
+          await pill.waitFor({ state: "visible" });
+          await pill.click();
+          await dialog.waitFor({ state: "visible" });
+          await scoreboard.evaluate((element) => {
+            (element as HTMLElement).style.inlineSize = "440px";
+          });
+          await scoreboard
+            .locator(".card.scoreboard")
+            .waitFor({ state: "visible" });
+          await dialog.waitFor({ state: "visible" });
+          await page.keyboard.press("Escape");
+          await dialog.waitFor({ state: "hidden" });
+          await scoreboard
+            .getByRole("button", { name: "Open game details" })
+            .and(page.locator(":focus"))
+            .waitFor();
+        }
       } else if (artifact === applianceArtifact) {
         await page.getByText("Unavailable", { exact: true }).first().waitFor();
         const trigger = page.getByRole("button", {
