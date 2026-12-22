@@ -6,6 +6,8 @@ import { buildRelease } from "./build.ts";
 import { createVersionedRuntimeArchive } from "./package-release.ts";
 import { root, runningAsScript } from "./release-model.ts";
 
+const deviceDiscoveryFiles = ["device-entities.mjs", "entity-id.mjs"] as const;
+
 export const currentWeatherArtifact = {
   entry: "card-entries/current-weather.mjs",
   file: "harborline-current-weather.zip",
@@ -19,8 +21,9 @@ export const currentWeatherArtifact = {
     "assets/dashboard/styles/cards/weather-ambient-glimpse-hit.css",
     "assets/dashboard/weather-ambient.js",
     "card-entries/current-weather.mjs",
-    "entity-id.mjs",
+    ...deviceDiscoveryFiles,
     "features/current-weather.mjs",
+    "features/weather-device-roles.mjs",
     "features/weather-factory.mjs",
     "styles/drawers.css",
     "styles/theme.css",
@@ -98,7 +101,7 @@ export const cameraArtifact = {
   tag: "harborline-security-cameras",
   files: [
     ...sharedSecurityAssets,
-    "entity-id.mjs",
+    ...deviceDiscoveryFiles,
     "features/security-cameras.mjs",
   ],
 } as const;
@@ -106,7 +109,12 @@ export const activityArtifact = {
   entry: "features/activity.mjs",
   file: "harborline-security-activity.zip",
   tag: "harborline-security-timeline",
-  files: [...sharedSecurityAssets, "features/activity.mjs"],
+  files: [
+    ...sharedSecurityAssets,
+    ...deviceDiscoveryFiles,
+    "features/activity.mjs",
+    "features/security-device-roles.mjs",
+  ],
 } as const;
 const sharedDeviceAssets = [
   ...sharedSecurityAssets,
@@ -121,7 +129,7 @@ export const climateArtifact = {
   entry: "features/climate.mjs",
   file: "harborline-climate.zip",
   tag: "harborline-ui-home-desktop-climate",
-  files: [...sharedDeviceAssets, "features/climate.mjs"],
+  files: [...sharedDeviceAssets, "device-entities.mjs", "features/climate.mjs"],
 } as const;
 
 export const securityDeviceArtifacts = [
@@ -138,6 +146,7 @@ export const securityDeviceArtifacts = [
       entry,
       "assets/dashboard/styles/cards/security.css",
       "assets/dashboard/styles/cards/security-lock-actions.css",
+      "device-entities.mjs",
       "features/home-security.mjs",
       "features/security-entry-base.mjs",
     ],
@@ -173,6 +182,7 @@ export const applianceArtifact = {
   tag: "harborline-appliance-cycle-card",
   files: [
     ...sharedSecurityAssets,
+    ...deviceDiscoveryFiles,
     "features/appliances.mjs",
     "recorder-history.mjs",
     "styles/appliance-card.css",
@@ -205,6 +215,7 @@ export const homeArtifacts = [
     files: [
       ...sharedDeviceAssets,
       "card-entries/security-summary.mjs",
+      "device-entities.mjs",
       "features/home-security.mjs",
       "assets/dashboard/styles/cards/security-lock-actions.css",
     ],
@@ -231,6 +242,8 @@ export const headingArtifact = {
   files: [
     "LICENSE",
     "ui/page-heading.mjs",
+    ...deviceDiscoveryFiles,
+    "features/security-device-roles.mjs",
     "ui/page-heading-clock.mjs",
     "ui/activity-drawer-launcher.mjs",
     "ui/child-card-host.mjs",
