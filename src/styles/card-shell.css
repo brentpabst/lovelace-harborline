@@ -112,3 +112,18 @@
     flex-basis: auto;
   }
 }
+
+/* Shared value and supporting metadata rhythm, including idle status readouts. */
+[data-harborline-card-readout] {
+  display: grid;
+  gap: var(--ds-card-content-gap, 8px);
+  min-inline-size: 0;
+}
+
+.harborline-card-caption {
+  margin: 0;
+  color: var(--secondary-text-color, currentColor);
+  font: 400 var(--harborline-card-caption-size, 12px)/1.35
+    var(--ds-font-ui, var(--ha-font-family-body, system-ui, sans-serif));
+  overflow-wrap: anywhere;
+}

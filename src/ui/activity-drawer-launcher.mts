@@ -3,6 +3,7 @@ import { choiceButton, drawer } from "./chrome.mjs";
 import {
   attachHarborlineSharedStyle,
   drawerReady,
+  layoutDrawerBody,
   makeDrawerHeader,
   bindDrawerLifecycle,
   showDrawer,
@@ -144,7 +145,7 @@ export class ActivityDrawerLauncher {
         this.#timeline = timeline;
       }
       if (this.#hass) this.#timeline.hass = this.#hass;
-      this.dialog.append(this.#timeline);
+      layoutDrawerBody(this.dialog).append(this.#timeline);
       await drawerReady(this.dialog);
       if (!current()) return;
       showDrawer(this.dialog, close);

@@ -14,7 +14,7 @@ ha-card.cycle-card:is(
   .body {
   min-height: 0;
   border-bottom: 0;
-  padding-block: 7px 3px;
+  padding-block: var(--ds-card-content-gap, 8px) 0;
 }
 ha-card.cycle-card:is(
     [data-mode="off"],
@@ -29,8 +29,8 @@ ha-card.cycle-card:is(
     [data-mode="idle"],
     [data-mode="finished"]
   )
-  .foot {
-  padding-top: 0;
+  .foot:empty {
+  display: none;
 }
 @media (max-width: 600px) {
   ha-card.cycle-card[data-kind="dishwasher"] .foot:has(.cycle-extras) {

@@ -22,6 +22,7 @@
   --ds-gutter: 16px;
   --ds-card-padding: 16px 18px;
   --ds-card-padding-phone: 11px 15px;
+  --ds-card-content-gap: var(--harborline-card-content-gap, 8px);
   --ds-title: 700 1.25rem/1.2 var(--ds-font-display);
   --ds-eyebrow: 500 13px/20px var(--ds-font-ui);
   --ds-page-title: 400 clamp(42px, 6vw, 74px)/1.02 var(--ds-font-display);
