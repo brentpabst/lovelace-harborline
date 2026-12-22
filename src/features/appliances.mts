@@ -695,6 +695,34 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       this.root,
     );
   }
+  static getConfigForm() {
+    return {
+      schema: [
+        { name: "title", selector: { text: {} } },
+        {
+          name: "kind",
+          required: true,
+          selector: {
+            select: {
+              mode: "list",
+              options: [
+                { value: "washer", label: "Washer" },
+                { value: "dryer", label: "Dryer" },
+                { value: "dishwasher", label: "Dishwasher" },
+              ],
+            },
+          },
+        },
+        { name: "entity", required: true, selector: { entity: {} } },
+      ],
+      computeLabel: ({ name }: { name: string }) =>
+        ({ kind: "Appliance type", entity: "Status entity" })[name],
+      computeHelper: ({ name }: { name: string }) =>
+        name === "entity"
+          ? "Choose the entity that reports the cycle state. Configure optional readings and device controls in YAML."
+          : undefined,
+    };
+  }
   setConfig(c: ApplianceConfig) {
     if (!c.entity || !["washer", "dryer", "dishwasher"].includes(c.kind))
       throw Error("Appliance kind and status entity are required.");
@@ -718,6 +746,9 @@ class HarborlineApplianceCycleCard extends HTMLElement {
   }
   getCardSize() {
     return 4;
+  }
+  getGridOptions() {
+    return { columns: 12, rows: "auto" };
   }
   openDetails() {
     if (!this.config?.entity || !this._hass) return;
