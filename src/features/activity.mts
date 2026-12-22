@@ -9,6 +9,12 @@ import {
 } from "../ui/editor-schema.mjs";
 import { escapeHtml as escape } from "../ui/markup.mjs";
 import type { HomeAssistant, EntityStates } from "../types.js";
+import { resolveDeviceRoles } from "../device-entities.mjs";
+import {
+  activityDeviceRoles,
+  describeActivityDevices,
+  smartActivityTypes,
+} from "./security-device-roles.mjs";
 import { asset } from "../ui/assets.mjs";
 import {
   attachHarborlineCardType,
@@ -60,14 +66,7 @@ const CAMERA_KINDS = Object.freeze({
     icon: "motion",
   },
 });
-const SMART_TYPES = Object.freeze({
-  person: "person",
-  vehicle: "vehicle",
-  car: "vehicle",
-  animal: "animal",
-  pet: "animal",
-  package: "package",
-});
+const SMART_TYPES = smartActivityTypes;
 const ALARM_STATES = Object.freeze({
   disarmed: "disarmed",
   armed_home: "armed home",
@@ -147,6 +146,50 @@ export function normalizeSources(items: unknown): TimelineSource[] {
   });
 }
 
+/** Resolve only a unique role-qualified device entity. Never query Recorder for
+ * an ambiguous, unbound or unrelated device source. Legacy explicit rows retain
+ * their original validation and read-only behavior. */
+export function discoverActivitySources(items: unknown, hass?: HomeAssistant) {
+  if (!Array.isArray(items) || !items.length || items.length > MAX_SOURCES) {
+    throw new Error(
+      "Configure 1–" + MAX_SOURCES + " Security timeline sources.",
+    );
+  }
+  let unresolved = 0;
+  const rows: unknown[] = [];
+  const explicitlyBound = new Set(
+    items.filter((row) => !row?.device).map((row) => row?.entity),
+  );
+  const discovered = new Set<string>();
+  for (const row of items) {
+    if (!row?.device) {
+      rows.push(row);
+      continue;
+    }
+    const role = clean(row.role);
+    if (!owns(activityDeviceRoles, role))
+      throw new Error("Choose a compatible Security timeline role.");
+    const { entity } = resolveDeviceRoles(hass, {
+      device: row.device,
+      roles: { entity: activityDeviceRoles[role] },
+      overrides: { entity: row.entity },
+    });
+    if (!entity || explicitlyBound.has(entity) || discovered.has(entity)) {
+      unresolved++;
+      continue;
+    }
+    discovered.add(entity);
+    rows.push({
+      ...row,
+      entity,
+      label:
+        clean(row.label) ||
+        clean(hass?.states?.[entity]?.attributes?.friendly_name) ||
+        entity,
+    });
+  }
+  return { sources: rows.length ? normalizeSources(rows) : [], unresolved };
+}
 function toMs(value: string | number): number {
   if (Number.isFinite(value))
     return Math.abs(value as number) < 1e11
@@ -431,6 +474,8 @@ export class HarborlineSecurityTimeline extends Base {
   declare _done: boolean;
   declare _fetching: boolean;
   declare _config: TimelineConfig;
+  declare _configuredSources: unknown;
+  declare _unresolvedSources: number;
   declare _hass: TimelineHass;
   declare _shown: TimelineEvent[];
   declare _filtered: TimelineEvent[];
@@ -520,7 +565,7 @@ export class HarborlineSecurityTimeline extends Base {
       {
         range_hours: "Supported ranges: 6, 12, 24 and 48 hours.",
         sources:
-          "Choose compatible entities and roles. The display is read-only.",
+          "Choose a role then a device. Select a compatible entity override if discovery is ambiguous; the display is read-only.",
       },
     );
   }
@@ -528,7 +573,9 @@ export class HarborlineSecurityTimeline extends Base {
     return [timelineRangeAdapter(["range_hours"])];
   }
   static getConfigElement() {
-    return normalizedEditor(this.getConfigForm(), this.getEditorAdapters());
+    return normalizedEditor(this.getConfigForm(), this.getEditorAdapters(), {
+      describe: (config, hass) => describeActivityDevices(config.sources, hass),
+    });
   }
   static getStubConfig() {
     return { sources: [] };
@@ -540,12 +587,14 @@ export class HarborlineSecurityTimeline extends Base {
     title?: string;
     presentation?: string;
   }) {
-    const sources =
+    const { sources, unresolved } =
       config?.presentation !== "drawer" &&
       Array.isArray(config?.sources) &&
       config.sources.length === 0
-        ? []
-        : normalizeSources(config?.sources);
+        ? { sources: [], unresolved: 0 }
+        : discoverActivitySources(config?.sources, this._hass);
+    this._configuredSources = config?.sources;
+    this._unresolvedSources = unresolved;
     const pageSize = Number.isInteger(config?.page_size)
       ? Math.min(30, Math.max(4, config.page_size))
       : INITIAL_LIMIT;
@@ -571,6 +620,30 @@ export class HarborlineSecurityTimeline extends Base {
     this._hass = hass;
     this.toggleAttribute("harborline-ui-dark", hass?.themes?.darkMode === true);
     if (!this._config) return;
+    if (
+      Array.isArray(this._configuredSources) &&
+      this._configuredSources.some((row) => row?.device)
+    ) {
+      const assigned = discoverActivitySources(this._configuredSources, hass);
+      if (
+        assigned.unresolved !== this._unresolvedSources ||
+        JSON.stringify(assigned.sources) !==
+          JSON.stringify(this._config.sources)
+      ) {
+        if (this._detail.open) this._detail.close();
+        this._config.sources = assigned.sources;
+        this._unresolvedSources = assigned.unresolved;
+        this._partition = {
+          state: assigned.sources.filter((x) => !x.event),
+          event: assigned.sources.filter((x) => x.event),
+        };
+        this._filter = "all";
+        this._reset();
+        this._render();
+        void this._refresh();
+        return;
+      }
+    }
     const current = this._config.sources
       .filter((x) => roleIsEntry(x.role))
       .map((x) => hass?.states?.[x.entity]?.state ?? "")
@@ -941,7 +1014,9 @@ export class HarborlineSecurityTimeline extends Base {
     const rows = shortened.map(row).join("");
     const anyLoaded = Object.keys(this._records).length > 0;
     const empty = !selectable
-      ? "No sources are configured for this filter."
+      ? this._unresolvedSources
+        ? "Select compatible entities for the unmatched devices."
+        : "No sources are configured for this filter."
       : !this._done
         ? "Loading activity from Home Assistant…"
         : errors
@@ -983,6 +1058,9 @@ export class HarborlineSecurityTimeline extends Base {
       '<div class="digest"><h3 class="label">At a glance</h3><p>' +
       escape(text) +
       "</p></div>" +
+      (this._unresolvedSources
+        ? '<div class="notice" role="status"><span>Some selected devices need compatible entity overrides; their activity is not included.</span></div>'
+        : "") +
       '<div class="controls"><label class="rangeline"><span>Show events from</span><select data-range aria-label="Activity time range">' +
       RANGE_HOURS.map(
         (h) =>
