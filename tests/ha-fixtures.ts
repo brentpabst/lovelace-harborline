@@ -27,7 +27,22 @@ export function fixtures(now = Date.now()): Record<string, State> {
     },
     [sensor + "hockey_pill"]: {
       state: "Sat 7 PM",
-      attributes: { title: "OWL vs FOX", badge: "Final" },
+      attributes: {
+        title: "OWL vs FOX",
+        badge: "Live",
+        matchup: "OWL vs FOX",
+        score: "3–2",
+        shots: "12–10",
+        clock: "2nd · 04:21",
+        start: "Saturday 7 PM",
+        venue: "Fixture Arena",
+        watch: "ESPN",
+        latest: "OWL shot blocked <fixture>",
+      },
+    },
+    [sensor + "hockey_no_game_pill"]: {
+      state: "No game listed",
+      attributes: { title: "Hockey" },
     },
     [sensor + "washer"]: {
       state: "running",

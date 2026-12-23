@@ -301,7 +301,17 @@ export async function checkNativeComposition(
   await page.keyboard.press("Enter");
   const genericDialog = page.getByRole("dialog", { name: "Game details" });
   await genericDialog.waitFor();
-  await genericDialog.getByText("Shots on goal: 12–10").waitFor();
+  for (const value of [
+    "OWL vs FOX",
+    "Score: 3–2",
+    "Shots on goal: 12–10",
+    "Clock: 2nd · 04:21",
+    "Start: Saturday 7 PM",
+    "Venue: Fixture Arena",
+    "Watch: ESPN",
+    "Latest play: OWL shot blocked <fixture>",
+  ])
+    await genericDialog.getByText(value, { exact: true }).waitFor();
   await page.keyboard.press("Escape");
   await genericDialog.waitFor({ state: "hidden" });
   await genericGame.and(page.locator(":focus")).waitFor();
@@ -328,6 +338,17 @@ export async function checkNativeComposition(
       .waitFor({ state: "hidden" });
   }
   await capture("home-generic-wide");
+
+  await visit("fixture-home-generic-no-game");
+  const noGamePill = await one(page, "harborline-card");
+  await noGamePill.getByText("No game listed", { exact: true }).waitFor();
+  await noGamePill.getByRole("button", { name: "Open game details" }).click();
+  await page
+    .getByRole("dialog", { name: "Game details" })
+    .getByText("No game listed", { exact: true })
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await capture("home-generic-no-game");
 
   await visit("fixture-weather-grid");
   const station = await one(page, "harborline-weather");

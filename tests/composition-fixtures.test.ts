@@ -22,6 +22,7 @@ test("native composition fixtures preserve one logical card per arrangement", ()
       "fixture-weather-grid",
       "fixture-home-generic",
       "fixture-home-generic-wide",
+      "fixture-home-generic-no-game",
       "fixture-appliances-grid",
     ],
   );
@@ -88,5 +89,6 @@ test("native composition fixtures preserve one logical card per arrangement", ()
   );
   assert.deepEqual(columns(views[3]), ["full", 6, 6, 6, 6]);
   assert.deepEqual(columns(views[4]), ["full", "full", "full", "full"]);
-  assert.deepEqual(columns(views[5]), ["full", 12, 12, 12, "full"]);
+  assert.deepEqual(columns(views[5]), ["full", 6]);
+  assert.deepEqual(columns(views[6]), ["full", 12, 12, 12, "full"]);
 });
