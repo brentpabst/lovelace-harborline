@@ -6,7 +6,6 @@ import {
   section,
 } from "../ui/editor-schema.mjs";
 import { escapeHtml as html } from "../ui/markup.mjs";
-import { composedElements } from "../ui/chrome.mjs";
 import { stationEditorOptions } from "./weather-device-roles.mjs";
 import type {
   createCurrentWeather,
@@ -103,16 +102,32 @@ export function registerWeatherAlert(
       if (!this.isConnected) return;
       if (!this.gridItem) {
         const host = this as unknown as HTMLElement;
-        for (const node of composedElements(host)) {
-          // Only the alert itself or its native hui-card host may own a
-          // Sections placement. A stack, layout or custom container's host
-          // belongs to the entire composition, not this nested alert.
-          if (node !== host && node.localName !== "hui-card") break;
-          const wrapper = node.closest?.(".card");
-          const root = wrapper?.getRootNode() as ShadowRoot;
-          if (root?.host?.localName !== "hui-grid-section") continue;
-          if (wrapper !== node && wrapper !== node.parentElement) break;
-          this.gridItem = wrapper;
+        // Native Sections places the card inside hui-card and its skeleton
+        // overlay. Cross only those exact native plumbing elements (and the
+        // editor wrapper), not arbitrary composed ancestors or card layouts.
+        const placementHosts = new Set([
+          "ha-skeleton-overlay",
+          "hui-card",
+          "hui-card-edit-mode",
+          "hui-card-visibility-edit-mode",
+        ]);
+        for (
+          let node: Element | null = host;
+          node;
+          node =
+            node.parentElement ?? (node.getRootNode() as ShadowRoot).host ?? null
+        ) {
+          const root = node.getRootNode() as ShadowRoot;
+          if (
+            node.matches(".card") &&
+            root.host?.localName === "hui-grid-section"
+          ) {
+            this.gridItem = node;
+          } else if (node === host || placementHosts.has(node.localName)) {
+            continue;
+          } else {
+            break;
+          }
           if (!root.querySelector("link[data-harborline-banner-grid]")) {
             const link = document.createElement("link");
             link.rel = "stylesheet";
