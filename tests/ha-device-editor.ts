@@ -134,6 +134,29 @@ async function checkAssignment(
     proof + " must preview the selected device",
   );
 }
+async function checkCompanionRain(
+  editor: Locator,
+  side: number,
+  proof: string,
+) {
+  const owner = deviceFixtures["weather-status"][side];
+  const entity = fixtureEntityRegistry.find(
+    (row) => row.di === owner.id && row.tk === "is_raining",
+  )!;
+  const friendly = String(
+    fixtureDeviceStates[entity.ei].attributes.friendly_name,
+  );
+  await waitUntil(
+    async () =>
+      (
+        (await editor
+          .getByRole("list", { name: "Device assignments", exact: true })
+          .textContent()) ?? ""
+      ).includes(friendly),
+    true,
+    proof + ": verified companion rain status",
+  );
+}
 const selectorValue = (selector: Locator) =>
   selector.evaluate((node) => (node as HTMLElement & { value: unknown }).value);
 
@@ -483,6 +506,9 @@ try {
       for (const entity of [
         ...representativeEntity[item.group],
         ...representativeEntity[group],
+        ...(item.tag === "harborline-ui-station-rain"
+          ? representativeEntity["weather-status"]
+          : []),
       ])
         assert(
           !JSON.stringify(saved).includes(entity),
@@ -530,6 +556,8 @@ try {
       );
     }
     await checkAssignment(editor, deviceFixtures[item.group][0], testLabel);
+    if (item.tag === "harborline-ui-station-rain")
+      await checkCompanionRain(editor, 0, testLabel);
     await save();
     await assertSaved(deviceFixtures[item.group][0], item.group, item.choice);
 
@@ -572,6 +600,8 @@ try {
       await chooseDevice(container, path.at(-1)!, second);
     }
     await checkAssignment(editor, second, testLabel + " switched");
+    if (item.tag === "harborline-ui-station-rain")
+      await checkCompanionRain(editor, 1, testLabel);
     await save();
     await assertSaved(second, group, item.switchTo?.choice ?? item.choice);
     await page.getByRole("button", { name: "Done", exact: true }).click();

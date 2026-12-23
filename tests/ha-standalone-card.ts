@@ -268,6 +268,7 @@ try {
         name: "Open reading details",
         exact: true,
       });
+      await verifyConfiguredTrigger(detailsTrigger, "mdi:information-outline");
       await detailsTrigger.click();
       const configured = card.getByRole("dialog", { name: "Reading details" });
       await configured
@@ -517,6 +518,19 @@ try {
         .getByText("Native fallback reading", { exact: true })
         .waitFor();
       assert.equal(await card.locator("mushroom-entity-card").count(), 0);
+      const headingTrigger = card.getByRole("button", {
+        name: "Open heading details",
+        exact: true,
+      });
+      await verifyConfiguredTrigger(headingTrigger, "mdi:white-balance-sunny");
+      await headingTrigger.click();
+      await card
+        .getByRole("dialog", { name: "Heading details" })
+        .getByText("Fictional heading notes", { exact: true })
+        .waitFor();
+      await page.keyboard.press("Escape");
+      await page.waitForURL((url) => !url.hash);
+      assert(await headingTrigger.evaluate((el) => el.matches(":focus")));
       const headingAction = card.locator("hui-button-card");
       await headingAction.click();
       const configured = card.getByRole("dialog", { name: "Heading details" });
@@ -613,4 +627,26 @@ try {
   }
 } finally {
   await browser.close();
+}
+
+async function verifyConfiguredTrigger(
+  trigger: import("playwright").Locator,
+  icon: string,
+) {
+  await trigger.waitFor();
+  assert.equal(await trigger.locator("ha-icon").getAttribute("icon"), icon);
+  await trigger.locator("ha-icon").waitFor();
+  const style = await trigger.evaluate((el) => {
+    const css = getComputedStyle(el);
+    return {
+      height: el.getBoundingClientRect().height,
+      display: css.display,
+      borderRadius: parseFloat(css.borderRadius),
+      cursor: css.cursor,
+    };
+  });
+  assert(style.height >= 44 && style.height <= 80, JSON.stringify(style));
+  assert.equal(style.display, "inline-flex");
+  assert(style.borderRadius >= 12);
+  assert.equal(style.cursor, "pointer");
 }

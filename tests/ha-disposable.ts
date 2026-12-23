@@ -55,6 +55,7 @@ const nativeStandaloneConfig: Record<string, object> = {
       id: "fictional-reading",
       title: "Reading details",
       trigger_label: "Open reading details",
+      icon: "mdi:information-outline",
       card: { type: "markdown", content: "Fictional reading notes" },
     },
     details: embeddedGraphModule ? undefined : "Fixture history",
@@ -159,6 +160,8 @@ const nativeStandaloneConfig: Record<string, object> = {
     drawer: {
       id: "fictional-heading-details",
       title: "Heading details",
+      trigger_label: "Open heading details",
+      icon: "mdi:white-balance-sunny",
       card: { type: "markdown", content: "Fictional heading notes" },
     },
     slots: {

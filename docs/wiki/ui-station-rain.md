@@ -12,7 +12,7 @@ Local rainfall, rain rate and lightning observations.
 
 ## Setup and behavior
 
-- Choose a weather station device first. A uniquely compatible registry sensor is discovered without saving guessed entity IDs. Optional explicit entities and binary_entities override the derived readings; the advanced example shows those mappings. A separate station_status_device is useful if the integration exposes binary signals on another device.
+- Choose a weather station device first. A uniquely compatible registry sensor is discovered without saving guessed entity IDs. Optional explicit entities and binary_entities override the derived readings; the advanced example shows those mappings. WeatherFlow Forecast can resolve binary roles on its verified companion registry device; ambiguous or missing roles remain unavailable. A separate station_status_device explicitly selects the status scope.
 - Legacy station_entity still identifies its own valid reading or registry device, but no longer fabricates sibling IDs from a suffix. If a device exposes multiple compatible readings or registry metadata is missing, leave the role unavailable or choose an explicit override. This does not install a station integration.
 - This card shows local measurements, not official warnings. Use Weather alerts for configured warnings. Historical graphs rely on Recorder.
 
