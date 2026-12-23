@@ -8,10 +8,21 @@ export type HeadingStatusItem = {
   icon?: string;
   on_label?: string;
   off_label?: string;
+  precision?: number;
+  suffix?: string;
+  color_state?: boolean;
 };
 
 const text = (value: unknown) =>
   typeof value === "string" ? value.trim() : "";
+const precision = (value: unknown) =>
+  typeof value === "number" &&
+  Number.isInteger(value) &&
+  value >= 0 &&
+  value <= 6
+    ? value
+    : undefined;
+const numericState = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
 
 /** This read-only presentation has no inferred entity bindings or commands. */
 export function statusItems(input: unknown): HeadingStatusItem[] {
@@ -29,6 +40,9 @@ export function statusItems(input: unknown): HeadingStatusItem[] {
         icon: text(raw.icon),
         on_label: text(raw.on_label),
         off_label: text(raw.off_label),
+        precision: precision(raw.precision),
+        suffix: text(raw.suffix),
+        color_state: raw.color_state === true,
       },
     ];
   });
@@ -41,8 +55,15 @@ export function headingStatus(item: HeadingStatusItem, hass?: HomeAssistant) {
   const unavailable = !value || value === "unavailable" || value === "unknown";
   const binary = item.presentation === "binary";
   const prefix = label ? label + " " : "";
-  if (unavailable || (binary && value !== "on" && value !== "off"))
-    return { text: prefix + "unavailable", tone: "unknown", binary };
+  const descriptor = binary ? "" : text(item.suffix);
+  if (unavailable || (binary && value !== "on" && value !== "off")) {
+    const unavailableLabel = label || descriptor;
+    return {
+      text: (unavailableLabel ? unavailableLabel + " " : "") + "unavailable",
+      tone: "unknown",
+      binary,
+    };
+  }
   if (binary)
     return {
       text:
@@ -54,9 +75,24 @@ export function headingStatus(item: HeadingStatusItem, hass?: HomeAssistant) {
       binary,
     };
   const unit = text(state?.attributes?.unit_of_measurement);
-  const suffix =
-    unit && !value.endsWith(unit) ? (unit === "%" ? "" : " ") + unit : "";
-  return { text: prefix + value + suffix, tone: "value", binary };
+  const places = precision(item.precision);
+  let display = value;
+  if (places !== undefined) {
+    const raw =
+      unit && value.endsWith(unit)
+        ? value.slice(0, -unit.length).trim()
+        : value;
+    const numeric = Number(raw);
+    if (numericState.test(raw) && Number.isFinite(numeric))
+      display = numeric.toFixed(places);
+  }
+  const unitSuffix =
+    unit && !display.endsWith(unit) ? (unit === "%" ? "" : " ") + unit : "";
+  return {
+    text: prefix + display + unitSuffix + (descriptor ? " " + descriptor : ""),
+    tone: "value",
+    binary,
+  };
 }
 
 export class HeadingStatusContent {
@@ -77,6 +113,10 @@ export class HeadingStatusContent {
     for (const item of this.#items) {
       const row = document.createElement("span");
       row.className = "page-heading-status-item";
+      row.toggleAttribute(
+        "data-color-state",
+        item.presentation === "binary" && item.color_state === true,
+      );
       if (item.presentation === "binary") {
         const dot = document.createElement("span");
         dot.className = "page-heading-status-dot";

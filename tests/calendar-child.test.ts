@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { calendarChild } from "../scripts/calendar-child.ts";
+import { calendarChild, calendarDrawer } from "../scripts/calendar-child.ts";
 
 test("Calendar Card Pro config preserves bindings, scoped display and read-only actions", () => {
   const config = {
@@ -45,7 +45,38 @@ test("Calendar Card Pro config preserves bindings, scoped display and read-only 
   assert.equal(agenda.day_font_size, "12px");
   assert.equal(agenda.weekday_font_size, "12px");
   assert.equal(agenda.additional_card_spacing, undefined);
-  assert.equal(agenda.today_date_font_weight, undefined);
+  assert.equal(agenda.today_date_font_weight, "bold");
+  assert.equal(preview.background_color, "transparent");
+  assert.equal(preview.event_color, undefined);
+  assert.match(String(agenda.background_color), /harborline-hero-background/);
+  assert.match(String(agenda.event_color), /harborline-hero-text/);
+  for (const key of [
+    "weekday_color",
+    "day_color",
+    "month_color",
+    "time_color",
+    "location_color",
+  ])
+    assert.match(String(agenda[key]), /hero-muted/);
+  assert.match(String(agenda.day_separator_color), /hero-line/);
+  const drawer = calendarDrawer(
+    config,
+    "fixture-calendar",
+    "Example agenda",
+    "Unavailable",
+  );
+  assert.equal(drawer.subtitle, "Next 9 days");
+  assert.equal(drawer.icon, "mdi:calendar-outline");
+  assert.deepEqual(drawer.card, agenda);
+  assert.equal(
+    calendarDrawer(
+      { entity: "calendar.fixture", days_to_show: 1 },
+      "one-day",
+      "Example",
+      "Unavailable",
+    ).subtitle,
+    "Next 1 day",
+  );
   assert.equal(agenda.title_max_lines, 0);
   for (const child of [preview, agenda]) {
     assert.deepEqual(child.event_tap_action, { action: "none" });

@@ -114,6 +114,19 @@ export async function checkAdaptiveClimate(
               .length,
             labels: zones.map((zone) => zone.getAttribute("aria-label")),
             minWidth: Math.min(...boxes.map((item) => item.width)),
+            cardContentWidth: grid.getBoundingClientRect().width,
+            readings: zones.map((zone) => {
+              const reading = zone.querySelector(
+                ".desk-climate-reading strong",
+              )!;
+              const css = getComputedStyle(reading);
+              return {
+                size: parseFloat(css.fontSize),
+                lineHeight: parseFloat(css.lineHeight),
+                weight: css.fontWeight,
+                font: css.fontFamily,
+              };
+            }),
             controlColumns: zones.map((zone) => {
               const children = Array.from(
                 zone.querySelector(".desk-climate-controls")!.children,
@@ -140,7 +153,7 @@ export async function checkAdaptiveClimate(
               ...zones,
               ...Array.from(
                 grid.querySelectorAll(
-                  ".desk-climate-name, .desk-climate-controls, .desk-climate-stepper",
+                  ".desk-climate-name, .desk-climate-controls, .desk-climate-stepper, .desk-climate-reading",
                 ),
               ),
             ].filter((node) => node.scrollWidth > node.clientWidth + 2).length,
@@ -158,6 +171,24 @@ export async function checkAdaptiveClimate(
           "Unavailable zone",
         ]);
         assert(geometry.minWidth >= 180, `${allocated}px cramped climate zone`);
+        // The readout scales with the overall climate card content, not its nested zone.
+        // At the reference desktop allocation (705px) that restores ~33px rather than 26px.
+        const expectedReading = Math.max(
+          26,
+          Math.min(40, geometry.cardContentWidth * 0.05),
+        );
+        for (const reading of geometry.readings) {
+          assert(
+            Math.abs(reading.size - expectedReading) < 0.1,
+            `${allocated}px climate readout ${reading.size}px; expected ${expectedReading}px`,
+          );
+          assert(
+            Math.abs(reading.lineHeight - reading.size) < 0.1,
+            `${allocated}px readout line height`,
+          );
+          assert.equal(reading.weight, "400");
+          assert.match(reading.font, /serif/i);
+        }
         assert.deepEqual(
           geometry.controlColumns,
           [controlColumns, controlColumns, controlColumns],

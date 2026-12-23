@@ -426,6 +426,103 @@ try {
                 animations: "disabled",
               });
             }
+            if (
+              solar &&
+              (cardWidth === 340 || cardWidth === 390 || cardWidth === 1065)
+            ) {
+              const before = await card.locator("h1").boundingBox();
+              await card.evaluate(
+                (el, { options, fixture }) => {
+                  const heading = el as LovelaceCard;
+                  heading.setConfig({
+                    title: "Home fallback",
+                    clock: options,
+                    drawer: {
+                      id: "briefing",
+                      title: "Fictional briefing",
+                      trigger_label: "Daily briefing",
+                      trigger_style: "inline",
+                      card: { type: "markdown", content: "Fictional details" },
+                    },
+                  });
+                  heading.hass = { ...fixture, user: { name: "Example" } };
+                },
+                { options, fixture },
+              );
+              const launcher = card.getByRole("button", {
+                name: "Daily briefing",
+              });
+              await launcher.waitFor({ state: "visible" });
+              const rhythm = await card.locator("header").evaluate((frame) => {
+                const button = frame.querySelector(
+                  "button.configurable-drawer-trigger",
+                )!;
+                const root = button.parentElement!;
+                const visible = [...frame.children].filter(
+                  (el) =>
+                    el !== root &&
+                    getComputedStyle(el).display !== "none" &&
+                    el.getBoundingClientRect().height > 0,
+                );
+                const previous = Math.max(
+                  ...visible.map((el) => el.getBoundingClientRect().bottom),
+                );
+                return {
+                  gap: root.getBoundingClientRect().top - previous,
+                  height: button.getBoundingClientRect().height,
+                  margin: parseFloat(getComputedStyle(root).marginBlockStart),
+                };
+              });
+              assert.equal(
+                rhythm.margin,
+                10,
+                "Rich inline launcher needs one shared 10px gap",
+              );
+              assert(
+                Math.abs(rhythm.gap - 10) <= 1,
+                "Launcher follows preceding content with shared spacing: " +
+                  JSON.stringify(rhythm),
+              );
+              assert.equal(Math.round(rhythm.height), 44);
+              const delta = await card.locator("header").evaluate((frame) => {
+                const root = frame.querySelector<HTMLElement>(
+                  ".page-heading-drawer-trigger",
+                )!;
+                const withGap = frame.getBoundingClientRect().height;
+                const before = root.style.marginBlockStart;
+                root.style.marginBlockStart = "0px";
+                const withoutGap = frame.getBoundingClientRect().height;
+                root.style.marginBlockStart = before;
+                return withGap - withoutGap;
+              });
+              // Stacked desktop rails already provide 8px below the clock; the
+              // new shared supporting-row margin collapses to a total 10px.
+              const expectedDelta =
+                viewportWidth > 700 && cardWidth <= 650 ? 2 : 10;
+              assert(
+                Math.abs(delta - expectedDelta) <= 1,
+                "Expected supporting-row height increment: " +
+                  JSON.stringify({
+                    viewportWidth,
+                    cardWidth,
+                    expectedDelta,
+                    delta,
+                  }),
+              );
+              assert.deepEqual(
+                await card.locator("h1").boundingBox(),
+                before,
+                "Launcher does not alter heading typography/geometry",
+              );
+              if (proofRoot && mode === "heading")
+                await card.screenshot({
+                  path: resolve(
+                    proofRoot,
+                    `heading-inline-launcher-${viewportWidth}-${cardWidth}-${colorScheme}.png`,
+                  ),
+                  animations: "disabled",
+                });
+            }
             assert.deepEqual(errors, []);
             await page.close();
           }

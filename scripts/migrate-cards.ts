@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { parse, stringify } from "yaml";
 import { runningAsScript } from "./release-model.ts";
-import { calendarChild } from "./calendar-child.ts";
+import { calendarChild, calendarDrawer } from "./calendar-child.ts";
 
 type Config = Record<string, unknown>;
 type Bindings = Record<
@@ -305,14 +305,12 @@ export function migrateCards(input: unknown, bindings: Bindings = {}): unknown {
           unavailable_text:
             "Calendar Card Pro is unavailable. Install it separately to show upcoming events.",
           card: calendarChild(cfg),
-          drawer: {
-            id: safeId,
-            title: cfg.label ?? "Family calendar",
-            trigger_label: "View calendar",
-            unavailable_text:
-              "Calendar Card Pro is unavailable. Install it separately to show the agenda.",
-            card: calendarChild(cfg, true),
-          },
+          drawer: calendarDrawer(
+            cfg,
+            safeId,
+            cfg.label ?? "Family calendar",
+            "Calendar Card Pro is unavailable. Install it separately to show the agenda.",
+          ),
           ...take(cfg, ["sections_style"]),
         });
       }

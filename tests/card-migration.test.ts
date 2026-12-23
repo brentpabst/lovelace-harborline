@@ -218,6 +218,8 @@ test("composition migration preserves voice pipeline, camera role, calendar draw
     }),
   );
   assert.equal((result[3].drawer as Config).title, "Family calendar");
+  assert.equal((result[3].drawer as Config).subtitle, "Next 7 days");
+  assert.equal((result[3].drawer as Config).icon, "mdi:calendar-outline");
   assert.deepEqual(
     result[4],
     old("weather", {

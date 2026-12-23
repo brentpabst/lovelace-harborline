@@ -87,5 +87,45 @@ test("every registered Harborline card and compatibility presentation has a visu
       );
     if (type.getConfigForm)
       assert(type.getConfigForm().schema.length > 0, "Empty editor: " + tag);
+    if (tag === "harborline-header") {
+      const alignment = type.getConfigForm!().schema.find(
+        ({ name }) => name === "status_alignment",
+      )!;
+      const alignmentChoices = (
+        alignment.selector as { select: { options: { value: string }[] } }
+      ).select.options.map(({ value }) => value);
+      assert.deepEqual(alignmentChoices, ["center", "baseline"]);
+      assert.equal(
+        (alignment as { default?: unknown }).default,
+        undefined,
+        "Center remains runtime default",
+      );
+
+      const status = type.getConfigForm!().schema.find(
+        ({ name }) => name === "status_items",
+      )!;
+      const fields = (
+        status.selector as {
+          object: {
+            fields: Record<string, { selector: object; default?: unknown }>;
+          };
+        }
+      ).object.fields;
+      assert.deepEqual(fields.precision.selector, {
+        number: { min: 0, max: 6, step: 1, mode: "box" },
+      });
+      assert.equal(
+        fields.precision.default,
+        undefined,
+        "Raw values remain default",
+      );
+      assert.deepEqual(fields.suffix.selector, { text: {} });
+      assert.deepEqual(fields.color_state.selector, { boolean: {} });
+      assert.equal(
+        fields.color_state.default,
+        undefined,
+        "Binary color remains opt-in",
+      );
+    }
   }
 });

@@ -71,7 +71,7 @@
   min-height: 148px;
 }
 .wx-main-temp {
-  font: 400 clamp(43px, 8.5cqw, 76px)/1 var(--wx-serif);
+  font: 400 var(--wx-display-size, clamp(39px, 15cqw, 67px))/1 var(--wx-serif);
   letter-spacing: -0.065em;
   white-space: nowrap;
 }
@@ -455,8 +455,6 @@
 
 /* Weather design review: instrument linework, stronger readings, tighter hero. */
 .wx-main-temp {
-  font-size: clamp(45px, 13.7cqw, 86px);
-  font-weight: 600;
   letter-spacing: -0.065em;
   font-variant-numeric: lining-nums tabular-nums;
 }

@@ -4,6 +4,8 @@ import {
   asObjectField,
   entity,
   field,
+  flag,
+  number,
   records,
   choice,
   form,
@@ -55,6 +57,7 @@ type HeadingConfig = {
   clock?: HeadingClockConfig;
   sections_style?: "even-gutters";
   status_items?: unknown;
+  status_alignment?: "center" | "baseline";
   slots?: Partial<Record<SlotName, unknown>>;
   fallbacks?: Partial<Record<SlotName, { card?: unknown; label?: string }>>;
 };
@@ -117,6 +120,7 @@ export class PageHeadingSurface extends HTMLElement {
     this.#text.className = "page-heading-text";
     this.#subtitle.className = "page-heading-subtitle";
     this.#subtitle.hidden = true;
+    this.#drawerTrigger.className = "page-heading-drawer-trigger";
     this.#drawerTrigger.hidden = true;
     this.#restoreTextLayout();
     shadow.append(sharedStylesheet(), this.#frame);
@@ -134,6 +138,10 @@ export class PageHeadingSurface extends HTMLElement {
     this.#subtitle.hidden = !subtitle;
     this.#configureClock(config.clock, title);
     this.#status.configure(config.status_items);
+    this.#frame.toggleAttribute(
+      "data-heading-status-baseline",
+      config.status_alignment === "baseline",
+    );
     this.#detailsDrawer.setConfig(config.drawer, this.#drawerTrigger);
     this.#drawerTrigger.hidden = !this.#drawerTrigger.childElementCount;
     for (const name of names) {
@@ -339,6 +347,10 @@ class HarborlinePageHeading extends PageHeadingSurface {
         { value: "even-gutters", label: "Even Sections gutters" },
       ]),
       drawerFields(),
+      choice("status_alignment", [
+        { value: "center", label: "Center status vertically" },
+        { value: "baseline", label: "Align status with title baseline" },
+      ]),
       records(
         "status_items",
         {
@@ -354,6 +366,15 @@ class HarborlinePageHeading extends PageHeadingSurface {
           icon: asObjectField(field("icon", { icon: {} }), "Icon"),
           on_label: asObjectField(text("on_label"), "On label"),
           off_label: asObjectField(text("off_label"), "Off label"),
+          precision: asObjectField(
+            number("precision", 0, 6),
+            "Value decimal places (optional)",
+          ),
+          suffix: asObjectField(text("suffix"), "Value suffix/descriptor"),
+          color_state: asObjectField(
+            flag("color_state"),
+            "Color binary status text",
+          ),
         },
         "entity",
       ),

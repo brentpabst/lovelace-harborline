@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { createServer } from "node:http";
 import { unzipSync } from "fflate";
 import { chromium } from "playwright";
+import {
+  verifyHeaderStatusAlignment,
+  statusBaselineGeometry,
+} from "./header-status-alignment-proof.ts";
 
 const zipArg = process.argv[2];
 const archive = zipArg ? unzipSync(await readFile(zipArg)) : undefined;
@@ -74,19 +79,42 @@ const fixture = `<!doctype html>
       }
     } : { status: { label: "Reading unavailable" } },
   });
+  if (location.pathname === "/status-alignment") {
+    const dark=matchMedia("(prefers-color-scheme:dark)").matches;
+    document.body.style.background=dark?"#1b283a":"#fffdfa";
+    document.body.style.setProperty("--primary-text-color",dark?"#f5f3ee":"#17263a");
+    document.body.style.setProperty("--secondary-text-color",dark?"#b6c3d3":"#455566");
+    const config={title:"Weather",status_items:[
+      {entity:"binary_sensor.fixture_station",presentation:"binary", label:"Online", on_label:""},
+      {entity:"sensor.fixture_battery",precision:0,suffix:"battery",icon:"mdi:battery"}
+    ],slots:{status:{type:"tile",name:"Native status",entity:"sensor.fixture_temp"},actions:{type:"button",name:"Inspect"}}};
+    for(const [id,alignment,clock] of [["default",undefined,false],["center","center",false],["baseline","baseline",false],["clock-center","center",true],["clock-baseline","baseline",true]]){
+      const el=header({...config,status_alignment:alignment,...(clock?{clock:{greeting:false,eyebrow:"Weather station"}}:{})});
+      el.dataset.alignmentFixture=id;
+      el.style.setProperty("--harborline-font-display","Georgia, serif");
+      el.hass={config:{time_zone:"UTC"},states:{"binary_sensor.fixture_station":{state:"on",attributes:{}},"sensor.fixture_battery":{state:"57.0",attributes:{unit_of_measurement:"%"}}}};
+    }
+  }
   if (location.pathname === "/inline-status") {
     const heading = header({
       title: "Example conditions",
       status_items: [
-        { entity: "binary_sensor.fixture_station", presentation: "binary", label: "Station", on_label: "online", off_label: "offline" },
+        { entity: "binary_sensor.fixture_station", presentation: "binary", label: "Station", on_label: "online", off_label: "offline", color_state: true },
+        { entity: "binary_sensor.fixture_default", presentation: "binary", label: "Default" },
         { entity: "sensor.fixture_battery", presentation: "value", icon: "mdi:battery", label: "Battery" },
+        { entity: "sensor.fixture_formatted", presentation: "value", precision: 0, suffix:"battery" },
       ],
       slots: {status: {type: "tile", name: "Native fallback", entity: "sensor.fixture_temp"}},
       drawer: {id: "example-inline", title: "Readings", trigger_label: "Read details", trigger_style: "inline", icon: "mdi:white-balance-sunny", card: {type: "button", name: "Nested action"}}
     });
+    heading.style.setProperty("--success-color","#16833a");
+    heading.style.setProperty("--warning-color","#a96500");
+    heading.style.setProperty("--secondary-text-color","#455566");
     heading.hass = { states: {
       "binary_sensor.fixture_station": {state: "on", attributes: {}},
-      "sensor.fixture_battery": {state: "57", attributes: {unit_of_measurement: "%"}},
+      "binary_sensor.fixture_default": {state: "on", attributes: {}},
+      "sensor.fixture_battery": {state: "57.0", attributes: {unit_of_measurement: "%"}},
+      "sensor.fixture_formatted": {state: "57.0", attributes: {unit_of_measurement: "%"}},
     }};
   }
   if (location.pathname === "/activity-missing") {
@@ -254,6 +282,80 @@ try {
           );
         }
         // Shared heading status, inline trigger, and safe-area geometry with the current theme.
+        await page.goto(`http://127.0.0.1:${address.port}/status-alignment`);
+        const byAlignment = (id: string) =>
+          page.locator(`harborline-header[data-alignment-fixture="${id}"]`);
+        for (const id of [
+          "default",
+          "center",
+          "baseline",
+          "clock-center",
+          "clock-baseline",
+        ]) {
+          await byAlignment(id)
+            .getByText("57% battery", { exact: true })
+            .waitFor();
+          await byAlignment(id)
+            .getByRole("button", { name: "Inspect" })
+            .waitFor();
+        }
+        for (const cardWidth of viewport.width > 700
+          ? [340, Math.min(1065, viewport.width - 20)]
+          : [320, viewport.width - 16]) {
+          for (const el of await page
+            .locator("harborline-header[data-alignment-fixture]")
+            .all())
+            await el.evaluate((el, cardWidth) => {
+              (el as HTMLElement).style.width = cardWidth + "px";
+            }, cardWidth);
+          const geometries = await verifyHeaderStatusAlignment(
+            byAlignment("default"),
+            byAlignment("baseline"),
+            {
+              wide: cardWidth > 650,
+              label: `${viewport.width}/${cardWidth} ${colorScheme}`,
+            },
+          );
+          assert.deepEqual(
+            await statusBaselineGeometry(byAlignment("center")),
+            geometries.center,
+            "Explicit center and default are identical",
+          );
+          assert.deepEqual(
+            await statusBaselineGeometry(byAlignment("clock-center")),
+            await statusBaselineGeometry(byAlignment("clock-baseline")),
+            "Clock header ignores plain status alignment",
+          );
+          console.log(
+            "PASS status baseline",
+            viewport.width,
+            cardWidth,
+            colorScheme,
+            JSON.stringify({
+              center:
+                geometries.center.titleBaseline -
+                geometries.center.statusBaselines[0],
+              baseline:
+                geometries.baseline.titleBaseline -
+                geometries.baseline.statusBaselines[0],
+              inline: geometries.baseline.inSameRow,
+              font: geometries.baseline.font,
+            }),
+          );
+          const proofRoot = process.env.HARBORLINE_VISUAL_ARTIFACTS;
+          if (proofRoot && viewport.width === 1440) {
+            await mkdir(proofRoot, { recursive: true });
+            for (const mode of ["default", "baseline"])
+              await byAlignment(mode).screenshot({
+                path: resolve(
+                  proofRoot,
+                  `status-alignment-${mode}-${cardWidth}-${colorScheme}.png`,
+                ),
+                animations: "disabled",
+              });
+          }
+        }
+
         await page.goto(`http://127.0.0.1:${address.port}/inline-status`);
         const readouts = page.locator("harborline-header").filter({
           has: page.getByRole("heading", {
@@ -263,8 +365,26 @@ try {
         });
         await readouts.getByText("Station online", { exact: true }).waitFor();
         assert.equal(
-          await readouts.getByText("Battery 57%", { exact: true }).count(),
+          await readouts.getByText("Battery 57.0%", { exact: true }).count(),
           1,
+        );
+        assert.equal(
+          await readouts.getByText("57% battery", { exact: true }).count(),
+          1,
+        );
+        const active = readouts
+          .locator(".page-heading-status-item")
+          .filter({ hasText: "Station online" });
+        const passive = readouts
+          .locator(".page-heading-status-item")
+          .filter({ hasText: "Default on" });
+        assert.equal(
+          await active.evaluate((el) => getComputedStyle(el).color),
+          "rgb(22, 131, 58)",
+        );
+        assert.equal(
+          await passive.evaluate((el) => getComputedStyle(el).color),
+          "rgb(69, 85, 102)",
         );
         await readouts
           .getByRole("button", { name: "Native fallback" })
@@ -317,6 +437,8 @@ try {
                 state: "unavailable",
                 attributes: {},
               },
+              "sensor.fixture_formatted": { state: "unknown", attributes: {} },
+              "binary_sensor.fixture_default": { state: "off", attributes: {} },
             },
           };
           el.setAttribute(
@@ -331,6 +453,12 @@ try {
         assert.equal(
           await readouts
             .getByText("Battery unavailable", { exact: true })
+            .count(),
+          1,
+        );
+        assert.equal(
+          await readouts
+            .getByText("battery unavailable", { exact: true })
             .count(),
           1,
         );

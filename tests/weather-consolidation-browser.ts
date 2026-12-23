@@ -311,11 +311,14 @@ export async function checkWeatherParityLayout(
                 throw Error("Read-only parity fixture");
               },
             } as unknown as HomeAssistant;
+            const observation = hass.states[weather];
+            if (!observation) throw Error("Missing weather typography fixture");
             const mount = (
               id: string,
               tag: string,
               width: number,
               flags: object,
+              temperature?: number,
             ) => {
               const card = document.createElement(tag) as LovelaceCard;
               card.id = id;
@@ -326,13 +329,40 @@ export async function checkWeatherParityLayout(
                 ambient_motion: false,
                 ...flags,
               });
-              card.hass = hass;
+              card.hass =
+                temperature === undefined
+                  ? hass
+                  : {
+                      ...hass,
+                      states: {
+                        ...hass.states,
+                        [weather]: {
+                          ...observation,
+                          attributes: {
+                            ...observation.attributes,
+                            temperature,
+                            apparent_temperature: temperature,
+                          },
+                        },
+                      },
+                    };
               host.append(card);
             };
             for (const width of viewport === 1366
               ? [284, 344, 464]
               : [viewport]) {
-              mount("weather-" + width, "harborline-weather", width, {});
+              mount("weather-" + width, "harborline-weather", width, {
+                ambient_motion: true,
+              });
+              for (const temperature of [104.8, -10.2]) {
+                mount(
+                  "weather-long-" + width + "-" + temperature,
+                  "harborline-weather",
+                  width,
+                  { ambient_motion: true },
+                  temperature,
+                );
+              }
             }
             mount(
               "weather-no-range",
@@ -379,8 +409,26 @@ export async function checkWeatherParityLayout(
             const group = range?.parentElement;
             const text = wind.getBoundingClientRect();
             const shell = root.querySelector("ha-card")!;
+            const primary = root.querySelector<HTMLElement>(".wx-main-temp")!;
+            const temperatureText = document.createRange();
+            temperatureText.selectNodeContents(primary);
+            const primaryBounds = primary.getBoundingClientRect();
+            const temperatureBounds = temperatureText.getBoundingClientRect();
+            const type = getComputedStyle(primary);
+            const art = root.querySelector(".wx-hero-visual");
+            const width = card.getBoundingClientRect().width;
             return {
               id: card.id,
+              width,
+              temperatureSize: parseFloat(type.fontSize),
+              temperatureWeight: type.fontWeight,
+              temperatureFamily: type.fontFamily,
+              temperatureFits:
+                primary.scrollWidth <= primary.clientWidth + 1 &&
+                temperatureBounds.right <= primaryBounds.right + 1 &&
+                (!art ||
+                  temperatureBounds.right <=
+                    art.getBoundingClientRect().left + 1),
               range: Boolean(range),
               grouping: Boolean(
                 group?.classList.contains("wx-condition-summary") &&
@@ -435,6 +483,27 @@ export async function checkWeatherParityLayout(
             "Identical displayed apparent values must be hidden",
           );
           assert(row.bounds, "Wind must not clip");
+          assert.equal(
+            row.temperatureWeight,
+            "400",
+            "Regular primary display type",
+          );
+          assert.match(
+            row.temperatureFamily,
+            /serif|Baskerville|Palatino|Georgia/i,
+          );
+          assert(
+            row.temperatureFits,
+            "Temperature and unit fit the available reading/art column: " +
+              JSON.stringify(row),
+          );
+          if (!row.id.startsWith("weather-long-")) {
+            const intendedSize = Math.min(67, Math.max(39, row.width * 0.15));
+            assert(
+              Math.abs(row.temperatureSize - intendedSize) < 1.1,
+              "Adaptive reference temperature size: " + JSON.stringify(row),
+            );
+          }
           if (row.id === "weather-no-range")
             assert(
               row.windMetric,
