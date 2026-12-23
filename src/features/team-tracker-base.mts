@@ -1,17 +1,12 @@
-import {
-  entity,
-  flag,
-  form,
-  mapRows,
-  normalizedEditor,
-  teamColorFields,
-  text,
-} from "../ui/editor-schema.mjs";
 // Shared Team Tracker behavior. Importing this does not register picker entries or public tags.
 import { escapeHtml as html } from "../ui/markup.mjs";
 import { isEntityId as entityId } from "../entity-id.mjs";
 import { composedElements } from "../ui/chrome.mjs";
-import { hockeyDetails, hockeyStylesheet } from "./hockey-presentation.mjs";
+import {
+  hockeyDetails,
+  hockeyStylesheet,
+  liveStatusLabel,
+} from "./hockey-presentation.mjs";
 import {
   HarborlineCard,
   homeAsset,
@@ -39,36 +34,21 @@ export interface TeamGame {
   teams?: TeamMark[];
   separator?: string;
 }
-export class NavyTeamTracker extends HarborlineCard {
+export class HarborlineTeamPresentation extends HarborlineCard {
   declare pillGridItem: HTMLElement;
   declare failedLogos: Set<string>;
   declare scoreboardDetailsStyled: boolean;
   static stylesheet = "__HARBORLINE_CSS__home-03.css__";
   static rows = 1;
-  static getConfigForm() {
-    return form(
-      [
-        text("title"),
-        entity("entity", ["sensor"], true),
-        flag("start_row"),
-        ...teamColorFields(),
-      ],
-      { entity: "Team Tracker sensor" },
-    );
-  }
-  static getEditorAdapters() {
-    return [mapRows(["color_overrides"], "abbreviation", "color")];
-  }
-  static getConfigElement() {
-    return normalizedEditor(this.getConfigForm(), this.getEditorAdapters());
-  }
   static getStubConfig() {
     return { entity: "" };
   }
   setConfig(cfg) {
     this.toggleAttribute(
       "native-pill-width",
-      cfg.presentation === "auto" || cfg.grid_options?.columns === 6,
+      cfg.presentation === "auto" ||
+        cfg.presentation === "pill" ||
+        cfg.grid_options?.columns === 6,
     );
     super.setConfig(cfg);
     this.updatePillRow();
@@ -302,17 +282,27 @@ export class NavyTeamTracker extends HarborlineCard {
           .join("<span>" + html(game.separator) + "</span>") +
         "</span>"
       : null;
-    const subtitle = [game.subtitle, game.clock].filter(Boolean).join(" · ");
+    const attributes = this.entity(this.cfg.entity)?.attributes ?? {};
+    const status = liveStatusLabel(this, game, attributes);
+    const subtitle = [game.subtitle, game.clock, status]
+      .filter(Boolean)
+      .join(" · ");
     return this.homeStatusPill("team-tracker", {
       title: game.title,
       titleVisual,
       subtitle,
+      disabled: this.cfg.show_details === false || game.teams?.length !== 2,
       glyph: '<ha-icon icon="mdi:' + glyph + '"></ha-icon>',
     });
   }
 
   activate(action) {
-    if (action === "team-tracker" && entityId(this.cfg?.entity, "sensor"))
+    if (
+      action === "team-tracker" &&
+      this.cfg.show_details !== false &&
+      entityId(this.cfg?.entity, "sensor") &&
+      this.game().teams?.length === 2
+    )
       this.open(action);
   }
 
@@ -358,19 +348,5 @@ export class NavyTeamTracker extends HarborlineCard {
         )
         .join(""),
     };
-  }
-}
-
-export function registerTeamTracker() {
-  const tag = "harborline-ui-home-team-tracker";
-  if (!customElements.get(tag)) customElements.define(tag, NavyTeamTracker);
-  window.customCards ??= [];
-  if (!window.customCards.some((card) => card.type === tag)) {
-    window.customCards.push({
-      type: tag,
-      name: "Navy Home · Team Tracker",
-      description: "Mobile game schedule and score pill.",
-      preview: true,
-    });
   }
 }

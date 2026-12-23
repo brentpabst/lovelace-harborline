@@ -121,12 +121,12 @@ export async function verifySecurityDeviceFixtures(
               const defs = [
                 [
                   "alarm",
-                  "harborline-ui-security-alarm-panel",
+                  "harborline-security-alarm",
                   { alarm_device: "panel-a" },
                 ],
                 [
                   "summary",
-                  "harborline-ui-home-security",
+                  "harborline-security-summary",
                   {
                     alarm_device: "panel-a",
                     groups: { doors: [{ device: "door-a" }] },
@@ -134,7 +134,7 @@ export async function verifySecurityDeviceFixtures(
                 ],
                 [
                   "entry",
-                  "harborline-ui-security-entry-points",
+                  "harborline-security-entry",
                   { groups: { locks: [{ device: "entry-a" }] } },
                 ],
                 [
@@ -145,7 +145,7 @@ export async function verifySecurityDeviceFixtures(
                 ["timeline", "harborline-security-timeline", timeline],
                 [
                   "heading",
-                  "harborline-page-heading",
+                  "harborline-header",
                   { title: "Fictional Security", slots: { actions: timeline } },
                 ],
               ] as const;
@@ -278,9 +278,9 @@ export async function verifySecurityDeviceFixtures(
           // Exercise actual DOM controls on all three presentations, not internal
           // submit methods. Every service is recorded in a fictional object.
           for (const [fixture, tag, compact] of [
-            ["lock-home", "harborline-ui-home-security", false],
-            ["lock-compact", "harborline-ui-home-security", true],
-            ["lock-entry", "harborline-ui-security-entry-points", false],
+            ["lock-home", "harborline-security-summary", false],
+            ["lock-compact", "harborline-security-summary", true],
+            ["lock-entry", "harborline-security-entry", false],
           ] as const) {
             await page.evaluate(
               ({ fixture, tag, compact }) => {

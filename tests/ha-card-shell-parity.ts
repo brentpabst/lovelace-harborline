@@ -21,7 +21,7 @@ export function shellParityView() {
         type: "grid",
         cards: [
           {
-            type: "custom:harborline-appliance-cycle-card",
+            type: "custom:harborline-appliances",
             kind: "washer",
             title: "Fixture washer",
             icon: "mdi:washing-machine",
@@ -175,7 +175,7 @@ export async function verifyCardShellParity(
     }
   });
   await page.goto(url.href);
-  const washer = page.locator("harborline-appliance-cycle-card");
+  const washer = page.locator("harborline-appliances");
   const shell = page.locator("harborline-card");
   for (const fixture of [washer, shell])
     await fixture.evaluate((el: HTMLElement) => {

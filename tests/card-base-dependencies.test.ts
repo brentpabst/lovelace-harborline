@@ -22,23 +22,20 @@ const built = (path: string) =>
 test("Climate and Security Entry register without unrelated Home tags", async () => {
   const { HarborlineCard } = await import(built("ui/lovelace-card.mjs"));
   await import(built("features/climate.mjs"));
-  assert.deepEqual(
-    [...registry.keys()],
-    ["harborline-ui-home-desktop-climate"],
-  );
-  const climate = registry.get("harborline-ui-home-desktop-climate")!;
+  assert.deepEqual([...registry.keys()], ["harborline-climate"]);
+  const climate = registry.get("harborline-climate")!;
   assert(Object.getPrototypeOf(climate) === HarborlineCard);
 
   await import(built("features/security-entry.mjs"));
   assert.deepEqual(
     [...registry.keys()],
     [
-      "harborline-ui-home-desktop-climate",
-      "harborline-ui-security-alarm-panel",
-      "harborline-ui-security-entry-points",
+      "harborline-climate",
+      "harborline-security-alarm",
+      "harborline-security-entry",
     ],
   );
-  const entry = registry.get("harborline-ui-security-entry-points")!;
+  const entry = registry.get("harborline-security-entry")!;
   assert(
     Object.getPrototypeOf(Object.getPrototypeOf(entry)) === HarborlineCard,
   );

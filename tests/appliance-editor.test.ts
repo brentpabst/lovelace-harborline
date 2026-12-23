@@ -25,7 +25,7 @@ Object.defineProperties(globalThis, {
   },
 });
 await import(new URL("../dist/features/appliances.mjs", import.meta.url).href);
-const card = registry.get("harborline-appliance-cycle-card");
+const card = registry.get("harborline-appliances");
 assert(card);
 
 test("appliance editor starts with kind and device and retains the explicit legacy status selector", () => {

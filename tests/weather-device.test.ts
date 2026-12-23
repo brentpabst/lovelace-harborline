@@ -363,11 +363,10 @@ const card = (tag: string) =>
         schema?: { name: string }[];
       }[];
     };
-    prototype: { cameraEntity(): string };
   };
 
-test("Trend type precedes device and changes exposed readings; camera device switching rebinds", () => {
-  const trend = card("harborline-weather-trend");
+test("Weather Details type precedes device and changes exposed readings", () => {
+  const trend = card("harborline-weather-details");
   for (const [presentation, included, excluded] of [
     ["wind", "wind_lull", "illuminance"],
     ["sky", "illuminance", "wind_gust"],
@@ -382,24 +381,7 @@ test("Trend type precedes device and changes exposed readings; camera device swi
     assert.ok(fields?.includes(included));
     assert.ok(!fields?.includes(excluded));
   }
-  const camera = card("harborline-ui-station-camera");
-  const { hass } = fixture();
-  assert.equal(camera.getConfigForm().schema[0].name, "device");
-  assert.equal(
-    camera.prototype.cameraEntity.call({ hass, cfg: { device: first } }),
-    id("camera_first", "camera"),
-  );
-  assert.equal(
-    camera.prototype.cameraEntity.call({ hass, cfg: { device: second } }),
-    id("camera_second", "camera"),
-  );
-  assert.equal(
-    camera.prototype.cameraEntity.call({
-      hass,
-      cfg: { device: second, entity: id("camera_first", "camera") },
-    }),
-    id("camera_first", "camera"),
-  );
+  assert(!registry.has("harborline-ui-station-camera"));
 });
 
 test("Current Weather's chosen station does not silently fall back to unrelated weather entity readings", () => {

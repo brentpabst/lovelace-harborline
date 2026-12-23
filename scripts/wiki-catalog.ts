@@ -1,3 +1,4 @@
+import { calendarChild } from "./calendar-child.ts";
 /** Public documentation metadata. Examples are deliberately fictional. */
 type Config = Record<string, unknown>;
 type DocCard = {
@@ -136,13 +137,13 @@ export const wikiCards: DocCard[] = [
     "card",
     "Harborline Card",
     "Layout and Home",
-    "A reusable surface for a native or installed third-party Lovelace card.",
+    "A reusable standard, accent, or pill surface for native and supported installed cards.",
     [
       "Choose a title, optional details/icon and the nested card configuration. The nested card owns its controls and data; the shell does not execute service calls or toggle entities.",
-      "Supported native child types are Tile, Button, Markdown, Entities, Entity, History Graph, Statistic, Sensor and Gauge. Installed custom child cards are optional; Harborline children are rejected to avoid recursion. This does not install any dependency.",
+      "Supported native child types include Picture Entity, Tile, Button, Markdown, Entities, Entity, History Graph, Statistic, Sensor and Gauge. Installed custom child cards are optional, including Calendar Card Pro for the accent calendar; Harborline children are rejected to avoid recursion. This does not install any dependency.",
       "The default padded content inset is suitable for most controls. Full-bleed retains header padding but extends the child to the shell edges. For example, Mini Graph Card can be installed separately and configured with group: false. See the [embedded-card guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/embedded-card.md) for the full example. If a child cannot load, the shell preserves its header and shows unavailable_text.",
       "Configure the optional drawer to show a nested Lovelace card. An optional compact trigger uses the drawer icon and shared theme controls. See the [configurable drawer guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/configurable-drawer.md).",
-      "Use details_entity for native more-info, or tap_action for same-origin navigation, more-info, or none; show_chevron: false places the action on the title. Critical-action confirmations belong to the child. The editor accepts the nested YAML object, not the child’s own visual editor.",
+      "Use details_entity for native more-info, or tap_action for native Assist, same-origin navigation, more-info, or none; show_chevron: false places the action on the title. Critical-action confirmations belong to the child. The editor accepts the nested YAML object, not the child’s own visual editor.",
     ],
     [
       shape("Native tile", {
@@ -159,6 +160,43 @@ export const wikiCards: DocCard[] = [
           tap_action: { action: "more-info" },
         },
       }),
+      shape("Assist pill", {
+        variant: "pill",
+        title: "Assist",
+        details: "Open Home Assistant Assist",
+        icon: "mdi:microphone",
+        tap_action: {
+          action: "assist",
+          pipeline_id: "preferred",
+          start_listening: false,
+        },
+      }),
+      shape("Accent calendar", {
+        variant: "accent",
+        title: "Coming up",
+        details: "Family calendar",
+        whole_card_action: true,
+        unavailable_text: "Calendar Card Pro unavailable",
+        card: calendarChild({ entity: id("calendar", "events") }),
+        drawer: {
+          id: "wiki-calendar",
+          title: "Calendar",
+          trigger_label: "View calendar",
+          card: calendarChild({ entity: id("calendar", "events") }, true),
+          unavailable_text: "Calendar Card Pro unavailable",
+        },
+      }),
+      shape("Native camera", {
+        title: "Station camera",
+        content_inset: "full-bleed",
+        card: {
+          type: "picture-entity",
+          entity: id("camera", "station_unavailable"),
+          show_name: false,
+          show_state: false,
+          camera_view: "live",
+        },
+      }),
       shape("Missing optional child", {
         title: "Temperature trend",
         details: "Last 24 hours",
@@ -172,8 +210,8 @@ export const wikiCards: DocCard[] = [
     ],
   ),
   card(
-    "page-heading",
-    "Page heading",
+    "header",
+    "Harborline Header",
     "Layout and Home",
     "Reusable view heading with optional clock, greeting, and native status/action slots.",
     [
@@ -203,52 +241,8 @@ export const wikiCards: DocCard[] = [
     ],
   ),
   card(
-    "ui-home-calendar",
-    "Calendar",
-    "Layout and Home",
-    "Coming-up calendar summary with grouped event dates and a larger agenda drawer.",
-    [
-      "Select one or more HA calendar entities; choose ordered rows for optional names and colors. The single entity field is the fallback when entities is empty.",
-      "days_to_show determines the queried agenda horizon (default 14 days); preview_days controls visible dates in the compact card (default 3 days). The drawer preserves full event grouping. All-day events do not require times.",
-      "Global show_time and show_location are opt-out defaults; per-calendar booleans override them. Only configured calendar data is read. Do not include private calendars or event text in shared YAML/screenshots.",
-    ],
-    [
-      shape("Calendar", {
-        title: "Coming up",
-        entities: [
-          {
-            entity: id("calendar", "events"),
-            name: "Demo calendar",
-            color: "#2f6894",
-            show_time: true,
-            show_location: false,
-          },
-        ],
-        days_to_show: 7,
-        whole_card_action: true,
-      }),
-    ],
-  ),
-  card(
-    "ui-home-assist",
-    "Assist",
-    "Layout and Home",
-    "Compact launcher for Home Assistant's native voice Assist.",
-    [
-      "Choose a supported Assist pipeline (preferred uses HA's preferred pipeline) and whether to start listening when opened.",
-      "Voice permissions, providers and Assist pipeline setup belong to Home Assistant; the card does not install or configure them. The example does not activate listening.",
-    ],
-    [
-      shape("Assist", {
-        title: "Assist",
-        pipeline_id: "preferred",
-        start_listening: false,
-      }),
-    ],
-  ),
-  card(
-    "ui-home-desktop-climate",
-    "Climate zones",
+    "climate",
+    "Harborline Climate",
     "Layout and Home",
     "Multi-zone thermostat readings, setpoints and HVAC modes.",
     [
@@ -279,8 +273,8 @@ export const wikiCards: DocCard[] = [
     ],
   ),
   card(
-    "ui-home-security",
-    "Security summary",
+    "security-summary",
+    "Harborline Security Summary",
     "Security",
     "Compact or full summary of configured alarm, doors, windows and locks.",
     controlNotes,
@@ -290,16 +284,16 @@ export const wikiCards: DocCard[] = [
     ],
   ),
   card(
-    "ui-security-alarm-panel",
-    "Alarm panel",
+    "security-alarm",
+    "Harborline Security Alarm",
     "Security",
     "Dedicated status panel for a configured alarm and supported native keypad.",
     controlNotes,
     [shape("Alarm", { title: "Alarm", ...secure })],
   ),
   card(
-    "ui-security-entry-points",
-    "Entry points",
+    "security-entry",
+    "Harborline Security Entry Points",
     "Security",
     "Grouped exterior entry states with attention filtering and guarded actions.",
     controlNotes,
@@ -314,7 +308,7 @@ export const wikiCards: DocCard[] = [
   ),
   card(
     "security-timeline",
-    "Security activity",
+    "Harborline Security Timeline",
     "Security",
     "Read-only, filtered Recorder timeline with event detail drawer.",
     [
@@ -325,7 +319,7 @@ export const wikiCards: DocCard[] = [
   ),
   card(
     "security-cameras",
-    "Security cameras",
+    "Harborline Security Cameras",
     "Security",
     "Multi-camera selector with optional automatic motion/detection priority.",
     [
@@ -356,31 +350,28 @@ export const wikiCards: DocCard[] = [
     ],
   ),
   card(
-    "ui-home-weather",
-    "Current Weather",
+    "weather",
+    "Harborline Weather",
     "Weather",
-    "Current conditions, brief outlook and optional local-station readings with compact mode.",
-    weatherNotes,
-    [
-      shape("Current Weather", weatherConfig),
-      shape("Compact", { ...weatherConfig, compact: true }),
-    ],
-  ),
-  card(
-    "ui-station-local",
-    "Station conditions",
-    "Weather",
-    "Current weather with detailed station readings, including humidity and pressure.",
+    "Current conditions and local-station readings in one card, with independently configured outlook, attributes and rain indicator.",
     [
       ...weatherNotes,
       ...stations,
-      "Humidity, dew point and sea-level pressure are text-only by default. Enable Show metric icons (show_metric_icons: true) in the visual editor for optional decorative icons; the same readings, units and pressure trend are retained.",
+      "show_outlook and show_attributes default true; show_rain_indicator defaults false. show_details defaults true; disable it on a dedicated Weather view with no redundant details action. Set show_metric_icons true for optional attribute icons.",
     ],
-    [shape("Station conditions", weatherConfig)],
+    [
+      shape("Current Weather", weatherConfig),
+      shape("Compact", { ...weatherConfig, compact: true }),
+      shape("Station conditions", {
+        ...weatherConfig,
+        show_details: false,
+        show_rain_indicator: true,
+      }),
+    ],
   ),
   card(
-    "weather-trend",
-    "Weather trend",
+    "weather-details",
+    "Harborline Weather Details",
     "Weather",
     "Wind/compass or sky and solar trend, selected by presentation.",
     [
@@ -397,8 +388,8 @@ export const wikiCards: DocCard[] = [
     ],
   ),
   card(
-    "ui-station-forecast",
-    "Station forecast",
+    "weather-forecast",
+    "Harborline Weather Forecast",
     "Weather",
     "Dedicated hourly or daily forecast from an HA weather provider.",
     [
@@ -410,8 +401,8 @@ export const wikiCards: DocCard[] = [
     ],
   ),
   card(
-    "ui-station-rain",
-    "Rain and lightning",
+    "weather-rain",
+    "Harborline Weather Rain & Lightning",
     "Weather",
     "Local rainfall, rain rate and lightning observations.",
     [
@@ -421,8 +412,8 @@ export const wikiCards: DocCard[] = [
     [shape("Rain and lightning", station)],
   ),
   card(
-    "ui-station-history",
-    "Station history",
+    "weather-history",
+    "Harborline Weather History",
     "Weather",
     "Station metric history and chart interaction.",
     [
@@ -432,24 +423,8 @@ export const wikiCards: DocCard[] = [
     [shape("History", station)],
   ),
   card(
-    "ui-station-camera",
-    "Station camera",
-    "Weather",
-    "Single camera preview for a configured HA camera.",
-    [
-      "Choose the camera device or explicit camera entity; this card uses native HA playback and its own unavailable fallback. It does not supply an external camera feed or fetch private camera URLs.",
-    ],
-    [
-      shape("Station camera", {
-        title: "Demo camera",
-        device: device("camera"),
-        entity: id("camera", "optional"),
-      }),
-    ],
-  ),
-  card(
-    "ui-home-weather-alert-banner",
-    "Weather alerts",
+    "weather-alerts",
+    "Harborline Weather Alerts",
     "Weather",
     "Conditional banner for a configured alert feed and/or local lightning observations.",
     [
@@ -464,30 +439,28 @@ export const wikiCards: DocCard[] = [
     ],
   ),
   card(
-    "ui-home-team-tracker",
-    "Team tracker",
+    "team-scoreboard",
+    "Harborline Team Scoreboard",
     "Sports",
-    "Compact Team Tracker game-state pill with game details.",
+    "Responsive Team Tracker scoreboard with card, pill or auto presentation and game details.",
     [
-      "Requires a configured sensor with compatible Team Tracker attributes. Logos, matchup, clocks and details come from the feed; no extra score fetching occurs. start_row requests a row break in a native Sections composition.",
-      "team_colors and optional explicit color_overrides control accent colors. The stored overrides are a map keyed by uppercase team abbreviation, while the visual editor presents rows.",
-    ],
-    [shape("Compact team", { ...team, team_colors: true })],
-  ),
-  card(
-    "ui-home-team-scoreboard",
-    "Team scoreboard",
-    "Sports",
-    "Full-size game scoreboard with optional game details drawer.",
-    [
-      "Requires the same compatible Team Tracker sensor as the compact pill. The card does not install the feed. Artwork and watch links depend on the configured feed and supported origins.",
+      "Requires a compatible Team Tracker sensor. The card does not install the feed. Artwork and watch links depend on the configured feed and supported origins.",
       "show_details toggles the supplemental display; team_colors and color_overrides adjust accent colors. The visual editor presents map entries as rows.",
     ],
-    [shape("Scoreboard", { title: "Demo game", ...team, show_details: true })],
+    [
+      shape("Scoreboard", {
+        title: "Demo game",
+        ...team,
+        show_details: true,
+        presentation: "card",
+      }),
+      shape("Compact team", { ...team, presentation: "pill" }),
+      shape("Auto", { ...team, presentation: "auto" }),
+    ],
   ),
   card(
-    "appliance-cycle-card",
-    "Appliance cycle",
+    "appliances",
+    "Harborline Appliances",
     "Appliances",
     "One reusable card for washers, dryers and dishwashers, with progress and detail/history views.",
     [
@@ -525,125 +498,6 @@ export const wikiCards: DocCard[] = [
       ];
     }),
   ),
-  card(
-    "ui-live-heading",
-    "Legacy live heading",
-    "Compatibility",
-    "Older Home heading with clock and greeting.",
-    [
-      "Prefer Page heading with clock configuration for new dashboards. Retains legacy YAML.",
-    ],
-    [
-      shape("Legacy heading", {
-        title: "Home",
-        sun_entity: id("sun", "daylight"),
-      }),
-    ],
-  ),
-  card(
-    "ui-home-section-title",
-    "Legacy section title",
-    "Compatibility",
-    "Older section-title component.",
-    [
-      "Use Home Assistant's native Heading or the shared Page heading for new layouts.",
-    ],
-    [
-      shape("Legacy section", {
-        title: "Section title",
-        subtitle: "Demo section",
-      }),
-    ],
-  ),
-  card(
-    "ui-station-heading",
-    "Legacy station heading",
-    "Compatibility",
-    "Older Weather title and optional station health readout.",
-    [
-      ...stations,
-      "For new dashboards use Page heading and its native status slot instead of a special page-level card.",
-    ],
-    [shape("Legacy station", { title: "Weather", ...station })],
-  ),
-  card(
-    "ui-security-navigation",
-    "Legacy security navigation",
-    "Compatibility",
-    "Older Security heading and nested activity launcher.",
-    [
-      "Use shared Page heading with an optional action slot for new layouts. Legacy nested activity configuration is preserved.",
-    ],
-    [
-      shape("Legacy security", {
-        activity: { type: "custom:harborline-security-timeline", ...activity },
-      }),
-    ],
-  ),
-  card(
-    "page",
-    "Legacy page presentation",
-    "Compatibility",
-    "Compatibility wrapper for older Home, Security, Weather, Appliances and Section headings.",
-    [
-      "Set presentation first. Remaining configuration belongs to the selected concrete card. Prefer the shared Page heading for new use.",
-    ],
-    [
-      shape("Home", { presentation: "home", title: "Home" }),
-      shape("Security", {
-        presentation: "security",
-        activity: { type: "custom:harborline-security-timeline", ...activity },
-      }),
-      shape("Weather", {
-        presentation: "weather",
-        title: "Weather",
-        ...station,
-      }),
-      shape("Appliances", { presentation: "appliances", title: "Appliances" }),
-      shape("Section", { presentation: "section", title: "Section title" }),
-    ],
-    {
-      home: "harborline-ui-live-heading",
-      security: "harborline-ui-security-navigation",
-      weather: "harborline-ui-station-heading",
-      appliances: "harborline-page-heading",
-      section: "harborline-ui-home-section-title",
-    },
-  ),
-  card(
-    "weather-feature",
-    "Weather presentation",
-    "Compatibility",
-    "Suite wrapper selecting Glimpse or Local weather.",
-    [
-      "Choose presentation first. Direct Current Weather and Station conditions cards are preferred for independent installation.",
-    ],
-    [
-      shape("Glimpse", { presentation: "glimpse", ...weatherConfig }),
-      shape("Local", { presentation: "local", ...weatherConfig }),
-    ],
-    {
-      glimpse: "harborline-ui-home-weather",
-      local: "harborline-ui-station-local",
-    },
-  ),
-  card(
-    "hockey-feature",
-    "Team presentation",
-    "Compatibility",
-    "Suite wrapper selecting compact Pill or full Card.",
-    [
-      "Choose presentation first; remaining fields follow the selected Team Tracker presentation. Use a direct card for independent installation.",
-    ],
-    [
-      shape("Pill", { presentation: "pill", ...team }),
-      shape("Card", { presentation: "card", ...team }),
-    ],
-    {
-      pill: "harborline-ui-home-team-tracker",
-      card: "harborline-ui-home-team-scoreboard",
-    },
-  ),
 ];
 export function wikiImageKey(tag: string, label: string) {
   return (
@@ -662,14 +516,10 @@ export const deviceQuickExamples: Record<
   { label: string; config: Config }[]
 > = Object.fromEntries(
   Object.entries({
-    "ui-home-weather": [{ entity: weather, station_device: device("station") }],
-    "ui-station-local": [
-      { entity: weather, station_device: device("station") },
-    ],
-    "ui-station-history": [{ station_device: device("station") }],
-    "ui-station-rain": [{ station_device: device("station") }],
-    "ui-station-heading": [{ station_device: device("station") }],
-    "weather-trend": [
+    weather: [{ entity: weather, station_device: device("station") }],
+    "weather-history": [{ station_device: device("station") }],
+    "weather-rain": [{ station_device: device("station") }],
+    "weather-details": [
       { presentation: "wind", station_device: device("station") },
       {
         presentation: "sky",
@@ -677,12 +527,9 @@ export const deviceQuickExamples: Record<
         sun_entity: id("sun", "daylight"),
       },
     ],
-    "ui-station-camera": [{ device: device("camera") }],
-    "ui-home-desktop-climate": [{ zones: [{ device: device("studio") }] }],
-    "ui-security-alarm-panel": [
-      { alarm_device: device("alarm"), read_only: true },
-    ],
-    "ui-home-security": [
+    climate: [{ zones: [{ device: device("studio") }] }],
+    "security-alarm": [{ alarm_device: device("alarm"), read_only: true }],
+    "security-summary": [
       {
         alarm_device: device("alarm"),
         groups: {
@@ -693,7 +540,7 @@ export const deviceQuickExamples: Record<
         read_only: true,
       },
     ],
-    "ui-security-entry-points": [
+    "security-entry": [
       {
         groups: {
           locks: [{ device: device("lock") }],
@@ -706,22 +553,10 @@ export const deviceQuickExamples: Record<
     "security-timeline": [
       { sources: [{ role: "door", device: device("entry") }] },
     ],
-    "appliance-cycle-card": ["washer", "dryer", "dishwasher"].map((kind) => ({
+    appliances: ["washer", "dryer", "dishwasher"].map((kind) => ({
       kind,
       device: device(kind),
     })),
-    "weather-feature": [
-      {
-        presentation: "glimpse",
-        entity: weather,
-        station_device: device("station"),
-      },
-      {
-        presentation: "local",
-        entity: weather,
-        station_device: device("station"),
-      },
-    ],
   }).map(([tag, examples]) => [
     "harborline-" + tag,
     examples.map((config) => {
@@ -746,8 +581,14 @@ export function nativeWikiViews() {
     .find((card) => card.tag === "harborline-card")!
     .examples.find((example) => example.label === "Native tile")!;
   const heading = wikiCards
-    .find((card) => card.tag === "harborline-page-heading")!
+    .find((card) => card.tag === "harborline-header")!
     .examples.find((example) => example.label === "Nested status and action")!;
+  const camera = wikiCards
+    .find((card) => card.tag === "harborline-card")!
+    .examples.find((example) => example.label === "Native camera")!;
+  const calendar = wikiCards
+    .find((card) => card.tag === "harborline-card")!
+    .examples.find((example) => example.label === "Accent calendar")!;
   return [
     {
       type: "panel",
@@ -761,7 +602,21 @@ export function nativeWikiViews() {
       path: "wiki-native-heading",
       title: "Synthetic heading",
       subview: true,
-      cards: [{ type: "custom:harborline-page-heading", ...heading.config }],
+      cards: [{ type: "custom:harborline-header", ...heading.config }],
+    },
+    {
+      type: "panel",
+      path: "wiki-native-camera",
+      title: "Synthetic camera",
+      subview: true,
+      cards: [{ type: "custom:harborline-card", ...camera.config }],
+    },
+    {
+      type: "panel",
+      path: "wiki-native-calendar",
+      title: "Synthetic calendar",
+      subview: true,
+      cards: [{ type: "custom:harborline-card", ...calendar.config }],
     },
   ];
 }

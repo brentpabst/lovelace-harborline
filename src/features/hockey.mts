@@ -1,7 +1,10 @@
 import {
+  choice,
   entity,
   flag,
   form,
+  mapRows,
+  normalizedEditor,
   teamColorFields,
   text,
 } from "../ui/editor-schema.mjs";
@@ -12,16 +15,16 @@ import {
   compactWidthHelper,
 } from "../ui/responsive-presentation.mjs";
 /* Desktop Team Tracker shares the mobile pill's data, logo validation and details dialog. */
-import { NavyTeamTracker as TeamTracker } from "./team-tracker-base.mjs";
+import { HarborlineTeamPresentation as TeamPresentation } from "./team-tracker-base.mjs";
 import {
   board,
   channels,
   hockeyStylesheet,
   liveStatus,
 } from "./hockey-presentation.mjs";
-class NavyTeamScoreboard extends TeamTracker {
+class HarborlineTeamScoreboard extends TeamPresentation {
   static stylesheet = hockeyStylesheet;
-  static extraStylesheets = [TeamTracker.stylesheet];
+  static extraStylesheets = [TeamPresentation.stylesheet];
 
   protected get responsivePresentation() {
     return (
@@ -33,14 +36,26 @@ class NavyTeamScoreboard extends TeamTracker {
   static cardSurface = true;
   static rows = 3;
   static getStubConfig() {
-    return { entity: "" };
+    return { entity: "", presentation: "card" };
+  }
+  static getEditorAdapters() {
+    return [mapRows(["color_overrides"], "abbreviation", "color")];
+  }
+  static getConfigElement() {
+    return normalizedEditor(this.getConfigForm(), this.getEditorAdapters());
   }
   static getConfigForm() {
     return form(
       [
         text("title"),
         entity("entity", ["sensor"], true),
+        choice("presentation", [
+          { value: "card", label: "Full scoreboard" },
+          { value: "pill", label: "Pill" },
+          { value: "auto", label: "Auto (allocated width)" },
+        ]),
         flag("show_details", true),
+        flag("start_row"),
         compactWidthField(),
         ...teamColorFields(),
       ],
@@ -51,12 +66,16 @@ class NavyTeamScoreboard extends TeamTracker {
       { compact_max_width: compactWidthHelper },
     );
   }
+  getCardSize() {
+    return this.cfg?.presentation === "pill" ||
+      (this.cfg?.presentation === "auto" && this.compact)
+      ? 1
+      : super.getCardSize();
+  }
   render() {
-    // Preserve disabled details in both presentations.
     if (
-      this.cfg.presentation === "auto" &&
-      this.compact &&
-      this.cfg.show_details !== false
+      this.cfg.presentation === "pill" ||
+      (this.cfg.presentation === "auto" && this.compact)
     )
       return super.render();
     const g = this.game(),
@@ -102,14 +121,16 @@ class NavyTeamScoreboard extends TeamTracker {
     );
   }
 }
-const tag = "harborline-ui-home-team-scoreboard";
-if (!customElements.get(tag)) customElements.define(tag, NavyTeamScoreboard);
+const tag = "harborline-team-scoreboard";
+if (!customElements.get(tag))
+  customElements.define(tag, HarborlineTeamScoreboard);
 window.customCards ??= [];
 if (!window.customCards.some((c) => c.type === tag))
   window.customCards.push({
     type: tag,
-    name: "Navy Home · Team Tracker scoreboard",
-    description: "Desktop game score, schedule, and team accents.",
+    name: "Harborline Team Scoreboard",
+    description:
+      "Game score, schedule, and team accents in full, pill, or responsive mode.",
     preview: true,
   });
-export type { NavyTeamScoreboard };
+export type { HarborlineTeamScoreboard };

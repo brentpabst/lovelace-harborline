@@ -163,6 +163,7 @@ interface PillOptions {
   tone?: string;
   alert?: string;
   alertLabel?: string;
+  disabled?: boolean;
 }
 interface ChoiceOptions {
   value: string | number;
@@ -238,6 +239,7 @@ export function pill(
     tone = "",
     alert = "",
     alertLabel = "",
+    disabled = false,
   }: PillOptions,
   icon: IconMarkup,
 ): string {
@@ -260,10 +262,11 @@ export function pill(
       alert +
       "</span>"
     : "";
-  const arrow =
-    '<span class="home-pill-arrow" aria-hidden="true">' +
-    icon("chevron") +
-    "</span>";
+  const arrow = disabled
+    ? ""
+    : '<span class="home-pill-arrow" aria-hidden="true">' +
+      icon("chevron") +
+      "</span>";
   return owner.action(
     action,
     '<span class="home-pill-icon" aria-hidden="true">' +
@@ -273,6 +276,7 @@ export function pill(
       badge +
       arrow,
     "pill home-status-pill",
+    disabled,
   );
 }
 export function drawer(

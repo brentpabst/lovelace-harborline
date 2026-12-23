@@ -1,11 +1,11 @@
 # Configurable drawer
 
-Harborline Card and Page Heading accept an optional `drawer`. No separate
+Harborline Card and Header accept an optional `drawer`. No separate
 Lovelace card, integration, or custom resource is required. Existing feature
 drawers share the same modal controller and keep their existing controls.
 
 ```yaml
-type: custom:harborline-page-heading
+type: custom:harborline-header
 title: Example
 slots:
   actions:
@@ -26,7 +26,7 @@ A link to this view ending in `#example-details` opens the same drawer. Set
 `trigger_label` for a visible button if you aren't using a native action.
 The visible trigger uses the shared theme control styling and, when set, the same optional MDI `icon` as the drawer heading. Set `trigger_style: inline` to opt into a transparent icon/label/chevron launcher; the original filled pill remains the default. Both have a minimum 44px hit target. Omitting the label creates no separate visible card or extra heading item. Closing before nested content finishes loading cancels that request and clears the matching URL fragment. A
 Harborline Card can also set `tap_action: { action: navigate, navigation_path:
-"#example-details" }` to make its normal header trigger open the drawer.
+"#example-details" }` to make its normal header trigger open the drawer. Set `whole_card_action: true` to activate the configured drawer from noninteractive outer surface; nested controls keep their own interactions. An external child such as Calendar Card Pro needs its separately installed resource.
 
 IDs must start with a lowercase letter and contain at most 64 lowercase
 letters, digits, underscores, or hyphens. Give each visible drawer a distinct
@@ -37,7 +37,7 @@ matching URL fragment. Changing views or disconnecting cleans up the modal.
 
 Use the ordinary child card schema in `drawer.card`. Supported native leaf
 types are Tile, Button, Markdown, Entities, Entity, History Graph, Statistic,
-Sensor and Gauge. Already installed custom cards can be used except Harborline
+Sensor, Gauge and Picture Entity. Already installed custom cards can be used except Harborline
 cards, to avoid recursive composition. If a configured card cannot load,
 the drawer stays available and shows `unavailable_text` or its default notice.
 Actions inside the child retain their own native behavior and confirmation

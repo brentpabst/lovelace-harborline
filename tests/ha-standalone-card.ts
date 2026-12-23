@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { mkdir, realpath } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { chromium } from "playwright";
+import type { LovelaceCard } from "../src/types.js";
 import {
-  currentWeatherArtifact,
   standaloneArtifacts,
   weatherArtifacts,
 } from "../scripts/package-card.ts";
@@ -23,15 +23,12 @@ const artifact = standaloneArtifacts.find(
 assert(artifact, "Select exactly one standalone test artifact");
 const route = process.env.HARBORLINE_TEST_ROUTE ?? "";
 assert.match(route, /^[a-z0-9-]+$/);
-const current = artifact === currentWeatherArtifact;
 const browser = await chromium.launch({
   executablePath: process.env.HARBORLINE_CHROMIUM || undefined,
 });
 try {
   const viewports =
-    artifact.tag === "harborline-card" ||
-    artifact.tag === "harborline-page-heading" ||
-    artifact.tag === "harborline-ui-station-camera"
+    artifact.tag === "harborline-card" || artifact.tag === "harborline-header"
       ? ([
           [390, "dark"],
           [390, "light"],
@@ -89,40 +86,13 @@ try {
     const card = cards.first();
     await card.waitFor({ state: "visible", timeout: 45000 });
     if (weatherArtifacts.some(({ tag }) => tag === artifact.tag)) {
-      const temp = card.locator(current ? ".wx-now .temp" : ".wx-main-temp");
+      const temp = card.locator(".wx-main-temp");
       await temp.waitFor({ state: "visible", timeout: 25000 });
       assert(
         Number.isFinite(Number.parseFloat(await temp.innerText())),
         "HA should supply a numeric weather reading",
       );
-    } else if (artifact.tag === "harborline-ui-home-calendar") {
-      await card
-        .getByText("Fixture calendar", { exact: true })
-        .first()
-        .waitFor();
-      await card.getByRole("button", { name: "View calendar" }).click();
-      const drawer = card.getByRole("dialog");
-      await drawer.waitFor();
-      await page.keyboard.press("Escape");
-      await drawer.waitFor({ state: "hidden" });
-    } else if (artifact.tag === "harborline-ui-home-assist") {
-      await page.evaluate(() =>
-        document.addEventListener(
-          "hass-action",
-          (event) => {
-            const action = (event as CustomEvent).detail.config.tap_action;
-            document.body.dataset.action = action.action;
-            document.body.dataset.listening = String(action.start_listening);
-            event.stopImmediatePropagation();
-          },
-          { capture: true, once: true },
-        ),
-      );
-      await card.getByRole("button", { name: /fixture assist/i }).click();
-      const body = page.locator("body");
-      assert.equal(await body.getAttribute("data-action"), "assist");
-      assert.equal(await body.getAttribute("data-listening"), "false");
-    } else if (artifact.tag === "harborline-ui-home-security") {
+    } else if (artifact.tag === "harborline-security-summary") {
       await card
         .getByText("Fixture security", { exact: true })
         .first()
@@ -131,17 +101,14 @@ try {
         .getByText(/Disarmed/)
         .first()
         .waitFor();
-    } else if (artifact.tag === "harborline-ui-security-entry-points") {
+    } else if (artifact.tag === "harborline-security-entry") {
       await card.getByText("Fixture door", { exact: true }).first().waitFor();
       await card.getByText("Unavailable", { exact: true }).first().waitFor();
       assert.equal(
         await card.locator(".entry-sensor-action button").count(),
         0,
       );
-    } else if (
-      artifact.tag === "harborline-ui-home-team-scoreboard" ||
-      artifact.tag === "harborline-ui-home-team-tracker"
-    ) {
+    } else if (artifact.tag === "harborline-team-scoreboard") {
       await card
         .getByRole("button", { name: /open game details|EXA vs EXB/i })
         .click();
@@ -149,13 +116,33 @@ try {
       await drawer.getByText("EXA", { exact: true }).first().waitFor();
       await page.keyboard.press("Escape");
       await drawer.waitFor({ state: "hidden" });
-    } else if (artifact.tag === "harborline-ui-home-weather-alert-banner") {
+      // Exercise the consolidated pill on the same real HA card and entity.
+      await card.evaluate((element) => {
+        const scoreboard = element as LovelaceCard;
+        scoreboard.setConfig({
+          entity: "sensor.harborline_example_scoreboard",
+          presentation: "auto",
+        });
+        scoreboard.style.inlineSize = "175px";
+      });
+      const pill = card.locator(".home-status-pill");
+      await pill.waitFor();
+      await pill.click();
+      await drawer.getByText("EXA", { exact: true }).first().waitFor();
+      await page.keyboard.press("Escape");
+      await drawer.waitFor({ state: "hidden" });
+      await card.evaluate((element) => {
+        (element as HTMLElement).style.inlineSize = "344px";
+      });
+      await card.locator(".scoreboard").waitFor();
+      assert.equal(await cards.count(), 1);
+    } else if (artifact.tag === "harborline-weather-alerts") {
       await card.getByRole("button", { name: /NWS alert active/ }).click();
       const drawer = card.getByRole("dialog", { name: "Weather alerts" });
       await drawer.waitFor();
       await page.keyboard.press("Escape");
       await drawer.waitFor({ state: "hidden" });
-    } else if (artifact.tag === "harborline-ui-station-history") {
+    } else if (artifact.tag === "harborline-weather-history") {
       const chart = card.getByRole("img", {
         name: "Temperature & dew point · last 24 hours",
       });
@@ -164,7 +151,7 @@ try {
       await card
         .getByRole("img", { name: "Temperature & dew point · last 6 hours" })
         .waitFor();
-    } else if (artifact.tag === "harborline-weather-trend") {
+    } else if (artifact.tag === "harborline-weather-details") {
       const chart = card.getByRole("img", { name: "Wind speed over 6 hours" });
       await chart.waitFor();
       assert.match(
@@ -174,77 +161,11 @@ try {
       assert.equal(await cards.count(), 2);
       const sky = cards.nth(1).locator(".wx-sky-grid");
       await sky.getByText("125 lx", { exact: true }).waitFor();
-    } else if (artifact.tag === "harborline-ui-station-camera") {
-      const frame = card.locator(".wx-camera-mount");
-      const native = frame.locator("hui-picture-entity-card");
-      const placeholder = native.locator("hui-image ha-camera-placeholder");
-      await placeholder.waitFor({ state: "attached" });
-      await frame.evaluate(async (mount) => {
-        const deadline = performance.now() + 5_000;
-        const size = (box?: DOMRect) =>
-          box && { x: box.x, y: box.y, w: box.width, h: box.height };
-        while (true) {
-          const target = mount.getBoundingClientRect();
-          const image = mount
-            .querySelector("hui-picture-entity-card")
-            ?.shadowRoot?.querySelector("hui-image");
-          const fallback = image?.shadowRoot?.querySelector(
-            "ha-camera-placeholder",
-          );
-          const area = fallback?.getBoundingClientRect();
-          const glyph = fallback?.shadowRoot
-            ?.querySelector("ha-svg-icon")
-            ?.getBoundingClientRect();
-          if (
-            area &&
-            glyph &&
-            target.width >= 100 &&
-            target.height >= 70 &&
-            glyph.width > 0 &&
-            glyph.height > 0 &&
-            Math.abs(target.width - area.width) < 4 &&
-            Math.abs(target.height - area.height) < 4 &&
-            Math.abs(target.x + target.width / 2 - glyph.x - glyph.width / 2) <
-              4 &&
-            Math.abs(
-              target.y + target.height / 2 - glyph.y - glyph.height / 2,
-            ) < 4
-          )
-            return;
-          if (performance.now() >= deadline)
-            throw Error(
-              "Native unavailable camera must fill the frame and show its entire centered glyph: " +
-                JSON.stringify({
-                  frame: size(target),
-                  native: size(image?.getBoundingClientRect()),
-                  placeholder: size(area),
-                  glyph: size(glyph),
-                }),
-            );
-          await new Promise<void>((resolve) =>
-            requestAnimationFrame(() => resolve()),
-          );
-        }
-      });
-      assert.equal(await native.locator("ha-camera-stream").count(), 0);
-      const missing = cards.nth(1);
-      await missing
-        .getByText("Choose a camera device or override the camera entity.")
-        .waitFor();
-      assert.equal(await missing.locator("hui-picture-entity-card").count(), 0);
-      await mkdir(".local/render-proof", { recursive: true });
-      await frame.screenshot({
-        path: resolve(
-          ".local/render-proof",
-          `station-camera-${width}-${colorScheme}.png`,
-        ),
-        animations: "disabled",
-      });
-    } else if (artifact.tag === "harborline-ui-station-rain") {
+    } else if (artifact.tag === "harborline-weather-rain") {
       const today = card.locator(".wx-rain-pair").getByText(/0\.31/);
       await today.waitFor();
       await card.getByText("No last-strike reading available").waitFor();
-    } else if (artifact.tag === "harborline-ui-station-forecast") {
+    } else if (artifact.tag === "harborline-weather-forecast") {
       await card.getByText("Next 24 hours", { exact: true }).waitFor();
       const forecast = card.locator(".wx-fcast-hourly li");
       await forecast.first().waitFor();
@@ -423,6 +344,91 @@ try {
         .getByRole("button", { name: "Fixture native shell" })
         .press("Space");
       await page.waitForURL((url) => url.hash === "#fixture-linked-content");
+      // The generic base also composes the former Assist and sky-camera cards.
+      await page.evaluate(() =>
+        document.addEventListener(
+          "hass-action",
+          (event) => {
+            const action = (event as CustomEvent).detail.config.tap_action;
+            document.body.dataset.action = action.action;
+            document.body.dataset.listening = String(action.start_listening);
+            event.stopImmediatePropagation();
+          },
+          { capture: true, once: true },
+        ),
+      );
+      const assist = cards.filter({ hasText: "Fixture Assist" });
+      assert.equal(await assist.count(), 1);
+      await assist.getByRole("button", { name: /fixture assist/i }).click();
+      const body = page.locator("body");
+      assert.equal(await body.getAttribute("data-action"), "assist");
+      assert.equal(await body.getAttribute("data-listening"), "false");
+      const camera = cards.filter({ hasText: "Standalone sky camera" });
+      assert.equal(await camera.count(), 1);
+      const frame = camera.locator(".embedded-card-content");
+      const native = frame.locator("hui-picture-entity-card");
+      const placeholder = native.locator("hui-image ha-camera-placeholder");
+      await placeholder.waitFor({ state: "attached" });
+      await frame.evaluate(async (mount) => {
+        const deadline = performance.now() + 5_000;
+        const size = (box?: DOMRect) =>
+          box && { x: box.x, y: box.y, w: box.width, h: box.height };
+        while (true) {
+          const target = mount.getBoundingClientRect();
+          const image = mount
+            .querySelector("hui-picture-entity-card")
+            ?.shadowRoot?.querySelector("hui-image");
+          const fallback = image?.shadowRoot?.querySelector(
+            "ha-camera-placeholder",
+          );
+          const area = fallback?.getBoundingClientRect();
+          const glyph = fallback?.shadowRoot
+            ?.querySelector("ha-svg-icon")
+            ?.getBoundingClientRect();
+          if (
+            area &&
+            glyph &&
+            target.width >= 100 &&
+            target.height >= 70 &&
+            glyph.width > 0 &&
+            glyph.height > 0 &&
+            Math.abs(target.width - area.width) < 4 &&
+            Math.abs(target.height - area.height) < 4 &&
+            Math.abs(target.x + target.width / 2 - glyph.x - glyph.width / 2) <
+              4 &&
+            Math.abs(
+              target.y + target.height / 2 - glyph.y - glyph.height / 2,
+            ) < 4
+          )
+            return;
+          if (performance.now() >= deadline)
+            throw Error(
+              "Native unavailable camera must fill the frame and show its entire centered glyph: " +
+                JSON.stringify({
+                  frame: size(target),
+                  native: size(image?.getBoundingClientRect()),
+                  placeholder: size(area),
+                  glyph: size(glyph),
+                }),
+            );
+          await new Promise<void>((resolve) =>
+            requestAnimationFrame(() => resolve()),
+          );
+        }
+      });
+      assert.equal(await native.locator("ha-camera-stream").count(), 0);
+      const missing = cards.filter({ hasText: "Fixture unassigned camera" });
+      assert.equal(await missing.count(), 1);
+      await missing.getByText("Choose a camera entity.").waitFor();
+      assert.equal(await missing.locator("hui-picture-entity-card").count(), 0);
+      await mkdir(".local/render-proof", { recursive: true });
+      await frame.screenshot({
+        path: resolve(
+          ".local/render-proof",
+          `station-camera-${width}-${colorScheme}.png`,
+        ),
+        animations: "disabled",
+      });
       const palette = await card.evaluate(async (host) => {
         await document.fonts.ready;
         const shell = host.shadowRoot?.querySelector("ha-card");
@@ -510,7 +516,7 @@ try {
           return shell && getComputedStyle(shell).borderTopLeftRadius !== "0px";
         }),
       );
-    } else if (artifact.tag === "harborline-page-heading") {
+    } else if (artifact.tag === "harborline-header") {
       await card.getByRole("heading", { name: "Standalone header" }).waitFor();
       const native = card.locator("hui-tile-card");
       await native.waitFor();
@@ -557,11 +563,11 @@ try {
         .waitFor();
       await configured.getByRole("button", { name: /close/i }).click();
       await configured.waitFor({ state: "hidden" });
-    } else if (artifact.tag === "harborline-ui-home-desktop-climate") {
+    } else if (artifact.tag === "harborline-climate") {
       const reading = card.locator(".desk-climate-reading");
       await reading.waitFor();
       assert.match(await reading.innerText(), /66/);
-    } else if (artifact.tag === "harborline-ui-security-alarm-panel") {
+    } else if (artifact.tag === "harborline-security-alarm") {
       await card
         .getByText("Alarm controls are read-only.", { exact: true })
         .waitFor();
@@ -569,7 +575,7 @@ try {
         await card.getByRole("button", { name: "Keypad" }).isDisabled(),
         true,
       );
-    } else if (artifact.tag === "harborline-appliance-cycle-card") {
+    } else if (artifact.tag === "harborline-appliances") {
       await card.getByText("Standalone washer", { exact: true }).waitFor();
       await card
         .getByRole("button", { name: "Open Standalone washer details" })
@@ -587,6 +593,7 @@ try {
         .filter((tag) => tag !== artifact.tag),
       "harborline-weather-feature",
       "harborline-page",
+      "harborline-hockey-feature",
     ];
     assert.deepEqual(
       await page.evaluate(
@@ -595,7 +602,7 @@ try {
       ),
       [],
     );
-    if (current) {
+    if (artifact.tag === "harborline-weather") {
       await card
         .getByRole("button", { name: "Weather details", exact: true })
         .click();

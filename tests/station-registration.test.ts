@@ -41,7 +41,7 @@ test("station conditions registers only its selected tag, without a weather edit
     syncSectionStyles: () => {},
     clearSectionStyles: () => {},
   };
-  const tag = "harborline-ui-station-local";
+  const tag = "harborline-weather";
   registerStationCards(options, tag);
   registerStationCards(options, tag);
   assert.deepEqual([...elements.keys()], [tag]);
@@ -53,9 +53,11 @@ test("station conditions registers only its selected tag, without a weather edit
   registerStationCards(options);
   assert.equal(
     elements.size,
-    7,
-    "full suite must still expose all seven station tags",
+    5,
+    "station registrar exposes only five canonical cards",
   );
-  assert.equal(browser.customCards.length, 7, "picker entries stay unique");
+  assert.equal(browser.customCards.length, 5, "picker entries stay unique");
   assert(!elements.has("harborline-ui-home-weather-editor"));
+  assert(!elements.has("harborline-ui-station-local"));
+  assert(!elements.has("harborline-weather-trend"));
 });

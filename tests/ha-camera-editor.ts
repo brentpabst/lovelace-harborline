@@ -5,7 +5,6 @@ import { resolve, sep } from "node:path";
 import { chromium } from "playwright";
 import { verifyApplianceEditor } from "./ha-appliance-editor.ts";
 import { verifyReadOnlyEditors } from "./ha-read-only-editors.ts";
-import { verifyCalendarEditor } from "./ha-calendar-editor.ts";
 import { verifyAllEditorForms } from "./ha-all-editor-forms.ts";
 import { verifyNativePicker } from "./ha-picker-previews.ts";
 
@@ -181,7 +180,6 @@ try {
   );
   await verifyApplianceEditor(page, dashboardUrl);
   await verifyReadOnlyEditors(page, dashboardUrl, route);
-  await verifyCalendarEditor(page, dashboardUrl, route);
   await verifyAllEditorForms(page, origin);
   await verifyNativePicker(page, dashboardUrl);
   await page.goto(dashboardUrl + "?edit=1");

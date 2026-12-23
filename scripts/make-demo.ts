@@ -1,3 +1,4 @@
+import { calendarChild } from "./calendar-child.ts";
 /** Author the self-contained fictional example without any Home Assistant export. */
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -40,7 +41,7 @@ const page = (title: string, ...sections: JsonObject[]): JsonObject => ({
   sections,
 });
 const titleOnlyHeading = (title: string) =>
-  place(card("harborline-page-heading", { title }));
+  place(card("harborline-header", { title }));
 
 export function makeDemo(): Demo {
   // The synthetic demo has no actual device registry. Bind each fictional
@@ -65,15 +66,16 @@ export function makeDemo(): Demo {
   const groups = { doors: [{ entity: contact, name: "Demo contact" }] };
   const weatherConfig = { entity: weather, nws, ...station };
   const bindings = {
-    observations: card("harborline-weather-feature", {
-      presentation: "local",
+    observations: card("harborline-weather", {
+      show_details: false,
+      show_rain_indicator: true,
       ...weatherConfig,
     }),
-    wind: card("harborline-weather-trend", {
+    wind: card("harborline-weather-details", {
       presentation: "wind",
       ...station,
     }),
-    washer: card("harborline-appliance-cycle-card", {
+    washer: card("harborline-appliances", {
       kind: "washer",
       title: "Demo washer",
       icon: "mdi:washing-machine",
@@ -88,16 +90,14 @@ export function makeDemo(): Demo {
       "Home",
       section(
         place(
-          card("harborline-page-heading", {
+          card("harborline-header", {
             title: "Home",
             clock: { greeting: true, sun_entity: eid("sun", "daylight") },
           }),
         ),
-        mobile(
-          card("harborline-ui-home-weather-alert-banner", { nws, ...station }),
-        ),
+        mobile(card("harborline-weather-alerts", { nws, ...station })),
         place(
-          card("harborline-ui-home-security", {
+          card("harborline-security-summary", {
             title: "Security",
             responsive: true,
             read_only: true,
@@ -106,37 +106,55 @@ export function makeDemo(): Demo {
           }),
         ),
         place(
-          card("harborline-weather-feature", {
+          card("harborline-weather", {
             title: "Weather",
-            presentation: "glimpse",
             responsive: true,
             details_path: "/lovelace-harborline/weather",
             ...weatherConfig,
           }),
         ),
         mobile(
-          card("harborline-ui-home-assist", {
-            pipeline_id: "preferred",
-            start_listening: false,
+          card("harborline-card", {
+            variant: "pill",
+            title: "Assist",
+            details: "Open Home Assistant Assist",
+            icon: "mdi:microphone",
+            tap_action: {
+              action: "assist",
+              pipeline_id: "preferred",
+              start_listening: false,
+            },
           }),
           6,
         ),
         place(
-          card("harborline-ui-home-calendar", {
+          card("harborline-card", {
+            variant: "accent",
             title: "Demo calendar",
-            days_to_show: 2,
-            entities: [eid("calendar", "events")],
+            details: "Family calendar",
             whole_card_action: true,
+            unavailable_text: "Calendar Card Pro unavailable",
+            card: calendarChild({ entities: [eid("calendar", "events")] }),
+            drawer: {
+              id: "demo-calendar",
+              title: "Demo calendar",
+              trigger_label: "View calendar",
+              unavailable_text: "Calendar Card Pro unavailable",
+              card: calendarChild(
+                { entities: [eid("calendar", "events")] },
+                true,
+              ),
+            },
           }),
         ),
         wide(
-          card("harborline-ui-home-desktop-climate", {
+          card("harborline-climate", {
             title: "Demo climate",
             zones: [{ entity: eid("climate", "studio"), label: "Demo zone" }],
           }),
         ),
         place(
-          card("harborline-hockey-feature", {
+          card("harborline-team-scoreboard", {
             presentation: "auto",
             title: "Demo game",
             entity: eid("sensor", "scoreboard"),
@@ -148,7 +166,7 @@ export function makeDemo(): Demo {
       "Security",
       section(
         place(
-          card("harborline-page-heading", {
+          card("harborline-header", {
             title: "Security",
             slots: {
               actions: card("harborline-security-timeline", {
@@ -160,14 +178,14 @@ export function makeDemo(): Demo {
           }),
         ),
         place(
-          card("harborline-ui-security-alarm-panel", {
+          card("harborline-security-alarm", {
             alarm,
             groups,
             read_only: true,
           }),
         ),
         place(
-          card("harborline-ui-security-entry-points", {
+          card("harborline-security-entry", {
             groups,
             read_only: true,
           }),
@@ -184,7 +202,7 @@ export function makeDemo(): Demo {
       "Weather",
       section(
         place(
-          card("harborline-page-heading", {
+          card("harborline-header", {
             title: "Weather",
             sections_style: "even-gutters",
             slots: {
@@ -201,26 +219,36 @@ export function makeDemo(): Demo {
         place({ $binding: "observations" }),
         place({ $binding: "wind" }),
         place(
-          card("harborline-ui-station-forecast", {
+          card("harborline-weather-forecast", {
             entity: weather,
             period: "hourly",
           }),
         ),
         place(
-          card("harborline-ui-station-forecast", {
+          card("harborline-weather-forecast", {
             entity: weather,
             period: "daily",
           }),
         ),
-        place(card("harborline-ui-station-rain", station)),
+        place(card("harborline-weather-rain", station)),
         place(
-          card("harborline-weather-trend", { presentation: "sky", ...station }),
+          card("harborline-weather-details", {
+            presentation: "sky",
+            ...station,
+          }),
         ),
-        place(card("harborline-ui-station-history", station)),
+        place(card("harborline-weather-history", station)),
         place(
-          card("harborline-ui-station-camera", {
+          card("harborline-card", {
             title: "Optional demo station camera",
-            entity: eid("camera", "optional"),
+            content_inset: "full-bleed",
+            card: {
+              type: "picture-entity",
+              entity: eid("camera", "optional"),
+              camera_view: "live",
+              show_name: false,
+              show_state: false,
+            },
           }),
         ),
       ),
@@ -231,7 +259,7 @@ export function makeDemo(): Demo {
         titleOnlyHeading("Appliances"),
         place({ $binding: "washer" }),
         place(
-          card("harborline-appliance-cycle-card", {
+          card("harborline-appliances", {
             kind: "dryer",
             title: "Demo dryer",
             icon: "mdi:tumble-dryer",
@@ -240,7 +268,7 @@ export function makeDemo(): Demo {
           }),
         ),
         place(
-          card("harborline-appliance-cycle-card", {
+          card("harborline-appliances", {
             kind: "dishwasher",
             title: "Demo dishwasher",
             icon: "mdi:dishwasher",

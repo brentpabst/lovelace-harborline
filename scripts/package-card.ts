@@ -8,62 +8,49 @@ import { root, runningAsScript } from "./release-model.ts";
 
 const deviceDiscoveryFiles = ["device-entities.mjs", "entity-id.mjs"] as const;
 
-export const currentWeatherArtifact = {
-  entry: "card-entries/current-weather.mjs",
-  file: "harborline-current-weather.zip",
-  tag: "harborline-ui-home-weather",
-  files: [
-    "LICENSE",
-    "assets/dashboard/styles/cards/base-refined.css",
-    "assets/dashboard/styles/cards/card-surface-v3.css",
-    "assets/dashboard/styles/cards/current-weather-day-night.css",
-    "assets/dashboard/styles/cards/weather-ambient-glimpse-hit.css",
-    "assets/dashboard/weather-ambient.js",
-    "card-entries/current-weather.mjs",
-    ...deviceDiscoveryFiles,
-    "features/current-weather.mjs",
-    "features/weather-device-roles.mjs",
-    "features/weather-factory.mjs",
-    "styles/drawers.css",
-    "styles/theme.css",
-    "ui/assets.mjs",
-    "ui/editor-schema.mjs",
-    "ui/chrome.mjs",
-    "ui/drawers.mjs",
-    "ui/lovelace-card.mjs",
-    "ui/responsive-presentation.mjs",
-    "ui/markup.mjs",
-  ],
-} as const;
+const weatherCommonFiles = [
+  "LICENSE",
+  "assets/dashboard/styles/cards/base-refined.css",
+  "assets/dashboard/styles/cards/card-surface-v3.css",
+  "assets/dashboard/styles/cards/current-weather-day-night.css",
+  "assets/dashboard/styles/cards/weather-ambient-glimpse-hit.css",
+  "assets/dashboard/weather-ambient.js",
+  ...deviceDiscoveryFiles,
+  "features/current-weather.mjs",
+  "features/weather-device-roles.mjs",
+  "features/weather-factory.mjs",
+  "styles/drawers.css",
+  "styles/theme.css",
+  "ui/assets.mjs",
+  "ui/editor-schema.mjs",
+  "ui/chrome.mjs",
+  "ui/drawers.mjs",
+  "ui/lovelace-card.mjs",
+  "ui/responsive-presentation.mjs",
+  "ui/markup.mjs",
+] as const;
 
 export const stationWeatherArtifact = {
   entry: "card-entries/station-weather.mjs",
-  file: "harborline-station-weather.zip",
-  tag: "harborline-ui-station-local",
+  file: "harborline-weather.zip",
+  tag: "harborline-weather",
   files: [
-    ...currentWeatherArtifact.files.filter(
-      (file) => file !== currentWeatherArtifact.entry,
-    ),
+    ...weatherCommonFiles,
     "card-entries/station-weather.mjs",
     "card-entries/station-register.mjs",
     "features/station-weather.mjs",
     "assets/dashboard/styles/cards/weather-station-tooltip-colors.css",
-    "assets/dashboard/styles/cards/page-heading-type.css",
     "recorder-history.mjs",
   ],
 } as const;
 
-export const weatherArtifacts = [
-  currentWeatherArtifact,
-  stationWeatherArtifact,
-] as const;
+export const weatherArtifacts = [stationWeatherArtifact] as const;
 
 const stationCatalog = [
-  ["station-rain", "harborline-ui-station-rain"],
-  ["station-forecast", "harborline-ui-station-forecast"],
-  ["station-history", "harborline-ui-station-history"],
-  ["station-camera", "harborline-ui-station-camera"],
-  ["weather-trend", "harborline-weather-trend"],
+  ["station-rain", "harborline-weather-rain"],
+  ["station-forecast", "harborline-weather-forecast"],
+  ["station-history", "harborline-weather-history"],
+  ["weather-trend", "harborline-weather-details"],
 ] as const;
 export const weatherBrowserArtifacts = [
   ...weatherArtifacts,
@@ -71,7 +58,7 @@ export const weatherBrowserArtifacts = [
     const entry = `card-entries/${name}.mjs`;
     return {
       entry,
-      file: `harborline-${name}.zip`,
+      file: `${tag}.zip`,
       tag,
       files: [
         ...stationWeatherArtifact.files.filter(
@@ -107,7 +94,7 @@ export const cameraArtifact = {
 } as const;
 export const activityArtifact = {
   entry: "features/activity.mjs",
-  file: "harborline-security-activity.zip",
+  file: "harborline-security-timeline.zip",
   tag: "harborline-security-timeline",
   files: [
     ...sharedSecurityAssets,
@@ -128,13 +115,13 @@ const sharedDeviceAssets = [
 export const climateArtifact = {
   entry: "features/climate.mjs",
   file: "harborline-climate.zip",
-  tag: "harborline-ui-home-desktop-climate",
+  tag: "harborline-climate",
   files: [...sharedDeviceAssets, "device-entities.mjs", "features/climate.mjs"],
 } as const;
 
 export const securityDeviceArtifacts = [
-  ["security-alarm", "harborline-ui-security-alarm-panel"],
-  ["security-entry", "harborline-ui-security-entry-points"],
+  ["security-alarm", "harborline-security-alarm"],
+  ["security-entry", "harborline-security-entry"],
 ].map(([name, tag]) => {
   const entry = `card-entries/${name}.mjs`;
   return {
@@ -153,16 +140,7 @@ export const securityDeviceArtifacts = [
 });
 
 export const hockeyArtifacts = [
-  [
-    "hockey-scoreboard",
-    "features/hockey.mjs",
-    "harborline-ui-home-team-scoreboard",
-  ],
-  [
-    "team-tracker",
-    "card-entries/team-tracker.mjs",
-    "harborline-ui-home-team-tracker",
-  ],
+  ["team-scoreboard", "features/hockey.mjs", "harborline-team-scoreboard"],
 ].map(([name, entry, tag]) => ({
   entry,
   tag,
@@ -177,8 +155,8 @@ export const hockeyArtifacts = [
 
 export const applianceArtifact = {
   entry: "features/appliances.mjs",
-  file: "harborline-appliance-cycle.zip",
-  tag: "harborline-appliance-cycle-card",
+  file: "harborline-appliances.zip",
+  tag: "harborline-appliances",
   files: [
     ...sharedSecurityAssets,
     ...deviceDiscoveryFiles,
@@ -192,24 +170,8 @@ export const applianceArtifact = {
 
 export const homeArtifacts = [
   {
-    entry: "features/calendar.mjs",
-    tag: "harborline-ui-home-calendar",
-    file: "harborline-calendar.zip",
-    files: [
-      ...sharedDeviceAssets,
-      "features/calendar.mjs",
-      "assets/dashboard/styles/cards/calendar-swoosh.css",
-    ],
-  },
-  {
-    entry: "features/assist.mjs",
-    tag: "harborline-ui-home-assist",
-    file: "harborline-assist.zip",
-    files: [...sharedDeviceAssets, "features/assist.mjs"],
-  },
-  {
     entry: "card-entries/security-summary.mjs",
-    tag: "harborline-ui-home-security",
+    tag: "harborline-security-summary",
     file: "harborline-security-summary.zip",
     files: [
       ...sharedDeviceAssets,
@@ -221,12 +183,10 @@ export const homeArtifacts = [
   },
   {
     entry: "card-entries/weather-alerts.mjs",
-    tag: "harborline-ui-home-weather-alert-banner",
+    tag: "harborline-weather-alerts",
     file: "harborline-weather-alerts.zip",
     files: [
-      ...currentWeatherArtifact.files.filter(
-        (file) => file !== currentWeatherArtifact.entry,
-      ),
+      ...weatherCommonFiles,
       "card-entries/weather-alerts.mjs",
       "features/weather-alerts.mjs",
       "weather-reading.mjs",
@@ -236,8 +196,8 @@ export const homeArtifacts = [
 
 export const headingArtifact = {
   entry: "ui/page-heading.mjs",
-  tag: "harborline-page-heading",
-  file: "harborline-page-heading.zip",
+  tag: "harborline-header",
+  file: "harborline-header.zip",
   files: [
     "LICENSE",
     "ui/page-heading.mjs",

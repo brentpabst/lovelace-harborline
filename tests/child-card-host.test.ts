@@ -166,13 +166,20 @@ test("a generic card can mount native markup and installed third-party controls 
       asHelpers((config) => {
         configTypes.push(String(config.type));
         return card(
-          config.type === "markdown" ? "hui-markdown-card" : "mini-graph-card",
+          String(config.type).startsWith("custom:")
+            ? String(config.type).slice(7)
+            : "hui-" + config.type + "-card",
         );
       }),
   };
-  const host = new ChildCardHost(container, ["markdown"], platform, {
-    allowInstalledCustom: true,
-  });
+  const host = new ChildCardHost(
+    container,
+    ["markdown", "picture-entity", "custom:harborline-calendar"],
+    platform,
+    {
+      allowInstalledCustom: true,
+    },
+  );
   assert.equal(
     await host.setConfig({ type: "custom:mini-graph-card" }),
     "mounted",
@@ -190,9 +197,52 @@ test("a generic card can mount native markup and installed third-party controls 
     (children[0] as Element | undefined)?.localName,
     "hui-markdown-card",
   );
-  assert.deepEqual(configTypes, ["custom:mini-graph-card", "markdown"]);
+  assert.equal(
+    await host.setConfig({ type: "picture-entity", entity: "camera.fixture" }),
+    "mounted",
+  );
+  assert.equal((children[0] as Element).localName, "hui-picture-entity-card");
+  assert.equal(
+    await host.setConfig({ type: "custom:harborline-calendar" }),
+    "unavailable",
+  );
+  assert.equal(
+    await host.setConfig({ type: "custom:harborline-header" }),
+    "unavailable",
+  );
+  assert.equal(
+    await host.setConfig({ type: "custom:calendar-card-pro" }),
+    "mounted",
+  );
+  assert.deepEqual(configTypes, [
+    "custom:mini-graph-card",
+    "markdown",
+    "picture-entity",
+    "custom:calendar-card-pro",
+  ]);
 });
 
+test("uninstalled Calendar Card Pro remains unavailable and never invokes card helpers", async () => {
+  const { container, children } = fixture();
+  const host = new ChildCardHost(
+    container,
+    ["picture-entity"],
+    {
+      customElements: { get: () => undefined },
+      loadCardHelpers: async () =>
+        assert.fail("Missing optional card must not invoke HA helpers"),
+    },
+    { allowInstalledCustom: true },
+  );
+  assert.equal(
+    await host.setConfig({
+      type: "custom:calendar-card-pro",
+      entities: ["calendar.fixture"],
+    }),
+    "unavailable",
+  );
+  assert.deepEqual(children, []);
+});
 test("a lazy native History Graph mounts through Home Assistant after its placeholder registers", async () => {
   const { container, children } = fixture();
   let registered = false;
@@ -221,4 +271,63 @@ test("a lazy native History Graph mounts through Home Assistant after its placeh
   assert.equal(await host.setConfig({ type: "history-graph" }), "mounted");
   assert.equal(creations, 2);
   assert.equal((children[0] as Element).localName, "hui-history-graph-card");
+});
+
+test("an installed custom child without HA helpers uses its public element contract", async () => {
+  const { container, children } = fixture();
+  const input = {
+    type: "custom:calendar-card-pro",
+    entities: [{ entity: "calendar.fixture" }],
+  };
+  let configured: object | undefined;
+  const child = {
+    ...card("calendar-card-pro"),
+    setConfig(config: object) {
+      configured = config;
+    },
+  };
+  const doc = {
+    createElement: (tag: string) => {
+      assert.equal(tag, "calendar-card-pro");
+      return child;
+    },
+  } as unknown as Document;
+  const platform = {
+    customElements: {
+      get: (tag: string) =>
+        tag === "calendar-card-pro"
+          ? (class {} as CustomElementConstructor)
+          : undefined,
+    },
+    document: doc,
+  };
+  const host = new ChildCardHost(container, ["picture-entity"], platform, {
+    allowInstalledCustom: true,
+  });
+  const hass = { states: {} };
+  host.hass = hass;
+  assert.equal(await host.setConfig(input), "mounted");
+  assert.deepEqual(configured, input);
+  assert.notEqual(configured, input);
+  assert.equal(child.hass, hass);
+  assert.deepEqual(children, [child]);
+  assert.equal(
+    await host.setConfig({ type: "picture-entity", entity: "camera.fixture" }),
+    "unavailable",
+    "Native cards still require HA helpers",
+  );
+  const helperError = new ChildCardHost(
+    container,
+    ["picture-entity"],
+    {
+      ...platform,
+      loadCardHelpers: async () => asHelpers(() => card("hui-error-card")),
+    },
+    { allowInstalledCustom: true },
+  );
+  assert.equal(
+    await helperError.setConfig(input),
+    "unavailable",
+    "Do not ignore an HA helper error",
+  );
 });

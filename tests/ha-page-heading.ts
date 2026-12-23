@@ -96,7 +96,7 @@ try {
         .first()
         .click();
       await page.waitForURL((current) => current.pathname === url);
-      const heading = page.locator("harborline-page-heading").first();
+      const heading = page.locator("harborline-header").first();
       await heading
         .getByRole("heading", { name: "Fixture Heading", exact: true })
         .waitFor({
@@ -145,7 +145,7 @@ try {
       );
 
       if (view === "south-room") {
-        const radar = page.locator("harborline-page-heading").nth(1);
+        const radar = page.locator("harborline-header").nth(1);
         await radar
           .getByRole("heading", { name: "Optional radar", exact: true })
           .waitFor();
@@ -172,7 +172,7 @@ try {
       .waitFor({
         timeout: 45000,
       });
-    assert.equal(await page.locator("harborline-page-heading").count(), 0);
+    assert.equal(await page.locator("harborline-header").count(), 0);
     assert.deepEqual(errors, []);
     assert.deepEqual(writes, []);
     if (width === 1440 && !withMushroom) {
@@ -198,7 +198,7 @@ try {
                 path: "editor",
                 cards: [
                   {
-                    type: "custom:harborline-page-heading",
+                    type: "custom:harborline-header",
                     title: "Before visual edit",
                     subtitle: "YAML owned",
                     status_items: [
@@ -255,7 +255,7 @@ try {
         ).views[0].cards[0];
       });
       assert.deepEqual(saved, {
-        type: "custom:harborline-page-heading",
+        type: "custom:harborline-header",
         title: "After visual edit",
         subtitle: "YAML owned",
         status_items: [
@@ -286,9 +286,9 @@ try {
       await picker
         .locator("ha-input-search input, ha-textfield input, input")
         .first()
-        .fill("Harborline Page Heading");
+        .fill("Harborline Header");
       await picker
-        .getByRole("button", { name: "Harborline Page Heading", exact: true })
+        .getByRole("button", { name: "Harborline Header", exact: true })
         .click();
 
       const editor = page.locator("hui-dialog-edit-card");

@@ -8,7 +8,7 @@ const status = (name: string) => ({
   tap_action: readOnlyAction,
 });
 const heading = (missingCustom: boolean) => ({
-  type: "custom:harborline-page-heading",
+  type: "custom:harborline-header",
   title: "Fixture Heading",
   slots: {
     status: missingCustom
@@ -49,7 +49,7 @@ export const headerProfile = {
       view("South Room", "south-room", [
         heading(true),
         {
-          type: "custom:harborline-page-heading",
+          type: "custom:harborline-header",
           title: "Optional radar",
           slots: { status: { type: "custom:weather-radar-card" } },
           fallbacks: { status: { label: "Radar unavailable" } },

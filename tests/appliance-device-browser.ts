@@ -154,22 +154,22 @@ export async function verifyApplianceDeviceFixtures(
               const defs = [
                 [
                   "washer",
-                  "harborline-appliance-cycle-card",
+                  "harborline-appliances",
                   { kind: "washer", device: "fictional-wash-a" },
                 ],
                 [
                   "dryer",
-                  "harborline-appliance-cycle-card",
+                  "harborline-appliances",
                   { kind: "dryer", device: "fictional-dryer" },
                 ],
                 [
                   "dishwasher",
-                  "harborline-appliance-cycle-card",
+                  "harborline-appliances",
                   { kind: "dishwasher", device: "fictional-dish" },
                 ],
                 [
                   "legacy-dishwasher",
-                  "harborline-appliance-cycle-card",
+                  "harborline-appliances",
                   {
                     kind: "dishwasher",
                     title: "Dishwasher",
@@ -179,7 +179,7 @@ export async function verifyApplianceDeviceFixtures(
                 ],
                 [
                   "climate",
-                  "harborline-ui-home-desktop-climate",
+                  "harborline-climate",
                   { zones: [{ device: "fictional-thermo-a" }] },
                 ],
               ] as const;

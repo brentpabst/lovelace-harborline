@@ -17,6 +17,7 @@ import {
   checkSharedShellStyles,
 } from "./shared-shell-browser.ts";
 import { checkAppliancePresentation } from "./appliance-presentation-browser.ts";
+import { checkTeamScoreboard } from "./team-scoreboard-browser.ts";
 import { checkAdaptiveClimate } from "./adaptive-climate-browser.ts";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 
@@ -181,9 +182,7 @@ try {
     page.on("request", (request) => urls.push(request.url()));
     // Same browser context and origin. Do not install request routing: it disables the cache.
     await page.goto(new URL("/cache-proof-new", origin).href);
-    await page.waitForFunction(() =>
-      customElements.get("harborline-ui-home-calendar"),
-    );
+    await page.waitForFunction(() => customElements.get("harborline-card"));
     assert.deepEqual(errors, []);
     const modules = urls
       .map((url) => new URL(url).pathname)
@@ -262,11 +261,10 @@ try {
           await request.abort("failed");
         });
       }
-      const legacySecurity =
-        route === "ordinary-dashboard" && palette === "other";
+      const canonicalSecurity = true;
       await page.goto(new URL(`/${route}/home`, origin).href);
       await page.evaluate(
-        async ({ dark, color, palette, activityPaging, legacySecurity }) => {
+        async ({ dark, color, palette, activityPaging }) => {
           const view = document.querySelector("main");
           if (!view) throw Error("Missing render fixture mount");
           for (const [name, value] of Object.entries({
@@ -428,14 +426,34 @@ try {
           };
           const cards: [string, Record<string, unknown>][] = [
             [
-              "harborline-ui-home-calendar",
+              "harborline-card",
               {
-                entity: "calendar.harborline_example_events",
+                variant: "accent",
+                title: "Coming up",
+                details: "Family calendar",
                 whole_card_action: true,
+                unavailable_text: "Calendar Card Pro unavailable",
+                card: {
+                  type: "custom:calendar-card-pro",
+                  entities: [{ entity: "calendar.harborline_example_events" }],
+                },
+                drawer: {
+                  id: "fixture-calendar",
+                  title: "Calendar",
+                  trigger_label: "View calendar",
+                  unavailable_text: "Calendar Card Pro unavailable",
+                  card: {
+                    type: "custom:calendar-card-pro",
+                    entities: [
+                      { entity: "calendar.harborline_example_events" },
+                    ],
+                    days_to_show: 7,
+                  },
+                },
               },
             ],
             [
-              "harborline-ui-home-desktop-climate",
+              "harborline-climate",
               {
                 zones: [
                   {
@@ -445,22 +463,19 @@ try {
                 ],
               },
             ],
-            legacySecurity
-              ? ["harborline-page", { presentation: "security", activity }]
-              : [
-                  "harborline-page-heading",
-                  { title: "Security", slots: { actions: activity } },
-                ],
             [
-              "harborline-weather-feature",
+              "harborline-header",
+              { title: "Security", slots: { actions: activity } },
+            ],
+            [
+              "harborline-weather",
               {
-                presentation: "glimpse",
                 entity: weather,
                 whole_card_action: true,
               },
             ],
             [
-              "harborline-appliance-cycle-card",
+              "harborline-appliances",
               {
                 kind: "washer",
                 title: "Demo washer",
@@ -468,7 +483,7 @@ try {
               },
             ],
             [
-              "harborline-appliance-cycle-card",
+              "harborline-appliances",
               {
                 kind: "dryer",
                 title: "Demo dryer",
@@ -476,7 +491,7 @@ try {
               },
             ],
             [
-              "harborline-appliance-cycle-card",
+              "harborline-appliances",
               {
                 kind: "dishwasher",
                 title: "Demo dishwasher",
@@ -496,12 +511,12 @@ try {
             view.append(card);
           }
         },
-        { dark, color, palette, activityPaging, legacySecurity },
+        { dark, color, palette, activityPaging },
       );
       for (const tag of [
-        "harborline-ui-home-calendar",
-        "harborline-ui-home-desktop-climate",
-        "harborline-weather-feature",
+        "harborline-card",
+        "harborline-climate",
+        "harborline-weather",
       ]) {
         const heading = page.locator(tag).locator("ha-card > header");
         await heading.waitFor({ state: "visible" });
@@ -513,7 +528,7 @@ try {
         const height = await heading.evaluate(
           (header) => header.getBoundingClientRect().height,
         );
-        if (tag === "harborline-ui-home-calendar")
+        if (tag === "harborline-card")
           assert(height <= 22, proof + " compact hero header rhythm " + tag);
         else
           assert.equal(
@@ -523,16 +538,14 @@ try {
           );
       }
       await page.waitForFunction(() =>
-        [
-          ...document.querySelectorAll(
-            "main > harborline-appliance-cycle-card",
-          ),
-        ].every((host) => {
-          const link = host.shadowRoot?.querySelector<HTMLLinkElement>(
-            'link[href$="/styles/appliance-drawer.css"]',
-          );
-          return Boolean(link?.sheet);
-        }),
+        [...document.querySelectorAll("main > harborline-appliances")].every(
+          (host) => {
+            const link = host.shadowRoot?.querySelector<HTMLLinkElement>(
+              'link[href$="/styles/appliance-drawer.css"]',
+            );
+            return Boolean(link?.sheet);
+          },
+        ),
       );
       for (const kind of ["washer", "dryer", "dishwasher"]) {
         const card = page.locator("ha-card.cycle-card[data-kind=" + kind + "]");
@@ -558,13 +571,9 @@ try {
           proof + " compact card height " + kind + ": " + compact.height,
         );
       }
-      const range = page.locator("harborline-weather-feature .weather-range");
+      const range = page.locator("harborline-weather .wx-condition-range");
       await range.waitFor({ state: "visible", timeout: 3500 });
-      assert.equal(
-        await range.getAttribute("aria-label"),
-        "High 8 degrees, low 0 degrees",
-        proof,
-      );
+      assert.equal((await range.innerText()).trim(), "H 8° · L 0°", proof);
       const orderedControls = coldActivity
         ? [controls[1], controls[0], ...controls.slice(2)]
         : controls;
@@ -588,8 +597,8 @@ try {
         if (surface === "Calendar / Home" || surface.endsWith("/ Appliances")) {
           const tag =
             surface === "Calendar / Home"
-              ? "harborline-ui-home-calendar"
-              : "harborline-appliance-cycle-card";
+              ? "harborline-card"
+              : "harborline-appliances";
           const base = page
             .locator(tag)
             .locator("ha-card[data-harborline-card]")
@@ -638,7 +647,8 @@ try {
         const inline = await dialog.evaluate((item) => ({
           styled:
             item.classList.contains("harborline-detail-drawer") ||
-            item.classList.contains("harborline-appliance-sheet"),
+            item.classList.contains("harborline-appliance-sheet") ||
+            item.hasAttribute("data-harborline-shared-drawer"),
           color: getComputedStyle(item).backgroundColor,
           overflow: item.scrollWidth - item.clientWidth,
           outerOverflow: getComputedStyle(item).overflowY,
@@ -654,54 +664,18 @@ try {
           label,
         );
         if (surface === "Calendar / Home") {
-          await dialog.getByRole("heading", { name: /^Today/ }).waitFor();
-          const frames = await dialog.evaluate(async (drawer) => {
-            const sample = () =>
-              [...drawer.querySelectorAll(".event-day")].map((group) => {
-                const heading = group.querySelector(".event-date")!;
-                const date = heading.querySelector("small")!;
-                const agenda = group.closest(".agenda")!;
-                return {
-                  day: group.getAttribute("aria-label"),
-                  events: [...group.querySelectorAll(".event-name")].map(
-                    (event) => event.textContent?.trim(),
-                  ),
-                  foreground: [heading, date].map(
-                    (text) => getComputedStyle(text).color,
-                  ),
-                  background: getComputedStyle(agenda).backgroundColor,
-                };
-              });
-            const first = sample();
-            await new Promise<void>((done) =>
-              requestAnimationFrame(() => requestAnimationFrame(() => done())),
-            );
-            return [first, sample()];
+          const missing = dialog.getByText("Calendar Card Pro unavailable", {
+            exact: true,
           });
-          assert.deepEqual(
-            frames[0],
-            frames[1],
-            label + " date first-paint stability",
+          await missing.waitFor();
+          assert.equal(await dialog.locator("calendar-card-pro").count(), 0);
+          const foreground = await missing.evaluate(
+            (el) => getComputedStyle(el).color,
           );
-          assert.deepEqual(
-            frames[0].map(({ day, events }) => [day, events]),
-            [
-              ["Today", ["Fixture: morning", "Fixture: evening"]],
-              ["Tomorrow", ["Fixture: tomorrow"]],
-            ],
-            label + " calendar event grouping",
+          assert(
+            contrastRatio(foreground, inline.color) >= 4.5,
+            label + " unavailable calendar contrast",
           );
-          for (const group of frames[0]) {
-            for (const color of group.foreground)
-              assert(
-                contrastRatio(color, group.background) >= 4.5,
-                label +
-                  " date WCAG AA contrast " +
-                  color +
-                  " / " +
-                  group.background,
-              );
-          }
         }
         if (surface === "Dishwasher / Appliances") {
           await dialog.getByText("Rinse aid", { exact: true }).waitFor();
@@ -1012,7 +986,7 @@ try {
         brokenDrawerStyles
           ? "(Activity drawer with failed styles)"
           : "(6 drawers, " +
-              (legacySecurity ? "legacy" : "shared") +
+              (canonicalSecurity ? "canonical" : "shared") +
               " Activity)",
       );
     }
@@ -1049,6 +1023,10 @@ try {
     browser,
     new URL("/ordinary-dashboard/appliance-presentation", origin),
     { artifacts: visualProof },
+  );
+  await checkTeamScoreboard(
+    browser,
+    new URL("/ordinary-dashboard/team-scoreboard", origin),
   );
   await checkAdaptiveClimate(
     browser,
@@ -1354,7 +1332,7 @@ try {
             const two = seed([50, 10]);
             for (const [idx, client] of [one, { ...one }, two].entries()) {
               const card = document.createElement(
-                "harborline-weather-trend",
+                "harborline-weather-details",
               ) as LovelaceCard;
               card.id = `station-cache-${idx}`;
               card.setConfig(config);
@@ -1365,15 +1343,12 @@ try {
           }
           if (testIsolation) {
             const config = cards.find(
-              (card) =>
-                card.type === "custom:harborline-weather-feature" &&
-                card.presentation === "glimpse",
+              (card) => card.type === "custom:harborline-weather",
             );
             if (!config || typeof config.entity !== "string")
               throw Error("Missing weather isolation fixture");
             const entity = config.entity;
             const props = freeze({
-              presentation: "glimpse",
               entity,
               ambient_motion: false,
             });
@@ -1382,7 +1357,7 @@ try {
             const host = document.createElement("section");
             const pair = ["weather-first", "weather-second"].map((key) => {
               const card = document.createElement(
-                "harborline-weather-feature",
+                "harborline-weather",
               ) as LovelaceCard;
               card.id = key;
               card.setConfig(props);
@@ -1440,9 +1415,9 @@ try {
       });
       if (viewConfig.path === "home" && [390, 768, 1366].includes(width)) {
         const cards = [
-          ["harborline-ui-home-security", ".card.security"],
-          ["harborline-weather-feature", ".card.weather"],
-          ["harborline-hockey-feature", ".card.scoreboard"],
+          ["harborline-security-summary", ".card.security"],
+          ["harborline-weather", ".card.weather"],
+          ["harborline-team-scoreboard", ".card.scoreboard"],
         ] as const;
         for (const [tag, full] of cards) {
           const card = page.locator("main > " + tag);
@@ -1504,11 +1479,8 @@ try {
           });
           const measuredWidth = await card.evaluate(
             (el) =>
-              (
-                el.shadowRoot?.querySelector(
-                  "harborline-ui-home-weather, harborline-ui-home-team-scoreboard",
-                ) ?? el
-              ).clientWidth,
+              (el.shadowRoot?.querySelector("harborline-weather") ?? el)
+                .clientWidth,
           );
           await card
             .locator(measuredWidth <= 280 ? ".home-status-pill" : full)
@@ -1520,6 +1492,7 @@ try {
         await checkSharedShellStyles(
           page.locator("main"),
           viewConfig.path + " " + width + " " + (dark ? "dark" : "light"),
+          viewConfig.path !== "weather",
         );
       const surfaces = page.locator(
         "main ha-card[data-harborline-surface]:visible",
@@ -1598,8 +1571,8 @@ try {
         });
       }
       if (testIsolation) {
-        const first = page.locator("#weather-first .wx-now .temp");
-        const second = page.locator("#weather-second .wx-now .temp");
+        const first = page.locator("#weather-first #content .wx-main-temp");
+        const second = page.locator("#weather-second #content .wx-main-temp");
         await first.waitFor({ state: "visible" });
         await second.waitFor({ state: "visible" });
         const original = await second.innerText();
@@ -1608,11 +1581,8 @@ try {
         await page.locator("#fixture-send-update").click();
         await page.waitForFunction(() => {
           const host = document.querySelector("#weather-first")?.shadowRoot;
-          const inner = host?.querySelector(
-            "harborline-ui-home-weather",
-          )?.shadowRoot;
-          return inner
-            ?.querySelector(".wx-now .temp")
+          return host
+            ?.querySelector("#content .wx-main-temp")
             ?.textContent?.startsWith("37");
         });
         assert.equal(await second.innerText(), original);
@@ -1670,16 +1640,16 @@ try {
           labels: (string | RegExp)[];
         }>((config, index) => {
           const card = String(config.type).slice(7);
-          if (card === "harborline-ui-security-alarm-panel")
+          if (card === "harborline-security-alarm")
             return [{ index, labels: ["Armed home", "Triggered"] }];
-          if (card === "harborline-appliance-cycle-card")
+          if (card === "harborline-appliances")
             return [
               {
                 index,
                 labels: ["First fixture program", "Second fixture program"],
               },
             ];
-          if (card === "harborline-ui-home-desktop-climate")
+          if (card === "harborline-climate")
             return [{ index, labels: [/^28(?:\.0)?\s*°/, /^29(?:\.0)?\s*°/] }];
           return [];
         });

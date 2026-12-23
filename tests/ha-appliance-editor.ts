@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import type { Locator, Page } from "playwright";
 
 export async function verifyApplianceEditor(page: Page, dashboardUrl: string) {
-  const cardType = "harborline-appliance-cycle-card";
+  const cardType = "harborline-appliances";
   const title = "Appliance editor fixture";
   const changedTitle = "Edited appliance fixture";
   const statusEntity = "sensor.harborline_example_washer";
@@ -13,7 +13,7 @@ export async function verifyApplianceEditor(page: Page, dashboardUrl: string) {
   const byCard = page.getByText("By card", { exact: true });
   await byCard.click();
   const picker = page.locator("hui-card-picker");
-  const cardName = "Harborline Appliance Cycle";
+  const cardName = "Harborline Appliances";
   await picker
     .locator("ha-input-search input, ha-textfield input, input")
     .first()

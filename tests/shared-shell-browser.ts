@@ -68,6 +68,7 @@ export async function waitForCardShellMeasurements(
 export async function checkSharedShellStyles(
   scope: Locator | Page,
   proof: string,
+  expectedWeatherDetails: boolean,
   themedFonts = false,
 ) {
   await waitForCardShellMeasurements(scope, proof);
@@ -150,7 +151,7 @@ export async function checkSharedShellStyles(
     const name = proof + "/" + shape.host;
     if (
       shape.type === "standard" &&
-      !["harborline-ui-home-weather", "harborline-card"].includes(shape.host)
+      !["harborline-weather", "harborline-card"].includes(shape.host)
     )
       assert(
         shape.title?.text,
@@ -175,7 +176,7 @@ export async function checkSharedShellStyles(
       if (shape.compact)
         assert.equal(shape.radius, "20px", name + ": compact hero radius");
     }
-    if (shape.host === "harborline-ui-security-alarm-panel")
+    if (shape.host === "harborline-security-alarm")
       assert.equal(
         shape.artwork,
         false,
@@ -237,10 +238,15 @@ export async function checkSharedShellStyles(
       );
       assert.equal(shape.headerCount, 0, name + ": no empty media header");
     }
-    if (shape.host === "harborline-ui-station-local") {
+    if (shape.host === "harborline-weather") {
       assert(shape.title?.text, name + ": Conditions keeps its title");
       assert.equal(shape.iconCount, 0, name + ": no Conditions icon");
-      assert.equal(shape.arrowCount, 0, name + ": no Conditions trigger");
+      assert.equal(
+        shape.arrowCount,
+        expectedWeatherDetails ? 1 : 0,
+        name +
+          ": dedicated Conditions is title-only; Home retains details/navigation",
+      );
     }
     if (shape.type === "standard" && shape.inset !== "full-bleed" && first) {
       assert.equal(shape.padding, first.padding, name + ": shared inset");
@@ -264,11 +270,9 @@ export async function checkSharedShellStyles(
 /** Exercise the actual packaged chrome, including clicks originating inside a shadow child. */
 export async function checkSharedShellActions(page: Page, url: string) {
   await page.goto(url);
-  await page.waitForFunction(() =>
-    customElements.get("harborline-appliance-cycle-card"),
-  );
+  await page.waitForFunction(() => customElements.get("harborline-appliances"));
   await page.evaluate(async () => {
-    await customElements.whenDefined("harborline-ui-home-weather");
+    await customElements.whenDefined("harborline-weather");
     const path = performance
       .getEntriesByType("resource")
       .map((entry) => entry.name)
@@ -278,7 +282,7 @@ export async function checkSharedShellActions(page: Page, url: string) {
       path
     )) as typeof import("../src/ui/chrome.mjs");
     const weather = document.createElement(
-      "harborline-ui-home-weather",
+      "harborline-weather",
     ) as LovelaceCard<Record<string, unknown>> & { hass: HomeAssistant };
     weather.id = "narrow-weather-shell";
     weather.style.width = "290px";

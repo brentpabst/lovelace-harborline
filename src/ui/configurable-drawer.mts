@@ -115,7 +115,17 @@ export class ConfiguredDrawer {
     });
   }
 
-  setConfig(input: unknown, triggerSlot: HTMLElement): void {
+  get triggerLabel(): string | undefined {
+    return this.#config
+      ? this.#config.trigger_label || "Open " + this.#config.title + " details"
+      : undefined;
+  }
+
+  setConfig(
+    input: unknown,
+    triggerSlot: HTMLElement,
+    showTrigger = true,
+  ): void {
     this.disconnect();
     this.#trigger.remove();
     this.#dialog.remove();
@@ -143,7 +153,7 @@ export class ConfiguredDrawer {
     };
     const root = this.#owner.shadowRoot;
     root?.append(this.#dialog);
-    if (this.#config.trigger_label) {
+    if (showTrigger && this.#config.trigger_label) {
       if (root) {
         styles(root);
         attachHarborlineSharedStyle(root);

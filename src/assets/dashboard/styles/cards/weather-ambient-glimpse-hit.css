@@ -283,10 +283,10 @@
 }
 @keyframes overcast-glide {
   from {
-    transform: translate(-14px, -1px);
+    transform: translate(-8px, -1px);
   }
   to {
-    transform: translate(25px, 3px);
+    transform: translate(14px, 3px);
   }
 }
 @keyframes fog-back-glide {

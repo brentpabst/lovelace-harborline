@@ -38,7 +38,7 @@ const cases = [
   ...applianceDeviceEditorCases,
   ...securityDeviceEditorCases,
   {
-    tag: "harborline-weather-trend",
+    tag: "harborline-weather-details",
     group: "wind",
     deviceField: "station_device",
     choice: { field: "presentation", label: "Wind", value: "wind" },
@@ -46,7 +46,7 @@ const cases = [
       group: "sky",
       choice: {
         field: "presentation",
-        label: "Sky and sunlight",
+        label: "Sky & Sunlight",
         value: "sky",
       },
     },
@@ -506,7 +506,7 @@ try {
       for (const entity of [
         ...representativeEntity[item.group],
         ...representativeEntity[group],
-        ...(item.tag === "harborline-ui-station-rain"
+        ...(item.tag === "harborline-weather-rain"
           ? representativeEntity["weather-status"]
           : []),
       ])
@@ -556,7 +556,7 @@ try {
       );
     }
     await checkAssignment(editor, deviceFixtures[item.group][0], testLabel);
-    if (item.tag === "harborline-ui-station-rain")
+    if (item.tag === "harborline-weather-rain")
       await checkCompanionRain(editor, 0, testLabel);
     await save();
     await assertSaved(deviceFixtures[item.group][0], item.group, item.choice);
@@ -600,7 +600,7 @@ try {
       await chooseDevice(container, path.at(-1)!, second);
     }
     await checkAssignment(editor, second, testLabel + " switched");
-    if (item.tag === "harborline-ui-station-rain")
+    if (item.tag === "harborline-weather-rain")
       await checkCompanionRain(editor, 1, testLabel);
     await save();
     await assertSaved(second, group, item.switchTo?.choice ?? item.choice);

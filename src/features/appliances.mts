@@ -1656,7 +1656,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     if (focus) open?.focus({ preventScroll: true });
   }
 }
-const tag = "harborline-appliance-cycle-card";
+const tag = "harborline-appliances";
 if (!customElements.get(tag)) {
   customElements.define(tag, HarborlineApplianceCycleCard);
 }
@@ -1664,7 +1664,7 @@ window.customCards ??= [];
 if (!window.customCards.some((card) => card.type === tag)) {
   window.customCards.push({
     type: tag,
-    name: "Harborline Appliance Cycle",
+    name: "Harborline Appliances",
     description: "Appliance status and a detail sheet with supported controls.",
   });
 }

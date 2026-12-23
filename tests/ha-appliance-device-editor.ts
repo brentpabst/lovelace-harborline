@@ -3,22 +3,22 @@ import type { DeviceEditorCase } from "./ha-device-editor.ts";
 /** Device-first add/switch/reopen coverage executed by the native HA editor runner. */
 export const applianceDeviceEditorCases: DeviceEditorCase[] = [
   {
-    tag: "harborline-appliance-cycle-card",
+    tag: "harborline-appliances",
     group: "washer",
     choice: { field: "kind", label: "Washer", value: "washer" },
   },
   {
-    tag: "harborline-appliance-cycle-card",
+    tag: "harborline-appliances",
     group: "dryer",
     choice: { field: "kind", label: "Dryer", value: "dryer" },
   },
   {
-    tag: "harborline-appliance-cycle-card",
+    tag: "harborline-appliances",
     group: "dishwasher",
     choice: { field: "kind", label: "Dishwasher", value: "dishwasher" },
   },
   {
-    tag: "harborline-ui-home-desktop-climate",
+    tag: "harborline-climate",
     group: "climate",
     rowPath: ["zones"],
   },

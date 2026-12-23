@@ -43,7 +43,7 @@ test("the authored demo reproduces the same four unique views with one placement
   assert.match(JSON.stringify(dashboard), /min-width: 701px/);
   const content = JSON.stringify(dashboard);
   for (const marker of [
-    '"presentation":"local"',
+    '"show_rain_indicator":true',
     '"presentation":"wind"',
     '"kind":"washer"',
     '"presentation":"auto"',

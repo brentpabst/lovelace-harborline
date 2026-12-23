@@ -14,6 +14,54 @@ A set of reusable Lovelace dashboard controls for Home Assistant. The example co
 
 Read the [card guide](docs/wiki/Home.md) for configuration, appearance and fictional YAML examples for every public card. The [wiki maintenance guide](docs/wiki-maintenance.md) explains regenerating and publishing the same reviewed documentation to GitHub Wiki.
 
+## Breaking card name migration
+
+The consolidated public catalog has 16 canonical `custom:harborline-…` types. The `custom:` prefix remains required. Older element names are not runtime aliases and must be migrated before installing the new bundle.
+
+| Previous type (without `custom:`)         | Canonical replacement (without `custom:`)                                                                         |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `harborline-page-heading`                 | `harborline-header`                                                                                               |
+| `harborline-page`                         | `harborline-header`                                                                                               |
+| `harborline-ui-live-heading`              | `harborline-header`                                                                                               |
+| `harborline-ui-home-section-title`        | `harborline-header`                                                                                               |
+| `harborline-ui-station-heading`           | `harborline-header`                                                                                               |
+| `harborline-ui-security-navigation`       | `harborline-header`                                                                                               |
+| `harborline-ui-home-calendar`             | `harborline-card` with accent variant and separately installed `custom:calendar-card-pro` child and agenda drawer |
+| `harborline-ui-home-assist`               | `harborline-card` with pill variant and native Assist action                                                      |
+| `harborline-ui-station-camera`            | `harborline-card` with native picture-entity and optional full-bleed inset                                        |
+| `harborline-ui-home-desktop-climate`      | `harborline-climate`                                                                                              |
+| `harborline-ui-home-security`             | `harborline-security-summary`                                                                                     |
+| `harborline-ui-security-alarm-panel`      | `harborline-security-alarm`                                                                                       |
+| `harborline-ui-security-entry-points`     | `harborline-security-entry`                                                                                       |
+| `harborline-ui-home-weather`              | `harborline-weather`                                                                                              |
+| `harborline-ui-station-local`             | `harborline-weather`                                                                                              |
+| `harborline-weather-feature`              | `harborline-weather`                                                                                              |
+| `harborline-weather-trend`                | `harborline-weather-details` with presentation wind or sky                                                        |
+| `harborline-ui-station-forecast`          | `harborline-weather-forecast`                                                                                     |
+| `harborline-ui-station-rain`              | `harborline-weather-rain`                                                                                         |
+| `harborline-ui-station-history`           | `harborline-weather-history`                                                                                      |
+| `harborline-ui-home-weather-alert-banner` | `harborline-weather-alerts`                                                                                       |
+| `harborline-ui-home-team-scoreboard`      | `harborline-team-scoreboard`                                                                                      |
+| `harborline-ui-home-team-tracker`         | `harborline-team-scoreboard`                                                                                      |
+| `harborline-hockey-feature`               | `harborline-team-scoreboard` with presentation card, pill or auto                                                 |
+| `harborline-appliance-cycle-card`         | `harborline-appliances`                                                                                           |
+
+Other canonical card types retain their names. This migration is not a blind search-and-replace. For the generic card choose `variant: standard`, `accent`, or `pill`; for Assist use `tap_action: {action: assist, pipeline_id: preferred, start_listening: false}` or your explicit pipeline. Weather `show_outlook` and `show_attributes` default on; `show_rain_indicator` defaults off. Set `show_details: false` on a dedicated Weather view to avoid a redundant details action. For devices, preserve verified bindings and all safety guards.
+
+Export original dashboards and resource settings and preserve the exact installed ZIP privately. Migrate every placement, including nested children and drawers, to a staging dashboard. Verify all four tabs at desktop and phone breakpoints with light and dark themes; never operate physical hardware to test. Apply migrated configuration and upgraded resource together only after staging passes. Do not register two overlapping bundle versions.
+
+For offline migration of exported JSON or YAML, run from the source checkout with locked development dependencies installed:
+
+```sh
+node scripts/migrate-cards.ts ORIGINAL.yaml MIGRATED.yaml VERIFIED-BINDINGS.json
+```
+
+Output must be a new file. The optional third argument supplies verified entity roles keyed by the exact former station_device, station_entity or camera device. Supported role keys are data_available (binary sensor), battery and voltage (sensors), and camera (camera entity). The tool must reject unresolved required roles or unknown retired tags instead of inventing IDs. Keep these private mappings and output out of Git.
+
+To roll back, restore the complete prior ZIP and original resources together with the corresponding original dashboards. Refresh the frontend and verify the previous configuration. Reverting only card tags or replacing only the entry module is insufficient.
+
+Calendar Card Pro is optional external content required only for that composition. No Harborline card requires it. If unavailable the shell and agenda drawer retain the configured unavailable messages. A pinned v7.1.0 synthetic Chromium comparison found visual differences in date labels, wrapping, grouping hierarchy and row density; exact native parity and production installation are not claimed.
+
 ## Build
 
 Requires Node 24 and npm. Use the version in `.node-version`. TypeScript builds the browser modules and runs the project scripts and tests; Python is not needed. The locked dependencies are development-only and do not ship with the cards.
@@ -55,7 +103,7 @@ See the [optional dashboard add-ons](docs/install.md#optional-dashboard-add-ons)
 | `examples/`                   | Fictitious opt-in appliance control bindings.                                                                  |
 | `scripts/`, `tests/`, `docs/` | Build, fictional demo generator, tests and maintainer guidance.                                                |
 
-See [AGENTS.md](AGENTS.md), [component and dependency map](docs/components.md), [validation checklist](docs/validation.md), and [public repository boundary](docs/privacy.md). Keep your real configuration export and appliance bindings in `.local/` and existing credentials in Home Assistant. This project is standalone. The demo is authored from scratch, not adapted from an installation. There is no instance export, backup, migration helper, or household history in the source or its release history.
+See [AGENTS.md](AGENTS.md), [component and dependency map](docs/components.md), [validation checklist](docs/validation.md), and [public repository boundary](docs/privacy.md). Keep your real configuration export and appliance bindings in `.local/` and existing credentials in Home Assistant. This project is standalone. The demo is authored from scratch, not adapted from an installation. There is no instance export, backup, or household history in the source or its release history.
 
 **Sources:** [Home Assistant custom cards](https://contributors.home-assistant.io/frontend/custom-ui/card/) · [Theme and design tokens](https://contributors.home-assistant.io/frontend/architecture/theming/) · [Sections](https://www.home-assistant.io/dashboards/sections/) · [Mushroom source](https://github.com/piitaya/lovelace-mushroom).
 

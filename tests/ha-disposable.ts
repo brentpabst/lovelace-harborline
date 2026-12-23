@@ -27,6 +27,7 @@ import {
   route,
   demoCalendar,
 } from "./ha-fixtures.ts";
+import { readCalendarProFixture } from "./calendar-pro-fixture.ts";
 import { headerProfile } from "./ha-heading-profile.ts";
 import { shellParityView } from "./ha-card-shell-parity.ts";
 import { fixtureDeviceStates } from "./ha-device-fixture.ts";
@@ -47,6 +48,8 @@ const selected = process.env.HARBORLINE_STANDALONE;
 const standalone = standaloneArtifacts.find(({ tag }) => tag === selected);
 assert(!selected || standalone, "Unknown standalone card artifact");
 const embeddedGraphModule = process.env.HARBORLINE_TEST_MINI_GRAPH_MODULE;
+const calendarProModule =
+  !standalone && !headerProof ? await readCalendarProFixture() : undefined;
 assert(!embeddedGraphModule || !selected || selected === "harborline-card");
 const nativeStandaloneConfig: Record<string, object> = {
   "harborline-card": {
@@ -88,20 +91,12 @@ const nativeStandaloneConfig: Record<string, object> = {
       tap_action: { action: "more-info" },
     },
   },
-  "harborline-ui-home-calendar": {
-    title: "Fixture calendar",
-    entity: "calendar.harborline_example_events",
-  },
-  "harborline-ui-home-assist": {
-    title: "Fixture Assist",
-    start_listening: false,
-  },
-  "harborline-ui-home-security": {
+  "harborline-security-summary": {
     title: "Fixture security",
     alarm: "alarm_control_panel.harborline_example_panel",
     read_only: true,
   },
-  "harborline-ui-security-entry-points": {
+  "harborline-security-entry": {
     read_only: true,
     filter: "attention",
     groups: {
@@ -113,33 +108,26 @@ const nativeStandaloneConfig: Record<string, object> = {
       ],
     },
   },
-  "harborline-ui-home-team-tracker": {
+  "harborline-team-scoreboard": {
     entity: "sensor.harborline_example_scoreboard",
   },
-  "harborline-ui-home-team-scoreboard": {
-    entity: "sensor.harborline_example_scoreboard",
-  },
-  "harborline-ui-home-weather-alert-banner": {
+  "harborline-weather-alerts": {
     nws: "sensor.harborline_example_active_alerts",
   },
-  "harborline-ui-station-history": {
+  "harborline-weather-history": {
     entities: { temperature: "sensor.harborline_example_station_temperature" },
   },
-  "harborline-weather-trend": {
+  "harborline-weather-details": {
     presentation: "wind",
     entities: { wind_speed: "sensor.harborline_example_station_wind_speed" },
   },
-  "harborline-ui-station-camera": {
-    entity: "camera.harborline_example_station_unavailable",
-    title: "Standalone sky camera",
-  },
-  "harborline-ui-station-rain": {
+  "harborline-weather-rain": {
     entities: {
       precipitation_today:
         "sensor.harborline_example_station_precipitation_today",
     },
   },
-  "harborline-ui-station-forecast": {
+  "harborline-weather-forecast": {
     entity: "weather.harborline_example_forecast",
     period: "hourly",
   },
@@ -155,7 +143,7 @@ const nativeStandaloneConfig: Record<string, object> = {
       },
     ],
   },
-  "harborline-page-heading": {
+  "harborline-header": {
     title: "Standalone header",
     drawer: {
       id: "fictional-heading-details",
@@ -188,18 +176,18 @@ const nativeStandaloneConfig: Record<string, object> = {
       },
     },
   },
-  "harborline-ui-home-desktop-climate": {
+  "harborline-climate": {
     title: "Standalone climate",
     zones: [
       { entity: "climate.harborline_example_studio", name: "Fixture studio" },
     ],
   },
-  "harborline-ui-security-alarm-panel": {
+  "harborline-security-alarm": {
     title: "Standalone alarm",
     alarm: "alarm_control_panel.harborline_example_panel",
     read_only: true,
   },
-  "harborline-appliance-cycle-card": {
+  "harborline-appliances": {
     title: "Standalone washer",
     kind: "washer",
     entity: "sensor.harborline_example_washer",
@@ -354,14 +342,6 @@ try {
                         ambient_motion: false,
                       }),
                     },
-                    ...(standalone.tag === "harborline-ui-station-camera"
-                      ? [
-                          {
-                            type: "custom:harborline-ui-station-camera",
-                            title: "Fixture unassigned camera",
-                          },
-                        ]
-                      : []),
                     ...(standalone.tag === "harborline-card"
                       ? [
                           {
@@ -390,9 +370,40 @@ try {
                               hours_to_show: 1,
                             },
                           },
+                          {
+                            type: "custom:harborline-card",
+                            variant: "pill",
+                            title: "Fixture Assist",
+                            icon: "mdi:microphone",
+                            details: "Open Home Assistant Assist",
+                            tap_action: {
+                              action: "assist",
+                              pipeline_id: "preferred",
+                              start_listening: false,
+                            },
+                          },
+                          {
+                            type: "custom:harborline-card",
+                            title: "Standalone sky camera",
+                            content_inset: "full-bleed",
+                            card: {
+                              type: "picture-entity",
+                              entity:
+                                "camera.harborline_example_station_unavailable",
+                              show_name: false,
+                              show_state: false,
+                              camera_view: "live",
+                            },
+                          },
+                          {
+                            type: "custom:harborline-card",
+                            title: "Fixture unassigned camera",
+                            unavailable_text: "Choose a camera entity.",
+                            card: { type: "custom:fictional-camera-bridge" },
+                          },
                         ]
                       : []),
-                    ...(standalone.tag === "harborline-weather-trend"
+                    ...(standalone.tag === "harborline-weather-details"
                       ? [
                           {
                             type: "custom:" + standalone.tag,
@@ -488,6 +499,16 @@ try {
       type: "module",
     });
   }
+  if (calendarProModule) {
+    await writeFile(
+      resolve(volume, "www/fixture-calendar-pro.js"),
+      calendarProModule,
+    );
+    config.lovelace.resources.unshift({
+      url: "/local/fixture-calendar-pro.js",
+      type: "module",
+    });
+  }
   if (profile) {
     config.lovelace.resources = [{ url: profile.resource, type: "module" }];
     if (mushroomModule) {
@@ -511,7 +532,11 @@ try {
   }
   await writeFile(
     resolve(volume, "configuration.yaml"),
-    standalone || themeRoot || profile || embeddedGraphModule
+    standalone ||
+      themeRoot ||
+      profile ||
+      embeddedGraphModule ||
+      calendarProModule
       ? stringify(config)
       : baseConfig,
   );
@@ -834,12 +859,12 @@ try {
     assert(recorded, "Fictional door transition did not reach native Recorder");
   }
   if (
-    selected === "harborline-ui-station-history" ||
-    selected === "harborline-weather-trend" ||
+    selected === "harborline-weather-history" ||
+    selected === "harborline-weather-details" ||
     selected === "harborline-card" ||
     Boolean(embeddedGraphModule && !standalone)
   ) {
-    const wind = selected === "harborline-weather-trend";
+    const wind = selected === "harborline-weather-details";
     const entity = wind
       ? "sensor.harborline_example_station_wind_speed"
       : "sensor.harborline_example_station_temperature";

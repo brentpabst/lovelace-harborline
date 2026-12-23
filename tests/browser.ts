@@ -226,8 +226,8 @@ async function checkSecurityActivity(
     proof + ": native Sections",
   );
   for (const tag of [
-    "harborline-ui-security-alarm-panel",
-    "harborline-ui-security-entry-points",
+    "harborline-security-alarm",
+    "harborline-security-entry",
     "harborline-security-cameras",
   ]) {
     await page.locator(tag).waitFor({ state: "visible" });
@@ -442,7 +442,7 @@ async function recordThemedHeading(
     view,
     width,
     palette,
-    tag: "harborline-page-heading",
+    tag: "harborline-header",
     title,
     box,
     firstContentY: Math.round(first.y * 100) / 100,
@@ -466,14 +466,17 @@ async function recordThemedHeading(
 }
 
 const views = {
-  home: { card: "harborline-ui-home-calendar", drawers: ["View calendar"] },
+  home: {
+    card: "harborline-card:has([data-harborline-accent-card])",
+    drawers: ["View calendar"],
+  },
   security: {
-    card: "harborline-ui-security-alarm-panel",
+    card: "harborline-security-alarm",
     drawers: ["Open security activity"],
   },
-  weather: { card: "harborline-weather-feature", drawers: [] },
+  weather: { card: "harborline-weather", drawers: [] },
   appliances: {
-    card: "harborline-appliance-cycle-card",
+    card: "harborline-appliances",
     drawers: [
       "Open Demo washer details",
       "Open Demo dryer details",
@@ -650,12 +653,22 @@ try {
         }, preference);
       }
       const proof = `${view}-${width}-${colorScheme}`;
-      const canonical = page.locator("harborline-page-heading");
+      const canonical = page.locator("harborline-header");
       if (view === "home") {
         if (process.env.HARBORLINE_DISPOSABLE_HA === "1") {
-          await visibleCard
-            .getByText(demoCalendar.allDaySummary, { exact: true })
-            .waitFor({ state: "visible" });
+          if (process.env.HARBORLINE_TEST_CALENDAR_PRO_MODULE) {
+            await visibleCard
+              .locator("calendar-card-pro")
+              .waitFor({ state: "visible" });
+            await visibleCard
+              .getByText(demoCalendar.allDaySummary, { exact: true })
+              .first()
+              .waitFor({ state: "visible" });
+          } else {
+            await visibleCard
+              .getByText("Calendar Card Pro unavailable", { exact: true })
+              .waitFor({ state: "visible" });
+          }
         }
         if (nativeNavigation) {
           assert.equal(
@@ -679,20 +692,17 @@ try {
           );
           await checkHomeMasthead(canonical, width);
           const expected = [
-            ["harborline-ui-home-security", ".card.security"],
-            ["harborline-weather-feature", ".card.weather"],
-            ["harborline-hockey-feature", ".card.scoreboard"],
+            ["harborline-security-summary", ".card.security"],
+            ["harborline-weather", ".card.weather"],
+            ["harborline-team-scoreboard", ".card.scoreboard"],
           ] as const;
           for (const [tag, full] of expected) {
             const card = page.locator(tag);
             assert.equal(await card.count(), 1, proof + " single " + tag);
-            const cardWidth = await card.evaluate((outer, tagName) => {
-              const inner =
-                tagName === "harborline-ui-home-security"
-                  ? outer
-                  : outer.shadowRoot?.firstElementChild;
+            const cardWidth = await card.evaluate((outer) => {
+              const inner = outer;
               return inner?.clientWidth ?? 0;
-            }, tag);
+            });
             assert(cardWidth > 0, proof + " measured " + tag);
             const presentation = cardWidth <= 280 ? ".home-status-pill" : full;
             await card.locator(presentation).waitFor({ state: "visible" });
@@ -700,7 +710,7 @@ try {
         } else {
           await page
             .locator(
-              "harborline-page-heading, harborline-page, harborline-ui-live-heading",
+              "harborline-header, harborline-page, harborline-ui-live-heading",
             )
             .first()
             .waitFor({ state: "visible" });
@@ -778,7 +788,7 @@ try {
       } else {
         await page
           .locator(
-            "harborline-page-heading, harborline-page, harborline-ui-security-navigation",
+            "harborline-header, harborline-page, harborline-ui-security-navigation",
           )
           .first()
           .waitFor({ state: "visible" });
@@ -787,6 +797,7 @@ try {
         await checkSharedShellStyles(
           page,
           proof + (proofTheme ? " Harborline" : " stock"),
+          view !== "weather",
           Boolean(proofTheme),
         );
         const cards = page.locator("ha-card:visible");

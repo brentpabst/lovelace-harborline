@@ -7,6 +7,7 @@ type CardHelpers = {
 
 export type ChildCardPlatform = {
   loadCardHelpers?: () => Promise<CardHelpers>;
+  document?: Pick<Document, "createElement">;
   customElements?: Pick<CustomElementRegistry, "get"> &
     Partial<Pick<CustomElementRegistry, "whenDefined">>;
 };
@@ -24,6 +25,7 @@ export const nativeLeafCardTypes = [
   "statistic",
   "sensor",
   "gauge",
+  "picture-entity",
 ] as const;
 const nativeTypes = new Set<string>(nativeLeafCardTypes);
 const customCardType = /^custom:[a-z][a-z0-9-]*-[a-z0-9-]+$/;
@@ -134,6 +136,19 @@ export class ChildCardHost {
       const helpers = await this.#platform.loadCardHelpers?.();
       if (generation !== this.#generation) return "superseded";
       let child = helpers?.createCardElement?.(config);
+      // An already registered custom element has a public setConfig contract.
+      // That contract is enough outside HA's helper context (e.g. a standalone
+      // wrapper). Native cards still require HA helpers; do not bypass an
+      // available helper's error or attempt to register any missing child.
+      if (!helpers?.createCardElement && config.type.startsWith("custom:")) {
+        const custom = this.#platform.document?.createElement(
+          config.type.slice("custom:".length),
+        ) as LovelaceCard<ChildConfig> | undefined;
+        if (!custom || typeof custom.setConfig !== "function")
+          return "unavailable";
+        custom.setConfig(config);
+        child = custom;
+      }
       const nativeTag = `hui-${config.type}-card`;
       // HA starts lazy imports in createCardElement and may return an unconfigured
       // placeholder. Wait for the platform to register that native tag, then ask

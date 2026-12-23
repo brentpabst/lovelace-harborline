@@ -25,10 +25,8 @@ await Promise.all([
   loadGlobalStyle("./styles/drawers.css", "harborline-release-drawers"),
 ]);
 await Promise.all([
-  import("./features/home.mjs"),
-  import("./features/home-clock.mjs"),
+  import("./card-entries/security-summary.mjs"),
   import("./features/security-cameras.mjs"),
-  import("./features/security-page.mjs"),
   import("./features/activity.mjs"),
   import("./features/appliances.mjs"),
   import("./ui/page-heading.mjs"),
@@ -40,4 +38,3 @@ await Promise.all([
   import("./features/climate.mjs"),
   import("./features/security-entry.mjs"),
 ]);
-await import("./variants.mjs");

@@ -7,7 +7,7 @@ import { unzipSync } from "fflate";
 import { chromium } from "playwright";
 import type { Browser } from "playwright";
 import {
-  currentWeatherArtifact,
+  stationWeatherArtifact,
   weatherBrowserArtifacts,
 } from "../scripts/package-card.ts";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
@@ -72,14 +72,13 @@ try {
   });
   for (const artifact of weatherBrowserArtifacts) {
     const affected =
-      artifact === currentWeatherArtifact ||
-      artifact.tag === "harborline-ui-station-local" ||
-      artifact.tag === "harborline-weather-trend" ||
-      artifact.tag === "harborline-ui-station-history";
+      artifact === stationWeatherArtifact ||
+      artifact.tag === "harborline-weather-details" ||
+      artifact.tag === "harborline-weather-history";
     const caseMatrix = (["light", "dark"] as const).flatMap((colorScheme) =>
       affected
-        ? (artifact.tag === "harborline-weather-trend" ||
-          artifact.tag === "harborline-ui-station-local"
+        ? (artifact.tag === "harborline-weather-details" ||
+          artifact.tag === "harborline-weather"
             ? [
                 { width: 320 },
                 { width: 390 },
@@ -140,7 +139,7 @@ try {
             .registeredByFixture,
       );
       assert.deepEqual(registered, [artifact.tag]);
-      const isCurrent = artifact === currentWeatherArtifact;
+      const isCurrent = artifact === stationWeatherArtifact;
       if (isCurrent) {
         const editor = await page.evaluate((tag) => {
           const ctor = customElements.get(tag) as CustomElementConstructor & {
@@ -171,7 +170,6 @@ try {
           if (cardWidth)
             document.querySelector("main")!.style.width = cardWidth + "px";
           const id = "weather.harborline_example_weather";
-          const camera = "camera.harborline_example_station";
           const speed = "sensor.harborline_example_wind_speed";
           const gust = "sensor.harborline_example_wind_gust";
           const lull = "sensor.harborline_example_wind_lull";
@@ -181,8 +179,8 @@ try {
           const dew = "sensor.harborline_example_dew_point";
           const pressure = "sensor.harborline_example_pressure";
           const wind =
-            tag === "harborline-weather-trend" ||
-            tag === "harborline-ui-station-history";
+            tag === "harborline-weather-details" ||
+            tag === "harborline-weather-history";
           const readings = {
             wind_speed: speed,
             wind_gust: gust,
@@ -192,13 +190,13 @@ try {
           };
           card.setConfig(
             Object.freeze({
-              entity: tag === "harborline-ui-station-camera" ? camera : id,
+              entity: id,
               presentation:
-                tag === "harborline-weather-trend" ? "wind" : undefined,
+                tag === "harborline-weather-details" ? "wind" : undefined,
               ambient_motion: false,
               title: "Current weather fixture",
               ...(wind ? { entities: readings } : {}),
-              ...(tag === "harborline-ui-station-local"
+              ...(tag === "harborline-weather"
                 ? {
                     entities: {
                       humidity,
@@ -288,16 +286,10 @@ try {
         },
         { tag: artifact.tag, dark: colorScheme === "dark", themed, cardWidth },
       );
-      if (isCurrent || artifact.tag === "harborline-ui-station-local") {
-        const temp = page.locator(
-          isCurrent ? ".wx-now .temp" : ".wx-main-temp",
-        );
+      if (isCurrent) {
+        const temp = page.locator(".wx-main-temp");
         await temp.waitFor({ state: "visible" });
         assert.equal(Number.parseFloat(await temp.innerText()), 20);
-      } else if (artifact.tag === "harborline-ui-station-camera") {
-        await page
-          .getByText("Camera preview unavailable.", { exact: true })
-          .waitFor();
       } else {
         await page
           .locator(artifact.tag + " ha-card")
@@ -306,10 +298,10 @@ try {
       }
       if (isCurrent) {
         const calm = page.locator(
-          '.weather-readings [aria-label="Wind: calm"]',
+          '.wx-condition-wind[aria-label="Wind: calm"]',
         );
         await calm.waitFor();
-        assert.equal(await calm.innerText(), "Calm");
+        assert.equal(await calm.innerText(), "Wind · Calm");
         const trigger = page.getByRole("button", {
           name: "Weather details",
           exact: true,
@@ -337,20 +329,25 @@ try {
           };
         }, artifact.tag);
         const atThreshold = page.locator(
-          '.weather-readings [aria-label="Wind 3.0 kn from W"]',
+          '.wx-condition-wind[aria-label="Wind 3.0 kn W"]',
         );
         await atThreshold.waitFor();
-      } else if (artifact.tag === "harborline-ui-station-local") {
-        const labels = page.locator(".wx-condition-data .wx-reading span");
-        const values = page.locator(".wx-condition-data .wx-reading strong");
-        const icons = page.locator(".wx-condition-data .wx-line-icon");
+      }
+      if (isCurrent) {
+        const labels = page.locator(
+          "#content .wx-condition-data .wx-reading span",
+        );
+        const values = page.locator(
+          "#content .wx-condition-data .wx-reading strong",
+        );
+        const icons = page.locator("#content .wx-condition-data .wx-line-icon");
         const expectedLabels = ["Humidity", "Dew point", "Sea-level pressure"];
         const expectedValues = ["53%", "43°F", "30.13 inHg"];
         assert.deepEqual(await labels.allTextContents(), expectedLabels);
         assert.deepEqual(await values.allTextContents(), expectedValues);
         assert.equal(await icons.count(), 0, "Default must omit metric icons");
         const metricsFit = () =>
-          page.locator(".wx-condition-data").evaluate((grid) => {
+          page.locator("#content .wx-condition-data").evaluate((grid) => {
             const rows = [...grid.querySelectorAll(".wx-reading")];
             return rows.every((row) => {
               const label = row.querySelector("span")!;
@@ -372,7 +369,7 @@ try {
         );
         await page.evaluate(() => {
           const card = document.querySelector(
-            "harborline-ui-station-local",
+            "harborline-weather",
           ) as LovelaceCard;
           card.setConfig({
             entity: "weather.harborline_example_weather",
@@ -393,7 +390,7 @@ try {
         assert.deepEqual(await labels.allTextContents(), expectedLabels);
         assert.deepEqual(await values.allTextContents(), expectedValues);
         assert(await metricsFit(), "Icon opt-in preserves reading alignment");
-      } else if (artifact.tag === "harborline-weather-trend") {
+      } else if (artifact.tag === "harborline-weather-details") {
         await page
           .locator(".wx-mid")
           .getByText("Calm", { exact: true })
@@ -428,7 +425,7 @@ try {
         const readWindLayout = () =>
           page.evaluate(() => {
             const root = document.querySelector(
-              "harborline-weather-trend",
+              "harborline-weather-details",
             )!.shadowRoot!;
             const rect = (selector: string) => {
               const element = root.querySelector(selector);
@@ -475,7 +472,7 @@ try {
           page.evaluate(
             ({ state, cardinal, bearing }) => {
               const card = document.querySelector(
-                "harborline-weather-trend",
+                "harborline-weather-details",
               ) as LovelaceCard;
               const hass = card.hass!;
               const prefix = "sensor.harborline_example_wind_";
@@ -533,7 +530,7 @@ try {
             label && bearing !== "unavailable" ? 1 : 0,
           );
         }
-      } else if (artifact.tag === "harborline-ui-station-history") {
+      } else if (artifact.tag === "harborline-weather-history") {
         await page
           .getByRole("button", { name: "Wind & gusts", exact: true })
           .click();

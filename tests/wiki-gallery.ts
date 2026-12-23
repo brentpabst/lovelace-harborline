@@ -8,6 +8,11 @@ import { resolve } from "node:path";
 import type { Browser } from "playwright";
 import type { HomeAssistant, LovelaceCard, EntityState } from "../src/types.js";
 import { wikiCards, wikiImageKey } from "../scripts/wiki-catalog.ts";
+import { demoCalendar } from "./ha-fixtures.ts";
+import {
+  calendarProFixturePath,
+  loadCalendarProFixture,
+} from "./calendar-pro-fixture.ts";
 
 export async function captureWikiGallery(
   browser: Browser,
@@ -96,20 +101,26 @@ export async function captureWikiGallery(
       for (const dark of [false, true]) {
         const compact =
           example.config.compact === true ||
-          card.tag.endsWith("-assist") ||
-          card.tag.endsWith("-team-tracker") ||
-          (card.tag.endsWith("hockey-feature") &&
+          example.config.variant === "pill" ||
+          (card.tag === "harborline-team-scoreboard" &&
             example.config.presentation === "pill") ||
-          card.tag.endsWith("-alert-banner");
+          card.tag === "harborline-weather-alerts";
         const width = compact ? 390 : 1366;
         const actualNativeScene =
           native &&
           (card.tag === "harborline-card" && example.label === "Native tile"
             ? "wiki-native-tile"
-            : card.tag === "harborline-page-heading" &&
-                example.label === "Nested status and action"
-              ? "wiki-native-heading"
-              : null);
+            : card.tag === "harborline-card" &&
+                example.label === "Accent calendar" &&
+                calendarProFixturePath
+              ? "wiki-native-calendar"
+              : card.tag === "harborline-card" &&
+                  example.label === "Native camera"
+                ? "wiki-native-camera"
+                : card.tag === "harborline-header" &&
+                    example.label === "Nested status and action"
+                  ? "wiki-native-heading"
+                  : null);
 
         const page = await browser.newPage({
           viewport: { width, height: 950 },
@@ -117,7 +128,13 @@ export async function captureWikiGallery(
           hasTouch: compact,
           ...(native ? { storageState: native.storageState } : {}),
         });
-        await page.clock.setFixedTime(new Date("2026-01-12T15:00:00Z"));
+        await page.clock.setFixedTime(
+          new Date(
+            actualNativeScene === "wiki-native-calendar"
+              ? "2026-12-01T15:14:13Z"
+              : "2026-01-12T15:00:00Z",
+          ),
+        );
         const errors: string[] = [];
         const missing: string[] = [];
         page.on("pageerror", (error) => errors.push(error.message));
@@ -178,6 +195,19 @@ export async function captureWikiGallery(
             });
         } else
           await page.goto(new URL("/ordinary-dashboard/wiki", origin).href);
+        const calendarScene =
+          card.tag === "harborline-card" && example.label === "Accent calendar";
+        let actualCalendar = false;
+        if (calendarScene && native && calendarProFixturePath) {
+          await page.waitForFunction(
+            () => Boolean(customElements.get("calendar-card-pro")),
+            undefined,
+            { timeout: 30_000 },
+          );
+          actualCalendar = true;
+        } else if (calendarScene && !native) {
+          actualCalendar = await loadCalendarProFixture(page);
+        }
         await page.addScriptTag({
           url: new URL("/wiki-theme/fonts/fonts.js", origin).href,
           type: "module",
@@ -226,6 +256,11 @@ export async function captureWikiGallery(
               el.style.display = "block";
               el.style.maxWidth = values.maxWidth;
               el.style.marginInline = "auto";
+              // Native panel backgrounds use the HA profile theme, not the
+              // locally forced illustration palette. Transparent headers need
+              // the corresponding canvas color in their cropped capture.
+              if (el.localName === "harborline-header")
+                el.style.backgroundColor = "var(--primary-background-color)";
               for (const [name, value] of Object.entries(values.palette))
                 el.style.setProperty("--" + name, value);
             },
@@ -258,10 +293,7 @@ export async function captureWikiGallery(
                 "var(--primary-background-color)";
               document.body.style.color = "var(--primary-text-color)";
               document.body.style.fontFamily = "var(--ha-font-family-body)";
-              const wideHeading =
-                tag === "harborline-page-heading" ||
-                tag === "harborline-ui-live-heading" ||
-                tag === "harborline-page";
+              const wideHeading = tag === "harborline-header";
               main.style.cssText =
                 "max-width:" +
                 (compact ? "374" : wideHeading ? "1200" : "760") +
@@ -452,10 +484,7 @@ export async function captureWikiGallery(
                 if (kind !== "dishwasher")
                   state("binary_sensor", kind + "_completed", "off");
               }
-              if (
-                tag === "harborline-appliance-cycle-card" &&
-                scenario !== "active"
-              ) {
+              if (tag === "harborline-appliances" && scenario !== "active") {
                 const kind = String(config.kind);
                 const previous = states[id("sensor", kind)];
                 if (scenario === "idle") {
@@ -792,21 +821,20 @@ export async function captureWikiGallery(
           )
           .first();
         await surface.waitFor({ state: "visible" });
-        if (
-          !compact &&
-          (card.tag === "harborline-ui-home-weather" ||
-            card.tag === "harborline-ui-station-local" ||
-            card.tag === "harborline-weather-feature")
-        )
+        if (!compact && card.tag === "harborline-weather")
           await surface
             .getByText(/Tomorrow: sunny/i)
             .waitFor({ state: "visible" });
-        if (card.tag === "harborline-ui-station-forecast")
+        if (card.tag === "harborline-weather-forecast")
           await surface
             .getByText(example.label === "Hourly" ? /4\s*PM/i : /Tue.*1\/13/i)
             .first()
             .waitFor({ state: "visible" });
-        if (native && card.tag === "harborline-ui-station-camera") {
+        if (
+          native &&
+          card.tag === "harborline-card" &&
+          example.label === "Native camera"
+        ) {
           const geometry = await surface.evaluate(async (host) => {
             const collect = (
               node: Element | ShadowRoot,
@@ -825,7 +853,10 @@ export async function captureWikiGallery(
                 : undefined;
             };
             const measure = () => {
-              const slot = collect(host.shadowRoot!, ".wx-camera-mount")[0];
+              const slot = collect(
+                host.shadowRoot!,
+                ".embedded-card-content",
+              )[0];
               const player = collect(
                 host.shadowRoot!,
                 "hui-picture-entity-card",
@@ -881,12 +912,26 @@ export async function captureWikiGallery(
               JSON.stringify(geometry),
           );
         }
+        if (calendarScene)
+          await surface
+            .getByText(
+              actualCalendar
+                ? actualNativeScene === "wiki-native-calendar"
+                  ? demoCalendar.allDaySummary
+                  : "Demo meeting"
+                : String(
+                    example.config.unavailable_text ??
+                      "Embedded card unavailable",
+                  ),
+              { exact: true },
+            )
+            .waitFor({ state: "visible" });
         if (native && card.tag === "harborline-card") {
           if (example.label === "Native tile")
             await surface
               .locator(".embedded-card-content hui-tile-card")
               .waitFor({ state: "visible" });
-          else
+          else if (example.label === "Missing optional child")
             await surface
               .getByText("Trend chart unavailable", { exact: true })
               .waitFor({ state: "visible" });
@@ -895,7 +940,7 @@ export async function captureWikiGallery(
           native &&
           ((card.tag === "harborline-card" &&
             example.label === "Native tile") ||
-            (card.tag === "harborline-page-heading" &&
+            (card.tag === "harborline-header" &&
               example.label === "Nested status and action"))
         ) {
           const expected =
@@ -1091,6 +1136,42 @@ export async function captureWikiGallery(
             /^"Harborline Lato"/,
             "Date must use the loaded UI font",
           );
+        if (actualNativeScene === "wiki-native-heading") {
+          const contrast = await surface.evaluate((host) => {
+            const heading = host.shadowRoot!.querySelector("h1")!;
+            const luminance = (color: string): number => {
+              const channels = color.match(/[\d.]+/g);
+              if (!channels || channels.length < 3)
+                throw new Error(
+                  "Expected an opaque RGB capture color: " + color,
+                );
+              if (channels.length === 4 && Number(channels[3]) !== 1)
+                throw new Error("Expected opaque capture color: " + color);
+              const [r, g, b] = channels.slice(0, 3).map((channel) => {
+                const value = Number(channel) / 255;
+                return value <= 0.04045
+                  ? value / 12.92
+                  : ((value + 0.055) / 1.055) ** 2.4;
+              });
+              return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            };
+            const foreground = getComputedStyle(heading).color;
+            const background = getComputedStyle(host).backgroundColor;
+            const values = [luminance(foreground), luminance(background)].sort(
+              (a, b) => b - a,
+            );
+            return {
+              foreground,
+              background,
+              ratio: (values[0] + 0.05) / (values[1] + 0.05),
+            };
+          });
+          assert(
+            contrast.ratio >= 4.5,
+            "Native heading capture has insufficient contrast: " +
+              JSON.stringify(contrast),
+          );
+        }
         const png = await surface.screenshot({
           path: image,
           animations: "disabled",

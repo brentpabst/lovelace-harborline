@@ -79,6 +79,10 @@ export function weatherEditorFields(extraStation: string[] = []) {
         flag("hide_forecast"),
         flag("ambient_motion", true),
         flag("show_heading", true),
+        flag("show_details", true),
+        flag("show_outlook", true),
+        flag("show_attributes", true),
+        flag("show_rain_indicator", false),
         flag("show_alert_badges", true),
         flag("whole_card_action", false),
         field("details_path", { navigation: {} }),
@@ -99,6 +103,7 @@ export function weatherEditorForm(extraStation: string[] = []) {
       summary_entity: "AI outlook",
       nws: "Weather alert entity",
       compact_max_width: "Compact maximum width (px)",
+      show_details: "Show details action",
     },
     { compact_max_width: compactWidthHelper },
   );
@@ -995,9 +1000,10 @@ export function createCurrentWeather(
         })
         .join("");
       const extended = this.cachedOutlook(true);
-      const detail = extended
-        ? `<aside class="wx-outlook wx-extended"><div><span class="eyebrow">Extended outlook</span><strong>${html(extended.text)}</strong></div></aside>`
-        : "";
+      const detail =
+        this.cfg.show_outlook !== false && extended
+          ? `<aside class="wx-outlook wx-extended"><div><span class="eyebrow">Extended outlook</span><strong>${html(extended.text)}</strong></div></aside>`
+          : "";
       return {
         title: "Weather details",
         body:
@@ -1016,6 +1022,7 @@ export function createCurrentWeather(
         : null;
     }
     activate(key) {
+      if (key === "weather" && this.cfg.show_details === false) return;
       const path = key === "weather" ? this.detailsPath : null;
       if (!path) {
         this.open(key);
@@ -1051,12 +1058,15 @@ export function createCurrentWeather(
             : w.lightning
               ? svg("bolt")
               : "";
-      return this.homeStatusPill("weather", {
+      const showDetails = this.cfg.show_details !== false;
+      const alertOnly = !showDetails && visibleAlert;
+      return this.homeStatusPill(alertOnly ? "alerts" : "weather", {
         title: "Weather",
         subtitle: parts.join(" · "),
         glyph: svg(w.condition[1]),
         alert: badge,
         alertLabel: visibleAlert ? "NWS alert" : "Local lightning observation",
+        disabled: !showDetails && !alertOnly,
       });
     }
   };

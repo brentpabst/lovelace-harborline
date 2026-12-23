@@ -1,0 +1,79 @@
+/** Offline authoring for optional Calendar Card Pro v7.1.0.
+ * It is not a Harborline resource and is never bundled or registered here. */
+import type { JsonObject } from "./release-model.ts";
+type Config = Record<string, unknown>;
+const clampInt = (
+  input: unknown,
+  fallback: number,
+  min: number,
+  max: number,
+) =>
+  Number.isFinite(Number(input)) && input != null
+    ? Math.min(max, Math.max(min, Math.trunc(Number(input))))
+    : fallback;
+export function calendarChild(cfg: Config, agenda = false): JsonObject {
+  const raw = cfg.entities ?? (cfg.entity ? [cfg.entity] : []);
+  if (!Array.isArray(raw)) throw Error("Calendar entities must be an array.");
+  const entities = [
+    ...new Map(
+      raw.map((entry) => {
+        const e = (
+          typeof entry === "string" ? { entity: entry } : entry
+        ) as Config;
+        if (
+          !e ||
+          typeof e.entity !== "string" ||
+          !/^calendar\.[a-z0-9_]+$/.test(e.entity)
+        )
+          throw Error("Invalid calendar entity");
+        const source: JsonObject = { entity: e.entity };
+        for (const key of ["name", "color"])
+          if (typeof e[key] === "string") source[key] = e[key];
+        for (const key of ["show_time", "show_location"])
+          if (typeof e[key] === "boolean") source[key] = e[key];
+        return [e.entity, source] as const;
+      }),
+    ).values(),
+  ];
+  const days = clampInt(cfg.days_to_show, 7, 1, 31);
+  const previewDays = Math.min(days, clampInt(cfg.preview_days, 3, 1, 31));
+  return {
+    type: "custom:calendar-card-pro",
+    entities,
+    view: "list",
+    days_to_show: agenda ? days : previewDays,
+    background_color: "transparent",
+    vertical_line_width: "0px",
+    today_indicator: false,
+    day_separator_width: "1px",
+    day_separator_color: "var(--divider-color)",
+    weekday_font_size: "12px",
+    day_font_size: "12px",
+    month_font_size: "12px",
+    event_font_size: "19px",
+    show_time: cfg.show_time !== false,
+    show_location: cfg.show_location !== false,
+    show_past_events: true,
+    past_event_opacity: 100,
+    show_labels: false,
+    show_description: false,
+    show_countdown: false,
+    show_now_indicator: false,
+    show_single_allday_time: true,
+    show_multiday_allday_time: true,
+    split_multiday_events: false,
+    toolbar: { show: false },
+    tap_action: { action: "none" },
+    hold_action: { action: "none" },
+    event_tap_action: { action: "none" },
+    event_hold_action: { action: "none" },
+    allow_event_edit: false,
+    allow_event_delete: false,
+    open_links: false,
+    title_max_lines: agenda ? 0 : 1,
+    list: {
+      date_vertical_alignment: "top",
+      ...(agenda ? {} : { compact_events_to_show: 3 }),
+    },
+  };
+}
