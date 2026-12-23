@@ -612,6 +612,12 @@ ha-card.embedded-card[data-harborline-surface="pill"] {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Two logos and their labels need the full title track, including with
+   wider platform fonts. Keep the disclosure target beside the title. */
+[data-harborline-card][data-harborline-surface="pill"]
+  > [data-pill-paired][data-harborline-pattern="card-header"] {
+  gap: 2px;
+}
 [data-harborline-surface="pill"] [data-pill-paired] .card-header__icon {
   display: none;
 }
@@ -663,4 +669,11 @@ ha-card[data-harborline-card][data-harborline-surface="pill"]
   width: 13px;
   height: 13px;
   margin: 0;
+}
+
+.embedded-pill-logo-separator {
+  display: inline-block;
+  white-space: normal;
+  margin-inline: 2px;
+  vertical-align: middle;
 }

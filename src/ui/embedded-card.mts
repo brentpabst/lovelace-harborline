@@ -486,7 +486,12 @@ export class HarborlineCard extends HTMLElement {
       titleTarget.textContent = "";
       if (paired && pair) {
         for (const [index, label] of [pair[1]!, pair[3]!].entries()) {
-          if (index) titleTarget.append(document.createTextNode(pair[2]!));
+          if (index) {
+            const separator = document.createElement("span");
+            separator.className = "embedded-pill-logo-separator";
+            separator.textContent = pair[2]!;
+            titleTarget.append(separator);
+          }
           const group = document.createElement("span");
           group.className = "embedded-pill-logo-group";
           group.append(

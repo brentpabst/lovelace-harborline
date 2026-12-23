@@ -324,75 +324,99 @@ try {
           .evaluate(async (img) => {
             await (img as HTMLImageElement).decode();
           });
-        for (const allocation of [145, 156.5, 180]) {
-          await pairing.evaluate((el, width) => {
-            el.style.width = width + "px";
-          }, allocation);
-          const geometry = await pairing.evaluate((el) => {
-            const root = el.shadowRoot!;
-            const title = root.querySelector(".card-header__title")!;
-            const groups = Array.from(
-              title.querySelectorAll(".embedded-pill-logo-group"),
-            );
-            const chevron = root
-              .querySelector(".card-surface__trigger svg")!
-              .getBoundingClientRect();
-            const bounds = title.getBoundingClientRect();
-            return {
-              groups: groups.map((group) => ({
-                label: group.textContent,
-                visible:
-                  group.getBoundingClientRect().right <= bounds.right + 1,
-                image: !!group.querySelector("img"),
-              })),
-              offset: Math.abs(
-                chevron.top +
-                  chevron.height / 2 -
-                  (bounds.top + bounds.height / 2),
-              ),
-              subtitle: root.querySelector(".card-header__subtitle")
-                ?.textContent,
-              accessible: root
-                .querySelector("ha-card")
-                ?.getAttribute("aria-label"),
-              height: root.querySelector("ha-card")!.getBoundingClientRect()
-                .height,
-            };
-          });
-          assert.deepEqual(geometry.groups, [
-            { label: "OWL", visible: true, image: true },
-            { label: "FOX", visible: true, image: true },
-          ]);
-          assert(
-            geometry.offset <= 2,
-            "Chevron aligned to title: " + geometry.offset,
-          );
-          assert.equal(geometry.subtitle, "Short status · Live");
-          assert(
-            geometry.accessible?.includes(
-              "A long full subtitle which is accessible",
-            ),
-          );
-          assert.equal(geometry.height, 64);
-          if (process.env.HARBORLINE_PILL_PROOF) {
-            await mkdir(process.env.HARBORLINE_PILL_PROOF, { recursive: true });
-            await pairing.screenshot({
-              path:
-                process.env.HARBORLINE_PILL_PROOF +
-                "/" +
-                (process.env.HARBORLINE_BASE_WEBKIT === "1"
-                  ? "webkit"
-                  : "chromium") +
-                "-" +
-                width +
-                "-" +
-                colorScheme +
-                "-" +
-                allocation +
-                ".png",
+        for (const font of [
+          "system-ui",
+          "DejaVu Sans, sans-serif",
+          "monospace",
+        ]) {
+          await pairing.evaluate((el, family) => {
+            el.style.setProperty("--harborline-font-ui", family);
+          }, font);
+          for (const allocation of [145, 156.5, 180]) {
+            await pairing.evaluate((el, width) => {
+              el.style.width = width + "px";
+            }, allocation);
+            const geometry = await pairing.evaluate((el) => {
+              const root = el.shadowRoot!;
+              const title = root.querySelector(".card-header__title")!;
+              const groups = Array.from(
+                title.querySelectorAll(".embedded-pill-logo-group"),
+              );
+              const trigger = root
+                .querySelector(".card-surface__trigger")!
+                .getBoundingClientRect();
+              const chevron = root
+                .querySelector(".card-surface__trigger svg")!
+                .getBoundingClientRect();
+              const bounds = title.getBoundingClientRect();
+              return {
+                groups: groups.map((group) => ({
+                  label: group.textContent,
+                  visible:
+                    group.getBoundingClientRect().right <= bounds.right + 1 &&
+                    group.getBoundingClientRect().left >= bounds.left - 1,
+                  image: !!group.querySelector("img"),
+                })),
+                target: [trigger.width, trigger.height],
+                titleFont: getComputedStyle(title).fontSize,
+                offset: Math.abs(
+                  chevron.top +
+                    chevron.height / 2 -
+                    (bounds.top + bounds.height / 2),
+                ),
+                subtitle: root.querySelector(".card-header__subtitle")
+                  ?.textContent,
+                accessible: root
+                  .querySelector("ha-card")
+                  ?.getAttribute("aria-label"),
+                height: root.querySelector("ha-card")!.getBoundingClientRect()
+                  .height,
+              };
             });
+            assert.deepEqual(geometry.groups, [
+              { label: "OWL", visible: true, image: true },
+              { label: "FOX", visible: true, image: true },
+            ]);
+            assert(
+              geometry.offset <= 2,
+              "Chevron aligned to title: " + geometry.offset,
+            );
+            assert.equal(geometry.subtitle, "Short status · Live");
+            assert(
+              geometry.accessible?.includes(
+                "A long full subtitle which is accessible",
+              ),
+            );
+            assert.equal(geometry.height, 64);
+            assert.equal(geometry.titleFont, "12px");
+            assert.deepEqual(geometry.target, [44, 44]);
+            if (process.env.HARBORLINE_PILL_PROOF) {
+              await mkdir(process.env.HARBORLINE_PILL_PROOF, {
+                recursive: true,
+              });
+              await pairing.screenshot({
+                path:
+                  process.env.HARBORLINE_PILL_PROOF +
+                  "/" +
+                  (process.env.HARBORLINE_BASE_WEBKIT === "1"
+                    ? "webkit"
+                    : "chromium") +
+                  "-" +
+                  width +
+                  "-" +
+                  colorScheme +
+                  "-" +
+                  font.replace(/[^a-z-]/gi, "") +
+                  "-" +
+                  allocation +
+                  ".png",
+              });
+            }
           }
         }
+        await pairing.evaluate((el) =>
+          el.style.removeProperty("--harborline-font-ui"),
+        );
         await pairing.evaluate((el) => {
           (el as unknown as { hass: object }).hass = {
             states: {
