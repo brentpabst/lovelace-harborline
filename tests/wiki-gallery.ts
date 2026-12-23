@@ -8,6 +8,7 @@ import { resolve } from "node:path";
 import type { Browser } from "playwright";
 import type { HomeAssistant, LovelaceCard, EntityState } from "../src/types.js";
 import { wikiCards, wikiImageKey } from "../scripts/wiki-catalog.ts";
+import { readPngDimensions } from "../scripts/png-dimensions.ts";
 import { demoCalendar } from "./ha-fixtures.ts";
 import {
   calendarProFixturePath,
@@ -1182,8 +1183,7 @@ export async function captureWikiGallery(
           example: example.label,
           palette: dark ? "dark" : "light",
           viewport: width,
-          width: Math.round(size.width),
-          height: Math.round(size.height),
+          ...readPngDimensions(png),
           hash: createHash("sha256").update(png).digest("hex"),
           typography,
           loadedFonts,
