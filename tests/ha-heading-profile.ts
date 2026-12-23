@@ -70,6 +70,15 @@ export const headerProfile = {
             type: "custom:harborline-header",
             title: "Clock fixture",
             clock: { greeting: true, eyebrow: "Fictional overview" },
+            drawer: {
+              id: "fictional-native-briefing",
+              title: "Fictional briefing",
+              trigger_label: "Daily briefing",
+              trigger_style: "inline",
+              icon: "mdi:white-balance-sunny",
+              card: { type: "markdown", content: "Fictional details" },
+            },
+
             status_items: [
               { entity: sensor, presentation: "value", label: "Temperature" },
             ],
@@ -93,6 +102,7 @@ export const headerProfile = {
                   entity: "binary_sensor.harborline_example_sample_contact",
                   presentation: "binary",
                   label: "Contact",
+                  color_state: true,
                 },
                 {
                   entity: sensor,

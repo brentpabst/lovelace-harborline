@@ -97,6 +97,28 @@ const fixture = `<!doctype html>
       el.hass={config:{time_zone:"UTC"},states:{"binary_sensor.fixture_station":{state:"on",attributes:{}},"sensor.fixture_battery":{state:"57.0",attributes:{unit_of_measurement:"%"}}}};
     }
   }
+  if (location.pathname.startsWith("/status-colors-")) {
+    const harborline=location.pathname.endsWith("harborline");
+    const dark=matchMedia("(prefers-color-scheme:dark)").matches;
+    const canvas=harborline?(dark?"#111a29":"#f5f2ea"):(dark?"#121212":"#ffffff");
+    const muted=harborline?(dark?"#bfcee0":"#4b5c74"):(dark?"#bdbdbd":"#616161");
+    document.body.style.background=canvas;
+    document.body.style.setProperty("--primary-text-color",dark?"#f5f3ee":"#17263a");
+    document.body.style.setProperty("--secondary-text-color",muted);
+    document.body.style.setProperty("--success-color","#43a047");
+    document.body.style.setProperty("--warning-color","#ffa726");
+    if(harborline) {
+      document.body.style.setProperty("--harborline-good",dark?"#a5debc":"#24664d");
+      document.body.style.setProperty("--harborline-caution",dark?"#ffb09b":"#9a3d27");
+    }
+    const items=["on","off","unknown","unavailable"].flatMap(state=>[
+      {entity:"binary_sensor.fixture_"+state,presentation:"binary",label:"Opt-in "+state,color_state:true},
+      {entity:"binary_sensor.fixture_"+state,presentation:"binary",label:"Default "+state}
+    ]);
+    const el=header({title:"Color roles",status_alignment:"baseline",status_items:[...items,{entity:"sensor.fixture_value",suffix:"battery",precision:0,color_state:true}]});
+    el.dataset.colorFixture="";
+    el.hass={themes:{darkMode:dark},states:{...Object.fromEntries(["on","off","unknown","unavailable"].map(state=>["binary_sensor.fixture_"+state,{state,attributes:{}}])),"sensor.fixture_value":{state:"57.0",attributes:{unit_of_measurement:"%"}}}};
+  }
   if (location.pathname === "/inline-status") {
     const heading = header({
       title: "Example conditions",
@@ -413,6 +435,92 @@ try {
           }
         }
 
+        for (const theme of ["stock", "harborline"]) {
+          await page.goto(
+            `http://127.0.0.1:${address.port}/status-colors-${theme}`,
+          );
+          const colorHeader = page.locator(
+            "harborline-header[data-color-fixture]",
+          );
+          await colorHeader.getByText("57% battery", { exact: true }).waitFor();
+          const actual = await colorHeader.evaluate((el) => {
+            const root = el.shadowRoot!;
+            const canvas = getComputedStyle(document.body).backgroundColor;
+            return {
+              canvas,
+              roles: [
+                ...root.querySelectorAll(".page-heading-status-item"),
+              ].map((row) => ({
+                text: row.textContent,
+                tone: (row as HTMLElement).dataset.tone,
+                color: getComputedStyle(row).color,
+                dot: row.querySelector(".page-heading-status-dot")
+                  ? getComputedStyle(
+                      row.querySelector(".page-heading-status-dot")!,
+                    ).color
+                  : null,
+                opt: row.hasAttribute("data-color-state"),
+              })),
+            };
+          });
+          const luminance = (value: string) => {
+            const rgb = value
+              .match(/\d+(?:\.\d+)?/g)!
+              .slice(0, 3)
+              .map(Number)
+              .map((c) => c / 255)
+              .map((c) =>
+                c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
+              );
+            return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+          };
+          const contrast = (a: string, b: string) => {
+            const colors = [luminance(a), luminance(b)].sort((x, y) => y - x);
+            return (colors[0] + 0.05) / (colors[1] + 0.05);
+          };
+          const dark = colorScheme === "dark";
+          const good = dark ? "rgb(165, 222, 188)" : "rgb(36, 102, 77)";
+          const caution = dark ? "rgb(255, 176, 155)" : "rgb(154, 61, 39)";
+          const muted =
+            theme === "harborline"
+              ? dark
+                ? "rgb(191, 206, 224)"
+                : "rgb(75, 92, 116)"
+              : dark
+                ? "rgb(189, 189, 189)"
+                : "rgb(97, 97, 97)";
+          for (const row of actual.roles) {
+            const semantic =
+              row.tone === "on" ? good : row.tone === "off" ? caution : muted;
+            assert.equal(
+              row.color,
+              row.opt ? semantic : muted,
+              `${theme} ${colorScheme} ${row.text}: correct semantic/default text`,
+            );
+            if (row.dot) {
+              const originalDot =
+                row.tone === "on"
+                  ? "rgb(67, 160, 71)"
+                  : row.tone === "off"
+                    ? "rgb(255, 167, 38)"
+                    : muted;
+              assert.equal(
+                row.dot,
+                row.opt ? semantic : originalDot,
+                `${theme} ${colorScheme} ${row.text}: opted-in matching dot/default unchanged`,
+              );
+            }
+            assert(
+              contrast(row.color, actual.canvas) >= 4.5,
+              `${theme} ${colorScheme} ${row.text} contrast: ${contrast(row.color, actual.canvas)}`,
+            );
+            if (row.dot && row.opt)
+              assert(
+                contrast(row.dot, actual.canvas) >= 4.5,
+                `${theme} ${colorScheme} ${row.text} dot contrast`,
+              );
+          }
+        }
         await page.goto(`http://127.0.0.1:${address.port}/inline-status`);
         const readouts = page.locator("harborline-header").filter({
           has: page.getByRole("heading", {
@@ -437,7 +545,7 @@ try {
           .filter({ hasText: "Default on" });
         assert.equal(
           await active.evaluate((el) => getComputedStyle(el).color),
-          "rgb(22, 131, 58)",
+          colorScheme === "dark" ? "rgb(165, 222, 188)" : "rgb(36, 102, 77)",
         );
         assert.equal(
           await passive.evaluate((el) => getComputedStyle(el).color),

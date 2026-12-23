@@ -237,3 +237,14 @@ header[data-heading-clock]
   grid-column: 1 / -1;
   margin-block-start: 10px;
 }
+
+/* Rich headings own their shortcut inset; keep the generic inline drawer
+   control, but align this content with the reference's supporting rhythm.
+   Header inline padding is at least 14px, retaining 4px for the focus outline. */
+header[data-heading-clock]
+  > .page-heading-drawer-trigger
+  > button.configurable-drawer-trigger[data-harborline-trigger-style="inline"] {
+  margin-inline-start: -10px;
+  padding-inline-start: 0;
+  border-inline-start-width: 0;
+}
