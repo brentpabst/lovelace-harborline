@@ -489,3 +489,37 @@ test("apparent temperature is shown only when distinct at the displayed precisio
     /class="wx-condition-summary"[^>]*><[^>]*class="wx-condition-range"[^>]*>H 55° · L 38°<\/[^>]+><[^>]*class="wx-condition-wind"/,
   );
 });
+
+test("dedicated Rain and Lightning reports detections, not surface dryness", () => {
+  const Rain = registry.get("harborline-weather-rain") as unknown as {
+    prototype: { render(): string };
+  };
+  const active = "binary_sensor.harborline_example_raining";
+  const available = "binary_sensor.harborline_example_station_data";
+  for (const [state, health, expected] of [
+    ["on", "on", "Raining"],
+    ["off", "on", "No rain detected"],
+    ["unknown", "on", "Rain status unavailable"],
+    ["unavailable", "on", "Rain status unavailable"],
+    ["off", "off", "Rain status unavailable"],
+    ["on", "unavailable", "Rain status unavailable"],
+  ] as const) {
+    const fixture = new FixtureCard("9");
+    const states = {
+      ...fixture.states,
+      [active]: { state },
+      [available]: { state: health },
+    };
+    const card = Object.assign(Object.create(Rain.prototype), fixture, {
+      cfg: {
+        ...fixture.cfg,
+        binary_entities: { is_raining: active, data_available: available },
+      },
+      states,
+      hass: { states },
+    });
+    const markup = card.render();
+    assert.match(markup, new RegExp(`<p class="wx-chip">${expected}`));
+    assert.doesNotMatch(markup, /Dry at station/);
+  }
+});

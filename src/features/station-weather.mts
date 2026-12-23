@@ -873,7 +873,14 @@ export function registerStationCards(
       const a = number(this, "precipitation_today"),
         b = number(this, "precipitation_yesterday"),
         max = Math.max(0.01, a ?? 0, b ?? 0);
-      const active = binary(this, "is_raining"),
+      const bindings = stationBindings(this.hass, this.cfg);
+      const unavailable =
+        ["unavailable", "ambiguous", "invalid-override"].includes(
+          bindings.dataAvailability.status,
+        ) ||
+        (bindings.status.data_available &&
+          this.state(bindings.status.data_available) !== "on");
+      const active = unavailable ? undefined : binary(this, "is_raining"),
         rate = number(this, "precipitation_rate");
       const strikes = number(this, "lightning_strikes_last_3_hours"),
         one = number(this, "lightning_strikes_last_hour");
@@ -898,7 +905,7 @@ export function registerStationCards(
         (active === "on"
           ? "Raining"
           : active === "off"
-            ? "Dry at station"
+            ? "No rain detected"
             : "Rain status unavailable") +
         (rate === null
           ? ""
