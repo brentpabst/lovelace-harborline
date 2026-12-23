@@ -139,15 +139,13 @@ try {
         });
         const proofRoot = resolve(".local/render-proof");
         await mkdir(proofRoot, { recursive: true });
-        await aligned
-          .nth(1)
-          .screenshot({
-            path: resolve(
-              proofRoot,
-              `native-header-baseline-${width}-${cardWidth}-${mode}.png`,
-            ),
-            animations: "disabled",
-          });
+        await aligned.nth(1).screenshot({
+          path: resolve(
+            proofRoot,
+            `native-header-baseline-${width}-${cardWidth}-${mode}.png`,
+          ),
+          animations: "disabled",
+        });
       }
     }
     await page.emulateMedia({ colorScheme });
