@@ -810,11 +810,16 @@ button.configurable-drawer-trigger {
   inline-size: fit-content;
   max-inline-size: 100%;
   padding: 8px 14px;
-  border: 1px solid var(--ha-card-border-color, var(--divider-color, currentColor));
+  border: 1px solid
+    var(--ha-card-border-color, var(--divider-color, currentColor));
   border-radius: var(--harborline-radius-pill, 999px);
-  background: var(--secondary-background-color, var(--card-background-color, transparent));
+  background: var(
+    --secondary-background-color,
+    var(--card-background-color, transparent)
+  );
   color: var(--primary-text-color, CanvasText);
-  font: 600 14px/1.4 var(--harborline-font-ui, var(--ha-font-family-body, system-ui, sans-serif));
+  font: 600 14px/1.4
+    var(--harborline-font-ui, var(--ha-font-family-body, system-ui, sans-serif));
   cursor: pointer;
   text-align: start;
 }
