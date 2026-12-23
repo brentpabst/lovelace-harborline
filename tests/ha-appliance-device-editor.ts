@@ -18,6 +18,11 @@ export const applianceDeviceEditorCases: DeviceEditorCase[] = [
     choice: { field: "kind", label: "Dishwasher", value: "dishwasher" },
   },
   {
+    tag: "harborline-appliances",
+    group: "vacuum",
+    choice: { field: "kind", label: "Vacuum", value: "vacuum" },
+  },
+  {
     tag: "harborline-climate",
     group: "climate",
     rowPath: ["zones"],

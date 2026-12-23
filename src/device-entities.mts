@@ -41,6 +41,8 @@ export type DeviceRole = {
   units?: readonly string[];
   platforms?: readonly string[];
   requiredFeatures?: number;
+  /** Read-only configuration value, never a command target. */
+  allowConfig?: boolean;
   match?: (candidate: DeviceCandidate) => boolean;
 };
 
@@ -103,7 +105,7 @@ function qualifies(candidate: DeviceCandidate, role: DeviceRole): boolean {
     compatibleDomain(entity, role) &&
     !entry?.hidden &&
     !entry?.disabled_by &&
-    entry?.entity_category !== "config" &&
+    (entry?.entity_category !== "config" || role.allowConfig === true) &&
     listed(role.platforms, entry?.platform) &&
     listed(role.deviceClasses, attributes.device_class) &&
     listed(role.units, attributes.unit_of_measurement) &&

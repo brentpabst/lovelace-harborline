@@ -30,6 +30,7 @@ import {
 import type { HomeAssistant } from "../types.js";
 import {
   deviceForEntity,
+  deviceEntityCandidates,
   describeDeviceRoles,
   resolveDeviceRoles,
   type DeviceRole,
@@ -78,6 +79,7 @@ const applianceNames = {
   washer: "Washer",
   dryer: "Dryer",
   dishwasher: "Dishwasher",
+  vacuum: "Vacuum",
 };
 const dishwasherRoles = {
   // Miele core publishes these stable, translated role keys in its registry.
@@ -117,6 +119,92 @@ function mieleRole(
     match: ({ entry }) => entry?.translation_key === key,
   };
 }
+// Stable entity registry translation keys from supported integrations; never
+// match a renamed entity's ID or confuse a lifetime total with a current run.
+const vacuumRole = (
+  key: string,
+  domain = "sensor",
+  units?: string[],
+  allowConfig = false,
+): DeviceRole => ({
+  domains: [domain],
+  ...(units ? { units } : {}),
+  ...(allowConfig ? { allowConfig: true } : {}),
+  match: ({ entry }) => entry?.translation_key === key,
+});
+const vacuumRoles = {
+  entity: { domains: ["vacuum"] },
+  battery_entity: {
+    domains: ["sensor"],
+    deviceClasses: ["battery"],
+    units: ["%"],
+  },
+  cleaning_duration_entity: vacuumRole("stats_time", "sensor", [
+    "s",
+    "min",
+    "h",
+  ]),
+  area_entity: vacuumRole("stats_area", "sensor", ["m²", "ft²"]),
+  station_entity: vacuumRole("station_state"),
+  map_entity: vacuumRole("active_map", "select", undefined, true),
+  mop_entity: vacuumRole("water_mop_attached", "binary_sensor"),
+  water_flow_entity: vacuumRole("water_amount", "number", undefined, true),
+  main_brush_entity: vacuumRole("lifespan_brush", "sensor", ["%"]),
+  side_brush_entity: vacuumRole("lifespan_side_brush", "sensor", ["%"]),
+  filter_entity: vacuumRole("lifespan_filter", "sensor", ["%"]),
+  solution_entity: vacuumRole("lifespan_cleaning_solution", "sensor", ["%"]),
+  dust_bag_entity: vacuumRole("lifespan_dust_bag", "sensor", ["%"]),
+  round_mop_entity: vacuumRole("lifespan_round_mop", "sensor", ["%"]),
+  unit_care_entity: vacuumRole("lifespan_unit_care", "sensor", ["%"]),
+} satisfies Record<string, DeviceRole>;
+const vacuumLabels = {
+  entity: "Vacuum entity",
+  battery_entity: "Battery",
+  cleaning_duration_entity: "Cleaning time",
+  area_entity: "Area cleaned",
+  station_entity: "Station",
+  map_entity: "Active map",
+  mop_entity: "Mop attachment",
+  water_flow_entity: "Water flow",
+  main_brush_entity: "Main brush life",
+  side_brush_entity: "Side brush life",
+  filter_entity: "Filter life",
+  solution_entity: "Cleaning solution",
+  dust_bag_entity: "Dust bag",
+  round_mop_entity: "Mop life",
+  unit_care_entity: "Unit care",
+};
+function vacuumBinding(config: ApplianceConfig) {
+  return {
+    device: config.device,
+    legacyAnchor: config.entity,
+    roles: vacuumRoles,
+    overrides: config,
+  };
+}
+function resolveVacuumConfig(config: ApplianceConfig, hass?: HomeAssistant) {
+  const binding = vacuumBinding(config);
+  const resolved = resolveDeviceRoles(hass, binding);
+  const result = { ...config };
+  for (const key of Object.keys(vacuumRoles)) {
+    if (resolved[key]) result[key] = resolved[key];
+    else delete result[key];
+  }
+  // Preserve the uniquely compatible anchor even when unavailable: its status
+  // must say unavailable, and its identity must not jump to a second device.
+  if (!result.entity && config.device && !config.entity) {
+    const candidates = deviceEntityCandidates(
+      hass,
+      config.device,
+      vacuumRoles.entity,
+    );
+    if (candidates.length === 1) result.entity = candidates[0];
+  }
+  result.title ||= applianceNames.vacuum;
+  result.icon ||= "mdi:robot-vacuum";
+  delete result.controls;
+  return result;
+}
 function laundryStatus(kind: "washer" | "dryer"): DeviceRole {
   // The legacy ThinQ aggregate provides cycle metadata as state attributes.
   // Independent counters and generic current-state enums are not aggregates.
@@ -141,9 +229,11 @@ function laundryStatus(kind: "washer" | "dryer"): DeviceRole {
 
 function applianceBinding(config: ApplianceConfig) {
   const roles: Record<string, DeviceRole> =
-    config.kind === "dishwasher"
-      ? dishwasherRoles
-      : { entity: laundryStatus(config.kind) };
+    config.kind === "vacuum"
+      ? vacuumRoles
+      : config.kind === "dishwasher"
+        ? dishwasherRoles
+        : { entity: laundryStatus(config.kind) };
   return {
     device: config.device,
     roles,
@@ -186,6 +276,7 @@ export function resolveApplianceConfig(
   config: ApplianceConfig,
   hass?: HomeAssistant,
 ): ApplianceConfig {
+  if (config.kind === "vacuum") return resolveVacuumConfig(config, hass);
   if (!config.device) {
     const binding = legacySupplyBinding(config, hass);
     if (!binding) return config;
@@ -237,6 +328,12 @@ export function describeApplianceConfig(
   config: Record<string, unknown>,
   hass?: HomeAssistant,
 ) {
+  if (config.kind === "vacuum")
+    return describeDeviceRoles(
+      hass,
+      vacuumBinding(config as unknown as ApplianceConfig),
+      vacuumLabels,
+    );
   if (!["washer", "dryer", "dishwasher"].includes(String(config.kind)))
     return [];
   const c = config as unknown as ApplianceConfig;
@@ -280,6 +377,11 @@ export function applianceEditorCommit({
     // Device/kind selection is not consent to move existing command bindings.
     const safe = { ...next };
     delete safe.controls;
+    if (original.kind === "vacuum" || next.kind === "vacuum") {
+      for (const key of Object.keys(vacuumRoles)) {
+        if (safe[key] === original[key]) delete safe[key];
+      }
+    }
     return safe;
   }
   return next;
@@ -830,6 +932,7 @@ const stageCatalog: Record<Kind, Stage[]> = {
     ["drying", "Drying", "mdi:hair-dryer"],
     ["cooling", "Cooling", "mdi:snowflake"],
   ],
+  vacuum: [],
   dishwasher: [
     ["pre_dishwash", "Pre-Wash", "mdi:liquid-spot"],
     ["main_dishwash", "Cleaning", "mdi:waves"],
@@ -923,6 +1026,146 @@ function cycleTimebar(
   return meter;
 }
 
+/** Only reported vacuum state and measurements; no guessed stages, ETA, or
+ * cycle completion. An available sensor is never a proxy for vacuum status. */
+export function vacuumPresentation(
+  c: ApplianceConfig,
+  h: ApplianceStates,
+  units?: Record<string, string>,
+) {
+  const machine = h[c.entity];
+  const raw = lower(machine?.state);
+  const status =
+    {
+      cleaning: "Cleaning",
+      docked: "Docked",
+      charging: "Charging",
+      paused: "Paused",
+      returning: "Returning to dock",
+      idle: "Idle",
+      error: "Error",
+      unknown: "Status unknown",
+      unavailable: "Unavailable",
+    }[raw] || "Status unknown";
+  const validValue = (id?: string) => {
+    const state = h[id];
+    return fine(state?.state) ? state.state.trim() : "";
+  };
+  const measure = (id?: string) => {
+    const state = h[id];
+    const value = number(validValue(id));
+    return Number.isFinite(value) && value >= 0
+      ? { value, unit: state.attributes?.unit_of_measurement }
+      : undefined;
+  };
+  const pct = (id?: string) => {
+    const m = measure(id);
+    return m?.unit === "%" && m.value <= 100 ? m.value : undefined;
+  };
+  const batteryReading = pct(c.battery_entity);
+  const batteryAttr = machine?.attributes?.battery_level;
+  const battery = c.battery_entity
+    ? batteryReading
+    : typeof batteryAttr === "number" &&
+        Number.isFinite(batteryAttr) &&
+        batteryAttr >= 0 &&
+        batteryAttr <= 100 &&
+        !["unknown", "unavailable", ""].includes(raw)
+      ? batteryAttr
+      : undefined;
+  const duration = measure(c.cleaning_duration_entity);
+  const durationMultipliers = { s: 1 / 60, min: 1, h: 60 };
+  const durationMinutes =
+    duration && Object.hasOwn(durationMultipliers, duration.unit ?? "")
+      ? duration.value * durationMultipliers[duration.unit]
+      : undefined;
+  const area = measure(c.area_entity);
+  let areaValue = area?.value;
+  let areaUnit = area?.unit;
+  const target =
+    units?.area ??
+    (units?.length === "mi" || units?.length === "ft"
+      ? "ft²"
+      : units?.length === "km" || units?.length === "m"
+        ? "m²"
+        : undefined);
+  if (areaUnit === "m²" && target === "ft²") {
+    areaValue *= 10.7639104167;
+    areaUnit = "ft²";
+  } else if (areaUnit === "ft²" && target === "m²") {
+    areaValue /= 10.7639104167;
+    areaUnit = "m²";
+  }
+  const metrics: { label: string; value: string }[] = [];
+  const formatted = (n: number) =>
+    new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(n);
+  // The integration may retain a previous job's counters when idle or docked.
+  // Only call the figures cycle telemetry while actively cleaning/paused/returning.
+  if (["cleaning", "paused", "returning"].includes(raw)) {
+    if (durationMinutes !== undefined)
+      metrics.push({
+        label: "Cleaning time",
+        value: formatted(durationMinutes) + " min",
+      });
+    if (areaValue !== undefined && ["m²", "ft²"].includes(areaUnit))
+      metrics.push({
+        label: "Area cleaned",
+        value: formatted(areaValue) + " " + areaUnit,
+      });
+  }
+  const map = validValue(c.map_entity);
+  const mop = validValue(c.mop_entity);
+  const caption = [map, mop === "on" ? "Mop attached" : ""]
+    .filter(Boolean)
+    .join(" · ");
+  const suction =
+    !["unknown", "unavailable", ""].includes(raw) &&
+    fine(machine?.attributes?.fan_speed)
+      ? readable(machine.attributes.fan_speed)
+      : "";
+  const station = validValue(c.station_entity);
+  const stationStatus = station
+    ? {
+        emptying_dustbin: "Emptying dustbin",
+        washing_mop: "Washing mop",
+        drying_mop: "Drying mop",
+      }[station] || readable(station)
+    : "";
+  const context = [
+    ...(suction ? [{ label: "Suction", value: suction }] : []),
+    ...(stationStatus ? [{ label: "Station", value: stationStatus }] : []),
+  ];
+  const details = [...metrics, ...context];
+  if (battery !== undefined)
+    details.push({ label: "Battery", value: formatted(battery) + "%" });
+  if (map) details.push({ label: "Active map", value: map });
+  if (["on", "off"].includes(mop))
+    details.push({
+      label: "Mop attachment",
+      value: mop === "on" ? "Attached" : "Not attached",
+    });
+  const water = measure(c.water_flow_entity);
+  if (water)
+    details.push({
+      label: "Water flow",
+      value: formatted(water.value) + (water.unit ? " " + water.unit : ""),
+    });
+  for (const key of [
+    "main_brush_entity",
+    "side_brush_entity",
+    "filter_entity",
+    "solution_entity",
+    "dust_bag_entity",
+    "round_mop_entity",
+    "unit_care_entity",
+  ] as const) {
+    const value = pct(c[key]);
+    if (value !== undefined)
+      details.push({ label: vacuumLabels[key], value: formatted(value) + "%" });
+  }
+  return { status, raw, battery, caption, metrics, context, details };
+}
+
 class HarborlineApplianceCycleCard extends HTMLElement {
   declare root: HTMLElement;
   declare cssLink: HTMLLinkElement;
@@ -971,6 +1214,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     const deviceFirst = typeof config.device === "string" && !!config.device;
     const selectedKind = config.kind;
     const dishwasher = selectedKind === "dishwasher";
+    const vacuum = selectedKind === "vacuum";
     const kindKnown = ["washer", "dryer", "dishwasher"].includes(
       String(selectedKind),
     );
@@ -994,29 +1238,48 @@ class HarborlineApplianceCycleCard extends HTMLElement {
             { value: "washer", label: "Washer" },
             { value: "dryer", label: "Dryer" },
             { value: "dishwasher", label: "Dishwasher" },
+            { value: "vacuum", label: "Vacuum" },
           ],
           true,
         ),
         device("device", [
-          { domain: "sensor", ...(dishwasher ? { integration: "miele" } : {}) },
+          {
+            domain: vacuum ? "vacuum" : "sensor",
+            ...(dishwasher ? { integration: "miele" } : {}),
+          },
         ]),
-        entity("entity", [], !deviceFirst),
+        entity("entity", vacuum ? ["vacuum"] : [], !deviceFirst),
         text("title"),
         field("icon", { icon: {} }),
-        section(
-          "cycle_mapping",
-          "Cycle entities",
-          [
-            ...phaseFields,
-            ...(!dishwasher || !deviceFirst
-              ? [entity("completed_entity", ["binary_sensor", "sensor"])]
-              : []),
-            ...(!deviceFirst || dishwasher || !kindKnown ? timingFields : []),
-            field("time_zone", { timezone: {} }),
-          ],
-          true,
-        ),
-        ...(!deviceFirst || dishwasher || !kindKnown
+        ...(vacuum
+          ? [
+              section(
+                "vacuum_telemetry",
+                "Optional vacuum telemetry",
+                Object.entries(vacuumRoles)
+                  .filter(([key]) => key !== "entity")
+                  .map(([key, role]) => entity(key, [...role.domains])),
+                true,
+              ),
+            ]
+          : [
+              section(
+                "cycle_mapping",
+                "Cycle entities",
+                [
+                  ...phaseFields,
+                  ...(!dishwasher || !deviceFirst
+                    ? [entity("completed_entity", ["binary_sensor", "sensor"])]
+                    : []),
+                  ...(!deviceFirst || dishwasher || !kindKnown
+                    ? timingFields
+                    : []),
+                  field("time_zone", { timezone: {} }),
+                ],
+                true,
+              ),
+            ]),
+        ...(!vacuum && (!deviceFirst || dishwasher || !kindKnown)
           ? [
               section("supplies", "Dishwasher supplies", [
                 entity("rinse_aid", ["sensor"]),
@@ -1024,7 +1287,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
               ]),
             ]
           : []),
-        ...(!deviceFirst || !dishwasher
+        ...(!vacuum && (!deviceFirst || !dishwasher)
           ? [
               section("controls", "Optional remote controls", [
                 entity("course", ["select"]),
@@ -1037,9 +1300,14 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       {
         kind: "Appliance type",
         device: "Appliance device",
-        entity: deviceFirst
-          ? "Status entity override (optional)"
-          : "Status entity (or choose a device)",
+        ...(vacuum ? vacuumLabels : {}),
+        entity: vacuum
+          ? deviceFirst
+            ? "Vacuum entity override (optional)"
+            : "Vacuum entity (or choose a device)"
+          : deviceFirst
+            ? "Status entity override (optional)"
+            : "Status entity (or choose a device)",
         course: "Cycle selector",
         start: "Start or resume button",
         pause: "Pause button",
@@ -1053,6 +1321,42 @@ class HarborlineApplianceCycleCard extends HTMLElement {
         start:
           "Optional explicit remote command. Existing availability, capability and confirmation checks still apply. With a device selected, all command bindings must belong to it.",
         pause: "Optional explicit remote command. No button is inferred.",
+        ...(vacuum
+          ? {
+              battery_entity:
+                "Battery sensor in percent; no cycle progress inferred.",
+              cleaning_duration_entity:
+                "Current cleaning duration measurement, not lifetime total or estimate.",
+              area_entity:
+                "Current cleaned area, not total lifetime area. Uses Home Assistant’s unit system when available.",
+              station_entity: "Optional docking station status sensor.",
+              map_entity:
+                "Optional active-map selection, read-only; not a current room.",
+              mop_entity:
+                "Optional binary attachment state; not a cleaning mode.",
+              water_flow_entity: "Optional reported water setting, read-only.",
+              ...Object.fromEntries(
+                Object.keys(vacuumRoles)
+                  .filter(
+                    (key) =>
+                      key.endsWith("_entity") &&
+                      ![
+                        "battery_entity",
+                        "cleaning_duration_entity",
+                        "area_entity",
+                        "station_entity",
+                        "map_entity",
+                        "mop_entity",
+                        "water_flow_entity",
+                      ].includes(key),
+                  )
+                  .map((key) => [
+                    key,
+                    "Optional percentage reading for the named consumable or maintenance item, read-only.",
+                  ]),
+              ),
+            }
+          : {}),
       },
     );
   }
@@ -1069,7 +1373,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
   setConfig(c: ApplianceConfig) {
     if (
       (!c.entity && !c.device) ||
-      !["washer", "dryer", "dishwasher"].includes(c.kind)
+      !["washer", "dryer", "dishwasher", "vacuum"].includes(c.kind)
     )
       throw Error("Choose an appliance kind and a device or status entity.");
     this.authoredConfig = structuredClone(c);
@@ -1150,7 +1454,8 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     this.sheet = dlg;
     this.sheetTitleId = titleId;
     this.sheetSig = null;
-    this.updateSheet(this.latest);
+    if (this.config.kind === "vacuum") this.updateVacuumSheet();
+    else this.updateSheet(this.latest);
     void controller.open({
       focus: dlg.querySelector<HTMLElement>(".close-sheet"),
       waitForStyles: false,
@@ -1528,12 +1833,141 @@ class HarborlineApplianceCycleCard extends HTMLElement {
         .querySelector<HTMLElement>(`[data-focus-key="${focused}"]`)
         ?.focus({ preventScroll: true });
   }
+  private vacuumFacts(
+    items: { label: string; value: string }[],
+    className: string,
+  ) {
+    const facts = el("dl", className);
+    facts.dataset.harborlinePattern = "metric-list";
+    for (const { label, value } of items) {
+      const cell = el("div");
+      cell.append(el("dt", null, label), el("dd", null, value));
+      facts.append(cell);
+    }
+    return facts;
+  }
+  private paintVacuum() {
+    const c = this.config;
+    const v = vacuumPresentation(
+      c,
+      this._hass.states,
+      this._hass.config?.unit_system,
+    );
+    if (this.sheet) this.updateVacuumSheet();
+    const sig = JSON.stringify([c.title, c.icon, c.entity, v]);
+    if (this.sig === sig) return;
+    this.sig = sig;
+    this.root.setAttribute("aria-label", c.title);
+    this.root.dataset.kind = c.kind;
+    this.root.dataset.mode =
+      v.raw === "cleaning" ? "running" : v.raw || "unavailable";
+    const head = makeCardHeader({
+      title: c.title,
+      icon: c.icon,
+      onDetails: c.entity ? () => this.openDetails() : undefined,
+    });
+    const body = el("div", "body vacuum-body");
+    const left = el("div", "status");
+    left.append(el("div", "phase", v.status));
+    if (v.caption) left.append(el("p", "harborline-card-caption", v.caption));
+    body.append(left);
+    if (v.battery !== undefined) {
+      const gauge = el("div", "vacuum-battery");
+      gauge.append(el("div", null, `Battery ${Math.round(v.battery)}%`));
+      const meter = el("progress");
+      meter.max = 100;
+      meter.value = v.battery;
+      meter.setAttribute("aria-label", "Battery level");
+      gauge.append(meter);
+      body.append(gauge);
+    }
+    const foot = el("div", "foot vacuum-foot");
+    if (v.metrics.length)
+      foot.append(this.vacuumFacts(v.metrics, "vacuum-metrics"));
+    if (v.context.length)
+      foot.append(this.vacuumFacts(v.context, "cycle-facts vacuum-context"));
+    const focus = this.shadowRoot.activeElement?.classList.contains(
+      "card-surface__trigger",
+    );
+    const open = head?.querySelector("button");
+    mountCardShell(this.root, {
+      header: head,
+      content: foot.childElementCount ? [body, foot] : [body],
+      activation: open ? "card" : "button",
+    });
+    if (focus) open?.focus({ preventScroll: true });
+  }
+  private updateVacuumSheet() {
+    if (!this.sheet || !this._hass || this.config.kind !== "vacuum") return;
+    const c = this.config,
+      dlg = this.sheet;
+    const v = vacuumPresentation(
+      c,
+      this._hass.states,
+      this._hass.config?.unit_system,
+    );
+    const dark = this._hass.themes?.darkMode;
+    if (typeof dark === "boolean")
+      dlg.dataset.palette = dark ? "dark" : "light";
+    dlg.dataset.kind = c.kind;
+    const sig = JSON.stringify(v);
+    if (this.sheetSig === sig) return;
+    this.sheetSig = sig;
+    const content = el("div", "sheet-layout");
+    content.dataset.harborlineDrawerBody = "";
+    const header = el("header", "sheet-head");
+    const title = el("h2", null, c.title);
+    title.id = this.sheetTitleId;
+    const close = dialogButton("close-sheet", "×");
+    close.setAttribute("aria-label", "Close appliance details");
+    close.onclick = () => dlg.close();
+    makeDrawerHeader(
+      header,
+      modalIcon(c.icon, "sheet-device"),
+      title,
+      el("p", null, "Device details"),
+      close,
+    );
+    const summary = el("section", "sheet-summary");
+    summary.append(el("div", "sheet-countdown", v.status));
+    content.append(summary);
+    if (v.details.length) {
+      const section = el("section", "sheet-section");
+      section.append(
+        el("h3", null, "Reported readings"),
+        this.vacuumFacts(v.details, "sheet-facts"),
+      );
+      content.append(section);
+    }
+    // Use the selected vacuum's native HA more-info presentation for supported
+    // controls. This card never issues a vacuum command and makes no assumption
+    // that a feature bit authorizes movement.
+    const history = dialogButton("sheet-history", "View in Home Assistant");
+    history.append(el("span", null, "›"));
+    history.onclick = () => this.openHistory();
+    content.append(history);
+    const focused = this.shadowRoot.activeElement;
+    const restore =
+      focused === dlg.querySelector(".close-sheet")
+        ? ".close-sheet"
+        : focused === dlg.querySelector(".sheet-history")
+          ? ".sheet-history"
+          : "";
+    preserveDrawerPosition(dlg, () => {
+      dlg.replaceChildren(header, content);
+      layoutDrawerBody(dlg);
+    });
+    if (restore)
+      dlg.querySelector<HTMLElement>(restore)?.focus({ preventScroll: true });
+  }
+
   paint() {
     if (!this.config || !this._hass) return;
     if (!this.isConnected && matchMedia("(max-width:700px)").matches) return;
     const gate = mobileLayoutReady;
     if (gate && !gate(this.shadowRoot, () => this.paint())) return;
     const c = this.config;
+    if (c.kind === "vacuum") return this.paintVacuum();
     const water =
       c.kind === "washer"
         ? recoverWasherWater(this._hass, c.entity, this.washerWater)

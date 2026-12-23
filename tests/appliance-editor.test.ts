@@ -63,6 +63,7 @@ test("appliance editor starts with kind and device and retains the explicit lega
             { value: "washer", label: "Washer" },
             { value: "dryer", label: "Dryer" },
             { value: "dishwasher", label: "Dishwasher" },
+            { value: "vacuum", label: "Vacuum" },
           ],
         },
       },
@@ -146,5 +147,23 @@ test("device-first schema filters dishwasher devices and shows only type-relevan
     !washer
       .find(({ name }) => name === "cycle_mapping")
       ?.schema?.some(({ name }) => name === "water_entity"),
+  );
+});
+
+test("vacuum editor selects vacuum devices and telemetry, not laundry commands", () => {
+  const form = card.getConfigForm({ kind: "vacuum", device: "fictional" });
+  assert.deepEqual(
+    form.schema.find(({ name }) => name === "device")?.selector,
+    { device: { entity: [{ domain: "vacuum" }] } },
+  );
+  assert.deepEqual(
+    form.schema.find(({ name }) => name === "entity")?.selector,
+    { entity: { filter: [{ domain: "vacuum" }] } },
+  );
+  assert(form.schema.some(({ name }) => name === "vacuum_telemetry"));
+  assert(
+    !form.schema.some(({ name }) =>
+      ["controls", "cycle_mapping", "supplies"].includes(name),
+    ),
   );
 });

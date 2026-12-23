@@ -47,7 +47,7 @@ This guide follows the per-card reference format of [Mushroom](https://github.co
 
 ### Appliances
 
-- [Harborline Appliances](appliances.md) — One reusable card for washers, dryers and dishwashers, with progress and detail/history views.
+- [Harborline Appliances](appliances.md) — One reusable card for washers, dryers, dishwashers and robot vacuums, with supported progress, telemetry and detail/history views.
 
 ## More help
 
