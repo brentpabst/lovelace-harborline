@@ -1,4 +1,5 @@
 .desk-climate {
+  --desk-climate-control-size: 34px;
   container: climate-card / inline-size;
 }
 .desk-climate-grid {
@@ -91,7 +92,9 @@ button.desk-climate-name {
   gap: 7px;
 }
 .desk-climate-controls > div {
+  position: relative;
   display: grid;
+  grid-template-rows: auto var(--desk-climate-control-size);
   gap: 4px;
   min-width: 0;
 }
@@ -106,7 +109,8 @@ button.desk-climate-name {
 .desk-climate-range,
 .desk-climate-blank {
   box-sizing: border-box;
-  min-height: 34px;
+  block-size: var(--desk-climate-control-size);
+  min-block-size: var(--desk-climate-control-size);
   inline-size: 100%;
   border-radius: 8px;
   background: var(
@@ -119,9 +123,27 @@ button.desk-climate-name {
   font-size: 12px;
 }
 .desk-climate-controls select {
-  padding-inline: 6px;
+  /* Retain the native select and its picker; paint the visible control
+     ourselves so mobile WebKit cannot inset its platform chrome. */
+  appearance: none;
+  padding-inline: 6px 23px;
   min-width: 0;
   color-scheme: light dark;
+}
+.desk-climate-controls > div:has(> select)::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 9px;
+  inset-block-end: calc(var(--desk-climate-control-size) / 2 - 2px);
+  inline-size: 6px;
+  block-size: 6px;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.desk-climate-controls > div:has(> select:disabled)::after {
+  opacity: 0.5;
 }
 .desk-climate-stepper {
   display: grid;
@@ -189,11 +211,8 @@ button.desk-climate-name {
 }
 
 @media (pointer: coarse) {
-  .desk-climate-stepper,
-  .desk-climate-controls select,
-  .desk-climate-range,
-  .desk-climate-blank {
-    min-height: 44px;
+  .desk-climate {
+    --desk-climate-control-size: 44px;
   }
   .desk-climate-step {
     min-height: 42px;
