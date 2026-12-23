@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
-import { chromium } from "playwright";
+import { mkdir, readFile } from "node:fs/promises";
+import { chromium, webkit } from "playwright";
 import { unzipSync } from "fflate";
 
 const zip = process.argv[2]
@@ -55,6 +55,18 @@ const fixture = `
 </script>`;
 const server = createServer(async (request, response) => {
   const path = request.url ?? "/";
+  if (path === "/broken-logo.svg") {
+    response.writeHead(404).end();
+    return;
+  }
+  if (path === "/logo.svg") {
+    response
+      .writeHead(200, { "Content-Type": "image/svg+xml" })
+      .end(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="7" fill="blue"/></svg>',
+      );
+    return;
+  }
   if (path.startsWith("/dist/")) {
     try {
       const file = path.slice(6);
@@ -80,11 +92,15 @@ await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 try {
   const address = server.address();
   assert(address && typeof address !== "string");
-  const browser = await chromium.launch({
-    executablePath:
-      process.env.HARBORLINE_CHROMIUM_PATH || process.env.HARBORLINE_CHROMIUM,
-    args: ["--no-sandbox"],
-  });
+  const browser =
+    process.env.HARBORLINE_BASE_WEBKIT === "1"
+      ? await webkit.launch()
+      : await chromium.launch({
+          executablePath:
+            process.env.HARBORLINE_CHROMIUM_PATH ||
+            process.env.HARBORLINE_CHROMIUM,
+          args: ["--no-sandbox"],
+        });
   try {
     for (const width of [390, 1366])
       for (const colorScheme of ["light", "dark"] as const) {
@@ -250,6 +266,224 @@ try {
           };
         });
         await adaptive.getByText("Unavailable", { exact: true }).waitFor();
+        // A genuinely loaded image must fit next to its own short label.
+        const paired = await page.evaluate(() => {
+          const el = document.createElement(
+            "harborline-card",
+          ) as HTMLElement & {
+            setConfig: (config: object) => void;
+            hass: object;
+          };
+          el.style.width = "145px";
+          el.setConfig({
+            variant: "pill",
+            title: "Matchup",
+            pill_entity: "sensor.paired",
+            tap_action: { action: "navigate", navigation_path: "/fixture" },
+          });
+          el.hass = {
+            states: {
+              "sensor.paired": {
+                state: "A long full subtitle which is accessible",
+                attributes: {
+                  title: "OWL vs FOX",
+                  compact_subtitle: "Short status",
+                  badge: "Live",
+                  logos: [
+                    { url: "/logo.svg", alt: "Owl Club" },
+                    { url: "/logo.svg", alt: "Fox Club" },
+                  ],
+                },
+              },
+            },
+          };
+          document.querySelector("main")!.append(el);
+          return true;
+        });
+        assert(paired);
+        const pairing = base.last();
+        await pairing.evaluate((el, mode) => {
+          el.style.setProperty(
+            "--harborline-tint",
+            mode === "dark" ? "#24354b" : "#e7eef7",
+          );
+          el.style.setProperty(
+            "--primary-text-color",
+            mode === "dark" ? "#eef3f9" : "#17263a",
+          );
+          el.style.setProperty(
+            "--secondary-text-color",
+            mode === "dark" ? "#b7cbe8" : "#40526a",
+          );
+        }, colorScheme);
+        await pairing.locator(".embedded-pill-logo").first().waitFor();
+        await pairing.locator(".embedded-pill-logo").last().waitFor();
+        await pairing
+          .locator(".embedded-pill-logo")
+          .last()
+          .evaluate(async (img) => {
+            await (img as HTMLImageElement).decode();
+          });
+        for (const allocation of [145, 156.5, 180]) {
+          await pairing.evaluate((el, width) => {
+            el.style.width = width + "px";
+          }, allocation);
+          const geometry = await pairing.evaluate((el) => {
+            const root = el.shadowRoot!;
+            const title = root.querySelector(".card-header__title")!;
+            const groups = Array.from(
+              title.querySelectorAll(".embedded-pill-logo-group"),
+            );
+            const chevron = root
+              .querySelector(".card-surface__trigger svg")!
+              .getBoundingClientRect();
+            const bounds = title.getBoundingClientRect();
+            return {
+              groups: groups.map((group) => ({
+                label: group.textContent,
+                visible:
+                  group.getBoundingClientRect().right <= bounds.right + 1,
+                image: !!group.querySelector("img"),
+              })),
+              offset: Math.abs(
+                chevron.top +
+                  chevron.height / 2 -
+                  (bounds.top + bounds.height / 2),
+              ),
+              subtitle: root.querySelector(".card-header__subtitle")
+                ?.textContent,
+              accessible: root
+                .querySelector("ha-card")
+                ?.getAttribute("aria-label"),
+              height: root.querySelector("ha-card")!.getBoundingClientRect()
+                .height,
+            };
+          });
+          assert.deepEqual(geometry.groups, [
+            { label: "OWL", visible: true, image: true },
+            { label: "FOX", visible: true, image: true },
+          ]);
+          assert(
+            geometry.offset <= 2,
+            "Chevron aligned to title: " + geometry.offset,
+          );
+          assert.equal(geometry.subtitle, "Short status · Live");
+          assert(
+            geometry.accessible?.includes(
+              "A long full subtitle which is accessible",
+            ),
+          );
+          assert.equal(geometry.height, 64);
+          if (process.env.HARBORLINE_PILL_PROOF) {
+            await mkdir(process.env.HARBORLINE_PILL_PROOF, { recursive: true });
+            await pairing.screenshot({
+              path:
+                process.env.HARBORLINE_PILL_PROOF +
+                "/" +
+                (process.env.HARBORLINE_BASE_WEBKIT === "1"
+                  ? "webkit"
+                  : "chromium") +
+                "-" +
+                width +
+                "-" +
+                colorScheme +
+                "-" +
+                allocation +
+                ".png",
+            });
+          }
+        }
+        await pairing.evaluate((el) => {
+          (el as unknown as { hass: object }).hass = {
+            states: {
+              "sensor.paired": {
+                state: "Long state",
+                attributes: {
+                  title: "OWL against FOX",
+                  logos: [
+                    { url: "/logo.svg", alt: "Fox Club", label: "FOX" },
+                    { url: "/broken-logo.svg", alt: "Owl Club", label: "OWL" },
+                  ],
+                },
+              },
+            },
+          };
+        });
+        const broken = pairing.locator(".embedded-pill-logo-group").first();
+        await broken.getByText("OWL", { exact: true }).waitFor();
+        await broken.locator("img").waitFor({ state: "detached" });
+        const stillVisible = pairing
+          .locator(".embedded-pill-logo-group")
+          .last();
+        assert.equal(await stillVisible.innerText(), "FOX");
+        assert.equal(
+          await stillVisible.locator("img").getAttribute("alt"),
+          "Fox Club",
+        );
+        await pairing.evaluate((el) => {
+          (el as unknown as { hass: object }).hass = {
+            states: {
+              "sensor.paired": {
+                state: "Status",
+                attributes: {
+                  title: "OWL vs FOX",
+                  logos: [
+                    { url: "/logo.svg", alt: "Unrelated", label: "DOG" },
+                    { url: "/logo.svg", alt: "Fox Club", label: "FOX" },
+                  ],
+                },
+              },
+            },
+          };
+        });
+        assert.equal(await pairing.locator(".embedded-pill-logo").count(), 0);
+        assert.equal(
+          await pairing.locator(".card-header__title").innerText(),
+          "OWL vs FOX",
+        );
+        assert.equal(
+          await pairing
+            .locator("button[data-harborline-action]")
+            .getAttribute("aria-description"),
+          "Status",
+        );
+        await pairing.evaluate((el) => {
+          const pill = el as unknown as {
+            setConfig: (config: object) => void;
+            hass: object;
+          };
+          pill.setConfig({
+            variant: "pill",
+            title: "Matchup",
+            pill_entity: "sensor.paired",
+            show_chevron: false,
+            tap_action: { action: "navigate", navigation_path: "/fixture" },
+          });
+          pill.hass = {
+            states: {
+              "sensor.paired": {
+                state: "Detailed full state",
+                attributes: {
+                  title: "OWL @ FOX",
+                  logos: [
+                    { url: "/logo.svg", alt: "Owl Club" },
+                    { url: "/logo.svg", alt: "Fox Club" },
+                  ],
+                },
+              },
+            },
+          };
+        });
+        await pairing
+          .getByRole("button", { name: "OWL @ FOX", exact: true })
+          .waitFor();
+        assert.equal(
+          await pairing
+            .getByRole("button", { name: "OWL @ FOX", exact: true })
+            .getAttribute("aria-description"),
+          "Detailed full state",
+        );
+        await pairing.evaluate((el) => el.remove());
         const pill = base.nth(3).locator("ha-card");
         assert.equal(
           await pill.getAttribute("data-harborline-surface"),

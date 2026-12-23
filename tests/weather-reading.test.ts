@@ -317,12 +317,13 @@ test("canonical local conditions show wind and default attributes but opt in to 
   card.cachedOutlook = () => ({ text: "Clear tomorrow" });
   card.binaryId = (key: string) => (key === "is_raining" ? "raining" : null);
   const state = card.state.bind(card);
-  card.state = (id: string) => (id === "raining" ? "off" : state(id));
+  card.state = (id: string) =>
+    id === "raining" ? "off" : id === forecast ? "rainy" : state(id);
   const markup = card.render();
   assert.match(markup, /Wind.*9\.0 mph W/);
   assert.match(markup, /Humidity/);
   assert.match(markup, /What Changes Next.*Clear tomorrow/);
-  assert.doesNotMatch(markup, /Dry at station/);
+  assert.doesNotMatch(markup, /No rain detected|Dry at station/);
   for (let i = 0; i < 8; i++) {
     card.cfg = {
       ...card.cfg,
@@ -333,7 +334,8 @@ test("canonical local conditions show wind and default attributes but opt in to 
     const output = card.render();
     assert.equal(output.includes("What Changes Next"), Boolean(i & 1));
     assert.equal(output.includes("Humidity"), Boolean(i & 2));
-    assert.equal(output.includes("Dry at station"), Boolean(i & 4));
+    assert.equal(output.includes("No rain detected"), Boolean(i & 4));
+    assert.doesNotMatch(output, /Dry at station|class="wx-chip"/);
     assert.equal(output.match(/class="wx-conditions"/g)?.length, 1);
   }
   card.homeStatusPill = () => '<div class="home-status-pill">Weather</div>';
@@ -343,6 +345,116 @@ test("canonical local conditions show wind and default attributes but opt in to 
   card.compact = false;
   assert.match(card.render(), /wx-conditions/);
   assert.doesNotMatch(card.render(), /home-status-pill/);
+});
+
+test("Current Weather keeps rain observation and accumulation in one contextual line", () => {
+  const rate = "sensor.harborline_example_rain_rate";
+  const total = "sensor.harborline_example_rain_today";
+  const active = "binary_sensor.harborline_example_raining";
+  const cases = [
+    [
+      "rainy",
+      "on",
+      "0.04",
+      "0.12",
+      true,
+      true,
+      "Raining · 0.04 in/h · 0.12 in today",
+    ],
+    [
+      "sunny",
+      "on",
+      "0.004",
+      "0.12",
+      true,
+      true,
+      "Raining · 0.004 in/h · 0.12 in today",
+    ],
+    ["sunny", "off", "0", "0.12", true, true, "0.12 in today"],
+    [
+      "rainy",
+      "off",
+      "0",
+      "0.12",
+      true,
+      true,
+      "No rain detected · 0.12 in today",
+    ],
+    [
+      "lightning-rainy",
+      "off",
+      "0.04",
+      "0.12",
+      true,
+      true,
+      "No rain detected · 0.12 in today",
+    ],
+    ["rainy", "off", "unavailable", "0", true, true, "No rain detected"],
+    ["sunny", "off", "0", "0", true, true, ""],
+    ["rainy", "unavailable", "unavailable", "unavailable", true, true, ""],
+    ["rainy", "off", "0", "0.12", true, false, ""],
+    ["rainy", "unknown", "0", "0.12", true, true, "0.12 in today"],
+    ["rainy", "on", "unavailable", "unavailable", true, true, "Raining"],
+    ["rainy", "on", "0", "0", true, true, "Raining · 0.00 in/h"],
+    [
+      "rainy",
+      "unknown",
+      "0.01",
+      "0.12",
+      true,
+      true,
+      "Raining · 0.01 in/h · 0.12 in today",
+    ],
+    ["rainy", "off", "0", "0.12", false, true, "0.12 in today"],
+    ["rainy", "on", "0.04", "0.12", false, true, "0.04 in/h · 0.12 in today"],
+    ["sunny", "off", "0", "0.001", true, true, "0.001 in today"],
+    ["sunny", "off", "0", "-0.1", true, true, ""],
+  ] as const;
+  for (const [
+    condition,
+    raining,
+    rainRate,
+    today,
+    showStatus,
+    online,
+    expected,
+  ] of cases) {
+    const fixture = new FixtureCard("9");
+    const card = Object.assign(Object.create(Current.prototype), fixture, {
+      cfg: {
+        ...fixture.cfg,
+        rain: rate,
+        rain_today: total,
+        show_rain_indicator: showStatus,
+      },
+      states: {
+        ...fixture.states,
+        [forecast]: { ...fixture.states[forecast], state: condition },
+        [rate]: {
+          state: rainRate,
+          attributes: { unit_of_measurement: "in/h" },
+        },
+        [total]: { state: today, attributes: { unit_of_measurement: "in" } },
+        [active]: { state: raining },
+      },
+      binaryId: (role: string) => (role === "is_raining" ? active : null),
+      stationOnline: () => online,
+    });
+    const markup = card.render();
+    const rows = [
+      ...markup.matchAll(/<p class="micro wx-rain-context"[^>]*>(.*?)<\/p>/g),
+    ];
+    assert.equal(
+      rows.length,
+      expected ? 1 : 0,
+      JSON.stringify([condition, raining, rainRate, today, showStatus, online]),
+    );
+    assert.equal(rows[0]?.[1] ?? "", expected);
+    assert.doesNotMatch(
+      markup,
+      /Dry at station|class="wx-chip"|rain today|Rain rate/,
+    );
+  }
 });
 
 test("apparent temperature is shown only when distinct at the displayed precision and compatible units", () => {

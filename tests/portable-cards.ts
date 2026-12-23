@@ -12,6 +12,7 @@ import { verifyApplianceDeviceFixtures } from "./appliance-device-browser.ts";
 import { verifySecurityDeviceFixtures } from "./security-device-browser.ts";
 import { checkDrawerScrollFixtures } from "./drawer-scroll-fixtures.ts";
 import { checkWeatherAmbientFixtures } from "./weather-ambient-browser.ts";
+import { checkWeatherRainTransitions } from "./weather-consolidation-browser.ts";
 import {
   checkSharedShellActions,
   checkSharedShellStyles,
@@ -1088,6 +1089,11 @@ try {
       await checkAdaptiveClimate(
         engine,
         new URL("/ordinary-dashboard/adaptive-climate", origin),
+        artifacts,
+      );
+      await checkWeatherRainTransitions(
+        engine,
+        new URL("/ordinary-dashboard/rain", origin),
         artifacts,
       );
     } finally {

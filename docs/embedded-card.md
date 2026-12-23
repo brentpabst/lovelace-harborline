@@ -68,9 +68,9 @@ standalone archive. For the standalone archive, register only its stable
 
 A pill can read an ordinary Home Assistant template sensor or helper using
 `pill_entity`. Its state becomes the supporting text. Optional attributes
-`title`, `icon`, `tone` (neutral, success, warning, danger), `badge`, and
+`title`, `icon`, `compact_subtitle`, `tone` (neutral, success, warning, danger), `badge`, and
 `logos` (up to two objects with HTTPS/local `url` and an `alt` string)
-provide generic presentation; when the entity is missing or unavailable the
+provide generic presentation. Supply a short optional `compact_subtitle` from the native template when the full state will not fit; the full state remains in the accessible label and tooltip. Two logos follow title order for paired labels separated by a spaced `vs`, `@`, `·`, `/`, `–`, or `—`; optional `label` on each logo declares its corresponding exact label, supports arbitrary separators and determines order irrespective of input logo order. Conflicting explicit labels are not rendered as detached logos. Matching pairs replace the separate icon and place each image immediately before its label; failed images leave the matching text visible. When the entity is missing or unavailable the
 pill shows Unavailable. Templates run in Home Assistant, never in the browser.
 Use a configured title and icon as the static fallback.
 
@@ -96,7 +96,12 @@ grid_options:
 `wide_card` is optional and mounts a full child only above the allocated
 compact width (default 280 px), without an extra shell or duplicate placement.
 Native leaf cards and installed custom children are supported, including separately registered Harborline leaf cards. Explicitly configure the wide child in its full presentation (for example Security and Weather use compact: false; Team Scoreboard uses presentation: card). Nested generic wrappers and headers remain rejected to avoid recursive composition. An unavailable wide child falls
-back to the generic pill. No extra card resource is installed by the wrapper.
+back to the generic pill. During cold navigation, a neutral loading placeholder
+replaces the compact presentation while the wide child registers. If a child
+or platform helper is unavailable, the fallback remains bounded. The accent
+surface likewise waits for its shared styles to avoid flashing unstyled
+content; a stylesheet failure uses readable neutral chrome instead. No extra
+card resource is installed by the wrapper.
 Use one logical placement per dataset, with native template/helper entities
 providing computed status. Existing feature-specific compact and auto configs
 remain supported for backwards compatibility; migrate explicitly to the
