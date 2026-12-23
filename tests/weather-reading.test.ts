@@ -237,3 +237,71 @@ test("daily Max Gust uses the largest actual observation today without rounding 
   });
   assert.match(wind.render(), /<span>Max Gust<\/span><strong>3 kn<\/strong>/);
 });
+
+test("local station metric icons are opt-in without duplicating or changing readings", () => {
+  const fixture = new FixtureCard("0");
+  const Local = registry.get("harborline-ui-station-local") as unknown as {
+    prototype: { render(): string };
+    getConfigForm(): ReturnType<
+      typeof import("../src/ui/editor-schema.mjs").form
+    >;
+  };
+  const editor = Local.getConfigForm();
+  assert.deepEqual(
+    editor.schema.find((field) => field.name === "show_metric_icons"),
+    { name: "show_metric_icons", selector: { boolean: {} }, default: false },
+  );
+  const humidity = "sensor.harborline_example_humidity";
+  const dew = "sensor.harborline_example_dew_point";
+  const pressure = "sensor.harborline_example_pressure";
+  const trend = "sensor.harborline_example_pressure_trend";
+  const states = Object.freeze({
+    ...fixture.states,
+    [humidity]: { state: "52.6", attributes: { unit_of_measurement: "%" } },
+    [dew]: { state: "42.5", attributes: { unit_of_measurement: "°F" } },
+    [pressure]: {
+      state: "30.125",
+      attributes: { unit_of_measurement: "inHg" },
+    },
+    [trend]: { state: "rising" },
+  });
+  for (const icons of [undefined, false, true]) {
+    const cfg = Object.freeze({
+      ...fixture.cfg,
+      ...(icons === undefined ? {} : { show_metric_icons: icons }),
+      entities: Object.freeze({
+        ...fixture.cfg.entities,
+        humidity,
+        dew_point: dew,
+        sea_level_pressure: pressure,
+        pressure_trend: trend,
+      }),
+    });
+    const local = Object.assign(Object.create(Local.prototype), fixture, {
+      cfg,
+      states,
+    });
+    const snapshot = JSON.stringify(local.cfg);
+    const rows = [
+      ...local.render().matchAll(/<div class="wx-reading">([\s\S]*?)<\/div>/g),
+    ].map((match) => match[1]);
+    assert.equal(rows.length, 3);
+    assert.deepEqual(
+      rows.map((row) =>
+        row.match(/<span>(.*?)<\/span><strong>(.*?)<\/strong>/)?.slice(1),
+      ),
+      [
+        ["Humidity", "53%"],
+        ["Dew point", "43°F"],
+        ["Sea-level pressure", "30.13 inHg ↑"],
+      ],
+    );
+    for (const row of rows) {
+      assert.equal(row.includes('class="wx-line-icon"'), icons === true);
+      if (icons) assert.match(row, /aria-hidden="true"/);
+    }
+    assert.equal(JSON.stringify(local.cfg), snapshot);
+    local.states = { ...states, [humidity]: { state: "unavailable" } };
+    assert.match(local.render(), /<span>Humidity<\/span><strong>—<\/strong>/);
+  }
+});

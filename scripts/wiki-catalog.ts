@@ -371,7 +371,11 @@ export const wikiCards: DocCard[] = [
     "Station conditions",
     "Weather",
     "Current weather with detailed station readings, including humidity and pressure.",
-    [...weatherNotes, ...stations],
+    [
+      ...weatherNotes,
+      ...stations,
+      "Humidity, dew point and sea-level pressure are text-only by default. Enable Show metric icons (show_metric_icons: true) in the visual editor for optional decorative icons; the same readings, units and pressure trend are retained.",
+    ],
     [shape("Station conditions", weatherConfig)],
   ),
   card(
