@@ -1606,20 +1606,26 @@ try {
         .evaluateAll((elements) =>
           elements.map((node) => {
             const style = getComputedStyle(node);
-            return [style.width, style.height, style.borderRadius];
+            return {
+              geometry: [style.width, style.height, style.borderRadius],
+              surface: node
+                .closest("ha-card[data-harborline-card]")
+                ?.getAttribute("data-harborline-surface"),
+              coarse: matchMedia("(pointer: coarse)").matches,
+            };
           }),
         );
-      const detailTarget = (await page.evaluate(
-        () => matchMedia("(pointer: coarse)").matches,
-      ))
-        ? "44px"
-        : "34px";
-      for (const action of actions)
+      for (const action of actions) {
+        // Compact pills reserve a 44px disclosure target independently of input
+        // modality so their title-aligned chevron retains the same hit area.
+        const detailTarget =
+          action.surface === "pill" || action.coarse ? "44px" : "34px";
         assert.deepEqual(
-          action,
+          action.geometry,
           [detailTarget, detailTarget, "8px"],
-          viewConfig.path + " shared details action",
+          `${viewConfig.path} ${width} ${dark ? "dark" : "light"} ${themed ? "themed" : "stock"} ${action.surface} ${action.coarse ? "coarse" : "fine"} shared details action`,
         );
+      }
       if (viewConfig.path === "home" && width === 390 && !dark && !themed) {
         const hero = page
           .locator('main [data-harborline-surface="hero"]:visible')
