@@ -172,6 +172,7 @@ export async function verifyApplianceDeviceFixtures(
                   "harborline-appliance-cycle-card",
                   {
                     kind: "dishwasher",
+                    title: "Dishwasher",
                     entity: "sensor.fictional_cleaning",
                     phase_entity: "sensor.fictional_stage",
                   },
