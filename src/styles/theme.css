@@ -549,7 +549,7 @@ ha-card[data-harborline-card][data-harborline-surface="pill"] {
   border: 1px solid transparent;
   background: var(
     --harborline-ui-tint,
-    var(--secondary-background-color, var(--ds-surface))
+    var(--harborline-tint, var(--secondary-background-color, var(--ds-surface)))
   );
   color: var(--ds-ink);
   box-shadow: none;

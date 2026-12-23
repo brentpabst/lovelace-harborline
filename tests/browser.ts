@@ -788,6 +788,25 @@ try {
             const presentation = cardWidth <= 280 ? ".home-status-pill" : full;
             await card.locator(presentation).waitFor({ state: "visible" });
           }
+          if (proofTheme && width === 390) {
+            const assist = page
+              .locator(
+                'harborline-card ha-card[data-harborline-surface="pill"]',
+              )
+              .filter({ visible: true });
+            const security = page.locator(
+              "harborline-security-summary .home-status-pill",
+            );
+            await assist.waitFor({ state: "visible" });
+            await security.waitFor({ state: "visible" });
+            const background = (el: Element) =>
+              getComputedStyle(el).backgroundColor;
+            assert.equal(
+              await assist.evaluate(background),
+              await security.evaluate(background),
+              proof + " generic Assist and compact Security pills share tint",
+            );
+          }
         } else {
           await page
             .locator(

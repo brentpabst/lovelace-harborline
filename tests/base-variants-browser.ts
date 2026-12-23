@@ -213,6 +213,38 @@ try {
         );
         const rect = await pill.boundingBox();
         assert(rect && rect.height >= 64 && rect.height <= 66);
+        // The public Harborline Theme exposes --harborline-tint, not the
+        // older feature-local --harborline-ui-tint alias. A generic pill must
+        // use the same tint even when no feature card has defined the alias.
+        const colors = await pill.evaluate((el, mode) => {
+          const root = document.documentElement;
+          const color = () => getComputedStyle(el).backgroundColor;
+          root.style.setProperty("--secondary-background-color", "#e8e5db");
+          const stock = color();
+          root.style.setProperty(
+            "--harborline-tint",
+            mode === "dark" ? "#24354b" : "#e7eef7",
+          );
+          const theme = color();
+          root.style.setProperty("--harborline-ui-tint", "#abc123");
+          const explicit = color();
+          return { stock, theme, explicit };
+        }, colorScheme);
+        assert.equal(
+          colors.stock,
+          "rgb(232, 229, 219)",
+          "Stock theme fallback",
+        );
+        assert.equal(
+          colors.theme,
+          colorScheme === "dark" ? "rgb(36, 53, 75)" : "rgb(231, 238, 247)",
+          "Generic pill uses public Harborline semantic tint",
+        );
+        assert.equal(
+          colors.explicit,
+          "rgb(171, 193, 35)",
+          "Explicit alias remains supported",
+        );
         await base.nth(3).getByRole("button", { name: "Jarvis" }).click();
         assert.deepEqual(
           await page.evaluate(
