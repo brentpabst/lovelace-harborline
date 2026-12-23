@@ -24,6 +24,7 @@ Object.defineProperties(globalThis, {
 
 const {
   resolveApplianceConfig,
+  describeApplianceConfig,
   applianceEditorCommit,
   sheetControls,
   applianceState,
@@ -34,6 +35,10 @@ const {
     config: ApplianceConfig,
     hass?: HomeAssistant,
   ): ApplianceConfig;
+  describeApplianceConfig(
+    config: Record<string, unknown>,
+    hass?: HomeAssistant,
+  ): string[];
   applianceEditorCommit(context: {
     original: Record<string, unknown>;
     next: Record<string, unknown>;
@@ -383,4 +388,62 @@ test("climate zone resolution is independent per device and explicit override, a
     "up",
   );
   assert.equal(calls, 0);
+});
+
+test("legacy dishwasher discovers only consumables without modifying authored bindings", () => {
+  const { hass, add } = fixture();
+  const legacy: ApplianceConfig = {
+    kind: "dishwasher",
+    entity: "sensor.fictional_x",
+    controls: { start: "button.fictional_same_start" },
+    phase_entity: "sensor.fictional_explicit_phase",
+  };
+  const resolved = resolveApplianceConfig(legacy, hass);
+  assert.deepEqual(resolved, {
+    ...legacy,
+    supplies: {
+      rinse_aid: "sensor.fictional_rinse",
+      powerdisk: "sensor.fictional_disk",
+    },
+  });
+  assert.equal(legacy.supplies, undefined);
+  assert.equal(resolved.device, undefined);
+  assert.deepEqual(
+    applianceEditorCommit({ original: { ...legacy }, next: { ...legacy } }),
+    legacy,
+  );
+  assert(
+    describeApplianceConfig({ ...legacy }, hass).includes(
+      "Rinse aid: sensor.fictional_rinse (from device)",
+    ),
+  );
+  const explicit = {
+    ...legacy,
+    supplies: { rinse_aid: "sensor.fictional_other" },
+  };
+  assert.equal(
+    resolveApplianceConfig(explicit, hass).supplies?.rinse_aid,
+    explicit.supplies.rinse_aid,
+  );
+  hass.states["sensor.fictional_disk"]!.state = "unavailable";
+  add(
+    "sensor.fictional_duplicate_rinse",
+    "dish-a",
+    "unavailable",
+    { unit_of_measurement: "%" },
+    { platform: "miele", translation_key: "rinse_aid_level" },
+  );
+  assert.deepEqual(resolveApplianceConfig(legacy, hass), legacy);
+  assert.deepEqual(resolveApplianceConfig(explicit, hass), explicit);
+  delete hass.entities!["sensor.fictional_duplicate_rinse"];
+  delete hass.devices!["dish-a"];
+  assert.deepEqual(resolveApplianceConfig(legacy, hass), legacy);
+  assert.deepEqual(
+    resolveApplianceConfig(legacy, { states: hass.states }),
+    legacy,
+  );
+  assert.deepEqual(
+    resolveApplianceConfig({ ...legacy, entity: "sensor.fictional_y" }, hass),
+    { ...legacy, entity: "sensor.fictional_y" },
+  );
 });

@@ -121,6 +121,20 @@ export async function verifyApplianceDeviceFixtures(
                 {},
                 "program_phase",
               );
+              add(
+                "sensor.fictional_rinse",
+                "fictional-dish",
+                "62",
+                { unit_of_measurement: "%" },
+                "rinse_aid_level",
+              );
+              add(
+                "sensor.fictional_disk",
+                "fictional-dish",
+                "34",
+                { unit_of_measurement: "%" },
+                "power_disk_level",
+              );
               const climateAttrs = {
                 current_temperature: 68,
                 temperature: 70,
@@ -152,6 +166,15 @@ export async function verifyApplianceDeviceFixtures(
                   "dishwasher",
                   "harborline-appliance-cycle-card",
                   { kind: "dishwasher", device: "fictional-dish" },
+                ],
+                [
+                  "legacy-dishwasher",
+                  "harborline-appliance-cycle-card",
+                  {
+                    kind: "dishwasher",
+                    entity: "sensor.fictional_cleaning",
+                    phase_entity: "sensor.fictional_stage",
+                  },
                 ],
                 [
                   "climate",
@@ -189,6 +212,33 @@ export async function verifyApplianceDeviceFixtures(
             .getByText("Cleaning", { exact: true })
             .first()
             .waitFor({ state: "visible" });
+          const legacy = card("legacy-dishwasher");
+          await legacy
+            .getByRole("button", { name: "Open Dishwasher details" })
+            .click();
+          const legacySheet = legacy.getByRole("dialog");
+          await legacySheet
+            .getByText("Rinse aid", { exact: true })
+            .waitFor({ state: "visible" });
+          await legacySheet
+            .getByText("62%", { exact: true })
+            .waitFor({ state: "visible" });
+          await legacySheet
+            .getByText("PowerDisk", { exact: true })
+            .waitFor({ state: "visible" });
+          await legacySheet
+            .getByText("34%", { exact: true })
+            .waitFor({ state: "visible" });
+          assert.equal(
+            await legacySheet
+              .getByRole("button", {
+                name: /Start cycle|Pause cycle|Resume cycle/,
+              })
+              .count(),
+            0,
+          );
+          await page.keyboard.press("Escape");
+          await legacySheet.waitFor({ state: "hidden" });
           const open = washer.getByRole("button", {
             name: "Open Washer details",
             exact: true,
