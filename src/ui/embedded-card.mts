@@ -1,4 +1,8 @@
 import { ConfiguredDrawer, drawerFields } from "./configurable-drawer.mjs";
+import {
+  compactWidthField,
+  isCompactWidth,
+} from "./responsive-presentation.mjs";
 import { isEntityId } from "../entity-id.mjs";
 import type { HomeAssistant } from "../types.js";
 import { ChildCardHost, nativeLeafCardTypes } from "./child-card-host.mjs";
@@ -25,6 +29,9 @@ const tag = "harborline-card";
 
 type Config = {
   drawer?: unknown;
+  pill_entity?: string;
+  compact_max_width?: number;
+  wide_card?: unknown;
   variant?: "standard" | "accent" | "pill";
   whole_card_action?: boolean;
   title?: string;
@@ -44,6 +51,23 @@ type Config = {
   unavailable_text?: string;
 };
 
+const fullFeatureTypes = [
+  "custom:harborline-security-summary",
+  "custom:harborline-weather",
+  "custom:harborline-team-scoreboard",
+] as const;
+const supportedFullTypes = new Set<string>(fullFeatureTypes);
+function fullCard(input: unknown): unknown {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return input;
+  const config = structuredClone(input) as Record<string, unknown>;
+  if (config.type === "custom:harborline-team-scoreboard")
+    config.presentation = "card";
+  else if (supportedFullTypes.has(String(config.type))) {
+    config.compact = false;
+    config.responsive = false;
+  }
+  return config;
+}
 const cleanText = (value: unknown) =>
   typeof value === "string" ? value.trim() : "";
 
@@ -66,6 +90,24 @@ export class HarborlineCard extends HTMLElement {
       onUnavailable: () => this.#showUnavailable(),
     },
   );
+  readonly #wide = document.createElement("div");
+  readonly #wideHost = new ChildCardHost(
+    this.#wide,
+    [...nativeLeafCardTypes, ...fullFeatureTypes],
+    globalThis,
+    {
+      allowInstalledCustom: true,
+      allowHarborlineFullCards: true,
+      onUnavailable: () => this.#fallbackWide(),
+    },
+  );
+  #wideConfig: unknown;
+  #widthObserver?: ResizeObserver;
+  #wideActive = false;
+  #wideGeneration = 0;
+  #config?: Config;
+  #pillHeader: HTMLElement | null = null;
+  #pillSnapshot = "";
   #childConfig: unknown;
   readonly #detailsDrawer: ConfiguredDrawer;
   readonly #drawerTrigger = document.createElement("div");
@@ -98,12 +140,23 @@ export class HarborlineCard extends HTMLElement {
     mountCardShell(this.#surface, { content: this.#slot });
     const root = this.attachShadow({ mode: "open" });
     styles(root);
-    root.append(this.#surface);
+    this.#wide.className = "embedded-card-wide";
+    this.#wide.hidden = true;
+    this.#wide.dataset.harborlineStopSurface = "";
+    root.append(this.#surface, this.#wide);
     registerCardShellInteraction(root);
     this.#detailsDrawer = new ConfiguredDrawer(this);
   }
 
   setConfig(config: Config): void {
+    this.#config = config;
+    this.#wideGeneration++;
+    this.#wideActive = false;
+    this.#wideHost.clear();
+    this.#surface.hidden = false;
+    this.#wide.hidden = true;
+    this.#pillSnapshot = "";
+    this.#wideConfig = undefined;
     const variant =
       config.variant === "accent" || config.variant === "pill"
         ? config.variant
@@ -117,6 +170,13 @@ export class HarborlineCard extends HTMLElement {
       variant === "accent",
     );
     const title = cleanText(config.title);
+    if (variant === "pill" && config.wide_card != null) {
+      try {
+        this.#wideConfig = fullCard(config.wide_card);
+      } catch {
+        this.#wideConfig = false;
+      }
+    }
     const details = cleanText(config.details);
     const detailsEntity = config.tap_action?.entity ?? config.details_entity;
     const action =
@@ -187,9 +247,16 @@ export class HarborlineCard extends HTMLElement {
     }
     const header = makeCardHeader({
       title: variant === "accent" ? details : title,
-      subtitle: variant === "pill" ? details : undefined,
+      subtitle:
+        variant === "pill"
+          ? details || (config.pill_entity ? "Unavailable" : "")
+          : undefined,
       kind: variant === "accent" ? "eyebrow" : "section",
-      icon: cleanText(config.icon),
+      icon:
+        cleanText(config.icon) ||
+        (variant === "pill" && config.pill_entity
+          ? "mdi:information-outline"
+          : ""),
       showChevron: config.show_chevron !== false,
       detailPopup:
         Boolean(drawerLabel) || action === "more-info" || action === "assist",
@@ -197,6 +264,7 @@ export class HarborlineCard extends HTMLElement {
         drawerLabel || (action === "assist" ? "Open " + title : undefined),
       onDetails: this.#activate,
     });
+    this.#pillHeader = variant === "pill" ? header : null;
     if (variant === "accent" && header && !this.#drawerTrigger.hidden)
       header.append(this.#drawerTrigger);
     else this.#slot.insertBefore(this.#drawerTrigger, this.#content);
@@ -220,27 +288,49 @@ export class HarborlineCard extends HTMLElement {
     } catch {
       this.#childConfig = false;
     }
-    if (this.isConnected) void this.#mount();
+    this.#updatePill();
+    if (this.isConnected) {
+      void this.#mount();
+      this.#syncWidth(this.getBoundingClientRect().width);
+    }
   }
 
   set hass(hass: HomeAssistant) {
     this.#hass = hass;
     this.#detailsDrawer.hass = hass;
     this.#host.hass = hass;
+    this.#wideHost.hass = hass;
+    this.#updatePill();
   }
 
   connectedCallback(): void {
     this.#detailsDrawer.connect();
+    if (typeof ResizeObserver === "function") {
+      this.#widthObserver = new ResizeObserver(([entry]) =>
+        this.#syncWidth(entry?.contentRect.width ?? 0),
+      );
+      this.#widthObserver.observe(this);
+    }
     void this.#mount();
+    this.#syncWidth(this.getBoundingClientRect().width);
   }
 
   disconnectedCallback(): void {
     this.#detailsDrawer.disconnect();
     this.#generation++;
+    this.#wideGeneration++;
+    this.#widthObserver?.disconnect();
+    this.#widthObserver = undefined;
+    this.#wideActive = false;
+    this.#wideHost.clear();
+    this.#surface.hidden = false;
+    this.#wide.hidden = true;
     this.#host.clear();
   }
 
   getCardSize(): number {
+    if (this.#wideActive && !this.#wide.hidden)
+      return Math.max(1, this.#wideHost.getCardSize());
     return Math.max(1, this.#host.getCardSize() + (this.#hasHeader ? 1 : 0));
   }
 
@@ -249,6 +339,104 @@ export class HarborlineCard extends HTMLElement {
       columns: this.#surface.dataset.harborlineSurface === "pill" ? 6 : 12,
       min_columns: 6,
     };
+  }
+
+  #updatePill(): void {
+    if (!this.#pillHeader || !this.#config?.pill_entity) return;
+    const state = this.#hass?.states[this.#config.pill_entity];
+    const available =
+      state && state.state !== "unknown" && state.state !== "unavailable";
+    const attrs = available ? state.attributes : {};
+    const title = cleanText(attrs.title) || cleanText(this.#config.title);
+    const subtitle = available ? cleanText(state.state) : "Unavailable";
+    const icon =
+      cleanText(attrs.icon) ||
+      cleanText(this.#config.icon) ||
+      "mdi:information-outline";
+    const tone = ["success", "warning", "danger", "neutral"].includes(
+      attrs.tone,
+    )
+      ? attrs.tone
+      : "neutral";
+    const badge = cleanText(attrs.badge);
+    const logos = Array.isArray(attrs.logos)
+      ? attrs.logos.slice(0, 2).flatMap((item: unknown) => {
+          if (!item || typeof item !== "object") return [];
+          const { url, alt } = item as Record<string, unknown>;
+          if (
+            typeof url !== "string" ||
+            typeof alt !== "string" ||
+            !alt.trim() ||
+            !/^(https:\/\/|\/(?!\/))/.test(url) ||
+            url.includes("\\")
+          )
+            return [];
+          return [{ url, alt }];
+        })
+      : [];
+    const snapshot = JSON.stringify([
+      title,
+      subtitle,
+      icon,
+      tone,
+      badge,
+      logos,
+    ]);
+    if (snapshot === this.#pillSnapshot) return;
+    this.#pillSnapshot = snapshot;
+    const titleNode = this.#pillHeader.querySelector(".card-header__title");
+    const titleTarget = titleNode?.querySelector("button") ?? titleNode;
+    if (titleTarget) {
+      titleTarget.textContent = title;
+      for (const logo of logos) {
+        const img = document.createElement("img");
+        img.className = "embedded-pill-logo";
+        img.src = logo.url;
+        img.alt = logo.alt;
+        img.referrerPolicy = "no-referrer";
+        titleTarget.append(img);
+      }
+    }
+    const sub = this.#pillHeader.querySelector(".card-header__subtitle");
+    if (sub) {
+      sub.textContent = subtitle;
+      (sub as HTMLElement).dataset.pillTone = tone;
+      if (badge) {
+        const span = document.createElement("span");
+        span.className = "embedded-pill-badge";
+        span.textContent = " · " + badge;
+        sub.append(span);
+      }
+    }
+    this.#pillHeader
+      .querySelector(".card-header__icon")
+      ?.setAttribute("icon", icon);
+    this.#surface.setAttribute("aria-label", title);
+  }
+
+  #fallbackWide(): void {
+    this.#wide.hidden = true;
+    this.#surface.hidden = false;
+  }
+
+  #syncWidth(width: number): void {
+    if (!width || this.#wideConfig == null) return;
+    const wide = !isCompactWidth(width, this.#config);
+    if (wide === this.#wideActive) return;
+    this.#wideActive = wide;
+    const generation = ++this.#wideGeneration;
+    if (!wide) {
+      this.#wideHost.clear();
+      this.#fallbackWide();
+      return;
+    }
+    void this.#wideHost.setConfig(this.#wideConfig).then((result) => {
+      if (generation !== this.#wideGeneration || !this.isConnected) return;
+      if (result === "mounted") {
+        this.#surface.hidden = true;
+        this.#wide.hidden = false;
+      } else this.#fallbackWide();
+    });
   }
 
   #showUnavailable(): void {
@@ -278,6 +466,9 @@ export class HarborlineCard extends HTMLElement {
         text("details"),
         field("icon", { icon: {} }),
         entity("details_entity"),
+        entity("pill_entity"),
+        compactWidthField(),
+        field("wide_card", { object: {} }),
         flag("show_chevron", true),
         flag("whole_card_action", false),
         section("tap_action", "Card action", [
@@ -306,8 +497,15 @@ export class HarborlineCard extends HTMLElement {
         card: "Nested card configuration",
         unavailable_text: "Unavailable message",
         details_entity: "Details entity (optional)",
+        pill_entity: "Pill content entity (optional)",
+        wide_card: "Full presentation at wider card widths",
+        compact_max_width: "Compact maximum width (px)",
       },
       {
+        pill_entity:
+          "Template/helper state supplies the subtitle; optional title, icon, tone, badge and logos attributes supply presentation.",
+        wide_card:
+          "Optional full native or supported installed card at wider allocated widths. The compact pill is the fallback.",
         card: "Paste the configuration for one supported native or installed custom card.",
         whole_card_action:
           "Open the configured drawer from the card and its header instead of a separate trigger when no other card action is selected.",

@@ -63,3 +63,42 @@ For calendar composition use an accent shell containing installed `custom:calend
 Use the full Marketplace package or the versioned `harborline-card.zip`
 standalone archive. For the standalone archive, register only its stable
 `ui/embedded-card.mjs` entry and keep the extracted folders together.
+
+## Generic template-driven responsive pills
+
+A pill can read an ordinary Home Assistant template sensor or helper using
+`pill_entity`. Its state becomes the supporting text. Optional attributes
+`title`, `icon`, `tone` (neutral, success, warning, danger), `badge`, and
+`logos` (up to two objects with HTTPS/local `url` and an `alt` string)
+provide generic presentation; when the entity is missing or unavailable the
+pill shows Unavailable. Templates run in Home Assistant, never in the browser.
+Use a configured title and icon as the static fallback.
+
+```yaml
+type: custom:harborline-card
+variant: pill
+title: Security
+icon: mdi:shield-home
+pill_entity: sensor.example_security_summary
+tap_action:
+  action: navigate
+  navigation_path: /dashboard/security
+wide_card:
+  type: custom:harborline-security-summary
+  alarm: alarm_control_panel.example_panel
+grid_options:
+  columns: 6
+  rows: auto
+```
+
+`wide_card` is optional and mounts a full child only above the allocated
+compact width (default 280 px), without an extra shell or duplicate placement.
+Native leaf cards and installed custom children are supported; the only
+allowed Harborline children are the independently registered full Security,
+Weather and Team Scoreboard cards. Their full presentation is enforced;
+nested generic wrappers remain rejected. An unavailable wide child falls
+back to the generic pill. No extra card resource is installed by the wrapper.
+Use one logical placement per dataset, with native template/helper entities
+providing computed status. Existing feature-specific compact and auto configs
+remain supported for backwards compatibility; migrate explicitly to the
+generic contract rather than removing those configurations without review.

@@ -34,6 +34,7 @@ function allowedType(
   type: unknown,
   types: ReadonlySet<string>,
   allowInstalledCustom: boolean,
+  allowHarborlineFullCards: boolean,
 ): type is string {
   return (
     typeof type === "string" &&
@@ -41,7 +42,8 @@ function allowedType(
       ? types.has(type) &&
         (allowInstalledCustom || type === "tile" || type === "button")
       : customCardType.test(type) &&
-        !type.startsWith("custom:harborline-") &&
+        (!type.startsWith("custom:harborline-") ||
+          (allowHarborlineFullCards && types.has(type))) &&
         (types.has(type) || allowInstalledCustom))
   );
 }
@@ -56,6 +58,7 @@ export class ChildCardHost {
   readonly #platform: ChildCardPlatform;
   readonly #options: {
     allowInstalledCustom?: boolean;
+    allowHarborlineFullCards?: boolean;
     onUnavailable?: () => void;
   };
   #child?: LovelaceCard<ChildConfig>;
@@ -68,6 +71,7 @@ export class ChildCardHost {
     platform: ChildCardPlatform = globalThis,
     options: {
       allowInstalledCustom?: boolean;
+      allowHarborlineFullCards?: boolean;
       onUnavailable?: () => void;
     } = {},
   ) {
@@ -124,6 +128,7 @@ export class ChildCardHost {
           config.type,
           this.#allowedTypes,
           Boolean(this.#options.allowInstalledCustom),
+          Boolean(this.#options.allowHarborlineFullCards),
         )
       )
         return "unavailable";

@@ -102,6 +102,32 @@ export function compositionViews(dashboard: unknown): JsonObject[] {
   const rain = get(weather, "harborline-weather-rain");
   const sky = get(weather, "harborline-weather-details", "sky");
   const history = get(weather, "harborline-weather-history");
+  const genericPill = (
+    wide: JsonObject,
+    title: string,
+    key: string,
+    icon: string,
+  ) =>
+    place(
+      {
+        type: "custom:harborline-card",
+        variant: "pill",
+        title,
+        icon,
+        pill_entity: "sensor.harborline_example_" + key + "_pill",
+        tap_action: {
+          action: "more-info",
+          entity: "sensor.harborline_example_" + key + "_pill",
+        },
+        wide_card: place(wide),
+      },
+      6,
+    );
+  const generic = [
+    genericPill(security, "Security", "security", "mdi:shield-home"),
+    genericPill(current, "Weather", "weather", "mdi:weather-partly-cloudy"),
+    genericPill(hockey, "Hockey", "hockey", "mdi:hockey-puck"),
+  ];
   return [
     view(
       "fixture-home-rail",
@@ -144,6 +170,16 @@ export function compositionViews(dashboard: unknown): JsonObject[] {
         place(sky, 12),
         place(history),
       ),
+    ),
+    view(
+      "fixture-home-generic",
+      "Fixture generic pills",
+      section(1, place(homeHeading), ...generic, place(assist, 6)),
+    ),
+    view(
+      "fixture-home-generic-wide",
+      "Fixture generic full children",
+      section(1, place(homeHeading), ...generic.map((card) => place(card))),
     ),
     view(
       "fixture-appliances-grid",

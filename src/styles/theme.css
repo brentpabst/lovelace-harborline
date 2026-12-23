@@ -581,3 +581,53 @@ ha-card[data-harborline-card][data-harborline-surface="pill"] {
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
+
+/* Generic entity-driven pill and its single alternate full presentation. */
+.embedded-card-wide {
+  min-width: 0;
+  width: 100%;
+}
+.embedded-card-wide[hidden],
+ha-card.embedded-card[hidden] {
+  display: none !important;
+}
+ha-card.embedded-card[data-harborline-surface="pill"] {
+  position: relative;
+  box-sizing: border-box;
+  block-size: 64px;
+}
+[data-harborline-surface="pill"] .card-header__copy {
+  min-width: 0;
+  padding-inline-end: 10px;
+}
+[data-harborline-surface="pill"] .card-header__title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-harborline-surface="pill"] .card-surface__trigger {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 2px;
+  min-block-size: 20px;
+  min-inline-size: 20px;
+}
+[data-harborline-surface="pill"]
+  .card-header__subtitle[data-pill-tone="success"] {
+  color: var(--success-color, var(--harborline-ui-success, currentColor));
+}
+[data-harborline-surface="pill"]
+  .card-header__subtitle[data-pill-tone="warning"] {
+  color: var(--warning-color, var(--harborline-ui-warning, currentColor));
+}
+[data-harborline-surface="pill"]
+  .card-header__subtitle[data-pill-tone="danger"] {
+  color: var(--error-color, var(--harborline-ui-danger, currentColor));
+}
+.embedded-pill-logo {
+  width: 15px;
+  height: 13px;
+  object-fit: contain;
+  vertical-align: middle;
+  margin-inline-start: 3px;
+}

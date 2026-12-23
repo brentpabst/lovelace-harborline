@@ -269,6 +269,50 @@ export async function checkNativeComposition(
   await game.and(page.locator(":focus")).waitFor();
   await capture("home-paired");
 
+  await visit("fixture-home-generic");
+  const generic = page.locator("harborline-card");
+  assert.equal(await generic.count(), 4);
+  for (const [index, expected] of [
+    "Secure & Disarmed",
+    "66°F · Partly cloudy",
+    "Sat 7 PM",
+  ].entries()) {
+    const pill = generic
+      .nth(index)
+      .locator('ha-card[data-harborline-surface="pill"]');
+    await pill.waitFor({ state: "visible" });
+    assert((await pill.innerText()).includes(expected));
+    const bounds = await box(pill);
+    assert(Math.abs(bounds.height - 64) <= 1);
+    assert.equal(
+      await generic
+        .nth(index)
+        .locator(
+          "harborline-security-summary, harborline-weather, harborline-team-scoreboard",
+        )
+        .count(),
+      0,
+    );
+  }
+  await capture("home-generic");
+
+  await visit("fixture-home-generic-wide");
+  const wide = page.locator("harborline-card");
+  assert.equal(await wide.count(), 3);
+  for (const [index, child] of [
+    "harborline-security-summary",
+    "harborline-weather",
+    "harborline-team-scoreboard",
+  ].entries()) {
+    await wide.nth(index).locator(child).waitFor({ state: "visible" });
+    assert.equal(await wide.nth(index).locator(child).count(), 1);
+    await wide
+      .nth(index)
+      .locator('ha-card[data-harborline-surface="pill"]')
+      .waitFor({ state: "hidden" });
+  }
+  await capture("home-generic-wide");
+
   await visit("fixture-weather-grid");
   const station = await one(page, "harborline-weather");
   const radar = await one(page, "hui-markdown-card");
