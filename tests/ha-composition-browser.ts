@@ -205,6 +205,22 @@ export async function checkNativeComposition(
   ]);
   for (const card of paired.slice(0, 3))
     await card.locator(".home-status-pill").waitFor();
+  if (themed) {
+    const pills = [
+      ...paired.slice(0, 3).map((card) => card.locator(".home-status-pill")),
+      paired[3].locator('ha-card[data-harborline-surface="pill"]'),
+    ];
+    const backgrounds = await Promise.all(
+      pills.map((pill) =>
+        pill.evaluate((el) => getComputedStyle(el).backgroundColor),
+      ),
+    );
+    assert.deepEqual(
+      backgrounds,
+      Array(4).fill(backgrounds[0]),
+      proof + " all four native compact pills share the theme tint",
+    );
+  }
   const pairBoxes = await Promise.all(paired.map(box));
   assert(sameRow(pairBoxes[0], pairBoxes[1]));
   assert(sameRow(pairBoxes[2], pairBoxes[3]));
