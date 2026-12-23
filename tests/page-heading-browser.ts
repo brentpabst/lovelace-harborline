@@ -255,14 +255,12 @@ try {
         }
         // Shared heading status, inline trigger, and safe-area geometry with the current theme.
         await page.goto(`http://127.0.0.1:${address.port}/inline-status`);
-        const readouts = page
-          .locator("harborline-page-heading")
-          .filter({
-            has: page.getByRole("heading", {
-              name: "Example conditions",
-              exact: true,
-            }),
-          });
+        const readouts = page.locator("harborline-page-heading").filter({
+          has: page.getByRole("heading", {
+            name: "Example conditions",
+            exact: true,
+          }),
+        });
         await readouts.getByText("Station online", { exact: true }).waitFor();
         assert.equal(
           await readouts.getByText("Battery 57%", { exact: true }).count(),
