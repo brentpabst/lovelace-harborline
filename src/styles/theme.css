@@ -597,6 +597,8 @@ ha-card.embedded-card[data-harborline-surface="pill"] {
   block-size: 64px;
 }
 [data-harborline-surface="pill"] .card-header__copy {
+  display: grid;
+  gap: 2px;
   min-width: 0;
   padding-inline-end: 10px;
 }
@@ -607,10 +609,15 @@ ha-card.embedded-card[data-harborline-surface="pill"] {
 }
 [data-harborline-surface="pill"] .card-surface__trigger {
   position: absolute;
-  inset-block-start: 4px;
-  inset-inline-end: 2px;
-  min-block-size: 20px;
-  min-inline-size: 20px;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  margin: 0;
+  padding: 6px 8px 0 0;
+  place-items: start end;
+}
+[data-harborline-surface="pill"] .card-surface__trigger svg {
+  inline-size: 12px;
+  block-size: 12px;
 }
 [data-harborline-surface="pill"]
   .card-header__subtitle[data-pill-tone="success"] {
