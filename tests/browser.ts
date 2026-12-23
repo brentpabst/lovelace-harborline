@@ -309,6 +309,63 @@ async function checkSecurityActivity(
   );
 }
 
+/** Read the actual owning Sections shadow tree, never an outgoing view. */
+async function sectionGutterState(heading: Locator) {
+  return heading.evaluate((element) => {
+    for (
+      let root = element.getRootNode();
+      root instanceof ShadowRoot;
+      root = root.host.getRootNode()
+    ) {
+      if (root.host.localName !== "hui-sections-view") continue;
+      const links = [
+        ...root.querySelectorAll<HTMLLinkElement>(
+          "link[data-harborline-section-spacing]",
+        ),
+      ];
+      return {
+        gap: getComputedStyle(root.host)
+          .getPropertyValue("--ha-section-grid-column-gap")
+          .trim(),
+        links: links.length,
+        loaded: links.filter((link) => Boolean(link.sheet)).length,
+      };
+    }
+    return null;
+  });
+}
+
+async function verifySectionGutters(
+  page: Page,
+  heading: Locator,
+  optedIn: boolean,
+) {
+  const expected = optedIn
+    ? { gap: "16px", links: 1, loaded: 1 }
+    : { gap: "", links: 0, loaded: 0 };
+  // The native status Tile and the external opt-in stylesheet load
+  // independently. Wait for actual CSS readiness, retaining the exact
+  // computed value and proving one owner link (or no leak after navigation).
+  const deadline = Date.now() + 10_000;
+  let observed = await sectionGutterState(heading);
+  while (
+    (observed?.gap !== expected.gap ||
+      observed?.links !== expected.links ||
+      observed?.loaded !== expected.loaded) &&
+    Date.now() < deadline
+  ) {
+    await page.waitForTimeout(40);
+    observed = await sectionGutterState(heading);
+  }
+  assert.deepEqual(
+    observed,
+    expected,
+    optedIn
+      ? "Weather uses opt-in even gutters from one loaded stylesheet"
+      : "Appliances retains native default gutters after leaving Weather",
+  );
+}
+
 async function recordThemedHeading(
   page: Page,
   host: Locator,
@@ -761,20 +818,15 @@ try {
             1,
             "Weather retains a native station status slot",
           );
-          const gap = await page
-            .locator("hui-sections-view")
-            .evaluate((node) =>
-              getComputedStyle(node)
-                .getPropertyValue("--ha-section-grid-column-gap")
-                .trim(),
-            );
-          assert.equal(gap, "16px", "Weather uses opt-in even gutters");
+          await verifySectionGutters(page, canonical, true);
         } else {
           assert.equal(
             await canonical.locator(".page-heading-slot:not([hidden])").count(),
             0,
             "Unconfigured slots hidden",
           );
+          if (view === "appliances" && nativeNavigation)
+            await verifySectionGutters(page, canonical, false);
         }
         await heading.waitFor({ state: "visible" });
         assert.equal(

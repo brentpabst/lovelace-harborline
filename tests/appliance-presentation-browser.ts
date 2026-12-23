@@ -19,6 +19,8 @@ const fixtures = [
   ["washer", "running", "on", "washing"], // Non-staged course
   ["washer", "running", "on", "washing"], // Long current course/settings
   ["washer", "idle", "on", "-", false], // Remote-ready, cycle selection and start available
+  ["washer", "delayed", "on", "delay set"], // Standard short schedule and three settings
+  ["washer", "delayed", "on", "delay set", false], // Unknown schedule and settings
 ] as const;
 
 type Palette = Record<string, string>;
@@ -42,6 +44,7 @@ export async function checkAppliancePresentation(
     : [
         [1366, 760],
         [1366, 300],
+        [1366, 340],
         [1366, 344],
         [601, 360],
         [600, 360],
@@ -125,6 +128,8 @@ export async function checkAppliancePresentation(
           document.body.style.background =
             "var(--primary-background-color, var(--ha-card-background))";
           const now = Date.now();
+          const fixtureTimeZone =
+            new Date(now).getUTCHours() >= 21 ? "America/Los_Angeles" : "UTC";
           const time = (min: number) =>
             new Date(now + min * 60000).toISOString();
           for (const [
@@ -157,7 +162,7 @@ export async function checkAppliancePresentation(
               elapsed_entity: elapsed,
               water_entity: water,
               controls,
-              time_zone: "UTC",
+              time_zone: fixtureTimeZone,
             });
             let writeCalls = 0;
             const hass: HomeAssistant = {
@@ -169,7 +174,7 @@ export async function checkAppliancePresentation(
                   attributes: {
                     remote_start: "on",
                     current_course:
-                      mode === "delayed" || index === 10
+                      index === 4 || index === 10
                         ? "DelicatesLongWithoutSpacesInTheReportedProgramName"
                         : index === 9
                           ? "Whites"
@@ -180,12 +185,22 @@ export async function checkAppliancePresentation(
                       ? { end_time: time(25), remain_time: "00:25:00" }
                       : {}),
                     initial_time: "00:45:00",
-                    reserve_time: "02:00:00",
+                    reserve_time: index === 13 ? "unknown" : "02:00:00",
                     water_temp:
-                      mode === "paused" || index === 10
+                      mode === "paused" || index === 10 || index === 4
                         ? "AnUnusuallyLongReportedWaterTemperatureSetting"
-                        : "Warm",
-                    spin_speed: "Medium",
+                        : index === 13
+                          ? "unknown"
+                          : "Warm",
+                    spin_speed:
+                      index === 13
+                        ? "not available"
+                        : index === 12
+                          ? "High"
+                          : "Medium",
+                    turbo_wash: index === 4 || index === 12 ? "on" : "off",
+                    pre_wash: index === 4 ? "on" : "off",
+                    steam: index === 4 ? "on" : "off",
                     dry_level: "Normal",
                     temp_control: "High",
                   },
@@ -213,7 +228,7 @@ export async function checkAppliancePresentation(
                 },
               },
               themes: { darkMode: dark },
-              config: { time_zone: "UTC" },
+              config: { time_zone: fixtureTimeZone },
               callApi: async <T>() => [] as T,
               callService: async () => {
                 writeCalls++;
@@ -262,6 +277,21 @@ export async function checkAppliancePresentation(
             const nativeAppearance = getComputedStyle(domBar).appearance;
             domBar.remove();
             const facts = [...foot.querySelectorAll<HTMLDListElement>("dl")];
+            const pairs = facts.flatMap((list) =>
+              [...list.children].map((pair) => {
+                const bounds = pair.getBoundingClientRect();
+                const label = pair.querySelector("dt")!;
+                const value = pair.querySelector("dd")!;
+                return {
+                  label: label.textContent,
+                  value: value.textContent,
+                  top: bounds.top,
+                  fits:
+                    label.scrollWidth <= label.clientWidth + 1 &&
+                    value.scrollWidth <= value.clientWidth + 1,
+                };
+              }),
+            );
             return {
               mode: card.dataset.mode,
               progress: bar
@@ -288,6 +318,7 @@ export async function checkAppliancePresentation(
                 document.documentElement.scrollWidth > innerWidth,
               facts: facts.map((list) => ({
                 layout: getComputedStyle(list).display,
+                flexible: list.classList.contains("cycle-facts-settings"),
                 columns: getComputedStyle(list).gridTemplateColumns,
                 values: [...list.querySelectorAll<HTMLElement>("dd")].map(
                   (cell) => [
@@ -296,6 +327,7 @@ export async function checkAppliancePresentation(
                   ],
                 ),
               })),
+              pairs,
               details: foot.innerText,
               nativeAppearance,
               activeStage: Boolean(
@@ -319,7 +351,8 @@ export async function checkAppliancePresentation(
         if (
           record.facts.some(
             (l) =>
-              l.layout !== "grid" ||
+              l.layout !==
+                (mode === "delayed" && l.flexible ? "flex" : "grid") ||
               l.values.some(
                 ([gutter, contained]) => gutter !== "0px" || !contained,
               ),
@@ -380,6 +413,65 @@ export async function checkAppliancePresentation(
           failure("non-running/unknown state fabricated a progress bar");
         if (index === 0 && !record.activeStage)
           failure("normal washer stages must be retained");
+        if (mode === "delayed") {
+          if (!record.pairs.every((pair) => pair.fits))
+            failure(
+              "delayed settings overlap or clip: " +
+                JSON.stringify(record.pairs),
+            );
+          const labels = record.pairs.map((pair) => pair.label);
+          if (index === 12) {
+            if (
+              labels.join("|") !==
+                "Est. start|Est. finish|Water|Spin speed|TurboWash" ||
+              !/Water\s+Warm\s+Spin speed\s+High\s+TurboWash\s+On/.test(
+                record.details,
+              )
+            )
+              failure(
+                "delayed values were dropped or reordered: " + record.details,
+              );
+            if (width >= 340) {
+              const schedule = record.pairs.slice(0, 2);
+              const settings = record.pairs.slice(2);
+              if (
+                !schedule.every(
+                  (pair) => Math.abs(pair.top - schedule[0].top) < 1,
+                ) ||
+                !settings.every(
+                  (pair) => Math.abs(pair.top - settings[0].top) < 1,
+                ) ||
+                settings[0].top <= schedule[0].top
+              )
+                failure(
+                  "normal delayed schedule/settings should occupy two separate rows: " +
+                    JSON.stringify(record.pairs),
+                );
+              if (
+                viewport >= 1000 &&
+                width <= 344 &&
+                Math.abs(record.cardHeight - 207) > 6
+              )
+                failure(
+                  "normal delayed card misses compact 207px reference ±6px: " +
+                    record.cardHeight,
+                );
+            }
+          } else if (index === 13) {
+            if (
+              labels.join("|") !== "Est. start" ||
+              !record.details.includes("Not reported")
+            )
+              failure(
+                "unknown settings should not be fabricated: " + record.details,
+              );
+          } else if (
+            index === 4 &&
+            labels.join("|") !==
+              "Est. start|Est. finish|Water|Spin speed|TurboWash|Pre-wash|Steam"
+          )
+            failure("long delayed details were lost: " + record.details);
+        }
         const expected = {
           delayed: "Delayed start",
           finished: "Last cycle finished",
@@ -389,6 +481,68 @@ export async function checkAppliancePresentation(
         }[mode as string];
         if (expected && !record.copy.includes(expected))
           failure("lost state copy: " + expected);
+      }
+      if (viewport === 1366 && [340, 344].includes(width)) {
+        // Font metrics differ between Chromium hosts and installed HA themes.
+        // Exercise both system and tighter native font stacks at the reference width.
+        const delayed = page.locator('[data-appliance-fixture="12"]');
+        const fontProof = await delayed.evaluate((host) => {
+          const element = host as HTMLElement;
+          const original = element.style.getPropertyValue(
+            "--harborline-font-body",
+          );
+          const root = element.shadowRoot!;
+          const card = root.querySelector("ha-card")!;
+          try {
+            return [
+              "system-ui, sans-serif",
+              "Arial, sans-serif",
+              '"Liberation Sans", sans-serif',
+              '"DejaVu Sans", sans-serif',
+              "Lato, sans-serif",
+              "sans-serif",
+            ].map((font) => {
+              element.style.setProperty("--harborline-font-body", font);
+              const groups = Array.from(card.querySelectorAll(".cycle-facts"));
+              return {
+                font,
+                cardHeight: card.getBoundingClientRect().height,
+                rowHeights: groups.map(
+                  (group) => group.getBoundingClientRect().height,
+                ),
+                singleRows: groups.every((group) => {
+                  const pairs = Array.from(group.children);
+                  const top = pairs[0].getBoundingClientRect().top;
+                  return pairs.every(
+                    (pair) =>
+                      Math.abs(pair.getBoundingClientRect().top - top) < 1,
+                  );
+                }),
+                metricsFit: groups.every((group) =>
+                  Array.from(group.querySelectorAll("dt, dd")).every(
+                    (cell) => cell.scrollWidth <= cell.clientWidth + 1,
+                  ),
+                ),
+              };
+            });
+          } finally {
+            if (original)
+              element.style.setProperty("--harborline-font-body", original);
+            else element.style.removeProperty("--harborline-font-body");
+          }
+        });
+        for (const proof of fontProof) {
+          if (
+            Math.abs(proof.cardHeight - 207) > 6 ||
+            !proof.singleRows ||
+            !proof.metricsFit ||
+            proof.rowHeights.length !== 2 ||
+            proof.rowHeights.some((height) => height < 18 || height > 20)
+          )
+            failures.push(
+              profile + " delayed font layout: " + JSON.stringify(proof),
+            );
+        }
       }
       if (width === 760) {
         // Check the painted fill as well as the CSS contract to catch a native
@@ -442,7 +596,7 @@ export async function checkAppliancePresentation(
       }
       // The two style users must actually receive the same native progress contract.
       // Cycle details only: no controls or history buttons are invoked.
-      for (const index of [count % 3, 3 + (count % 5), 11]) {
+      for (const index of [count % 3, 3 + (count % 5), 11, 12]) {
         const card = page.locator(`[data-appliance-fixture="${index}"]`);
         const trigger = card.locator(".card-surface__trigger");
         await trigger.click();
@@ -496,7 +650,7 @@ export async function checkAppliancePresentation(
           (index === 11 &&
             (proof.action !== "Start cycle" || proof.cycleOptions !== 2)) ||
           (index === 3 && proof.action !== "Resume cycle") ||
-          (index === 4 &&
+          ((index === 4 || index === 12) &&
             (proof.action !== null ||
               proof.note !== "Controls locked during delayed start"))
         )
@@ -548,12 +702,16 @@ export async function checkAppliancePresentation(
         failures.push(
           `${profile} unexpected errors or device actions: ${errors.join(", ")}`,
         );
-      if (options.artifacts && themed && (width === 760 || width === 358)) {
-        for (const index of [0, 1, 2, 4, 5]) {
+      if (
+        options.artifacts &&
+        themed &&
+        (width === 760 || width === 340 || width === 358)
+      ) {
+        for (const index of [0, 1, 2, 4, 5, 6, 11, 12, 13]) {
           await page.locator(`[data-appliance-fixture="${index}"]`).screenshot({
             path: resolve(
               options.artifacts,
-              `appliance-presentation-${profile}-${fixtures[index][0]}-${fixtures[index][1]}.png`,
+              `appliance-presentation-${profile}-${fixtures[index][0]}-${fixtures[index][1]}-${index}.png`,
             ),
           });
         }

@@ -1616,13 +1616,29 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     if (meter) foot.append(meter);
     const facts = el("dl", "cycle-facts");
     facts.dataset.harborlinePattern = "metric-list";
+    const delayedSettings =
+      v.mode === "delayed"
+        ? el("dl", "cycle-facts cycle-facts-settings")
+        : null;
+    if (delayedSettings) {
+      facts.setAttribute("aria-label", "Estimated schedule");
+      delayedSettings.dataset.harborlinePattern = "metric-list";
+      delayedSettings.setAttribute("aria-label", "Cycle settings");
+    }
     for (const { label, value } of v.runningDetails) {
       if (meter && label === "Elapsed") continue;
       const pair = el("div", "cycle-fact");
       pair.append(el("dt", null, label), el("dd", null, value));
-      facts.append(pair);
+      // Scheduled times and cycle settings use distinct rows. Keep a single
+      // shared metric list for every other cycle mode.
+      const destination =
+        delayedSettings && label !== "Est. start" && label !== "Est. finish"
+          ? delayedSettings
+          : facts;
+      destination.append(pair);
     }
     if (facts.childElementCount) foot.append(facts);
+    if (delayedSettings?.childElementCount) foot.append(delayedSettings);
     if (v.flow) {
       const track = el("ol", "track");
       track.setAttribute("aria-label", "Cycle stages");

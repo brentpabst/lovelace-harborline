@@ -139,3 +139,33 @@ ha-card.cycle-card[data-mode="running"] .foot {
 .cycle-card[data-mode="running"] .cycle-facts {
   --ds-metric-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
 }
+
+/* Delayed start is an estimate, not an active cycle. Keep the summary and
+   schedule compact without inheriting the older tall status reservation. */
+ha-card.cycle-card[data-mode="delayed"] .body {
+  min-height: 70px;
+}
+/* Delayed metric rows retain an even line box across browser/theme fonts.
+   Native normal line-height can vary by several pixels per compact row. */
+.cycle-card[data-mode="delayed"] .cycle-facts > div > :is(dt, dd) {
+  line-height: 1.45;
+}
+.cycle-card[data-mode="delayed"] .cycle-facts-settings {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.cycle-card[data-mode="delayed"] .cycle-facts-settings > div {
+  display: flex;
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+}
+.cycle-card[data-mode="delayed"] .cycle-facts-settings > div > :is(dt, dd) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+@media (max-width: 500px) {
+  ha-card.cycle-card[data-mode="delayed"] .body {
+    min-height: 62px;
+  }
+}
