@@ -115,7 +115,9 @@ export function registerWeatherAlert(
           let node: Element | null = host;
           node;
           node =
-            node.parentElement ?? (node.getRootNode() as ShadowRoot).host ?? null
+            node.parentElement ??
+            (node.getRootNode() as ShadowRoot).host ??
+            null
         ) {
           const root = node.getRootNode() as ShadowRoot;
           if (
