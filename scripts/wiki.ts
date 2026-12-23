@@ -14,6 +14,7 @@ import { parseArgs } from "node:util";
 import { format } from "prettier";
 import { parse, stringify } from "yaml";
 import { standaloneArtifacts } from "./package-card.ts";
+import { assertPngDimensions } from "./png-dimensions.ts";
 import {
   wikiCards,
   wikiImageKey,
@@ -604,6 +605,8 @@ if (values.check || values.stage) {
     fontAssets: Record<string, string>;
     captures: Array<{
       file: string;
+      width: number;
+      height: number;
       hash: string;
       loadedFonts: Array<Array<{ status: string }>>;
     }>;
@@ -651,15 +654,8 @@ if (values.check || values.stage) {
         ),
       name + " did not prove all five font roles",
     );
-    assert(
-      png.length > 100 &&
-        png
-          .subarray(0, 8)
-          .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) &&
-        png.readUInt32BE(16) > 0 &&
-        png.readUInt32BE(20) > 0,
-      name + " screenshot missing or invalid",
-    );
+    assert(png.length > 100, name + " screenshot missing or invalid");
+    assertPngDimensions(png, capture, name);
   }
   assert.deepEqual(
     (await readdir(join(directory, "images"))).filter(
