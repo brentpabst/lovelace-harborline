@@ -349,7 +349,7 @@ export async function checkWeatherParityLayout(
               host.append(card);
             };
             for (const width of viewport === 1366
-              ? [284, 344, 464]
+              ? [284, 344, 464, 600, 760, 1065]
               : [viewport]) {
               mount("weather-" + width, "harborline-weather", width, {
                 ambient_motion: true,

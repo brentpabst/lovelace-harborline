@@ -598,11 +598,19 @@
 }
 .wx-hero-visual {
   grid-column: 2;
-  /* Let the available art column establish its own proportional footprint;
-     a taller reading (e.g. station rain status) can still size the row. */
-  aspect-ratio: 4 / 3;
   inline-size: 100%;
   align-self: stretch;
+}
+/* The decorative spacer sets the minimum proportional footprint, not the
+   absolute SVG layer. Cap the rail's 4:3 figure at the original 120px, then
+   ease back to the natural wide-card reading height (102px at 600px).
+   Taller station readings can still determine the figure height as before. */
+.wx-hero-visual::before {
+  content: "";
+  display: block;
+  inline-size: 100%;
+  max-inline-size: clamp(136px, calc(208px - 12cqw), 160px);
+  aspect-ratio: 4 / 3;
 }
 .wx-conditions .wx-hero-visual .atmosphere {
   /* Narrow station readings retain the existing six-pixel breathing room.

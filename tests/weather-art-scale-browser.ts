@@ -134,12 +134,13 @@ export async function checkWeatherArtScale(
         compare.append(railSlot, stationSlot);
         mount(railSlot, "rail-cloudy", 344, "partlycloudy", 0);
         mount(stationSlot, "station-cloudy", 284, "partlycloudy", 0, true);
-        for (const width of [284, 320, 344, 390, 464]) {
+        for (const width of [284, 320, 344, 390, 464, 600, 760, 1065]) {
           const row = document.createElement("section");
           Object.assign(row.style, {
             display: "grid",
             gap: "12px",
-            gridTemplateColumns: "repeat(2," + width + "px)",
+            gridTemplateColumns:
+              "repeat(" + (width > 600 ? 1 : 2) + "," + width + "px)",
           });
           row.id = "art-width-" + width;
           host.append(row);
@@ -152,6 +153,19 @@ export async function checkWeatherArtScale(
             ["rainy", 8],
           ] as const)
             mount(row, "art-" + width + "-" + scene, width, scene, wind);
+          if (width >= 600) {
+            const stationRow = document.createElement("section");
+            stationRow.id = "wide-station-row-" + width;
+            host.append(stationRow);
+            mount(
+              stationRow,
+              "wide-station-" + width,
+              width,
+              "partlycloudy",
+              0,
+              true,
+            );
+          }
         }
       }, colorScheme === "dark");
       await page.waitForFunction(() =>
@@ -181,6 +195,8 @@ export async function checkWeatherArtScale(
           const wind = root.querySelector(".wx-condition-wind")!;
           return {
             id: card.id,
+            allocation: card.getBoundingClientRect().width,
+            cardHeight: shellRect.height,
             width: svgRect.width,
             height: svgRect.height,
             clouds: cloud?.getBoundingClientRect().width ?? null,
@@ -227,6 +243,59 @@ export async function checkWeatherArtScale(
           station.clouds <= 103,
         "Station art stays proportionate: " + JSON.stringify(station),
       );
+      const wide = geometry.filter((card) => card.allocation >= 600);
+      if (artifacts) {
+        for (const width of [760, 1065]) {
+          await page.locator("#art-" + width + "-partlycloudy").screenshot({
+            path:
+              artifacts +
+              "/weather-art-wide-" +
+              width +
+              "-" +
+              colorScheme +
+              ".png",
+          });
+          await page.locator("#wide-station-" + width).screenshot({
+            path:
+              artifacts +
+              "/weather-art-wide-station-" +
+              width +
+              "-" +
+              colorScheme +
+              ".png",
+          });
+        }
+      }
+      for (const row of wide) {
+        assert(
+          row.height <= 132,
+          "Wide art must remain bounded rather than growing with the column: " +
+            JSON.stringify(row),
+        );
+        assert(
+          row.cardHeight <= 335,
+          "Wide weather must retain compact card geometry: " +
+            JSON.stringify(row),
+        );
+      }
+      for (const row of wide.filter(
+        (card) =>
+          card.id.includes("partlycloudy") ||
+          card.id.startsWith("wide-station"),
+      )) {
+        const stationReading = row.id.startsWith("wide-station");
+        const baselineCard = stationReading ? 325.94 : 296.75;
+        const baselineCloud = stationReading ? 124.86 : 97.14;
+        assert(
+          Math.abs(row.cardHeight - baselineCard) <= 4,
+          "Wide card returns to its reading-driven height: " +
+            JSON.stringify(row),
+        );
+        assert(
+          row.clouds !== null && Math.abs(row.clouds - baselineCloud) <= 4,
+          "Wide card retains comparable painted clouds: " + JSON.stringify(row),
+        );
+      }
       for (const card of geometry) {
         assert(
           card.contained,
@@ -237,10 +306,48 @@ export async function checkWeatherArtScale(
           "Preserve accepted weather layout and typography",
         );
       }
+      // Probe one existing card at adjacent allocations across the cap/ramp
+      // thresholds. Its artwork should resize continuously, not jump with a breakpoint.
+      const transitions = await page
+        .locator("#rail-cloudy")
+        .evaluate(async (card) => {
+          const heights: { width: number; height: number }[] = [];
+          for (const width of [365, 366, 367, 399, 400, 401, 599, 600, 601]) {
+            card.style.width = width + "px";
+            await new Promise<void>((resolve) =>
+              requestAnimationFrame(() => resolve()),
+            );
+            heights.push({
+              width,
+              height: card
+                .shadowRoot!.querySelector(".atmosphere")!
+                .getBoundingClientRect().height,
+            });
+          }
+          card.style.width = "344px";
+          return heights;
+        });
+      for (let i = 1; i < transitions.length; i++) {
+        const previous = transitions[i - 1]!,
+          next = transitions[i]!;
+        if (next.width - previous.width === 1)
+          assert(
+            Math.abs(next.height - previous.height) <= 1.1,
+            "No abrupt resize at " + JSON.stringify([previous, next]),
+          );
+      }
       console.log(
         "PASS weather art proportions",
         colorScheme,
-        JSON.stringify({ rail, station }),
+        JSON.stringify({
+          rail,
+          station,
+          wide: wide.filter(
+            (row) =>
+              row.id.includes("partlycloudy") ||
+              row.id.startsWith("wide-station"),
+          ),
+        }),
       );
       assert.deepEqual(errors, []);
     } finally {
