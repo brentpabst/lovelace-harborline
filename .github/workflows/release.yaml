@@ -2,6 +2,8 @@ name: Publish Harborline Marketplace release
 on:
   push:
     tags: ["v*.*.*"]
+    branches: ["main"]
+    paths: [".github/release-request.json"]
   workflow_dispatch:
     inputs:
       version:
@@ -11,7 +13,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: harborline-release-${{ inputs.version || github.ref_name }}
+  group: harborline-release
   cancel-in-progress: false
 jobs:
   validate_package:
@@ -20,37 +22,61 @@ jobs:
       version: ${{ steps.version.outputs.tag }}
       commit: ${{ steps.version.outputs.commit }}
       zip_sha256: ${{ steps.package.outputs.sha256 }}
+      publish_wiki: ${{ steps.version.outputs.publish_wiki }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Validate version and source commit
-        id: version
-        env:
-          REQUESTED_VERSION: ${{ inputs.version || github.ref_name }}
-        run: |
-          set -euo pipefail
-          [[ "$REQUESTED_VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            [[ "$GITHUB_REF" == refs/heads/main ]]
-          fi
-          git merge-base --is-ancestor HEAD refs/remotes/origin/main
-          printf 'tag=%s\ncommit=%s\n' "$REQUESTED_VERSION" "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
           node-version-file: .node-version
           cache: npm
+      - name: Validate version and source commit
+        id: version
+        env:
+          REQUESTED_VERSION: ${{ inputs.version || github.ref_name }}
+          EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          publish_wiki=false
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$GITHUB_REF" == refs/heads/main ]]
+          elif [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+            request=$(node scripts/release-request.ts "$EVENT_BEFORE")
+            REQUESTED_VERSION=$(node -p 'JSON.parse(process.argv[1]).version' "$request")
+            publish_wiki=$(node -p 'JSON.parse(process.argv[1]).publishWiki' "$request")
+          elif [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/tags/* ]]; then
+            [[ "$GITHUB_REF" == "refs/tags/$REQUESTED_VERSION" ]]
+            [[ "$(git rev-parse "$GITHUB_REF^{commit}")" == "$(git rev-parse HEAD)" ]]
+          else
+            echo "Unexpected release trigger." >&2
+            exit 1
+          fi
+          [[ "$REQUESTED_VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          [[ "$(git rev-parse "$GITHUB_SHA^{commit}")" == "$(git rev-parse HEAD)" ]]
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main
+          printf 'tag=%s\ncommit=%s\npublish_wiki=%s\n' "$REQUESTED_VERSION" "$(git rev-parse HEAD)" "$publish_wiki" >> "$GITHUB_OUTPUT"
       - run: npm ci
       - run: npm run check
+      - name: Verify current Wiki source and native illustration provenance
+        run: node scripts/wiki.ts --check --stage "$RUNNER_TEMP/release-wiki-check"
       - run: npm run setup:chromium
+      - name: Download exact optional Calendar Card Pro fixture
+        run: |
+          mkdir -p .local
+          curl --fail --location --retry 3 https://github.com/alexpfau/calendar-card-pro/releases/download/v7.1.0/calendar-card-pro.js -o .local/calendar-card-pro-v7.1.0.js
+          echo "2fb1bc91489fe9f770688cceb2579a18988c512cb05de2971560ff8aff884c6b  .local/calendar-card-pro-v7.1.0.js" | sha256sum --check
       # The disposable HA test rebuilds and replaces release/. Run it before packaging.
       - name: Gate release on the disposable Home Assistant dashboard
         run: npm run test:ha:disposable
         env:
           HARBORLINE_NATIVE_LAYOUT: "1"
+          HARBORLINE_TEST_CALENDAR_PRO_MODULE: .local/calendar-card-pro-v7.1.0.js
       - name: Build and test the exact Marketplace ZIP
         id: package
+        env:
+          HARBORLINE_TEST_CALENDAR_PRO_MODULE: .local/calendar-card-pro-v7.1.0.js
         run: |
           npm run package
           node tests/portable-cards.ts --zip release/harborline.zip
@@ -85,17 +111,62 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s  release/harborline.zip\n' "$ZIP_SHA256" | sha256sum --check -
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            # Allow retry after a publication failure, but never move a tag.
-            ref_url="repos/$GH_REPO/git/ref/tags/$RELEASE_TAG"
-            if ! existing=$(gh api "$ref_url" --jq '.object.sha'); then
-              gh api --method POST "repos/$GH_REPO/git/refs" \
-                -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$RELEASE_COMMIT" --silent
-              existing=$(gh api "$ref_url" --jq '.object.sha')
+          # Re-check all stable releases under the shared publication lock.
+          published=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name')
+          while IFS= read -r version; do
+            if [[ "$version" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+              if [[ "$(printf '%s\n%s\n' "$version" "$RELEASE_TAG" | sort -V | tail -n 1)" == "$version" ]]; then
+                echo "A matching or newer stable release already exists: $version" >&2
+                exit 1
+              fi
             fi
-            if [[ "$existing" != "$RELEASE_COMMIT" ]]; then
-              echo "The requested tag already points to a different object." >&2
-              exit 1
-            fi
+          done <<< "$published"
+          ref_url="repos/$GH_REPO/git/ref/tags/$RELEASE_TAG"
+          if ! ref=$(gh api "$ref_url"); then
+            [[ "$GITHUB_REF" == refs/heads/main ]] || exit 1
+            # An approved dispatch or committed marker may create, never move, a tag.
+            gh api --method POST "repos/$GH_REPO/git/refs" \
+              -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$RELEASE_COMMIT" --silent
+            ref=$(gh api "$ref_url")
+          fi
+          existing=$(jq -r '.object.sha' <<< "$ref")
+          type=$(jq -r '.object.type' <<< "$ref")
+          # Tag pushes may use annotated tags; resolve their immutable commit.
+          for _ in 1 2 3 4 5; do
+            [[ "$type" == tag ]] || break
+            tag=$(gh api "repos/$GH_REPO/git/tags/$existing")
+            existing=$(jq -r '.object.sha' <<< "$tag")
+            type=$(jq -r '.object.type' <<< "$tag")
+          done
+          if [[ "$type" != commit || "$existing" != "$RELEASE_COMMIT" ]]; then
+            echo "The requested tag already points to a different object." >&2
+            exit 1
           fi
           gh release create "$RELEASE_TAG" release/harborline.zip --verify-tag --generate-notes
+  publish_wiki:
+    if: needs.validate_package.outputs.publish_wiki == 'true'
+    needs: [validate_package, publish]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-wiki
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.validate_package.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version-file: .node-version
+      - name: Stage the exact validated release source
+        env:
+          WIKI_SOURCE: ${{ needs.validate_package.outputs.commit }}
+        run: bash scripts/wiki-publish.sh stage
+      - name: Sync and publish the reviewed Wiki
+        env:
+          WIKI_URL: ${{ github.server_url }}/${{ github.repository }}.wiki.git
+          WIKI_TOKEN: ${{ github.token }}
+        run: bash scripts/wiki-publish.sh publish

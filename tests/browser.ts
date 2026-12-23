@@ -395,11 +395,35 @@ async function recordThemedHeading(
     "Expected the exact Harborline palette, not stock colors",
   );
   assert.match(title.fontFamily, /^"Harborline Libre Baskerville"/);
+  const headingHostWidth = await host.evaluate((element) => {
+    const css = getComputedStyle(element);
+    const width = parseFloat(css.width);
+    return css.boxSizing === "border-box"
+      ? width -
+          parseFloat(css.paddingInlineStart) -
+          parseFloat(css.paddingInlineEnd) -
+          parseFloat(css.borderInlineStartWidth) -
+          parseFloat(css.borderInlineEndWidth)
+      : width;
+  });
+  const clamp = (min: number, value: number, max: number) =>
+    Math.max(min, Math.min(value, max));
+  // The shared clock masthead now reflows by its actual content-box width,
+  // while undated page headings retain the original viewport title scale.
   const expectedTitlePx =
-    width <= 700 ? 39 : Math.max(42, Math.min(width * 0.06, 74));
+    view === "home" && width > 700 && headingHostWidth <= 650
+      ? Math.min(
+          clamp(42, width * 0.06, 74),
+          clamp(30, headingHostWidth * 0.11, 48),
+        )
+      : view === "home" && width <= 700 && headingHostWidth <= 340
+        ? clamp(30, headingHostWidth * 0.11, 37)
+        : width <= 700
+          ? clamp(37, width * 0.1, 48)
+          : clamp(42, width * 0.06, 74);
   assert(
     Math.abs(parseFloat(title.fontSize) - expectedTitlePx) < 0.01,
-    `Expected ${expectedTitlePx}px at ${width}px, got ${title.fontSize}`,
+    `Expected ${expectedTitlePx}px at ${width}px viewport / ${headingHostWidth}px card, got ${title.fontSize}`,
   );
   const box = await host.boundingBox();
   const first = await primaryCard.boundingBox();

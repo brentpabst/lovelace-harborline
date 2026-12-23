@@ -152,7 +152,7 @@ test("stable nested entries rotate their entire runtime graph when any asset cha
   }
 });
 
-test("release publication is limited to validated tags and manual main runs", () => {
+test("release publication is limited to validated tags, manual main runs and explicit main marker updates", () => {
   const document = checkedYaml(
     readFileSync(resolve(root, ".github/workflows/release.yaml"), "utf8"),
     "release workflow",
@@ -169,7 +169,11 @@ test("release publication is limited to validated tags and manual main runs", ()
   assert(isObject(document.on.workflow_dispatch.inputs.version));
   assert.equal(document.on.workflow_dispatch.inputs.version.type, "string");
   assert.equal(document.on.workflow_dispatch.inputs.version.required, true);
-  assert.deepEqual(document.on.push, { tags: ["v*.*.*"] });
+  assert.deepEqual(document.on.push, {
+    tags: ["v*.*.*"],
+    branches: ["main"],
+    paths: [".github/release-request.json"],
+  });
   assert.deepEqual(document.permissions, { contents: "read" });
   assert(
     isObject(document.jobs) &&
@@ -178,6 +182,20 @@ test("release publication is limited to validated tags and manual main runs", ()
   );
   assert.equal(document.jobs.publish.needs, "validate_package");
   assert.deepEqual(document.jobs.publish.permissions, { contents: "write" });
+  assert(isObject(document.jobs.publish_wiki));
+  assert.deepEqual(document.jobs.publish_wiki.needs, [
+    "validate_package",
+    "publish",
+  ]);
+  assert.equal(
+    document.jobs.publish_wiki.if,
+    "needs.validate_package.outputs.publish_wiki == 'true'",
+  );
+  assert.deepEqual(document.jobs.publish_wiki.permissions, {
+    contents: "write",
+  });
+  assert(isObject(document.concurrency));
+  assert.equal(document.concurrency.group, "harborline-release");
   assert(
     Array.isArray(document.jobs.validate_package.steps) &&
       Array.isArray(document.jobs.publish.steps),
@@ -194,8 +212,7 @@ test("release publication is limited to validated tags and manual main runs", ()
   );
   const packageIndex = steps.findIndex((step) => step.id === "package");
   const verifyIndex = steps.findIndex(
-    (step) =>
-      typeof step.run === "string" && step.run.includes("sha256sum --check"),
+    (step) => step.name === "Verify the validated archive is unchanged",
   );
   const uploadIndex = steps.findIndex(
     (step) =>
@@ -241,7 +258,7 @@ test("release publication is limited to validated tags and manual main runs", ()
     publication.some(
       (line) =>
         typeof line === "string" &&
-        line.includes('[[ "$existing" != "$RELEASE_COMMIT" ]]'),
+        line.includes('"$existing" != "$RELEASE_COMMIT"'),
     ),
   );
   assert(

@@ -354,6 +354,8 @@ try {
           [1366, 340],
           [1366, 360],
           [1366, 1065],
+          [768, 640],
+          [768, 360],
           [390, 320],
           [390, 390],
         ] as const)
@@ -382,10 +384,32 @@ try {
               { cardWidth, solar, fixture, options },
             );
             await verifyClockContainer(card, {
-              rail: cardWidth <= 390,
+              rail: viewportWidth > 700 ? cardWidth <= 650 : cardWidth <= 390,
               clockVisible: viewportWidth > 700,
               label: `${mode} ${colorScheme} ${viewportWidth}/${cardWidth} solar=${solar}`,
             });
+            const titleSize = await card
+              .locator("h1")
+              .evaluate((heading) =>
+                parseFloat(getComputedStyle(heading).fontSize),
+              );
+            const clamp = (min: number, value: number, max: number) =>
+              Math.max(min, Math.min(value, max));
+            const expected =
+              viewportWidth > 700 && cardWidth <= 650
+                ? Math.min(
+                    clamp(42, viewportWidth * 0.06, 74),
+                    clamp(30, cardWidth * 0.11, 48),
+                  )
+                : viewportWidth <= 700 && cardWidth <= 340
+                  ? clamp(30, cardWidth * 0.11, 37)
+                  : viewportWidth <= 700
+                    ? clamp(37, viewportWidth * 0.1, 48)
+                    : clamp(42, viewportWidth * 0.06, 74);
+            assert(
+              Math.abs(titleSize - expected) < 0.01,
+              `Clock heading size ${titleSize} expected ${expected} at ${viewportWidth}/${cardWidth}`,
+            );
             const proofRoot = process.env.HARBORLINE_VISUAL_ARTIFACTS;
             if (
               proofRoot &&
