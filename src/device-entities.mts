@@ -8,6 +8,8 @@ import type { EntityState, HomeAssistant } from "./types.js";
 export type DeviceEntry = {
   id: string;
   name?: string | null;
+  identifiers?: readonly (readonly [string, string])[];
+  config_entries?: readonly string[];
   name_by_user?: string | null;
   model?: string | null;
   manufacturer?: string | null;
@@ -240,8 +242,20 @@ export function describeDeviceRoles<R extends RoleMap>(
   labels: Partial<Record<RoleKey<R>, string>> = {},
 ): string[] {
   if (!deviceId(bindings.device)) return [];
-  const results = discoverDeviceRoles(hass, bindings);
-  const roles = Object.keys(results) as RoleKey<R>[];
+  return describeResolvedDeviceRoles(
+    hass,
+    discoverDeviceRoles(hass, bindings),
+    labels,
+  );
+}
+
+/** Format any resolved typed roles without changing their runtime precedence. */
+export function describeResolvedDeviceRoles<K extends string>(
+  hass: HomeAssistant | undefined,
+  results: Record<K, DeviceRoleResolution>,
+  labels: Partial<Record<K, string>> = {},
+): string[] {
+  const roles = Object.keys(results) as K[];
   const descriptions = roles.flatMap((role) => {
     const result = results[role];
     if (!result.entity) return [];
