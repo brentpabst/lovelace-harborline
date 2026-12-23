@@ -86,6 +86,8 @@ tap_action:
 wide_card:
   type: custom:harborline-security-summary
   alarm: alarm_control_panel.example_panel
+  compact: false
+  responsive: false
 grid_options:
   columns: 6
   rows: auto
@@ -93,12 +95,11 @@ grid_options:
 
 `wide_card` is optional and mounts a full child only above the allocated
 compact width (default 280 px), without an extra shell or duplicate placement.
-Native leaf cards and installed custom children are supported; the only
-allowed Harborline children are the independently registered full Security,
-Weather and Team Scoreboard cards. Their full presentation is enforced;
-nested generic wrappers remain rejected. An unavailable wide child falls
+Native leaf cards and installed custom children are supported, including separately registered Harborline leaf cards. Explicitly configure the wide child in its full presentation (for example Security and Weather use compact: false; Team Scoreboard uses presentation: card). Nested generic wrappers and headers remain rejected to avoid recursive composition. An unavailable wide child falls
 back to the generic pill. No extra card resource is installed by the wrapper.
 Use one logical placement per dataset, with native template/helper entities
 providing computed status. Existing feature-specific compact and auto configs
 remain supported for backwards compatibility; migrate explicitly to the
 generic contract rather than removing those configurations without review.
+
+Use the existing generic drawer with a native Markdown card for a one-tap game detail view, including templated score, shots on goal and schedule. Set whole_card_action: true, omit tap_action, and configure drawer.id, drawer.title and drawer.card. The native Markdown card can render Home Assistant templates on the server.

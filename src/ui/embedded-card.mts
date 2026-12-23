@@ -51,23 +51,6 @@ type Config = {
   unavailable_text?: string;
 };
 
-const fullFeatureTypes = [
-  "custom:harborline-security-summary",
-  "custom:harborline-weather",
-  "custom:harborline-team-scoreboard",
-] as const;
-const supportedFullTypes = new Set<string>(fullFeatureTypes);
-function fullCard(input: unknown): unknown {
-  if (!input || typeof input !== "object" || Array.isArray(input)) return input;
-  const config = structuredClone(input) as Record<string, unknown>;
-  if (config.type === "custom:harborline-team-scoreboard")
-    config.presentation = "card";
-  else if (supportedFullTypes.has(String(config.type))) {
-    config.compact = false;
-    config.responsive = false;
-  }
-  return config;
-}
 const cleanText = (value: unknown) =>
   typeof value === "string" ? value.trim() : "";
 
@@ -93,11 +76,11 @@ export class HarborlineCard extends HTMLElement {
   readonly #wide = document.createElement("div");
   readonly #wideHost = new ChildCardHost(
     this.#wide,
-    [...nativeLeafCardTypes, ...fullFeatureTypes],
+    nativeLeafCardTypes,
     globalThis,
     {
       allowInstalledCustom: true,
-      allowHarborlineFullCards: true,
+      allowHarborlineLeaf: true,
       onUnavailable: () => this.#fallbackWide(),
     },
   );
@@ -172,7 +155,7 @@ export class HarborlineCard extends HTMLElement {
     const title = cleanText(config.title);
     if (variant === "pill" && config.wide_card != null) {
       try {
-        this.#wideConfig = fullCard(config.wide_card);
+        this.#wideConfig = structuredClone(config.wide_card);
       } catch {
         this.#wideConfig = false;
       }

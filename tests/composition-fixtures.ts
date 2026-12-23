@@ -124,10 +124,41 @@ export function compositionViews(dashboard: unknown): JsonObject[] {
       6,
     );
   const generic = [
-    genericPill(security, "Security", "security", "mdi:shield-home"),
-    genericPill(current, "Weather", "weather", "mdi:weather-partly-cloudy"),
-    genericPill(hockey, "Hockey", "hockey", "mdi:hockey-puck"),
+    genericPill(
+      { ...security, compact: false, responsive: false },
+      "Security",
+      "security",
+      "mdi:shield-home",
+    ),
+    genericPill(
+      { ...current, compact: false, responsive: false },
+      "Weather",
+      "weather",
+      "mdi:weather-partly-cloudy",
+    ),
+    genericPill(
+      { ...hockey, presentation: "card" },
+      "Hockey",
+      "hockey",
+      "mdi:hockey-puck",
+    ),
   ];
+  generic[0]!.tap_action = {
+    action: "navigate",
+    navigation_path: "/lovelace-harborline/security",
+  };
+  generic[1]!.tap_action = {
+    action: "navigate",
+    navigation_path: "/lovelace-harborline/weather",
+  };
+  generic[2]!.tap_action = { action: "none" };
+  generic[2]!.whole_card_action = true;
+  generic[2]!.drawer = {
+    id: "fixture-generic-game",
+    title: "Game details",
+    trigger_label: "Open game details",
+    card: { type: "markdown", content: "Shots on goal: 12–10" },
+  };
   return [
     view(
       "fixture-home-rail",

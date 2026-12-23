@@ -294,7 +294,23 @@ export async function checkNativeComposition(
       0,
     );
   }
+  const genericGame = generic
+    .nth(2)
+    .getByRole("button", { name: "Open game details" });
+  await genericGame.focus();
+  await page.keyboard.press("Enter");
+  const genericDialog = page.getByRole("dialog", { name: "Game details" });
+  await genericDialog.waitFor();
+  await genericDialog.getByText("Shots on goal: 12–10").waitFor();
+  await page.keyboard.press("Escape");
+  await genericDialog.waitFor({ state: "hidden" });
+  await genericGame.and(page.locator(":focus")).waitFor();
   await capture("home-generic");
+  await generic.nth(0).locator("button[data-harborline-action]").click();
+  await page.waitForURL((url) => url.pathname.endsWith("/security"));
+  await visit("fixture-home-generic");
+  await generic.nth(1).locator("button[data-harborline-action]").click();
+  await page.waitForURL((url) => url.pathname.endsWith("/weather"));
 
   await visit("fixture-home-generic-wide");
   const wide = page.locator("harborline-card");
