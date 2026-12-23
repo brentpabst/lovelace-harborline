@@ -73,11 +73,13 @@ try {
   for (const artifact of weatherBrowserArtifacts) {
     const affected =
       artifact === currentWeatherArtifact ||
+      artifact.tag === "harborline-ui-station-local" ||
       artifact.tag === "harborline-weather-trend" ||
       artifact.tag === "harborline-ui-station-history";
     const caseMatrix = (["light", "dark"] as const).flatMap((colorScheme) =>
       affected
-        ? (artifact.tag === "harborline-weather-trend"
+        ? (artifact.tag === "harborline-weather-trend" ||
+          artifact.tag === "harborline-ui-station-local"
             ? [
                 { width: 320 },
                 { width: 390 },
@@ -175,6 +177,9 @@ try {
           const lull = "sensor.harborline_example_wind_lull";
           const bearing = "sensor.harborline_example_wind_bearing";
           const cardinal = "sensor.harborline_example_wind_cardinal";
+          const humidity = "sensor.harborline_example_humidity";
+          const dew = "sensor.harborline_example_dew_point";
+          const pressure = "sensor.harborline_example_pressure";
           const wind =
             tag === "harborline-weather-trend" ||
             tag === "harborline-ui-station-history";
@@ -193,6 +198,15 @@ try {
               ambient_motion: false,
               title: "Current weather fixture",
               ...(wind ? { entities: readings } : {}),
+              ...(tag === "harborline-ui-station-local"
+                ? {
+                    entities: {
+                      humidity,
+                      dew_point: dew,
+                      sea_level_pressure: pressure,
+                    },
+                  }
+                : {}),
             }),
           );
           const states = Object.freeze({
@@ -222,6 +236,18 @@ try {
             }),
             [bearing]: Object.freeze({ state: "270", attributes: {} }),
             [cardinal]: Object.freeze({ state: "W", attributes: {} }),
+            [humidity]: Object.freeze({
+              state: "52.6",
+              attributes: Object.freeze({ unit_of_measurement: "%" }),
+            }),
+            [dew]: Object.freeze({
+              state: "42.5",
+              attributes: Object.freeze({ unit_of_measurement: "°F" }),
+            }),
+            [pressure]: Object.freeze({
+              state: "30.125",
+              attributes: Object.freeze({ unit_of_measurement: "inHg" }),
+            }),
           });
           const hass: HomeAssistant = {
             states,
@@ -314,6 +340,59 @@ try {
           '.weather-readings [aria-label="Wind 3.0 kn from W"]',
         );
         await atThreshold.waitFor();
+      } else if (artifact.tag === "harborline-ui-station-local") {
+        const labels = page.locator(".wx-condition-data .wx-reading span");
+        const values = page.locator(".wx-condition-data .wx-reading strong");
+        const icons = page.locator(".wx-condition-data .wx-line-icon");
+        const expectedLabels = ["Humidity", "Dew point", "Sea-level pressure"];
+        const expectedValues = ["53%", "43°F", "30.13 inHg"];
+        assert.deepEqual(await labels.allTextContents(), expectedLabels);
+        assert.deepEqual(await values.allTextContents(), expectedValues);
+        assert.equal(await icons.count(), 0, "Default must omit metric icons");
+        const metricsFit = () =>
+          page.locator(".wx-condition-data").evaluate((grid) => {
+            const rows = [...grid.querySelectorAll(".wx-reading")];
+            return rows.every((row) => {
+              const label = row.querySelector("span")!;
+              const value = row.querySelector("strong")!;
+              return (
+                row.scrollWidth <= row.clientWidth + 1 &&
+                Math.abs(
+                  label.getBoundingClientRect().x -
+                    value.getBoundingClientRect().x,
+                ) <= 1 &&
+                label.getBoundingClientRect().bottom <=
+                  value.getBoundingClientRect().top + 1
+              );
+            });
+          });
+        assert(
+          await metricsFit(),
+          "Text-only labels and readings fit their columns",
+        );
+        await page.evaluate(() => {
+          const card = document.querySelector(
+            "harborline-ui-station-local",
+          ) as LovelaceCard;
+          card.setConfig({
+            entity: "weather.harborline_example_weather",
+            title: "Current weather fixture",
+            ambient_motion: false,
+            show_metric_icons: true,
+            entities: {
+              humidity: "sensor.harborline_example_humidity",
+              dew_point: "sensor.harborline_example_dew_point",
+              sea_level_pressure: "sensor.harborline_example_pressure",
+            },
+          });
+        });
+        await icons.first().waitFor({ state: "attached" });
+        assert.equal(await icons.count(), 3);
+        for (const icon of await icons.all())
+          assert.equal(await icon.getAttribute("aria-hidden"), "true");
+        assert.deepEqual(await labels.allTextContents(), expectedLabels);
+        assert.deepEqual(await values.allTextContents(), expectedValues);
+        assert(await metricsFit(), "Icon opt-in preserves reading alignment");
       } else if (artifact.tag === "harborline-weather-trend") {
         await page
           .locator(".wx-mid")
@@ -371,7 +450,15 @@ try {
               rect(".wx-mini"),
             ];
             const label = root.querySelector(".wx-wind-dir")!;
+            const metrics = Array.from(
+              root.querySelectorAll(".wx-metrics .wx-reading span"),
+              (metric) => ({
+                text: metric.textContent,
+                y: metric.getBoundingClientRect().y,
+              }),
+            );
             return {
+              metrics,
               card,
               direction,
               compass,
@@ -406,6 +493,13 @@ try {
             { state, cardinal, bearing },
           );
         const calmLayout = await readWindLayout();
+        assert.deepEqual(
+          calmLayout.metrics.map((metric) => metric.text),
+          ["Lull", "Gust", "Max Gust"],
+          "Wind metric reading order",
+        );
+        assert(calmLayout.metrics[0]!.y < calmLayout.metrics[1]!.y);
+        assert(calmLayout.metrics[1]!.y < calmLayout.metrics[2]!.y);
         assert.equal(calmLayout.text, "");
         assert.equal(calmLayout.hidden, "true");
         assert(
@@ -433,6 +527,7 @@ try {
           assert.deepEqual(layout.direction, calmLayout.direction);
           assert.deepEqual(layout.compass, calmLayout.compass);
           assert.deepEqual(layout.elements, calmLayout.elements);
+          assert.deepEqual(layout.metrics, calmLayout.metrics);
           assert.equal(
             await page.locator(".wx-needle").count(),
             label && bearing !== "unavailable" ? 1 : 0,

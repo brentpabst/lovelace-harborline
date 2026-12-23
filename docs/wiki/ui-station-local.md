@@ -18,6 +18,7 @@ Current weather with detailed station readings, including humidity and pressure.
 - With a known supported unit, wind less than 3 knots (or its exact equivalent in mph, km/h or m/s) is Calm; exactly 3 knots is not calm. Unknown or invalid readings are never treated as calm. Direction is hidden only for calm wind. On the Wind card the bearing is displayed beneath the compass, not appended redundantly to speed.
 - Choose a weather station device first. A uniquely compatible registry sensor is discovered without saving guessed entity IDs. Optional explicit entities and binary_entities override the derived readings; the advanced example shows those mappings. WeatherFlow Forecast can resolve binary roles on its verified companion registry device; ambiguous or missing roles remain unavailable. A separate station_status_device explicitly selects the status scope.
 - Legacy station_entity still identifies its own valid reading or registry device, but no longer fabricates sibling IDs from a suffix. If a device exposes multiple compatible readings or registry metadata is missing, leave the role unavailable or choose an explicit override. This does not install a station integration.
+- Humidity, dew point and sea-level pressure are text-only by default. Enable Show metric icons (show_metric_icons: true) in the visual editor for optional decorative icons; the same readings, units and pressure trend are retained.
 
 ## Visual examples
 
@@ -135,5 +136,6 @@ All fields below are derived from the native editor schema. Dot paths indicate n
 | `show_alert_badges`                       | boolean                     | true                          | Show alert indicators when available.                                                                   |
 | `whole_card_action`                       | boolean                     | false                         | Allow clicking the card surface to open details.                                                        |
 | `details_path`                            | navigation path             | Not set                       | Optional dashboard/navigation destination for the compact card.                                         |
+| `show_metric_icons`                       | boolean                     | false                         | Show metric icons. Show decorative icons beside humidity, dew point and pressure.                       |
 
 [All cards and installation](Home.md)

@@ -932,8 +932,8 @@ export function registerStationCards(
         html(windMeasure(this, "wind_speed")) +
         "</strong>" +
         '<div class="wx-metrics">' +
-        decorate("Gust", windMeasure(this, "wind_gust")) +
         decorate("Lull", windMeasure(this, "wind_lull")) +
+        decorate("Gust", windMeasure(this, "wind_gust")) +
         decorate("Max Gust", peakText) +
         "</div>" +
         this.miniPlot("Wind speed over 6 hours") +
@@ -1308,7 +1308,7 @@ export function registerStationCards(
       );
     }
     static getConfigForm() {
-      return weatherEditorForm([
+      const editor = weatherEditorForm([
         "dew_point",
         "humidity",
         "sea_level_pressure",
@@ -1316,6 +1316,14 @@ export function registerStationCards(
         "visibility",
         "cloud_base",
       ]);
+      return {
+        ...editor,
+        schema: [...editor.schema, flag("show_metric_icons", false)],
+        computeHelper: (field: { name: string }) =>
+          field.name === "show_metric_icons"
+            ? "Show decorative icons beside humidity, dew point and pressure."
+            : editor.computeHelper(field),
+      };
     }
     render() {
       if (!this.cfg) return "";
@@ -1334,6 +1342,7 @@ export function registerStationCards(
               : "";
       const state = w.rawCondition,
         ambient = this.ambient(w);
+      const showMetricIcons = this.cfg.show_metric_icons === true;
       const p = measure(this, "sea_level_pressure", 2),
         trend = words(value(this, "pressure_trend")?.state);
       const extended = this.cachedOutlook(true)?.text || this.dailySynopsis(w);
@@ -1384,12 +1393,12 @@ export function registerStationCards(
           decorate(
             "Humidity",
             offline ? "—" : measure(this, "humidity", 0),
-            "water-percent",
+            showMetricIcons ? "water-percent" : "",
           ) +
           decorate(
             "Dew point",
             offline ? "—" : measure(this, "dew_point", 0),
-            "water-outline",
+            showMetricIcons ? "water-outline" : "",
           ) +
           decorate(
             "Sea-level pressure",
@@ -1397,7 +1406,7 @@ export function registerStationCards(
               ? "—"
               : p +
                   (trend === "rising" ? " ↑" : trend === "falling" ? " ↓" : ""),
-            "gauge",
+            showMetricIcons ? "gauge" : "",
           ) +
           "</div></div>" +
           outlook,

@@ -371,7 +371,11 @@ export const wikiCards: DocCard[] = [
     "Station conditions",
     "Weather",
     "Current weather with detailed station readings, including humidity and pressure.",
-    [...weatherNotes, ...stations],
+    [
+      ...weatherNotes,
+      ...stations,
+      "Humidity, dew point and sea-level pressure are text-only by default. Enable Show metric icons (show_metric_icons: true) in the visual editor for optional decorative icons; the same readings, units and pressure trend are retained.",
+    ],
     [shape("Station conditions", weatherConfig)],
   ),
   card(
@@ -381,7 +385,7 @@ export const wikiCards: DocCard[] = [
     "Wind/compass or sky and solar trend, selected by presentation.",
     [
       ...stations,
-      "Use presentation: wind for speed, direction, gust and Max Gust (today’s maximum), or presentation: sky for UV, solar and daylight data. The history mini-chart retains numeric readings even when the current wind display says Calm; it depends on Recorder availability.",
+      "Use presentation: wind for speed and direction, with Lull, Gust and Max Gust (today’s maximum) displayed in that order, or presentation: sky for UV, solar and daylight data. The history mini-chart retains numeric readings even when the current wind display says Calm; it depends on Recorder availability.",
     ],
     [
       shape("Wind", { presentation: "wind", ...station }),
