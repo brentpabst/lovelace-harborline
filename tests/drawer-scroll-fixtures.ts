@@ -41,6 +41,12 @@ export async function checkDrawerScrollFixtures(browser: Browser, origin: URL) {
             async ({ dark, palette }) => {
               const main = document.querySelector("main")!;
               main.style.minHeight = "2400px";
+              if (innerWidth <= 600) {
+                main.style.setProperty("--harborline-safe-area-top", "47px");
+                main.style.setProperty("--harborline-safe-area-bottom", "34px");
+                main.style.setProperty("--harborline-safe-area-left", "6px");
+                main.style.setProperty("--harborline-safe-area-right", "8px");
+              }
               Object.entries({
                 "--ha-card-background": dark ? "#202020" : "#fff",
                 "--primary-text-color": dark ? "#eee" : "#17263a",
@@ -211,6 +217,25 @@ export async function checkDrawerScrollFixtures(browser: Browser, origin: URL) {
                   exact: true,
                 })
                 .waitFor();
+            }
+            if (width === 390) {
+              const sheet = await drawer.boundingBox();
+              const content = await body.boundingBox();
+              assert(sheet && content);
+              assert(sheet.y >= 46, proof + " top safe area");
+              assert(content.x - sheet.x >= 21, proof + " content gutter");
+              assert(
+                790 - content.y - content.height >= 49,
+                proof + " bottom safe area",
+              );
+              assert(
+                sheet.x +
+                  sheet.width -
+                  headBefore.close.x -
+                  headBefore.close.width >=
+                  23,
+                proof + " close focus gutter",
+              );
             }
             const widthBefore = await body.evaluate((el) => el.clientWidth);
             if (fixture === "short-calendar") {

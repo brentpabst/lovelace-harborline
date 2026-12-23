@@ -92,6 +92,11 @@ export async function checkSharedShellStyles(
         host: owner?.localName ?? "",
         type,
         inset: card.getAttribute("data-harborline-inset"),
+        density: card.getAttribute("data-harborline-header-density"),
+        triggerHeight: header
+          ?.querySelector("button[data-harborline-action]")
+          ?.getBoundingClientRect().height,
+        coarse: matchMedia("(pointer: coarse)").matches,
         headerBox: box(header),
         iconBox: box(header?.querySelector(".card-header__icon")),
         titleBox: box(title),
@@ -171,12 +176,35 @@ export async function checkSharedShellStyles(
         assert.equal(shape.radius, "20px", name + ": compact hero radius");
     }
     if (shape.host === "harborline-ui-security-alarm-panel")
-      assert(shape.artwork, name + ": alarm keeps its subtle state backdrop");
+      assert.equal(
+        shape.artwork,
+        false,
+        name + ": alarm keeps a neutral surface",
+      );
     if (shape.type === "standard" && shape.headerBox)
       assert(
-        shape.headerBox[3] >= 36,
-        name + ": standard header reserves the same row",
+        shape.headerBox[3] >= (shape.density === "roomy" ? 36 : 20),
+        name + ": standard header uses its declared density",
       );
+    if (
+      shape.type === "standard" &&
+      shape.headerBox &&
+      shape.titleBox?.[3] === 20 &&
+      !shape.iconBox &&
+      shape.density === "compact"
+    ) {
+      assert.equal(shape.headerBox[3], 20, name + ": compact title-only row");
+      assert.equal(
+        shape.titleBox[1],
+        shape.headerBox[1],
+        name + ": no spare vertical title inset",
+      );
+      if (shape.coarse && shape.triggerHeight)
+        assert(
+          shape.triggerHeight >= 44,
+          name + ": touch target stays at least 44px",
+        );
+    }
     if (shape.type === "standard" && shape.iconBox) {
       assert.deepEqual(
         shape.iconBox.slice(2),
@@ -185,6 +213,7 @@ export async function checkSharedShellStyles(
       );
       if (
         shape.hostWidth >= 1300 &&
+        shape.density === "roomy" &&
         shape.headerBox?.[3] === 36 &&
         shape.titleBox?.[3] === 20
       ) {

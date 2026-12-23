@@ -905,7 +905,12 @@ function cycleTimebar(
   const labels = el("div", "countdown-labels");
   const elapsed = view.runningDetails.find((fact) => fact.label === "Elapsed");
   if (elapsed) labels.append(el("span", null, elapsed.value + " elapsed"));
-  const remaining = el("span", "countdown-remaining", view.eta + " remaining");
+  const remaining = el("span", "countdown-remaining");
+  // On the cycle card the meter holds the single visible remaining-time
+  // readout. The detail drawer keeps its established summary and meter labels.
+  if (className === "cycle-countdown-bar") {
+    remaining.append(el("strong", "countdown", view.eta), " left");
+  } else remaining.textContent = view.eta + " remaining";
   remaining.setAttribute("aria-hidden", "true"); // conveyed by the progress value
   labels.append(remaining);
   const bar = el("progress", className);
@@ -947,6 +952,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     connect(this, this.shadowRoot);
     this.root = createCardShell({
       className: "cycle-card",
+      headerDensity: "roomy",
     });
     this.cssLink = el("link");
     this.cssLink.rel = "stylesheet";
@@ -1595,10 +1601,10 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     body.append(left);
     if (v.eta) {
       const time = el("div", "time");
-      time.append(
-        el("div", "countdown", v.eta),
-        el("div", "finish", `Est. ${v.finish}`),
-      );
+      // Without a usable total, retain the estimate in the status row.
+      // Otherwise the progress label presents the same estimate once.
+      if (v.progress === null) time.append(el("div", "countdown", v.eta));
+      time.append(el("div", "finish", `Est. ${v.finish}`));
       body.append(time);
     }
     const foot = el("div", "foot");

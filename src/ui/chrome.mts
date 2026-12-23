@@ -17,12 +17,14 @@ export const styles = (root: ParentNode): HTMLLinkElement | undefined => {
 
 export type CardActivation = "button" | "header" | "card";
 export type CardInset = "inset" | "full-bleed";
+export type CardHeaderDensity = "compact" | "roomy";
 export interface CardShellOptions {
   className?: string;
   label?: string;
   variant?: "standard" | "hero" | "media";
   activation?: CardActivation;
   inset?: CardInset;
+  headerDensity?: CardHeaderDensity;
   header?: string;
   leading?: string;
   data?: Record<`data-${string}`, string>;
@@ -34,6 +36,7 @@ function cardShellOpening({
   variant = "standard",
   activation = "button",
   inset = variant === "media" ? "full-bleed" : "inset",
+  headerDensity = "compact",
   data = {},
 }: CardShellOptions): string {
   const names = [className, activation === "card" ? "card-surface" : ""]
@@ -46,6 +49,8 @@ function cardShellOpening({
     activation +
     '" data-harborline-inset="' +
     inset +
+    '" data-harborline-header-density="' +
+    headerDensity +
     '"' +
     (names ? ' class="' + escape(names) + '"' : "") +
     (label ? ' aria-label="' + escape(label) + '"' : "") +

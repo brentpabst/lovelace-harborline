@@ -23,13 +23,11 @@ ha-card[data-kind="dishwasher"] {
   justify-content: space-between;
   gap: 10px;
   min-width: 0;
-}
-.body {
   min-height: 87px;
   border-bottom: 1px solid var(--divider-color, #2c3d51);
 }
-.status,
 .status {
+  min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 .time {
@@ -38,6 +36,8 @@ ha-card[data-kind="dishwasher"] {
 .time {
   text-align: right;
   flex: none;
+  max-inline-size: 45%;
+  overflow-wrap: anywhere;
 }
 .eyebrow {
   color: var(--secondary-text-color, #aebdd0);
@@ -116,4 +116,26 @@ ha-card[data-kind="dishwasher"] {
   .foot {
     padding-top: 10px;
   }
+}
+
+/* Keep active cycle content intrinsic. The accepted standard shell and its
+   details target are shared with the other appliance and generic cards. */
+ha-card.cycle-card[data-mode="running"] .body {
+  min-height: 0;
+  border-bottom: 0;
+}
+ha-card.cycle-card[data-mode="running"] .foot {
+  padding-top: var(--ds-card-content-gap, 8px);
+}
+.cycle-card .foot > [data-harborline-pattern="countdown"] > .countdown-labels {
+  align-items: baseline;
+}
+.cycle-card .countdown-labels .countdown {
+  color: var(--primary-text-color, var(--ds-ink));
+  white-space: nowrap;
+}
+/* A metric pair needs enough space for its label and value side by side.
+   Let the shared list wrap whole pairs at narrow card widths. */
+.cycle-card[data-mode="running"] .cycle-facts {
+  --ds-metric-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
 }

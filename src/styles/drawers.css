@@ -45,8 +45,27 @@
   --sheet-label-weight: 750;
   --sheet-layout-inline: 20px;
   --sheet-layout-gap: 17px;
-  --sheet-layout-padding: 18px var(--sheet-layout-inline)
-    max(16px, env(safe-area-inset-bottom));
+  /* Physical viewport edges, with injectable theme/test values and zero-safe fallback. */
+  --sheet-safe-top: var(
+    --harborline-safe-area-top,
+    env(safe-area-inset-top, 0px)
+  );
+  --sheet-safe-right: var(
+    --harborline-safe-area-right,
+    env(safe-area-inset-right, 0px)
+  );
+  --sheet-safe-bottom: var(
+    --harborline-safe-area-bottom,
+    env(safe-area-inset-bottom, 0px)
+  );
+  --sheet-safe-left: var(
+    --harborline-safe-area-left,
+    env(safe-area-inset-left, 0px)
+  );
+  --sheet-layout-padding: 18px
+    calc(var(--sheet-layout-inline) + var(--sheet-safe-right))
+    calc(16px + var(--sheet-safe-bottom))
+    calc(var(--sheet-layout-inline) + var(--sheet-safe-left));
 }
 dialog.harborline-appliance-sheet,
 dialog.harborline-detail-drawer[data-harborline-shared-drawer][open] {
@@ -457,7 +476,8 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]
   ) {
     margin: 0 auto;
     inset: auto 0 0;
-    max-height: calc(100dvh - 12px);
+    max-height: calc(100dvh - max(12px, var(--sheet-safe-top)));
+    max-block-size: calc(100dvh - max(12px, var(--sheet-safe-top)));
     width: 100%;
     border-radius: var(--sheet-mobile-corner) var(--sheet-mobile-corner) 0 0;
     --sheet-layout-inline: 16px;
@@ -481,9 +501,10 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]
     max-width: 100%;
     max-inline-size: 100%;
     height: auto;
-    max-height: calc(100dvh - 12px);
-    max-block-size: calc(100dvh - 12px);
-    padding: 18px 16px max(16px, env(safe-area-inset-bottom));
+    max-height: calc(100dvh - max(12px, var(--sheet-safe-top)));
+    max-block-size: calc(100dvh - max(12px, var(--sheet-safe-top)));
+    --sheet-layout-inline: 16px;
+    padding: var(--sheet-layout-padding);
     border: 1px solid var(--sheet-line);
     border-block-end: 0;
     border-radius: var(--sheet-mobile-corner) var(--sheet-mobile-corner) 0 0;
@@ -768,7 +789,12 @@ dialog.harborline-detail-drawer[open]
   color: var(--harborline-ui-hero-muted, inherit);
 }
 /* Only the existing drawer's content region can scroll. The chrome is a fixed row. */
-dialog[data-harborline-drawer-scroll][open] {
+/* Match the skin's specificity: its padding:0 must never override the managed layout.
+   The appliance and generic drawers use one gutter policy for fixed header and body. */
+dialog:is(
+    .harborline-appliance-sheet,
+    .harborline-detail-drawer[data-harborline-shared-drawer]
+  )[data-harborline-drawer-scroll][open] {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: var(--sheet-layout-gap);
@@ -841,4 +867,29 @@ button.configurable-drawer-trigger:focus-visible {
 button.configurable-drawer-trigger:disabled {
   color: var(--disabled-text-color, GrayText);
   cursor: default;
+}
+
+/* Inline launcher is an explicit opt-in; its real touch target remains 44px. */
+button.configurable-drawer-trigger[data-harborline-trigger-style="inline"] {
+  padding-inline: 4px;
+  background: transparent;
+  border-color: transparent;
+  border-radius: var(--harborline-radius-control, 8px);
+  color: var(--secondary-text-color, currentColor);
+}
+button.configurable-drawer-trigger[data-harborline-trigger-style="inline"]:hover:not(
+    :disabled
+  ) {
+  color: var(--primary-text-color, currentColor);
+  background: transparent;
+  border-color: transparent;
+}
+.configurable-drawer-chevron {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.configurable-drawer-chevron svg {
+  width: 15px;
+  height: 15px;
 }

@@ -201,6 +201,13 @@ try {
                     type: "custom:harborline-page-heading",
                     title: "Before visual edit",
                     subtitle: "YAML owned",
+                    status_items: [
+                      {
+                        entity: "sensor.harborline_example_station_temperature",
+                        presentation: "value",
+                        label: "Temperature",
+                      },
+                    ],
                     slots: {
                       status: {
                         type: "custom:mushroom-entity-card",
@@ -251,6 +258,13 @@ try {
         type: "custom:harborline-page-heading",
         title: "After visual edit",
         subtitle: "YAML owned",
+        status_items: [
+          {
+            entity: "sensor.harborline_example_station_temperature",
+            presentation: "value",
+            label: "Temperature",
+          },
+        ],
         slots: {
           status: {
             type: "custom:mushroom-entity-card",

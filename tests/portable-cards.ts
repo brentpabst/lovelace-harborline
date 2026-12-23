@@ -276,6 +276,12 @@ try {
             "--primary-color": dark ? "#b9d3f9" : "#203a60",
           }))
             view.style.setProperty(name, value);
+          if (innerWidth <= 600) {
+            view.style.setProperty("--harborline-safe-area-top", "47px");
+            view.style.setProperty("--harborline-safe-area-bottom", "34px");
+            view.style.setProperty("--harborline-safe-area-left", "6px");
+            view.style.setProperty("--harborline-safe-area-right", "8px");
+          }
           if (palette === "harborline") {
             const tokens = {
               "--harborline-radius-card": "22px",
@@ -511,8 +517,8 @@ try {
         else
           assert.equal(
             height,
-            36,
-            proof + " approved standard header rhythm " + tag,
+            20,
+            proof + " compact standard header rhythm " + tag,
           );
       }
       await page.waitForFunction(() =>
@@ -721,6 +727,50 @@ try {
           1,
           label + " single content scroll region",
         );
+        if (width <= 600) {
+          const safeGeometry = await dialog.evaluate((el) => {
+            const outer = el.getBoundingClientRect();
+            const body = el
+              .querySelector("[data-harborline-drawer-body]")!
+              .getBoundingClientRect();
+            const close = el
+              .querySelector(
+                "button.close-sheet, button.harborline-drawer-dismiss",
+              )!
+              .getBoundingClientRect();
+            return {
+              top: outer.top,
+              closeTop: close.top - outer.top,
+              closeRight: outer.right - close.right,
+              closeHeight: close.height,
+              closeWidth: close.width,
+              bodyLeft: body.left - outer.left,
+              bodyBottom: innerHeight - body.bottom,
+            };
+          });
+          assert(
+            safeGeometry.top >= 46,
+            label + " prevents top safe-area collision",
+          );
+          assert(
+            safeGeometry.closeTop >= 17 && safeGeometry.closeRight >= 23,
+            label + " close target and focus outline clear sheet edges",
+          );
+          assert(
+            safeGeometry.bodyLeft >= 21 && safeGeometry.bodyBottom >= 49,
+            label + " body stays inside shared safe-area gutters",
+          );
+          assert.equal(
+            Math.round(safeGeometry.closeHeight),
+            44,
+            label + " close height",
+          );
+          assert.equal(
+            Math.round(safeGeometry.closeWidth),
+            44,
+            label + " close width",
+          );
+        }
         const bodyLayout = await scrollBody.evaluate((el) => ({
           overflow: getComputedStyle(el).overflowY,
           containment: getComputedStyle(el).overscrollBehaviorY,

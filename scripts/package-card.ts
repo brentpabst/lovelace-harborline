@@ -243,6 +243,7 @@ export const headingArtifact = {
     ...deviceDiscoveryFiles,
     "features/security-device-roles.mjs",
     "ui/page-heading-clock.mjs",
+    "ui/heading-status.mjs",
     "ui/activity-drawer-launcher.mjs",
     "ui/child-card-host.mjs",
     "ui/assets.mjs",

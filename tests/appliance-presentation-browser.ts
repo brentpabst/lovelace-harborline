@@ -16,6 +16,8 @@ const fixtures = [
   ["dryer", "idle", "idle", "-"],
   ["dishwasher", "unavailable", "unavailable", "-"],
   ["washer", "running", "on", "washing", false],
+  ["washer", "running", "on", "washing"], // Non-staged course
+  ["washer", "running", "on", "washing"], // Long current course/settings
 ] as const;
 
 type Palette = Record<string, string>;
@@ -39,6 +41,7 @@ export async function checkAppliancePresentation(
     : [
         [1366, 760],
         [1366, 300],
+        [1366, 344],
         [601, 360],
         [600, 360],
         [390, 358],
@@ -158,9 +161,11 @@ export async function checkAppliancePresentation(
                   last_updated: time(0),
                   attributes: {
                     current_course:
-                      mode === "delayed"
+                      mode === "delayed" || index === 10
                         ? "DelicatesLongWithoutSpacesInTheReportedProgramName"
-                        : "Normal",
+                        : index === 9
+                          ? "Whites"
+                          : "Normal",
                     run_state: phase,
                     start_time: time(-20),
                     ...(estimate
@@ -169,7 +174,7 @@ export async function checkAppliancePresentation(
                     initial_time: "00:45:00",
                     reserve_time: "02:00:00",
                     water_temp:
-                      mode === "paused"
+                      mode === "paused" || index === 10
                         ? "AnUnusuallyLongReportedWaterTemperatureSetting"
                         : "Warm",
                     spin_speed: "Medium",
@@ -232,6 +237,12 @@ export async function checkAppliancePresentation(
             const card = root.querySelector<HTMLElement>("ha-card")!;
             const foot = root.querySelector<HTMLElement>(".foot")!;
             const bar = foot.querySelector<HTMLProgressElement>("progress");
+            const body = card.querySelector<HTMLElement>(".body")!;
+            const labels = foot.querySelector<HTMLElement>(".countdown-labels");
+            const firstDetail = foot.firstElementChild;
+            const trigger = card.querySelector<HTMLElement>(
+              ".card-surface__trigger",
+            )!;
             const domBar = document.createElement("progress");
             root.append(domBar);
             const nativeAppearance = getComputedStyle(domBar).appearance;
@@ -249,6 +260,15 @@ export async function checkAppliancePresentation(
                   }
                 : null,
               foot: foot.clientWidth,
+              cardHeight: card.getBoundingClientRect().height,
+              bodyHeight: body.getBoundingClientRect().height,
+              detailGap: firstDetail
+                ? firstDetail.getBoundingClientRect().top -
+                  body.getBoundingClientRect().bottom
+                : 0,
+              labelHeight: labels?.getBoundingClientRect().height ?? 0,
+              labelCount: labels?.childElementCount ?? 0,
+              triggerHeight: trigger.getBoundingClientRect().height,
               overflow:
                 card.scrollWidth > card.clientWidth + 1 ||
                 document.documentElement.scrollWidth > innerWidth,
@@ -317,6 +337,31 @@ export async function checkAppliancePresentation(
             !/25 min\s+(remaining|left)/i.test(record.details)
           )
             failure("the meter lacks compact elapsed/remaining labels");
+          // The progress label is the single visible remaining-time readout:
+          // redundant estimates and fixed body/footer whitespace add about
+          // 30px to ordinary (non-staged) running cards.
+          const remainingCopies =
+            record.copy.match(/\b25 min\b/gi)?.length ?? 0;
+          if (remainingCopies !== 1)
+            failure(
+              "duplicate or missing remaining-time readout: " + record.copy,
+            );
+          if (record.detailGap > 9)
+            failure("excess body-to-progress gap: " + record.detailGap);
+          if (
+            index !== 10 &&
+            (record.labelCount !== 2 || record.labelHeight > 29)
+          )
+            failure("elapsed/remaining labels do not fit one visual row");
+          if (index <= 2 && record.bodyHeight > 75)
+            failure("oversized running summary: " + record.bodyHeight);
+          if (index === 9 && width >= 344 && record.cardHeight > 225)
+            failure(
+              "non-staged active card exceeds compact 225px target: " +
+                record.cardHeight,
+            );
+          if (viewport <= 601 && record.triggerHeight < 43)
+            failure("details trigger is smaller than the touch target");
         } else if (record.progress)
           failure("non-running/unknown state fabricated a progress bar");
         if (index === 0 && !record.activeStage)

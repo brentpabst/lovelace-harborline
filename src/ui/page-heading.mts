@@ -1,6 +1,10 @@
 import { ConfiguredDrawer, drawerFields } from "./configurable-drawer.mjs";
 import {
   actionCardFields,
+  asObjectField,
+  entity,
+  field,
+  records,
   choice,
   form,
   headingClockFields,
@@ -15,6 +19,7 @@ import { attachSectionsSpacing } from "./assets.mjs";
 import { HeadingClockContent } from "./page-heading-clock.mjs";
 import type { HeadingClockConfig } from "./page-heading-clock.mjs";
 import { ChildCardHost } from "./child-card-host.mjs";
+import { HeadingStatusContent } from "./heading-status.mjs";
 import {
   ActivityDrawerLauncher,
   activityTimelineReady,
@@ -49,6 +54,7 @@ type HeadingConfig = {
   subtitle?: string;
   clock?: HeadingClockConfig;
   sections_style?: "even-gutters";
+  status_items?: unknown;
   slots?: Partial<Record<SlotName, unknown>>;
   fallbacks?: Partial<Record<SlotName, { card?: unknown; label?: string }>>;
 };
@@ -88,6 +94,7 @@ export class PageHeadingSurface extends HTMLElement {
   readonly #text = document.createElement("div");
   readonly #heading = document.createElement("h1");
   readonly #subtitle = document.createElement("p");
+  readonly #status = new HeadingStatusContent();
   readonly #slots = {
     status: makeSlot("status"),
     actions: makeSlot("actions"),
@@ -126,6 +133,7 @@ export class PageHeadingSurface extends HTMLElement {
     this.#subtitle.textContent = subtitle;
     this.#subtitle.hidden = !subtitle;
     this.#configureClock(config.clock, title);
+    this.#status.configure(config.status_items);
     this.#detailsDrawer.setConfig(config.drawer, this.#drawerTrigger);
     this.#drawerTrigger.hidden = !this.#drawerTrigger.childElementCount;
     for (const name of names) {
@@ -159,6 +167,7 @@ export class PageHeadingSurface extends HTMLElement {
   set hass(hass: HomeAssistant) {
     this.#hass = hass;
     this.#detailsDrawer.hass = hass;
+    this.#status.hass = hass;
     if (this.#clock) this.#clock.hass = hass;
     if (this.#activity) this.#activity.hass = hass;
     for (const name of names) this.#slots[name].host.hass = hass;
@@ -189,6 +198,7 @@ export class PageHeadingSurface extends HTMLElement {
     this.#text.replaceChildren(this.#heading, this.#subtitle);
     this.#frame.replaceChildren(
       this.#text,
+      this.#status.element,
       this.#slots.status.slot,
       this.#slots.actions.slot,
       this.#drawerTrigger,
@@ -224,6 +234,7 @@ export class PageHeadingSurface extends HTMLElement {
         this.#subtitle,
         this.#clock.quote,
         this.#clock.clock,
+        this.#status.element,
         this.#slots.status.slot,
         this.#slots.actions.slot,
         this.#drawerTrigger,
@@ -328,6 +339,24 @@ class HarborlinePageHeading extends PageHeadingSurface {
         { value: "even-gutters", label: "Even Sections gutters" },
       ]),
       drawerFields(),
+      records(
+        "status_items",
+        {
+          entity: asObjectField(entity("entity", [], true), "Entity"),
+          presentation: asObjectField(
+            choice("presentation", [
+              { value: "value", label: "Value" },
+              { value: "binary", label: "Binary status" },
+            ]),
+            "Presentation",
+          ),
+          label: asObjectField(text("label"), "Label"),
+          icon: asObjectField(field("icon", { icon: {} }), "Icon"),
+          on_label: asObjectField(text("on_label"), "On label"),
+          off_label: asObjectField(text("off_label"), "Off label"),
+        },
+        "entity",
+      ),
       section("clock", "Clock and greeting", headingClockFields()),
       section("slots", "Optional nested cards", [
         section("status", "Status card", statusCardFields()),

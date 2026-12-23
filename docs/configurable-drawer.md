@@ -24,7 +24,7 @@ drawer:
 
 A link to this view ending in `#example-details` opens the same drawer. Set
 `trigger_label` for a visible button if you aren't using a native action.
-The visible trigger uses the shared theme control styling and, when set, the same optional MDI `icon` as the drawer heading. Omitting the label creates no separate visible card or extra heading item. Closing before nested content finishes loading cancels that request and clears the matching URL fragment. A
+The visible trigger uses the shared theme control styling and, when set, the same optional MDI `icon` as the drawer heading. Set `trigger_style: inline` to opt into a transparent icon/label/chevron launcher; the original filled pill remains the default. Both have a minimum 44px hit target. Omitting the label creates no separate visible card or extra heading item. Closing before nested content finishes loading cancels that request and clears the matching URL fragment. A
 Harborline Card can also set `tap_action: { action: navigate, navigation_path:
 "#example-details" }` to make its normal header trigger open the drawer.
 
@@ -32,7 +32,7 @@ IDs must start with a lowercase letter and contain at most 64 lowercase
 letters, digits, underscores, or hyphens. Give each visible drawer a distinct
 ID. If two visible owners share an ID, the first registered active owner wins.
 The native dialog supports Escape, an accessible close control, contained
-scrolling, and focus restoration on the same view. Closing clears the
+scrolling, and focus restoration on the same view. The shared drawer uses inset content and mobile viewport safe areas, so the header, focus ring, scroll region and last body row stay clear of device cutouts and system controls. Closing clears the
 matching URL fragment. Changing views or disconnecting cleans up the modal.
 
 Use the ordinary child card schema in `drawer.card`. Supported native leaf

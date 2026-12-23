@@ -104,3 +104,18 @@ test("the shared shell controls feedback, not feature-specific overlays and styl
     /this\.root\.addEventListener\("click"/,
   );
 });
+
+test("standard shells opt into compact header rhythm while roomy shells keep their approved geometry", () => {
+  const header = cardHeader({ title: "Conditions" });
+  const normal = renderCardShell({ header }, "");
+  const roomy = renderCardShell({ header, headerDensity: "roomy" }, "");
+  assert.match(normal, /data-harborline-header-density="compact"/);
+  assert.match(roomy, /data-harborline-header-density="roomy"/);
+  const css = read("src/styles/theme.css");
+  assert.match(css, /--ds-card-header-compact-height:\s*20px/);
+  assert.match(css, /data-harborline-header-density="compact"/);
+  assert.doesNotMatch(
+    read("src/styles/extracted/security-entry-01.css"),
+    /\.entry-alarm-card\s*\{[^}]*background-image\s*:/,
+  );
+});
