@@ -382,7 +382,9 @@ function table(tag: string, definition: Definition) {
           node.required
             ? "Required in editor"
             : (runtimeDefaults[tag + "." + path] ?? fallback(node.default)),
-          description,
+          tag === "harborline-weather" && path === "show_details"
+            ? "Show the Weather details or navigation action; disable on a dedicated view."
+            : description,
         ]
           .map(tableEscape)
           .join(" | "),

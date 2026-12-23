@@ -68,6 +68,7 @@ export async function waitForCardShellMeasurements(
 export async function checkSharedShellStyles(
   scope: Locator | Page,
   proof: string,
+  expectedWeatherDetails: boolean,
   themedFonts = false,
 ) {
   await waitForCardShellMeasurements(scope, proof);
@@ -242,7 +243,7 @@ export async function checkSharedShellStyles(
       assert.equal(shape.iconCount, 0, name + ": no Conditions icon");
       assert.equal(
         shape.arrowCount,
-        proof.startsWith("weather ") ? 0 : 1,
+        expectedWeatherDetails ? 1 : 0,
         name +
           ": dedicated Conditions is title-only; Home retains details/navigation",
       );

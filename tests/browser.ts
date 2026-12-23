@@ -797,6 +797,7 @@ try {
         await checkSharedShellStyles(
           page,
           proof + (proofTheme ? " Harborline" : " stock"),
+          view !== "weather",
           Boolean(proofTheme),
         );
         const cards = page.locator("ha-card:visible");

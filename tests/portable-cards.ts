@@ -1492,6 +1492,7 @@ try {
         await checkSharedShellStyles(
           page.locator("main"),
           viewConfig.path + " " + width + " " + (dark ? "dark" : "light"),
+          viewConfig.path !== "weather",
         );
       const surfaces = page.locator(
         "main ha-card[data-harborline-surface]:visible",
@@ -1570,8 +1571,8 @@ try {
         });
       }
       if (testIsolation) {
-        const first = page.locator("#weather-first .wx-now .temp");
-        const second = page.locator("#weather-second .wx-now .temp");
+        const first = page.locator("#weather-first #content .wx-main-temp");
+        const second = page.locator("#weather-second #content .wx-main-temp");
         await first.waitFor({ state: "visible" });
         await second.waitFor({ state: "visible" });
         const original = await second.innerText();
@@ -1580,9 +1581,8 @@ try {
         await page.locator("#fixture-send-update").click();
         await page.waitForFunction(() => {
           const host = document.querySelector("#weather-first")?.shadowRoot;
-          const inner = host?.querySelector("harborline-weather")?.shadowRoot;
-          return inner
-            ?.querySelector(".wx-now .temp")
+          return host
+            ?.querySelector("#content .wx-main-temp")
             ?.textContent?.startsWith("37");
         });
         assert.equal(await second.innerText(), original);
