@@ -169,6 +169,14 @@ export async function checkVacuumAppliance(
           return { calls: f.calls, moreInfo: f.moreInfo };
         });
         assert.deepEqual(native, { calls: 0, moreInfo: "vacuum.fixture" });
+        // Native more-info closes the shared drawer asynchronously. Wait for
+        // that exit before changing states, and assert against the card surface
+        // rather than accidentally matching the drawer's duplicate status.
+        await card
+          .getByText("Reported readings", { exact: true })
+          .waitFor({ state: "hidden" });
+        const surface = card.locator("ha-card[data-harborline-card]");
+        assert.equal(await surface.count(), 1);
         for (const [state, label] of [
           ["docked", "Docked"],
           ["unknown", "Status unknown"],
@@ -181,13 +189,13 @@ export async function checkVacuumAppliance(
             f.hass.states["vacuum.fixture"]!.state = state;
             (el as LovelaceCard).hass = { ...f.hass };
           }, state);
-          await card.getByText(label, { exact: true }).waitFor();
+          await surface.getByText(label, { exact: true }).waitFor();
           assert.equal(
-            await card.getByText("Cleaning time", { exact: true }).count(),
+            await surface.getByText("Cleaning time", { exact: true }).count(),
             0,
           );
           assert.equal(
-            await card.getByText("Area cleaned", { exact: true }).count(),
+            await surface.getByText("Area cleaned", { exact: true }).count(),
             0,
           );
         }
