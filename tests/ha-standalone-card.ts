@@ -142,6 +142,50 @@ try {
       await drawer.waitFor();
       await page.keyboard.press("Escape");
       await drawer.waitFor({ state: "hidden" });
+
+      // Empty nested alerts must never hide their native Sections placement:
+      // that placement belongs to the entire stack (including its sibling).
+      assert.equal(await cards.count(), 2);
+      const nested = cards.nth(1);
+      const sibling = page.getByText("Fixture alert sibling stays visible", {
+        exact: true,
+      });
+      await nested
+        .and(page.locator("[data-alert-hidden]"))
+        .waitFor({ state: "attached" });
+      await sibling.waitFor({ state: "visible" });
+      assert.equal(
+        await page.locator("[data-harborline-alert-empty]").count(),
+        0,
+        "Nested empty alert must not collapse a Sections wrapper",
+      );
+      const configureAlert = (target: typeof card, nws: string) =>
+        target.evaluate((element, entity) => {
+          (element as LovelaceCard).setConfig({ nws: entity });
+        }, nws);
+      const active = "sensor.harborline_example_active_alerts";
+      const empty = "sensor.harborline_example_alert_feed";
+      await configureAlert(nested, active);
+      await nested
+        .getByRole("button", { name: /NWS alert active/ })
+        .waitFor({ state: "visible" });
+      await configureAlert(nested, empty);
+      await nested.waitFor({ state: "hidden" });
+      await sibling.waitFor({ state: "visible" });
+
+      // A direct alert owns its own placement and still removes the empty
+      // grid row, then restores that row when an alert reappears.
+      await configureAlert(card, empty);
+      const collapsed = page.locator("[data-harborline-alert-empty]");
+      await collapsed.waitFor({ state: "attached" });
+      await collapsed.waitFor({ state: "hidden" });
+      assert.equal(await collapsed.count(), 1);
+      await sibling.waitFor({ state: "visible" });
+      await configureAlert(card, active);
+      await collapsed.waitFor({ state: "detached" });
+      await card
+        .getByRole("button", { name: /NWS alert active/ })
+        .waitFor({ state: "visible" });
     } else if (artifact.tag === "harborline-weather-history") {
       const chart = card.getByRole("img", {
         name: "Temperature & dew point · last 24 hours",
