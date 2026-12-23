@@ -210,14 +210,40 @@ export async function checkNativeComposition(
       ...paired.slice(0, 3).map((card) => card.locator(".home-status-pill")),
       paired[3].locator('ha-card[data-harborline-surface="pill"]'),
     ];
+    // Native ha-card can animate its background during theme initialization.
+    // Await the actual public theme tint on each pill, not a fixed delay or
+    // a relaxed tolerance; a wrong final color still fails the regression.
     const backgrounds = await Promise.all(
       pills.map((pill) =>
-        pill.evaluate((el) => getComputedStyle(el).backgroundColor),
+        pill.evaluate(async (el) => {
+          const tint = getComputedStyle(el)
+            .getPropertyValue("--harborline-tint")
+            .trim();
+          const parts = tint.slice(1).match(/.{2}/g) ?? [];
+          const expected = `rgb(${parts.map((part) => parseInt(part, 16)).join(", ")})`;
+          const deadline = performance.now() + 3000;
+          let actual = getComputedStyle(el).backgroundColor;
+          while (actual !== expected && performance.now() < deadline) {
+            await new Promise<void>((resolve) =>
+              requestAnimationFrame(() => resolve()),
+            );
+            actual = getComputedStyle(el).backgroundColor;
+          }
+          return { actual, expected, tint };
+        }),
       ),
     );
-    assert.deepEqual(
-      backgrounds,
-      Array(4).fill(backgrounds[0]),
+    for (const item of backgrounds) {
+      assert.match(item.tint, /^#[0-9a-f]{6}$/i);
+      assert.equal(
+        item.actual,
+        item.expected,
+        proof + " native compact pill uses the exact public theme tint",
+      );
+    }
+    assert.equal(
+      new Set(backgrounds.map((item) => item.actual)).size,
+      1,
       proof + " all four native compact pills share the theme tint",
     );
   }
