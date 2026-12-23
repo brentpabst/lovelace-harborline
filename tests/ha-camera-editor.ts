@@ -209,7 +209,46 @@ try {
     exact: true,
   });
   const drawerObject = drawerSection.locator("ha-selector-object");
-  const drawerInputs = drawerSection.locator("ha-selector-text input");
+  async function drawerField(name: string) {
+    // Locate the public native schema field, not an index that changes when a
+    // new drawer option is inserted (e.g. the optional subtitle).
+    const form = drawerSection.locator("ha-form").first();
+    await form.waitFor({ state: "visible" });
+    const marker = "drawer-editor-" + name;
+    const found = await form.evaluate(
+      (element, { name, marker }) => {
+        const form = element as HTMLElement & {
+          schema?: Array<{ name: string }>;
+        };
+        if (!form.schema?.some((field) => field.name === name)) return false;
+        const children = [
+          ...(form.shadowRoot?.querySelector(".root")?.children ?? []),
+        ];
+        const control = children.find((child) => {
+          const field = child as HTMLElement & {
+            schema?: { name: string };
+            name?: string;
+          };
+          return field.schema?.name === name || field.name === name;
+        });
+        if (!control) return false;
+        control.setAttribute("data-fixture-drawer-field", marker);
+        return true;
+      },
+      { name, marker },
+    );
+    assert(found, "Required native drawer field missing: " + name);
+    return form.locator('[data-fixture-drawer-field="' + marker + '"]');
+  }
+  const drawerTextField = async (name: string) =>
+    (await drawerField(name)).locator("ha-selector-text input");
+  const drawerIcon = "mdi:calendar";
+  const drawerTextValues = {
+    id: "fictional-editor-drawer",
+    title: "Fixture editor details",
+    subtitle: "Fixture drawer subtitle",
+    trigger_label: "Open editor details",
+  };
   await nested.waitFor();
   const markdown = {
     type: "markdown",
@@ -225,9 +264,19 @@ try {
     );
   }, markdown);
   await drawerToggle.click();
-  await drawerInputs.nth(0).fill("fictional-editor-drawer");
-  await drawerInputs.nth(1).fill("Fixture editor details");
-  await drawerInputs.nth(2).fill("Open editor details");
+  for (const [name, value] of Object.entries(drawerTextValues))
+    await (await drawerTextField(name)).fill(value);
+  await (await drawerField("icon")).locator("ha-selector-icon").evaluate(
+    (selector, value) =>
+      selector.dispatchEvent(
+        new CustomEvent("value-changed", {
+          detail: { value },
+          bubbles: true,
+          composed: true,
+        }),
+      ),
+    drawerIcon,
+  );
   const drawerMarkdown = {
     type: "markdown",
     content: "Fictional drawer notes",
@@ -254,15 +303,27 @@ try {
     .getByRole("heading", { name: "Fixture embedded editor" })
     .waitFor();
   await wrapper.getByText(markdown.content, { exact: true }).waitFor();
-  await wrapper
-    .getByRole("button", { name: "Open editor details", exact: true })
-    .click();
+  const launcher = wrapper.getByRole("button", {
+    name: drawerTextValues.trigger_label,
+    exact: true,
+  });
+  await launcher.locator('ha-icon[icon="' + drawerIcon + '"]').waitFor({
+    state: "visible",
+  });
+  await launcher.click();
   const savedDrawer = wrapper.getByRole("dialog", {
     name: "Fixture editor details",
   });
   await savedDrawer
     .getByText(drawerMarkdown.content, { exact: true })
     .waitFor();
+  await savedDrawer
+    .getByText(drawerTextValues.subtitle, { exact: true })
+    .waitFor({ state: "visible" });
+  assert.equal(
+    await savedDrawer.getAttribute("aria-describedby"),
+    "harborline-configured-drawer-subtitle",
+  );
   await page.keyboard.press("Escape");
   await savedDrawer.waitFor({ state: "hidden" });
   await page.waitForURL((url) => !url.hash);
@@ -278,6 +339,19 @@ try {
     .locator("wa-dialog dialog[open]")
     .waitFor({ state: "visible" });
   assert.equal(await embeddedTitle.inputValue(), "Fixture embedded editor");
+  if (!(await drawerSection.locator("ha-form").first().isVisible()))
+    await drawerToggle.click();
+  for (const [name, value] of Object.entries(drawerTextValues))
+    assert.equal(await (await drawerTextField(name)).inputValue(), value, name);
+  assert.equal(
+    await (
+      await drawerField("icon")
+    )
+      .locator("ha-selector-icon")
+      .evaluate((node) => (node as HTMLElement & { value: unknown }).value),
+    drawerIcon,
+    "Drawer icon must reopen with its authored value",
+  );
   await nested.waitFor();
   assert.deepEqual(
     await nested.evaluate(
