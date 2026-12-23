@@ -9,14 +9,14 @@ type SavedConfig = {
 
 const cases = [
   {
-    name: "Navy Home · Team Tracker scoreboard",
+    name: "Harborline Team Scoreboard",
     tag: "harborline-team-scoreboard",
     key: "entity",
     id: "sensor.harborline_example_team",
     label: "Demo hockey team",
   },
   {
-    name: "Navy Home · Weather alert banner",
+    name: "Harborline Weather Alerts",
     tag: "harborline-weather-alerts",
     key: "nws",
     id: "sensor.harborline_example_editor_alerts",

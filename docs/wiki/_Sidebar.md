@@ -3,30 +3,30 @@
 **Layout and Home**
 
 - [Harborline Card](card.md)
-- [Page heading](header.md)
-- [Climate zones](climate.md)
+- [Harborline Header](header.md)
+- [Harborline Climate](climate.md)
 
 **Security**
 
-- [Security summary](security-summary.md)
-- [Alarm panel](security-alarm.md)
-- [Entry points](security-entry.md)
-- [Security activity](security-timeline.md)
-- [Security cameras](security-cameras.md)
+- [Harborline Security Summary](security-summary.md)
+- [Harborline Security Alarm](security-alarm.md)
+- [Harborline Security Entry Points](security-entry.md)
+- [Harborline Security Timeline](security-timeline.md)
+- [Harborline Security Cameras](security-cameras.md)
 
 **Weather**
 
-- [Current Weather](weather.md)
-- [Weather trend](weather-details.md)
-- [Station forecast](weather-forecast.md)
-- [Rain and lightning](weather-rain.md)
-- [Station history](weather-history.md)
-- [Weather alerts](weather-alerts.md)
+- [Harborline Weather](weather.md)
+- [Harborline Weather Details](weather-details.md)
+- [Harborline Weather Forecast](weather-forecast.md)
+- [Harborline Weather Rain & Lightning](weather-rain.md)
+- [Harborline Weather History](weather-history.md)
+- [Harborline Weather Alerts](weather-alerts.md)
 
 **Sports**
 
-- [Team scoreboard](team-scoreboard.md)
+- [Harborline Team Scoreboard](team-scoreboard.md)
 
 **Appliances**
 
-- [Appliance cycle](appliances.md)
+- [Harborline Appliances](appliances.md)

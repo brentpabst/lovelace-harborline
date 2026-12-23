@@ -79,7 +79,7 @@ export function shadowStyles(root, paths) {
   root.prepend(...links);
 }
 
-interface NavyCardHooks {
+interface HarborlineCardHooks {
   activate?(action: string): void;
   details?(action: string): {
     title: string;
@@ -137,7 +137,7 @@ export class HarborlineCard extends HTMLElement {
         "button[data-action]",
       );
       if (button && !button.disabled)
-        (this as this & NavyCardHooks).activate?.(button.dataset.action);
+        (this as this & HarborlineCardHooks).activate?.(button.dataset.action);
     });
   }
   setConfig(config) {
@@ -269,7 +269,9 @@ export class HarborlineCard extends HTMLElement {
     });
   }
   syncDialog() {
-    const data = (this as this & NavyCardHooks).details?.(this.returnAction);
+    const data = (this as this & HarborlineCardHooks).details?.(
+      this.returnAction,
+    );
     if (!data) return;
     const markup = `<h2 id="dialog-title"${data.focusHeading ? ' tabindex="-1" autofocus' : ""}>${html(data.title)}</h2>${data.body}<form method="dialog"><button class="pill" type="submit">Close</button></form>`;
     const drawerAllowed =
@@ -314,7 +316,7 @@ export class HarborlineCard extends HTMLElement {
     if (!this.isConnected && matchMedia("(max-width:700px)").matches) return;
     if (!mobileLayoutReady(this.shadowRoot, () => this.update())) return;
     if (this.dialog.open) this.syncDialog();
-    const result = (this as this & NavyCardHooks).render();
+    const result = (this as this & HarborlineCardHooks).render();
     if (result === this.previous) return;
     this.previous = result;
     const action = (this.shadowRoot.activeElement as HTMLElement)?.dataset

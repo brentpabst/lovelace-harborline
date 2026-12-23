@@ -211,7 +211,7 @@ export const wikiCards: DocCard[] = [
   ),
   card(
     "header",
-    "Page heading",
+    "Harborline Header",
     "Layout and Home",
     "Reusable view heading with optional clock, greeting, and native status/action slots.",
     [
@@ -242,7 +242,7 @@ export const wikiCards: DocCard[] = [
   ),
   card(
     "climate",
-    "Climate zones",
+    "Harborline Climate",
     "Layout and Home",
     "Multi-zone thermostat readings, setpoints and HVAC modes.",
     [
@@ -274,7 +274,7 @@ export const wikiCards: DocCard[] = [
   ),
   card(
     "security-summary",
-    "Security summary",
+    "Harborline Security Summary",
     "Security",
     "Compact or full summary of configured alarm, doors, windows and locks.",
     controlNotes,
@@ -285,7 +285,7 @@ export const wikiCards: DocCard[] = [
   ),
   card(
     "security-alarm",
-    "Alarm panel",
+    "Harborline Security Alarm",
     "Security",
     "Dedicated status panel for a configured alarm and supported native keypad.",
     controlNotes,
@@ -293,7 +293,7 @@ export const wikiCards: DocCard[] = [
   ),
   card(
     "security-entry",
-    "Entry points",
+    "Harborline Security Entry Points",
     "Security",
     "Grouped exterior entry states with attention filtering and guarded actions.",
     controlNotes,
@@ -308,7 +308,7 @@ export const wikiCards: DocCard[] = [
   ),
   card(
     "security-timeline",
-    "Security activity",
+    "Harborline Security Timeline",
     "Security",
     "Read-only, filtered Recorder timeline with event detail drawer.",
     [
@@ -319,7 +319,7 @@ export const wikiCards: DocCard[] = [
   ),
   card(
     "security-cameras",
-    "Security cameras",
+    "Harborline Security Cameras",
     "Security",
     "Multi-camera selector with optional automatic motion/detection priority.",
     [
@@ -351,7 +351,7 @@ export const wikiCards: DocCard[] = [
   ),
   card(
     "weather",
-    "Current Weather",
+    "Harborline Weather",
     "Weather",
     "Current conditions and local-station readings in one card, with independently configured outlook, attributes and rain indicator.",
     [
@@ -371,7 +371,7 @@ export const wikiCards: DocCard[] = [
   ),
   card(
     "weather-details",
-    "Weather trend",
+    "Harborline Weather Details",
     "Weather",
     "Wind/compass or sky and solar trend, selected by presentation.",
     [
@@ -389,7 +389,7 @@ export const wikiCards: DocCard[] = [
   ),
   card(
     "weather-forecast",
-    "Station forecast",
+    "Harborline Weather Forecast",
     "Weather",
     "Dedicated hourly or daily forecast from an HA weather provider.",
     [
@@ -402,7 +402,7 @@ export const wikiCards: DocCard[] = [
   ),
   card(
     "weather-rain",
-    "Rain and lightning",
+    "Harborline Weather Rain & Lightning",
     "Weather",
     "Local rainfall, rain rate and lightning observations.",
     [
@@ -413,7 +413,7 @@ export const wikiCards: DocCard[] = [
   ),
   card(
     "weather-history",
-    "Station history",
+    "Harborline Weather History",
     "Weather",
     "Station metric history and chart interaction.",
     [
@@ -424,7 +424,7 @@ export const wikiCards: DocCard[] = [
   ),
   card(
     "weather-alerts",
-    "Weather alerts",
+    "Harborline Weather Alerts",
     "Weather",
     "Conditional banner for a configured alert feed and/or local lightning observations.",
     [
@@ -440,7 +440,7 @@ export const wikiCards: DocCard[] = [
   ),
   card(
     "team-scoreboard",
-    "Team scoreboard",
+    "Harborline Team Scoreboard",
     "Sports",
     "Responsive Team Tracker scoreboard with card, pill or auto presentation and game details.",
     [
@@ -460,7 +460,7 @@ export const wikiCards: DocCard[] = [
   ),
   card(
     "appliances",
-    "Appliance cycle",
+    "Harborline Appliances",
     "Appliances",
     "One reusable card for washers, dryers and dishwashers, with progress and detail/history views.",
     [

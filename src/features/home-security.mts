@@ -291,7 +291,7 @@ export function createHomeSecurityCard({
   };
   // Home Assistant CoverEntityFeature.CLOSE.
   const coverClose = 2;
-  class NavySecurity extends Base {
+  class HarborlineSecuritySummary extends Base {
     declare securityConfig: SecurityRecord;
     declare controlMessage: string;
     declare controlTarget: string;
@@ -853,7 +853,7 @@ export function createHomeSecurityCard({
         : null;
     }
   }
-  return NavySecurity;
+  return HarborlineSecuritySummary;
 }
 
 export function registerSecurityCard(dependencies: SecurityDependencies) {
@@ -874,7 +874,7 @@ export function registerSecurityCard(dependencies: SecurityDependencies) {
     }
   ).customCards ??= []).push({
     type,
-    name: "Navy Home · Security",
+    name: "Harborline Security Summary",
     description:
       "Lock and contact summaries with confirmation before locking or closing a garage and a native PIN-protected alarm keypad.",
   });

@@ -18,10 +18,10 @@ const homeAsset = (path) =>
   path.startsWith("data:") ? path : new URL(path, import.meta.url).href;
 
 export function registerWeatherAlert(
-  NavyWeather: ReturnType<typeof createCurrentWeather>,
+  WeatherBase: ReturnType<typeof createCurrentWeather>,
 ) {
   /* Mobile alert surface: reuses the current weather card's NWS ordering and station observation rules. */
-  class NavyWeatherAlertBanner extends NavyWeather {
+  class HarborlineWeatherAlerts extends WeatherBase {
     static stylesheet = "__HARBORLINE_CSS__weather-alerts-01.css__";
     static extraStylesheets = ["styles/cards/current-weather-day-night.css"];
     static cardSurface = false;
@@ -213,7 +213,7 @@ export function registerWeatherAlert(
   if (!customElements.get(tag))
     customElements.define(
       tag,
-      NavyWeatherAlertBanner as unknown as CustomElementConstructor,
+      HarborlineWeatherAlerts as unknown as CustomElementConstructor,
     );
   (
     window as Window & {
@@ -248,7 +248,7 @@ export function registerWeatherAlert(
       }
     ).customCards.push({
       type: tag,
-      name: "Harborline Weather · Alerts",
+      name: "Harborline Weather Alerts",
       description: "NWS warnings and recent lightning at a glance.",
       preview: false,
     });

@@ -21,33 +21,33 @@ This guide follows the per-card reference format of [Mushroom](https://github.co
 ### Layout and Home
 
 - [Harborline Card](card.md) — A reusable standard, accent, or pill surface for native and supported installed cards.
-- [Page heading](header.md) — Reusable view heading with optional clock, greeting, and native status/action slots.
-- [Climate zones](climate.md) — Multi-zone thermostat readings, setpoints and HVAC modes.
+- [Harborline Header](header.md) — Reusable view heading with optional clock, greeting, and native status/action slots.
+- [Harborline Climate](climate.md) — Multi-zone thermostat readings, setpoints and HVAC modes.
 
 ### Security
 
-- [Security summary](security-summary.md) — Compact or full summary of configured alarm, doors, windows and locks.
-- [Alarm panel](security-alarm.md) — Dedicated status panel for a configured alarm and supported native keypad.
-- [Entry points](security-entry.md) — Grouped exterior entry states with attention filtering and guarded actions.
-- [Security activity](security-timeline.md) — Read-only, filtered Recorder timeline with event detail drawer.
-- [Security cameras](security-cameras.md) — Multi-camera selector with optional automatic motion/detection priority.
+- [Harborline Security Summary](security-summary.md) — Compact or full summary of configured alarm, doors, windows and locks.
+- [Harborline Security Alarm](security-alarm.md) — Dedicated status panel for a configured alarm and supported native keypad.
+- [Harborline Security Entry Points](security-entry.md) — Grouped exterior entry states with attention filtering and guarded actions.
+- [Harborline Security Timeline](security-timeline.md) — Read-only, filtered Recorder timeline with event detail drawer.
+- [Harborline Security Cameras](security-cameras.md) — Multi-camera selector with optional automatic motion/detection priority.
 
 ### Weather
 
-- [Current Weather](weather.md) — Current conditions and local-station readings in one card, with independently configured outlook, attributes and rain indicator.
-- [Weather trend](weather-details.md) — Wind/compass or sky and solar trend, selected by presentation.
-- [Station forecast](weather-forecast.md) — Dedicated hourly or daily forecast from an HA weather provider.
-- [Rain and lightning](weather-rain.md) — Local rainfall, rain rate and lightning observations.
-- [Station history](weather-history.md) — Station metric history and chart interaction.
-- [Weather alerts](weather-alerts.md) — Conditional banner for a configured alert feed and/or local lightning observations.
+- [Harborline Weather](weather.md) — Current conditions and local-station readings in one card, with independently configured outlook, attributes and rain indicator.
+- [Harborline Weather Details](weather-details.md) — Wind/compass or sky and solar trend, selected by presentation.
+- [Harborline Weather Forecast](weather-forecast.md) — Dedicated hourly or daily forecast from an HA weather provider.
+- [Harborline Weather Rain & Lightning](weather-rain.md) — Local rainfall, rain rate and lightning observations.
+- [Harborline Weather History](weather-history.md) — Station metric history and chart interaction.
+- [Harborline Weather Alerts](weather-alerts.md) — Conditional banner for a configured alert feed and/or local lightning observations.
 
 ### Sports
 
-- [Team scoreboard](team-scoreboard.md) — Responsive Team Tracker scoreboard with card, pill or auto presentation and game details.
+- [Harborline Team Scoreboard](team-scoreboard.md) — Responsive Team Tracker scoreboard with card, pill or auto presentation and game details.
 
 ### Appliances
 
-- [Appliance cycle](appliances.md) — One reusable card for washers, dryers and dishwashers, with progress and detail/history views.
+- [Harborline Appliances](appliances.md) — One reusable card for washers, dryers and dishwashers, with progress and detail/history views.
 
 ## More help
 

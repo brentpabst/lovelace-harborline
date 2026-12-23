@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFile } from "node:fs/promises";
+import { expectedPickerNames } from "./picker-contract.ts";
 import { standaloneArtifacts } from "../scripts/package-card.ts";
 
 type Editable = {
@@ -34,6 +35,11 @@ test("every registered Harborline card and compatibility presentation has a visu
     [...expected].sort(),
   );
   assert.equal(cards.length, expected.size);
+  assert.deepEqual(
+    Object.fromEntries(cards.map((card) => [card.type, card.name])),
+    expectedPickerNames,
+  );
+  assert.equal(new Set(cards.map((card) => card.name)).size, 16);
   assert.deepEqual(
     [...elements.keys()]
       .filter(

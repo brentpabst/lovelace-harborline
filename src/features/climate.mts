@@ -65,7 +65,7 @@ export function resolveClimateZones(
   });
 }
 
-class NavyDesktopClimate extends HarborlineCard {
+class HarborlineClimate extends HarborlineCard {
   declare pending: Map<
     string,
     {
@@ -444,12 +444,12 @@ class NavyDesktopClimate extends HarborlineCard {
   }
 }
 const tag = "harborline-climate";
-if (!customElements.get(tag)) customElements.define(tag, NavyDesktopClimate);
+if (!customElements.get(tag)) customElements.define(tag, HarborlineClimate);
 window.customCards ??= [];
 if (!window.customCards.some((c) => c.type === tag))
   window.customCards.push({
     type: tag,
-    name: "Navy Home · Desktop Climate",
+    name: "Harborline Climate",
     description: "One panel for current temperatures, setpoints, and modes.",
     preview: false,
   });

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import type { Page } from "playwright";
+import { expectedPickerNames } from "./picker-contract.ts";
 import { standaloneArtifacts } from "../scripts/package-card.ts";
 
 export async function verifyNativePicker(page: Page, dashboardUrl: string) {
@@ -71,6 +72,11 @@ export async function verifyNativePicker(page: Page, dashboardUrl: string) {
           type.startsWith("harborline-"),
         );
       });
+      assert.deepEqual(
+        Object.fromEntries(registry.map((entry) => [entry.type, entry.name])),
+        expectedPickerNames,
+      );
+      assert.equal(new Set(registry.map((entry) => entry.name)).size, 16);
       const registered = new Set(registry.map(({ type }) => type));
       assert.deepEqual(
         [...registered].sort(),

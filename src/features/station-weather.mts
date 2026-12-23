@@ -1530,31 +1530,31 @@ export function registerStationCards(
     [
       "harborline-weather-details",
       WeatherDetails,
-      "Details",
+      "Harborline Weather Details",
       "Choose Wind or Sky & Sunlight for station details.",
     ],
     [
       "harborline-weather",
       LocalConditions,
-      "Current Weather",
+      "Harborline Weather",
       "Current conditions, wind, station observations and outlook.",
     ],
     [
       "harborline-weather-rain",
       RainStation,
-      "Station rain & lightning",
+      "Harborline Weather Rain & Lightning",
       "Rain totals, current rain intensity, and local lightning readings.",
     ],
     [
       "harborline-weather-history",
       History,
-      "Station history",
+      "Harborline Weather History",
       "Historical station readings with selectable measurement and time range.",
     ],
     [
       "harborline-weather-forecast",
       Forecast,
-      "Forecast strip",
+      "Harborline Weather Forecast",
       "Weather forecast with hourly or daily presentation.",
     ],
   ];
@@ -1566,7 +1566,7 @@ export function registerStationCards(
     if (!window.customCards.some((card) => card.type === tag)) {
       window.customCards.push({
         type: tag,
-        name: "Harborline Weather · " + name,
+        name,
         description,
         preview: true,
       });

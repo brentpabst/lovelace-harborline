@@ -206,7 +206,7 @@ const section = (card, title, style, body) =>
     body,
   );
 
-class NavySecurityAlarmPanel extends SecurityBase {
+class HarborlineSecurityAlarm extends SecurityBase {
   static getConfigForm() {
     return securityEditorForm("alarm");
   }
@@ -347,7 +347,7 @@ class NavySecurityAlarmPanel extends SecurityBase {
   }
 }
 
-class NavySecurityEntryPoints extends SecurityBase {
+class HarborlineSecurityEntryPoints extends SecurityBase {
   static getConfigForm() {
     return securityEditorForm("entries");
   }
@@ -626,8 +626,8 @@ function registerSecurityCard(
 export function registerSecurityAlarmPanel() {
   registerSecurityCard(
     "harborline-security-alarm",
-    NavySecurityAlarmPanel,
-    "Navy Security · Alarm panel",
+    HarborlineSecurityAlarm,
+    "Harborline Security Alarm",
     "Alarm state and native code-required keypad.",
   );
 }
@@ -635,8 +635,8 @@ export function registerSecurityAlarmPanel() {
 export function registerSecurityEntryPoints() {
   registerSecurityCard(
     "harborline-security-entry",
-    NavySecurityEntryPoints,
-    "Navy Security · Exterior entry points",
+    HarborlineSecurityEntryPoints,
+    "Harborline Security Entry Points",
     "Door, garage, lock and window monitoring with exception-first filters.",
   );
 }
