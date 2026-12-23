@@ -13,6 +13,7 @@ import { verifySecurityDeviceFixtures } from "./security-device-browser.ts";
 import { checkDrawerScrollFixtures } from "./drawer-scroll-fixtures.ts";
 import { checkWeatherAmbientFixtures } from "./weather-ambient-browser.ts";
 import { checkWeatherRainTransitions } from "./weather-consolidation-browser.ts";
+import { checkVacuumAppliance } from "./vacuum-appliance-browser.ts";
 import {
   checkSharedShellActions,
   checkSharedShellStyles,
@@ -1070,6 +1071,11 @@ try {
     new URL("/ordinary-dashboard/appliance-presentation", origin),
     { artifacts: visualProof },
   );
+  await checkVacuumAppliance(
+    browser,
+    new URL("/ordinary-dashboard/vacuum-appliance", origin),
+    visualProof,
+  );
   await checkTeamScoreboard(
     browser,
     new URL("/ordinary-dashboard/team-scoreboard", origin),
@@ -1094,6 +1100,11 @@ try {
       await checkWeatherRainTransitions(
         engine,
         new URL("/ordinary-dashboard/rain", origin),
+        artifacts,
+      );
+      await checkVacuumAppliance(
+        engine,
+        new URL("/ordinary-dashboard/vacuum-appliance", origin),
         artifacts,
       );
     } finally {

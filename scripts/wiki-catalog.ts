@@ -462,13 +462,30 @@ export const wikiCards: DocCard[] = [
     "appliances",
     "Harborline Appliances",
     "Appliances",
-    "One reusable card for washers, dryers and dishwashers, with progress and detail/history views.",
+    "One reusable card for washers, dryers, dishwashers and robot vacuums, with supported progress, telemetry and detail/history views.",
     [
-      "Choose kind first (washer, dryer or dishwasher) and then the appliance device. Uniquely compatible status/phase/program/time readings are derived; optional explicit mappings override them. Entity-only Miele dishwasher configurations also discover compatible, unique read-only consumables on the verified status device; explicit supplies take priority, and controls are never inferred. Availability varies by integration. Unknown phases and inactive cycles are not fabricated.",
-      "Optional remote controls must be explicitly selected and remain subject to availability, capability and confirmation checks. Switching device or kind invalidates earlier remote setup; omit controls for read-only use and do not guess command button IDs. Dishwasher supply mappings are optional.",
-      "Completion and history require the appropriate status and Recorder data. After a detected completion, Done is held for up to 30 minutes; the washer delayed-start state shows available schedule and settings without claiming an active countdown. No notification or automation is installed by this card.",
+      "Choose kind first (washer, dryer, dishwasher or vacuum) and then the appliance device. Uniquely compatible status/phase/program/time readings are derived; optional explicit mappings override them. Entity-only Miele dishwasher configurations also discover compatible, unique read-only consumables on the verified status device; explicit supplies take priority, and controls are never inferred. Availability varies by integration. Unknown phases and inactive cycles are not fabricated.",
+      "Optional remote controls must be explicitly selected and remain subject to availability, capability and confirmation checks. Switching device or kind invalidates earlier remote setup; omit controls for read-only use and do not guess command button IDs. Dishwasher supply mappings are optional. Vacuum is read-only in the Harborline interface. Its details link opens the selected native vacuum entity in Home Assistant; controls are never inferred or dispatched by Harborline.",
+      "Completion and history require the appropriate status and Recorder data. After a detected completion, Done is held for up to 30 minutes; the washer delayed-start state shows available schedule and settings without claiming an active countdown. No notification or automation is installed by this card. Vacuum displays native vacuum status, battery, map, attached mop, reported cleaning time/area and optional suction, station and consumable readings when reported. No cycle progress, ETA, room or stage sequence is inferred.",
     ],
-    ["washer", "dryer", "dishwasher"].flatMap((kind) => {
+    ["washer", "dryer", "dishwasher", "vacuum"].flatMap((kind) => {
+      if (kind === "vacuum") {
+        const config = {
+          kind,
+          device: device(kind),
+          entity: id("vacuum", kind),
+          battery_entity: id("sensor", "vacuum_battery"),
+          cleaning_duration_entity: id("sensor", "vacuum_duration"),
+          area_entity: id("sensor", "vacuum_area"),
+          station_entity: id("sensor", "vacuum_station"),
+          map_entity: id("select", "vacuum_map"),
+          mop_entity: id("binary_sensor", "vacuum_mop"),
+        };
+        return [
+          shape("Vacuum cleaning", config),
+          shape("Vacuum docked", config, "idle"),
+        ];
+      }
       const config = {
         kind,
         device: device(kind),
@@ -553,7 +570,7 @@ export const deviceQuickExamples: Record<
     "security-timeline": [
       { sources: [{ role: "door", device: device("entry") }] },
     ],
-    appliances: ["washer", "dryer", "dishwasher"].map((kind) => ({
+    appliances: ["washer", "dryer", "dishwasher", "vacuum"].map((kind) => ({
       kind,
       device: device(kind),
     })),

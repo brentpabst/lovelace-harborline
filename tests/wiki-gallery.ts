@@ -497,7 +497,34 @@ export async function captureWikiGallery(
                 if (kind !== "dishwasher")
                   state("binary_sensor", kind + "_completed", "off");
               }
-              if (tag === "harborline-appliances" && scenario !== "active") {
+              state(
+                "vacuum",
+                "vacuum",
+                tag === "harborline-appliances" &&
+                  config.kind === "vacuum" &&
+                  scenario === "idle"
+                  ? "docked"
+                  : "cleaning",
+                { fan_speed: "normal", friendly_name: "Fixture vacuum" },
+              );
+              state("sensor", "vacuum_battery", "84", {
+                device_class: "battery",
+                unit_of_measurement: "%",
+              });
+              state("sensor", "vacuum_duration", "28", {
+                unit_of_measurement: "min",
+              });
+              state("sensor", "vacuum_area", "36", {
+                unit_of_measurement: "m²",
+              });
+              state("sensor", "vacuum_station", "idle");
+              state("select", "vacuum_map", "Demo map");
+              state("binary_sensor", "vacuum_mop", "on");
+              if (
+                tag === "harborline-appliances" &&
+                scenario !== "active" &&
+                config.kind !== "vacuum"
+              ) {
                 const kind = String(config.kind);
                 const previous = states[id("sensor", kind)];
                 if (scenario === "idle") {
@@ -624,18 +651,20 @@ export async function captureWikiGallery(
                               : domain === "binary_sensor" &&
                                   name.startsWith("station_")
                                 ? "station_status"
-                                : name.startsWith("washer")
-                                  ? "washer"
-                                  : name.startsWith("dryer")
-                                    ? "dryer"
-                                    : name.startsWith("dishwasher") ||
-                                        name === "rinse_aid" ||
-                                        name === "powerdisk"
-                                      ? "dishwasher"
-                                      : domain === "sensor" &&
-                                          name !== "scoreboard"
-                                        ? "station"
-                                        : undefined;
+                                : name.startsWith("vacuum")
+                                  ? "vacuum"
+                                  : name.startsWith("washer")
+                                    ? "washer"
+                                    : name.startsWith("dryer")
+                                      ? "dryer"
+                                      : name.startsWith("dishwasher") ||
+                                          name === "rinse_aid" ||
+                                          name === "powerdisk"
+                                        ? "dishwasher"
+                                        : domain === "sensor" &&
+                                            name !== "scoreboard"
+                                          ? "station"
+                                          : undefined;
                 if (!owner) continue;
                 const device = deviceId(owner);
                 devices[device] = { id: device, name: "Demo " + owner };
