@@ -614,9 +614,12 @@
   border-inline: 0;
   border-top: 1px solid var(--wx-rule);
 }
+.wx-condition-data .wx-reading {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px 4px;
+}
 .wx-condition-data .wx-reading:has(.wx-line-icon) {
   grid-template-columns: 13px minmax(0, 1fr);
-  gap: 2px 4px;
 }
 .wx-condition-data .wx-reading .wx-line-icon {
   width: 13px;
@@ -624,13 +627,16 @@
   grid-row: 1;
 }
 .wx-condition-data .wx-reading span {
-  grid-column: 2;
+  grid-column: 1;
   font-size: 11px;
-  white-space: nowrap;
+  white-space: normal;
 }
 .wx-condition-data .wx-reading strong {
-  grid-column: 2;
+  grid-column: 1;
   font-size: 13px;
+}
+.wx-condition-data .wx-reading:has(.wx-line-icon) :is(span, strong) {
+  grid-column: 2;
 }
 @container (max-width:320px) {
   .wx-condition-data .wx-reading:has(.wx-line-icon) {
@@ -639,7 +645,7 @@
   .wx-condition-data .wx-reading .wx-line-icon {
     display: none;
   }
-  .wx-condition-data .wx-reading :is(span, strong) {
+  .wx-condition-data .wx-reading:has(.wx-line-icon) :is(span, strong) {
     grid-column: 1;
   }
 }

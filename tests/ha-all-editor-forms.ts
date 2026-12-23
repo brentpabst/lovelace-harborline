@@ -181,6 +181,19 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
     const title = schema.find((field) => field.name === "title");
     const activity = schema.find((field) => field.name === "activity");
     const fixtureTitle = "Editor round trip " + index;
+    const stationMetrics =
+      card.type === "custom:harborline-ui-station-local" ||
+      (card.type === "custom:harborline-weather-feature" &&
+        card.presentation === "local");
+    if (stationMetrics)
+      assert(
+        schema.some((field) => field.name === "show_metric_icons"),
+        "Station metric icon toggle must be available in the native editor",
+      );
+    const metricSwitch = native
+      .locator("ha-selector-boolean")
+      .filter({ hasText: "Show metric icons" })
+      .locator("ha-switch");
     const nativeSelectors = editor
       .locator(
         "ha-selector-entity, ha-selector-object, ha-selector-text, ha-selector-select, ha-selector-boolean, ha-form-expandable",
@@ -205,11 +218,22 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
         .filter({ visible: true })
         .first();
       await textInput.fill(fixtureTitle);
+      if (stationMetrics) {
+        await metricSwitch.waitFor({ state: "visible" });
+        assert.equal(
+          await metricSwitch.evaluate(
+            (node) => (node as HTMLElement & { checked: boolean }).checked,
+          ),
+          false,
+        );
+        await metricSwitch.getByRole("switch").press("Space");
+      }
       await editor.getByRole("button", { name: "Save", exact: true }).click();
       await dialog.waitFor({ state: "hidden" });
       const expected = structuredClone(card);
       if (title) expected.title = fixtureTitle;
       else (expected.activity as Config).title = fixtureTitle;
+      if (stationMetrics) expected.show_metric_icons = true;
       const saved = await page.evaluate(
         async ({ route, index }) => {
           const app = document.querySelector(
@@ -249,6 +273,13 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
         fixtureTitle,
         "Saved text did not reopen: " + card.type,
       );
+      if (stationMetrics)
+        assert.equal(
+          await metricSwitch.evaluate(
+            (node) => (node as HTMLElement & { checked: boolean }).checked,
+          ),
+          true,
+        );
       console.log(
         "PASS native save and reopen",
         card.type,
