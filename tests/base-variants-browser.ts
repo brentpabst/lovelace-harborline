@@ -1,0 +1,238 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { chromium } from "playwright";
+import { unzipSync } from "fflate";
+
+const zip = process.argv[2]
+  ? unzipSync(await readFile(process.argv[2]))
+  : undefined;
+const fixture = `
+<main style="width:min(100%,700px);display:grid;gap:16px"></main>
+<script type="module">
+  import "/dist/ui/embedded-card.mjs";
+  class NativePicture extends HTMLElement {
+    setConfig(c) {
+      this.config = c;
+      this.style.display = "block";
+      const image = document.createElement("button");
+      image.textContent = c.entity;
+      image.style.cssText = "height:160px;width:100%;background:lightgray;border:0";
+      image.addEventListener("click", () => window.childActions++);
+      this.replaceChildren(image);
+    }
+  }
+  customElements.define("hui-picture-entity-card",NativePicture);
+  class CalendarPro extends HTMLElement {
+    setConfig(config) { this.config = config; this.textContent = "Fixture calendar events"; }
+  }
+  if (location.search !== "?missing") customElements.define("calendar-card-pro",CalendarPro);
+  window.loadCardHelpers = async () => ({
+    createCardElement(config) {
+      const el = document.createElement(config.type === "custom:calendar-card-pro" ? "calendar-card-pro" : "hui-picture-entity-card");
+      el.setConfig(config);
+      return el;
+    }
+  });
+  window.childActions = 0;
+  window.assistActions = [];
+  window.addEventListener("hass-action",event => window.assistActions.push(event.detail));
+  const mount = config => {
+    const el = document.createElement("harborline-card");
+    el.setConfig(config);
+    el.hass = {states:{}};
+    document.querySelector("main").append(el);
+    return el;
+  }
+  mount({title:"Sky camera",card:{type:"picture-entity",entity:"camera.fixture",camera_view:"live",show_name:false,show_state:false},content_inset:"full-bleed"});
+  mount({variant:"accent",title:"Coming up",details:"Family Calendar",card:{type:"custom:calendar-card-pro",entities:["calendar.fixture"]},unavailable_text:"Calendar Card Pro unavailable"});
+  mount({variant:"accent",title:"Whole-card drawer",whole_card_action:true,drawer:{id:"fixture-drawer",title:"Fixture drawer",trigger_label:"View details",card:{type:"picture-entity",entity:"camera.drawer"}},card:{type:"picture-entity",entity:"camera.nested"}});
+  mount({variant:"pill",title:"Jarvis",details:"Open Home Assistant Assist",icon:"mdi:microphone",show_chevron:false,tap_action:{action:"assist",pipeline_id:"last_used",start_listening:true}});
+</script>`;
+const server = createServer(async (request, response) => {
+  const path = request.url ?? "/";
+  if (path.startsWith("/dist/")) {
+    try {
+      const file = path.slice(6);
+      const data = zip
+        ? zip[file]
+        : await readFile(new URL(".." + path, import.meta.url));
+      if (!data) return void response.writeHead(404).end();
+      response
+        .writeHead(200, {
+          "Content-Type": path.endsWith(".css")
+            ? "text/css"
+            : "text/javascript",
+        })
+        .end(data);
+    } catch {
+      response.writeHead(404).end();
+    }
+    return;
+  }
+  response.writeHead(200, { "Content-Type": "text/html" }).end(fixture);
+});
+await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+try {
+  const address = server.address();
+  assert(address && typeof address !== "string");
+  const browser = await chromium.launch({
+    executablePath:
+      process.env.HARBORLINE_CHROMIUM_PATH || process.env.HARBORLINE_CHROMIUM,
+    args: ["--no-sandbox"],
+  });
+  try {
+    for (const width of [390, 1366])
+      for (const colorScheme of ["light", "dark"] as const) {
+        const page = await browser.newPage({
+          viewport: { width, height: 900 },
+          colorScheme,
+          hasTouch: width === 390,
+        });
+        const errors: string[] = [];
+        page.on("pageerror", (e) => errors.push(e.message));
+        await page.goto("http://127.0.0.1:" + address.port);
+        const base = page.locator("harborline-card");
+        await base.nth(0).locator("hui-picture-entity-card").waitFor();
+        const geometry = await base.nth(0).evaluate(async (el) => {
+          await new Promise<void>((resolve) => {
+            const link = el.shadowRoot!.querySelector("link")!;
+            if (link.sheet) resolve();
+            else link.addEventListener("load", () => resolve(), { once: true });
+          });
+          const surface = el
+            .shadowRoot!.querySelector("ha-card")!
+            .getBoundingClientRect();
+          const media = el
+            .shadowRoot!.querySelector("hui-picture-entity-card")!
+            .getBoundingClientRect();
+          return [
+            media.left - surface.left,
+            surface.right - media.right,
+            surface.bottom - media.bottom,
+          ];
+        });
+        assert(
+          geometry.every((value) => value >= -1 && value <= 1),
+          "Native camera fills base edges: " + geometry.join(","),
+        );
+        await base
+          .nth(0)
+          .getByRole("button", { name: "camera.fixture" })
+          .click();
+        assert.equal(
+          await page.evaluate(
+            () => (window as unknown as { childActions: number }).childActions,
+          ),
+          1,
+        );
+        const accent = base.nth(1).locator("ha-card");
+        await base
+          .nth(1)
+          .getByText("Fixture calendar events", { exact: true })
+          .waitFor();
+        assert.equal(
+          await accent.getAttribute("data-harborline-surface"),
+          "hero",
+        );
+        assert.match(
+          await accent.evaluate((el) => getComputedStyle(el).backgroundImage),
+          /data:image\/svg\+xml/,
+        );
+        for (const i of [1, 2]) {
+          const header = base.nth(i).locator("ha-card > header");
+          assert(
+            (await header.evaluate(
+              (el) => el.getBoundingClientRect().height,
+            )) <= 22,
+            "Accent compact eyebrow/action row <=22px",
+          );
+          const title = base.nth(i).getByRole("heading", { level: 2 });
+          assert(
+            (await title.evaluate((el) =>
+              parseFloat(getComputedStyle(el).fontSize),
+            )) >= 31,
+            "Accent title retains large type",
+          );
+        }
+        const whole = base.nth(2);
+        const trigger = whole.getByRole("button", { name: "View details" });
+        assert.equal(await trigger.count(), 1);
+        assert.equal(
+          await whole.locator(".embedded-card-drawer button").count(),
+          0,
+          "One drawer affordance",
+        );
+        await whole.getByRole("button", { name: "camera.nested" }).click();
+        assert.equal(
+          await page.getByRole("dialog").count(),
+          0,
+          "Nested child action does not open drawer",
+        );
+        await whole.getByRole("heading", { name: "Whole-card drawer" }).click();
+        const drawer = page.getByRole("dialog", { name: "Fixture drawer" });
+        await drawer.getByRole("button", { name: "camera.drawer" }).waitFor();
+        const scrollOwner = await drawer.evaluate((el) => ({
+          outer: getComputedStyle(el).overflowY,
+          body: getComputedStyle(
+            el.querySelector(":scope > [data-harborline-drawer-body]")!,
+          ).overflowY,
+        }));
+        assert(
+          ["hidden", "clip"].includes(scrollOwner.outer),
+          "Outer drawer cannot scroll: " + JSON.stringify(scrollOwner),
+        );
+        assert.equal(scrollOwner.body, "auto");
+        await drawer.getByRole("button", { name: "Close details" }).click();
+        await drawer.waitFor({ state: "hidden" });
+        await page.waitForURL((url) => !url.hash);
+        assert(await trigger.evaluate((el) => el.matches(":focus")));
+        await trigger.press("Enter");
+        await drawer.waitFor({ state: "visible" });
+        await page.keyboard.press("Escape");
+        await drawer.waitFor({ state: "hidden" });
+        const pill = base.nth(3).locator("ha-card");
+        assert.equal(
+          await pill.getAttribute("data-harborline-surface"),
+          "pill",
+        );
+        const rect = await pill.boundingBox();
+        assert(rect && rect.height >= 64 && rect.height <= 66);
+        await base.nth(3).getByRole("button", { name: "Jarvis" }).click();
+        assert.deepEqual(
+          await page.evaluate(
+            () =>
+              (window as unknown as { assistActions: unknown[] }).assistActions,
+          ),
+          [
+            {
+              action: "tap",
+              config: {
+                tap_action: {
+                  action: "assist",
+                  pipeline_id: "last_used",
+                  start_listening: true,
+                },
+              },
+            },
+          ],
+        );
+        await page.goto("http://127.0.0.1:" + address.port + "/?missing");
+        await base
+          .nth(1)
+          .getByRole("status")
+          .getByText("Calendar Card Pro unavailable", { exact: true })
+          .waitFor();
+        assert.equal(await page.locator("calendar-card-pro").count(), 0);
+        assert.deepEqual(errors, []);
+        await page.close();
+      }
+  } finally {
+    await browser.close();
+  }
+} finally {
+  server.close();
+}
+console.log(
+  "PASS native camera full bleed, accent swoosh, whole-card drawer and Assist pill at phone/desktop light/dark",
+);

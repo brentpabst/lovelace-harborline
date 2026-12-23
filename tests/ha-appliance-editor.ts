@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import type { Locator, Page } from "playwright";
 
 export async function verifyApplianceEditor(page: Page, dashboardUrl: string) {
-  const cardType = "harborline-appliance-cycle-card";
+  const cardType = "harborline-appliances";
   const title = "Appliance editor fixture";
   const changedTitle = "Edited appliance fixture";
   const statusEntity = "sensor.harborline_example_washer";

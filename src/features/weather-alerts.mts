@@ -209,7 +209,7 @@ export function registerWeatherAlert(
     }
   }
 
-  const tag = "harborline-ui-home-weather-alert-banner";
+  const tag = "harborline-weather-alerts";
   if (!customElements.get(tag))
     customElements.define(
       tag,
@@ -248,7 +248,7 @@ export function registerWeatherAlert(
       }
     ).customCards.push({
       type: tag,
-      name: "Navy Home · Weather alert banner",
+      name: "Harborline Weather · Alerts",
       description: "NWS warnings and recent lightning at a glance.",
       preview: false,
     });

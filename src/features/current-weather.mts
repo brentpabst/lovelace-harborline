@@ -79,6 +79,9 @@ export function weatherEditorFields(extraStation: string[] = []) {
         flag("hide_forecast"),
         flag("ambient_motion", true),
         flag("show_heading", true),
+        flag("show_outlook", true),
+        flag("show_attributes", true),
+        flag("show_rain_indicator", false),
         flag("show_alert_badges", true),
         flag("whole_card_action", false),
         field("details_path", { navigation: {} }),
@@ -995,9 +998,10 @@ export function createCurrentWeather(
         })
         .join("");
       const extended = this.cachedOutlook(true);
-      const detail = extended
-        ? `<aside class="wx-outlook wx-extended"><div><span class="eyebrow">Extended outlook</span><strong>${html(extended.text)}</strong></div></aside>`
-        : "";
+      const detail =
+        this.cfg.show_outlook !== false && extended
+          ? `<aside class="wx-outlook wx-extended"><div><span class="eyebrow">Extended outlook</span><strong>${html(extended.text)}</strong></div></aside>`
+          : "";
       return {
         title: "Weather details",
         body:

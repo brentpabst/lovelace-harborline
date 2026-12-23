@@ -1,9 +1,9 @@
 # Reusable page heading
 
-Use a native Home Assistant Heading or view header for plain labels when it fits the dashboard. For the Harborline typography and optional controls, use the existing `custom:harborline-page-heading` directly. It has no view-name, route, or navigation dependencies. It needs no clock or entity data unless you configure it.
+Use a native Home Assistant Heading or view header for plain labels when it fits the dashboard. For the Harborline typography and optional controls, use the existing `custom:harborline-header` directly. It has no view-name, route, or navigation dependencies. It needs no clock or entity data unless you configure it.
 
 ```yaml
-type: custom:harborline-page-heading
+type: custom:harborline-header
 title: Studio
 subtitle: Equipment and conditions
 slots:
@@ -35,7 +35,7 @@ fallbacks:
 ## Optional clock, greeting and quote
 
 ```yaml
-type: custom:harborline-page-heading
+type: custom:harborline-header
 title: Home
 clock:
   greeting: true
@@ -43,14 +43,14 @@ clock:
   quote_entity: sensor.daily_quote
 ```
 
-A configured clock uses Home Assistant’s time zone, a 12-hour time with seconds, and the same date and sunrise/sunset labels as the legacy Live Heading. It is hidden at widths of 700 px or less; the title and available quote remain visible. `greeting: true` uses the signed-in user’s first name when available, otherwise the configured title. `eyebrow` is an optional desktop label. Quote and author attributes default to `q` and `a`; override them with `quote_attribute` and `author_attribute`. Missing quotes or unavailable/past solar events are omitted.
+A configured clock uses Home Assistant’s time zone, a 12-hour time with seconds, and date and sunrise/sunset labels. It is hidden at widths of 700 px or less; the title and available quote remain visible. `greeting: true` uses the signed-in user’s first name when available, otherwise the configured title. `eyebrow` is an optional desktop label. Quote and author attributes default to `q` and `a`; override them with `quote_attribute` and `author_attribute`. Missing quotes or unavailable/past solar events are omitted.
 
-Existing `custom:harborline-ui-live-heading` and `custom:harborline-page` with `presentation: home` keep accepting their old top-level settings. There is no automatic update of saved views. The fictional Home view uses this clock configuration. Appliances uses a title-only heading; Weather uses the same heading with an optional native status Tile and explicit even Sections gutters. The status slot can target any appropriate station entity without binding the header to Weather.
+Migrate previous headings and settings before upgrading; see the [migration guide](../README.md#breaking-card-name-migration). The fictional Home view uses this clock configuration. Appliances uses a title-only heading; Weather uses the same heading with an optional native status Tile and explicit even Sections gutters. The status slot can target any appropriate station entity without binding the header to Weather.
 
 ## Optional Activity drawer
 
 ```yaml
-type: custom:harborline-page-heading
+type: custom:harborline-header
 title: Security
 slots:
   actions:
@@ -63,11 +63,11 @@ slots:
 
 Use the existing Security Timeline card in this slot to show an **Activity** button. The timeline is mounted inside the same read-only drawer only when opened. Native Sections, filters, and event details work as before. An Activity request does not run a device action.
 
-The full Harborline suite already registers the timeline. With the standalone heading, use the separate Security Activity resource only if you want this action. The heading does not load the resource itself. If the timeline is missing, the action slot shows its configured native Button fallback or a quiet unavailable message, without an Activity button. The old `custom:harborline-page` with `presentation: security` still accepts its top-level `activity` configuration.
+The full Harborline suite already registers the timeline. With the standalone heading, use the separate Security Activity resource only if you want this action. The heading does not load the resource itself. If the timeline is missing, the action slot shows its configured native Button fallback or a quiet unavailable message, without an Activity button.
 
 ## Fixture checks
 
-Run `npm run build`, then `node tests/page-heading-browser.ts` with Playwright Chromium installed. This checks modeled native and custom children. For clock and legacy-tag parity, run `node scripts/package-card.ts` and `node tests/page-heading-clock-browser.ts`. The disposable Home Assistant job additionally follows the native dashboard tabs in desktop and phone layouts and stores fictional screenshots.
+Run `npm run build`, then `node tests/page-heading-browser.ts` with Playwright Chromium installed. This checks modeled native and custom children. For canonical clock and heading behavior, run `node scripts/package-card.ts` and `node tests/page-heading-clock-browser.ts`. The disposable Home Assistant job additionally follows the native dashboard tabs in desktop and phone layouts and stores fictional screenshots.
 
 For real native Home Assistant validation, use `HARBORLINE_DISPOSABLE_PROFILE=header npm run test:ha:disposable` or the **Standalone heading in Home Assistant** GitHub workflow. The runner requires a local Docker engine, creates a fresh synthetic HA, and registers only the standalone heading resource. It exercises native controls and fallback text over two differently named views with no optional resources loaded. The fixture uses an unsupported radar type only to verify a scoped “Radar unavailable” label beside an independent native forecast; it does not add or claim header support for the Radar Card.
 
@@ -78,7 +78,7 @@ Set `sections_style: even-gutters` on the shared heading only when that native S
 The heading can have a read-only inline strip without an extra dashboard card. Configure each item through the **Status items** visual editor or use YAML. Native Tile/Mushroom status slots can still be present alongside these readouts.
 
 ```yaml
-type: custom:harborline-page-heading
+type: custom:harborline-header
 title: Studio
 status_items:
   - entity: binary_sensor.studio_available

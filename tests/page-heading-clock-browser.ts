@@ -9,7 +9,7 @@ import type { Locator, Page, Route } from "playwright";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 
 const archive = unzipSync(
-  await readFile(process.argv[2] ?? "release/harborline-page-heading.zip"),
+  await readFile(process.argv[2] ?? "release/harborline-header.zip"),
 );
 const reference = process.env.HARBORLINE_CLOCK_BASELINE_DIST;
 const roots = {
@@ -81,9 +81,8 @@ const server = createServer(async (request, response) => {
 });
 
 const now = new Date("2026-12-21T07:04:56.250Z");
-const canonical = "harborline-page-heading";
+const canonical = "harborline-header";
 const legacy = "harborline-ui-live-heading";
-const variant = "harborline-page";
 const options = {
   greeting: true,
   eyebrow: "Fictional overview",
@@ -119,7 +118,7 @@ async function mount(page: Page, tag: string, clock = true) {
     async ({ tag, options, fixture, clock }) => {
       await customElements.whenDefined(tag);
       const element = document.createElement(tag) as LovelaceCard;
-      if (tag === "harborline-page-heading") {
+      if (tag === "harborline-header") {
         element.setConfig({
           title: "Home fallback",
           ...(clock ? { clock: options } : {}),
@@ -267,7 +266,7 @@ try {
       await page.waitForFunction(
         () =>
           document
-            .querySelector("harborline-page-heading")
+            .querySelector("harborline-header")
             ?.shadowRoot?.querySelector(".seconds")?.textContent === ":57",
       );
       await card.evaluate((el, hass) => {
@@ -298,7 +297,7 @@ try {
       await page.clock.setFixedTime(now);
       await page.goto(origin + "/heading/empty" + query);
       await page.evaluate(() =>
-        customElements.whenDefined("harborline-page-heading"),
+        customElements.whenDefined("harborline-header"),
       );
       assert.equal(
         await page.locator("header,h1").count(),
@@ -306,26 +305,24 @@ try {
         "No header without that view’s config",
       );
       await page.goto(origin + "/suite/home" + query);
-      const alias = await mount(page, legacy);
-      const compatibility = await inspect(alias);
+      await page.evaluate(() =>
+        customElements.whenDefined("harborline-header"),
+      );
       assert.deepEqual(
-        compatibility,
+        await page.evaluate(() => [
+          Boolean(customElements.get("harborline-ui-live-heading")),
+          Boolean(customElements.get("harborline-page-heading")),
+          Boolean(customElements.get("harborline-page")),
+        ]),
+        [false, false, false],
+        "Removed header types never register in the suite",
+      );
+      const suiteHeader = await mount(page, canonical);
+      assert.deepEqual(
+        await inspect(suiteHeader),
         actual,
-        "Shared content and layout still back the old Live Heading tag",
+        "Standalone and suite share identical header",
       );
-      assert.deepEqual(
-        (await inspect(await mount(page, variant))).content,
-        actual.content,
-        "The old presentation: home YAML remains compatible",
-      );
-      await alias.evaluate((el) =>
-        (el as LovelaceCard).setConfig({
-          title: "Legacy title",
-          greeting: false,
-        }),
-      );
-      assert.equal(await alias.locator("h1").textContent(), "Legacy title");
-      assert(await alias.locator(".sun-times").isHidden());
 
       if (reference) {
         await page.goto(origin + "/original/home" + query);
@@ -345,7 +342,7 @@ try {
         tokens,
         reference
           ? "original and shared parity"
-          : "standalone and compatibility",
+          : "standalone and suite parity",
       );
     }
 

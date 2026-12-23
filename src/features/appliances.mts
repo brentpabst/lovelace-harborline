@@ -1656,7 +1656,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     if (focus) open?.focus({ preventScroll: true });
   }
 }
-const tag = "harborline-appliance-cycle-card";
+const tag = "harborline-appliances";
 if (!customElements.get(tag)) {
   customElements.define(tag, HarborlineApplianceCycleCard);
 }

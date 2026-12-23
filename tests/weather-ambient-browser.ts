@@ -1,5 +1,6 @@
 /** Sample the painted condition strokes, not just the outer SVG's CSS box. */
 import assert from "node:assert/strict";
+import { checkWeatherConsolidation } from "./weather-consolidation-browser.ts";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parse } from "yaml";
@@ -57,6 +58,7 @@ export async function checkWeatherAmbientFixtures(
       } & Palette)
     : undefined;
   await checkWeatherFirstPaint(browser, url, artifacts);
+  await checkWeatherConsolidation(browser, url, artifacts);
   const failures: string[] = [];
   let passed = 0;
 
@@ -138,7 +140,7 @@ export async function checkWeatherAmbientFixtures(
     try {
       await page.goto(url.href);
       await page.waitForFunction(() =>
-        customElements.get("harborline-weather-feature"),
+        customElements.get("harborline-weather"),
       );
       await page.evaluate(
         ({ scenes, width, dark, palette }) => {
@@ -165,11 +167,11 @@ export async function checkWeatherAmbientFixtures(
             flags: { compact?: boolean; ambient_motion?: boolean } = {},
           ) {
             const node = document.createElement(
-              "harborline-weather-feature",
+              "harborline-weather",
             ) as LovelaceCard;
             node.setConfig({
               entity,
-              presentation,
+              show_attributes: presentation === "local",
               title:
                 presentation === "glimpse" ? "Home weather" : "Station weather",
               hide_forecast: true,
@@ -230,9 +232,9 @@ export async function checkWeatherAmbientFixtures(
         { scenes, width, dark, palette },
       );
       await page.waitForFunction(() =>
-        [...document.querySelectorAll("main harborline-weather-feature")].every(
+        [...document.querySelectorAll("main harborline-weather")].every(
           (outer) => {
-            const inner = outer.shadowRoot?.firstElementChild;
+            const inner = outer;
             return (
               inner?.shadowRoot?.querySelector("#content")?.childElementCount &&
               [
@@ -251,8 +253,7 @@ export async function checkWeatherAmbientFixtures(
             card: string;
             reason: string;
           }> = [];
-          const rootOf = (outer: Element) =>
-            outer.shadowRoot!.firstElementChild!.shadowRoot!;
+          const rootOf = (outer: Element) => outer.shadowRoot!;
           const viewOverflow =
             document.documentElement.scrollWidth > innerWidth;
           const overhang = (shape: SVGGraphicsElement, boundary: DOMRect) => {
@@ -412,11 +413,9 @@ export async function checkWeatherAmbientFixtures(
               (shape) => overhang(shape, pill.getBoundingClientRect()) <= 0.75,
             ) &&
             controls.every((root) => !root.querySelector(".atmosphere")) &&
-            controls[1].querySelector(".weather-condition")?.textContent &&
+            controls[1].querySelector(".wx-condition-name")?.textContent &&
             controls[2].querySelector(".wx-condition-name")?.textContent &&
-            controls[3].textContent?.includes(
-              "No current readings available.",
-            ) &&
+            controls[3].textContent?.includes("Conditions unavailable") &&
             controls[4].textContent?.includes("Conditions unavailable");
           return {
             viewOverflow,

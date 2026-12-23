@@ -7,37 +7,37 @@ const timeline = {
 
 export const securityDeviceEditorCases: DeviceEditorCase[] = [
   {
-    tag: "harborline-ui-security-alarm-panel",
+    tag: "harborline-security-alarm",
     group: "alarm",
     deviceField: "alarm_device",
   },
   {
-    tag: "harborline-ui-home-security",
+    tag: "harborline-security-summary",
     group: "alarm",
     deviceField: "alarm_device",
   },
   {
-    tag: "harborline-ui-home-security",
+    tag: "harborline-security-summary",
     group: "lock",
     rowPath: ["groups", "locks"],
   },
   {
-    tag: "harborline-ui-security-entry-points",
+    tag: "harborline-security-entry",
     group: "contact",
     rowPath: ["groups", "doors"],
   },
   {
-    tag: "harborline-ui-security-entry-points",
+    tag: "harborline-security-entry",
     group: "window",
     rowPath: ["groups", "windows"],
   },
   {
-    tag: "harborline-ui-security-entry-points",
+    tag: "harborline-security-entry",
     group: "garage",
     rowPath: ["groups", "doors"],
   },
   {
-    tag: "harborline-ui-security-entry-points",
+    tag: "harborline-security-entry",
     group: "lock",
     rowPath: ["groups", "locks"],
   },
@@ -53,7 +53,7 @@ export const securityDeviceEditorCases: DeviceEditorCase[] = [
     roleLabel: "Lock",
   },
   {
-    tag: "harborline-page-heading",
+    tag: "harborline-header",
     group: "lock",
     rowPath: ["slots", "actions", "sources"],
     roleLabel: "Lock",

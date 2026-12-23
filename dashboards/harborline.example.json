@@ -1,8 +1,8 @@
 {
   "bindings": {
     "observations": {
-      "type": "custom:harborline-weather-feature",
-      "presentation": "local",
+      "type": "custom:harborline-weather",
+      "show_rain_indicator": true,
       "entity": "weather.harborline_example_forecast",
       "nws": "sensor.harborline_example_alert_feed",
       "entities": {
@@ -18,7 +18,7 @@
       }
     },
     "wind": {
-      "type": "custom:harborline-weather-trend",
+      "type": "custom:harborline-weather-details",
       "presentation": "wind",
       "entities": {
         "temperature": "sensor.harborline_example_station_temperature",
@@ -33,7 +33,7 @@
       }
     },
     "washer": {
-      "type": "custom:harborline-appliance-cycle-card",
+      "type": "custom:harborline-appliances",
       "kind": "washer",
       "title": "Demo washer",
       "icon": "mdi:washing-machine",
@@ -55,7 +55,7 @@
             "type": "grid",
             "cards": [
               {
-                "type": "custom:harborline-page-heading",
+                "type": "custom:harborline-header",
                 "title": "Home",
                 "clock": {
                   "greeting": true,
@@ -67,7 +67,7 @@
                 }
               },
               {
-                "type": "custom:harborline-ui-home-weather-alert-banner",
+                "type": "custom:harborline-weather-alerts",
                 "nws": "sensor.harborline_example_alert_feed",
                 "entities": {
                   "temperature": "sensor.harborline_example_station_temperature",
@@ -92,7 +92,7 @@
                 ]
               },
               {
-                "type": "custom:harborline-ui-home-security",
+                "type": "custom:harborline-security-summary",
                 "title": "Security",
                 "responsive": true,
                 "read_only": true,
@@ -111,9 +111,8 @@
                 }
               },
               {
-                "type": "custom:harborline-weather-feature",
+                "type": "custom:harborline-weather",
                 "title": "Weather",
-                "presentation": "glimpse",
                 "responsive": true,
                 "details_path": "/lovelace-harborline/weather",
                 "entity": "weather.harborline_example_forecast",
@@ -135,9 +134,16 @@
                 }
               },
               {
-                "type": "custom:harborline-ui-home-assist",
-                "pipeline_id": "preferred",
-                "start_listening": false,
+                "type": "custom:harborline-card",
+                "variant": "pill",
+                "title": "Assist",
+                "details": "Open Home Assistant Assist",
+                "icon": "mdi:microphone",
+                "tap_action": {
+                  "action": "assist",
+                  "pipeline_id": "preferred",
+                  "start_listening": false
+                },
                 "grid_options": {
                   "columns": 6,
                   "rows": "auto"
@@ -150,20 +156,130 @@
                 ]
               },
               {
-                "type": "custom:harborline-ui-home-calendar",
+                "type": "custom:harborline-card",
+                "variant": "accent",
                 "title": "Demo calendar",
-                "days_to_show": 2,
-                "entities": [
-                  "calendar.harborline_example_events"
-                ],
+                "details": "Family calendar",
                 "whole_card_action": true,
+                "unavailable_text": "Calendar Card Pro unavailable",
+                "card": {
+                  "type": "custom:calendar-card-pro",
+                  "entities": [
+                    {
+                      "entity": "calendar.harborline_example_events"
+                    }
+                  ],
+                  "view": "list",
+                  "days_to_show": 3,
+                  "background_color": "transparent",
+                  "vertical_line_width": "0px",
+                  "today_indicator": false,
+                  "day_separator_width": "1px",
+                  "day_separator_color": "var(--divider-color)",
+                  "weekday_font_size": "12px",
+                  "day_font_size": "12px",
+                  "month_font_size": "12px",
+                  "event_font_size": "19px",
+                  "show_time": true,
+                  "show_location": true,
+                  "show_past_events": true,
+                  "past_event_opacity": 100,
+                  "show_labels": false,
+                  "show_description": false,
+                  "show_countdown": false,
+                  "show_now_indicator": false,
+                  "show_single_allday_time": true,
+                  "show_multiday_allday_time": true,
+                  "split_multiday_events": false,
+                  "toolbar": {
+                    "show": false
+                  },
+                  "tap_action": {
+                    "action": "none"
+                  },
+                  "hold_action": {
+                    "action": "none"
+                  },
+                  "event_tap_action": {
+                    "action": "none"
+                  },
+                  "event_hold_action": {
+                    "action": "none"
+                  },
+                  "allow_event_edit": false,
+                  "allow_event_delete": false,
+                  "open_links": false,
+                  "title_max_lines": 1,
+                  "list": {
+                    "date_vertical_alignment": "top",
+                    "compact_events_to_show": 3
+                  }
+                },
+                "drawer": {
+                  "id": "demo-calendar",
+                  "title": "Demo calendar",
+                  "trigger_label": "View calendar",
+                  "unavailable_text": "Calendar Card Pro unavailable",
+                  "card": {
+                    "type": "custom:calendar-card-pro",
+                    "entities": [
+                      {
+                        "entity": "calendar.harborline_example_events"
+                      }
+                    ],
+                    "view": "list",
+                    "days_to_show": 7,
+                    "background_color": "transparent",
+                    "vertical_line_width": "0px",
+                    "today_indicator": false,
+                    "day_separator_width": "1px",
+                    "day_separator_color": "var(--divider-color)",
+                    "weekday_font_size": "12px",
+                    "day_font_size": "12px",
+                    "month_font_size": "12px",
+                    "event_font_size": "19px",
+                    "show_time": true,
+                    "show_location": true,
+                    "show_past_events": true,
+                    "past_event_opacity": 100,
+                    "show_labels": false,
+                    "show_description": false,
+                    "show_countdown": false,
+                    "show_now_indicator": false,
+                    "show_single_allday_time": true,
+                    "show_multiday_allday_time": true,
+                    "split_multiday_events": false,
+                    "toolbar": {
+                      "show": false
+                    },
+                    "tap_action": {
+                      "action": "none"
+                    },
+                    "hold_action": {
+                      "action": "none"
+                    },
+                    "event_tap_action": {
+                      "action": "none"
+                    },
+                    "event_hold_action": {
+                      "action": "none"
+                    },
+                    "allow_event_edit": false,
+                    "allow_event_delete": false,
+                    "open_links": false,
+                    "title_max_lines": 0,
+                    "list": {
+                      "date_vertical_alignment": "top"
+                    }
+                  }
+                },
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"
                 }
               },
               {
-                "type": "custom:harborline-ui-home-desktop-climate",
+                "type": "custom:harborline-climate",
                 "title": "Demo climate",
                 "zones": [
                   {
@@ -183,7 +299,7 @@
                 ]
               },
               {
-                "type": "custom:harborline-hockey-feature",
+                "type": "custom:harborline-team-scoreboard",
                 "presentation": "auto",
                 "title": "Demo game",
                 "entity": "sensor.harborline_example_scoreboard",
@@ -206,7 +322,7 @@
             "type": "grid",
             "cards": [
               {
-                "type": "custom:harborline-page-heading",
+                "type": "custom:harborline-header",
                 "title": "Security",
                 "slots": {
                   "actions": {
@@ -226,7 +342,7 @@
                 }
               },
               {
-                "type": "custom:harborline-ui-security-alarm-panel",
+                "type": "custom:harborline-security-alarm",
                 "alarm": "alarm_control_panel.harborline_example_panel",
                 "groups": {
                   "doors": [
@@ -243,7 +359,7 @@
                 }
               },
               {
-                "type": "custom:harborline-ui-security-entry-points",
+                "type": "custom:harborline-security-entry",
                 "groups": {
                   "doors": [
                     {
@@ -283,7 +399,7 @@
             "type": "grid",
             "cards": [
               {
-                "type": "custom:harborline-page-heading",
+                "type": "custom:harborline-header",
                 "title": "Weather",
                 "sections_style": "even-gutters",
                 "slots": {
@@ -319,7 +435,7 @@
                 }
               },
               {
-                "type": "custom:harborline-ui-station-forecast",
+                "type": "custom:harborline-weather-forecast",
                 "entity": "weather.harborline_example_forecast",
                 "period": "hourly",
                 "grid_options": {
@@ -328,7 +444,7 @@
                 }
               },
               {
-                "type": "custom:harborline-ui-station-forecast",
+                "type": "custom:harborline-weather-forecast",
                 "entity": "weather.harborline_example_forecast",
                 "period": "daily",
                 "grid_options": {
@@ -337,7 +453,7 @@
                 }
               },
               {
-                "type": "custom:harborline-ui-station-rain",
+                "type": "custom:harborline-weather-rain",
                 "entities": {
                   "temperature": "sensor.harborline_example_station_temperature",
                   "dew_point": "sensor.harborline_example_station_dew_point",
@@ -355,7 +471,7 @@
                 }
               },
               {
-                "type": "custom:harborline-weather-trend",
+                "type": "custom:harborline-weather-details",
                 "presentation": "sky",
                 "entities": {
                   "temperature": "sensor.harborline_example_station_temperature",
@@ -374,7 +490,7 @@
                 }
               },
               {
-                "type": "custom:harborline-ui-station-history",
+                "type": "custom:harborline-weather-history",
                 "entities": {
                   "temperature": "sensor.harborline_example_station_temperature",
                   "dew_point": "sensor.harborline_example_station_dew_point",
@@ -392,9 +508,16 @@
                 }
               },
               {
-                "type": "custom:harborline-ui-station-camera",
+                "type": "custom:harborline-card",
                 "title": "Optional demo station camera",
-                "entity": "camera.harborline_example_optional",
+                "content_inset": "full-bleed",
+                "card": {
+                  "type": "picture-entity",
+                  "entity": "camera.harborline_example_optional",
+                  "camera_view": "live",
+                  "show_name": false,
+                  "show_state": false
+                },
                 "grid_options": {
                   "columns": "full",
                   "rows": "auto"
@@ -414,7 +537,7 @@
             "type": "grid",
             "cards": [
               {
-                "type": "custom:harborline-page-heading",
+                "type": "custom:harborline-header",
                 "title": "Appliances",
                 "grid_options": {
                   "columns": "full",
@@ -429,7 +552,7 @@
                 }
               },
               {
-                "type": "custom:harborline-appliance-cycle-card",
+                "type": "custom:harborline-appliances",
                 "kind": "dryer",
                 "title": "Demo dryer",
                 "icon": "mdi:tumble-dryer",
@@ -441,7 +564,7 @@
                 }
               },
               {
-                "type": "custom:harborline-appliance-cycle-card",
+                "type": "custom:harborline-appliances",
                 "kind": "dishwasher",
                 "title": "Demo dishwasher",
                 "icon": "mdi:dishwasher",

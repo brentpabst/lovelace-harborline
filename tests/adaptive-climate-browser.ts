@@ -23,7 +23,7 @@ export async function checkAdaptiveClimate(
       );
       await page.goto(url.href);
       await page.evaluate(async (dark) => {
-        const tag = "harborline-ui-home-desktop-climate";
+        const tag = "harborline-climate";
         await customElements.whenDefined(tag);
         const card = document.createElement(tag) as LovelaceCard;
         card.style.display = "block";
@@ -69,11 +69,11 @@ export async function checkAdaptiveClimate(
         card.hass = hass;
         document.querySelector("main")?.append(card);
       }, dark);
-      const card = page.locator("harborline-ui-home-desktop-climate");
+      const card = page.locator("harborline-climate");
       await card.locator(".desk-climate-zone").first().waitFor();
       await page.waitForFunction(() => {
         const card = document.querySelector(
-          "harborline-ui-home-desktop-climate",
+          "harborline-climate",
         );
         return Array.from(
           card?.shadowRoot?.querySelectorAll("link[rel=stylesheet]") ?? [],

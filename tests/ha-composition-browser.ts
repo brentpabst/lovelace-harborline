@@ -22,7 +22,7 @@ async function assertPresentation(card: Locator, full: string) {
   const width = await card.evaluate((element) => {
     const rendered =
       element.shadowRoot?.querySelector(
-        "harborline-ui-home-weather, harborline-ui-home-team-scoreboard",
+        "harborline-weather, harborline-ui-home-team-scoreboard",
       ) ?? element;
     return rendered.clientWidth;
   });
@@ -148,7 +148,7 @@ export async function checkNativeComposition(
         );
       }, preference);
     }
-    await one(page, "harborline-page-heading");
+    await one(page, "harborline-header");
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
@@ -164,9 +164,9 @@ export async function checkNativeComposition(
 
   await visit("fixture-home-rail");
   const calendar = await one(page, "harborline-ui-home-calendar");
-  const climate = await one(page, "harborline-ui-home-desktop-climate");
-  const current = await one(page, "harborline-weather-feature");
-  const security = await one(page, "harborline-ui-home-security");
+  const climate = await one(page, "harborline-climate");
+  const current = await one(page, "harborline-weather");
+  const security = await one(page, "harborline-security-summary");
   const hockey = await one(page, "harborline-hockey-feature");
   await assertPresentation(current, ".card.weather");
   await assertPresentation(security, ".card.security");
@@ -195,8 +195,8 @@ export async function checkNativeComposition(
 
   await visit("fixture-home-paired");
   const paired = await Promise.all([
-    one(page, "harborline-ui-home-security"),
-    one(page, "harborline-weather-feature"),
+    one(page, "harborline-security-summary"),
+    one(page, "harborline-weather"),
     one(page, "harborline-hockey-feature"),
     one(page, "harborline-ui-home-assist"),
   ]);
@@ -225,17 +225,17 @@ export async function checkNativeComposition(
   await capture("home-paired");
 
   await visit("fixture-weather-grid");
-  const station = await one(page, "harborline-weather-feature");
+  const station = await one(page, "harborline-weather");
   const radar = await one(page, "hui-markdown-card");
   const camera = await one(page, "harborline-ui-station-camera");
-  const forecasts = page.locator("harborline-ui-station-forecast");
+  const forecasts = page.locator("harborline-weather-forecast");
   await forecasts.first().waitFor();
   assert.equal(await forecasts.count(), 2, "One hourly and one daily forecast");
-  const trends = page.locator("harborline-weather-trend");
+  const trends = page.locator("harborline-weather-details");
   await trends.first().waitFor();
   assert.equal(await trends.count(), 2, "One wind and one sky dataset");
-  const rain = await one(page, "harborline-ui-station-rain");
-  const history = await one(page, "harborline-ui-station-history");
+  const rain = await one(page, "harborline-weather-rain");
+  const history = await one(page, "harborline-weather-history");
   const weatherBoxes = await Promise.all(
     [
       station,
@@ -271,7 +271,7 @@ export async function checkNativeComposition(
   await capture("weather");
 
   await visit("fixture-appliances-grid");
-  const appliances = page.locator("harborline-appliance-cycle-card");
+  const appliances = page.locator("harborline-appliances");
   await appliances.first().waitFor();
   assert.equal(await appliances.count(), 3);
   const applianceBoxes = await Promise.all(

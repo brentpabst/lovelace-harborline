@@ -324,24 +324,3 @@ export class HarborlineCard extends HTMLElement {
   }
 }
 
-export function registerStandardHomeCard(
-  key: string,
-  card: CustomElementConstructor & { getStubConfig?: () => object },
-  name: string,
-  description: string,
-) {
-  const type = "harborline-ui-home-" + key;
-  if (!customElements.get(type)) {
-    card.getStubConfig ??= () => ({});
-    customElements.define(type, card);
-  }
-  window.customCards ??= [];
-  if (!window.customCards.some((item) => item.type === type)) {
-    window.customCards.push({
-      type,
-      name: "Navy Home · " + name,
-      description,
-      preview: true,
-    });
-  }
-}

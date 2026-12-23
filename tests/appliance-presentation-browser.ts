@@ -62,7 +62,7 @@ export async function checkAppliancePresentation(
       themed ? "harborline" : "stock",
       scheme,
     ].join("-");
-    const tag = "harborline-appliance-cycle-card";
+    const tag = "harborline-appliances";
     const dark = scheme === "dark";
     const stock = {
       "primary-text-color": dark ? "#eee" : "#181818",

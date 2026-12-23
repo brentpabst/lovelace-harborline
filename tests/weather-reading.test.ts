@@ -105,7 +105,10 @@ const dependencies = {
 };
 const Overview = createCurrentWeather(FixtureCard, dependencies);
 registerStationCards({ ...dependencies, Weather: Overview });
-const Wind = registry.get("harborline-weather-trend") as unknown as {
+const Current = registry.get("harborline-weather") as unknown as {
+  prototype: { render(): string };
+};
+const Wind = registry.get("harborline-weather-details") as unknown as {
   prototype: { render(): string };
 };
 
@@ -240,7 +243,7 @@ test("daily Max Gust uses the largest actual observation today without rounding 
 
 test("local station metric icons are opt-in without duplicating or changing readings", () => {
   const fixture = new FixtureCard("0");
-  const Local = registry.get("harborline-ui-station-local") as unknown as {
+  const Local = registry.get("harborline-weather") as unknown as {
     prototype: { render(): string };
     getConfigForm(): ReturnType<
       typeof import("../src/ui/editor-schema.mjs").form
@@ -304,4 +307,40 @@ test("local station metric icons are opt-in without duplicating or changing read
     local.states = { ...states, [humidity]: { state: "unavailable" } };
     assert.match(local.render(), /<span>Humidity<\/span><strong>—<\/strong>/);
   }
+});
+
+test("canonical local conditions show wind and default attributes but opt in to rain status", () => {
+  const fixture = new FixtureCard("9", "mph");
+  const card = Object.assign(Object.create(Current.prototype), fixture, {
+    cfg: { ...fixture.cfg, ambient_motion: false },
+  });
+  card.cachedOutlook = () => ({ text: "Clear tomorrow" });
+  card.binaryId = (key: string) => (key === "is_raining" ? "raining" : null);
+  const state = card.state.bind(card);
+  card.state = (id: string) => (id === "raining" ? "off" : state(id));
+  const markup = card.render();
+  assert.match(markup, /Wind.*9\.0 mph W/);
+  assert.match(markup, /Humidity/);
+  assert.match(markup, /What Changes Next.*Clear tomorrow/);
+  assert.doesNotMatch(markup, /Dry at station/);
+  for (let i = 0; i < 8; i++) {
+    card.cfg = {
+      ...card.cfg,
+      show_outlook: Boolean(i & 1),
+      show_attributes: Boolean(i & 2),
+      show_rain_indicator: Boolean(i & 4),
+    };
+    const output = card.render();
+    assert.equal(output.includes("What Changes Next"), Boolean(i & 1));
+    assert.equal(output.includes("Humidity"), Boolean(i & 2));
+    assert.equal(output.includes("Dry at station"), Boolean(i & 4));
+    assert.equal(output.match(/class="wx-conditions"/g)?.length, 1);
+  }
+  card.homeStatusPill = () => '<div class="home-status-pill">Weather</div>';
+  card.compact = true;
+  assert.match(card.render(), /home-status-pill/);
+  assert.doesNotMatch(card.render(), /wx-conditions/);
+  card.compact = false;
+  assert.match(card.render(), /wx-conditions/);
+  assert.doesNotMatch(card.render(), /home-status-pill/);
 });

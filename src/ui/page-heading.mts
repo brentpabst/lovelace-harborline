@@ -419,17 +419,15 @@ class HarborlinePageHeading extends PageHeadingSurface {
   }
 }
 
-if (!customElements.get("harborline-page-heading")) {
-  customElements.define("harborline-page-heading", HarborlinePageHeading);
+if (!customElements.get("harborline-header")) {
+  customElements.define("harborline-header", HarborlinePageHeading);
 }
 
 window.customCards ??= [];
-if (
-  !window.customCards.some(({ type }) => type === "harborline-page-heading")
-) {
+if (!window.customCards.some(({ type }) => type === "harborline-header")) {
   window.customCards.push({
-    type: "harborline-page-heading",
-    name: "Harborline Page Heading",
+    type: "harborline-header",
+    name: "Harborline Header",
     description: "A reusable heading with optional YAML-configured controls.",
     preview: true,
   });

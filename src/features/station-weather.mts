@@ -16,10 +16,6 @@ import {
 import { choiceButton, renderCardShell } from "../ui/chrome.mjs";
 import { isCalmWind, weatherNumber as n } from "../weather-reading.mjs";
 import {
-  describeDeviceRoles,
-  resolveDeviceRoles,
-} from "../device-entities.mjs";
-import {
   stationBindings,
   stationEditorOptions,
   currentWeatherRoleKeys,
@@ -53,24 +49,14 @@ type StationDependencies = {
 };
 // Independently reusable cards for a Home Assistant Sections weather view.
 export type StationCardTag =
-  | "harborline-ui-station-heading"
-  | "harborline-ui-station-local"
-  | "harborline-ui-station-rain"
-  | "harborline-ui-station-history"
-  | "harborline-ui-station-camera"
-  | "harborline-ui-station-forecast"
-  | "harborline-weather-trend";
+  | "harborline-weather"
+  | "harborline-weather-rain"
+  | "harborline-weather-history"
+  | "harborline-weather-forecast"
+  | "harborline-weather-details";
 
 export function registerStationCards(
-  {
-    Base,
-    Weather,
-    html,
-    localDate,
-    entityId,
-    syncSectionStyles,
-    clearSectionStyles,
-  }: StationDependencies,
+  { Base, Weather, html, localDate }: StationDependencies,
   only?: StationCardTag,
 ) {
   const words = (input) =>
@@ -501,6 +487,7 @@ export function registerStationCards(
       station_device: "Weather station device",
       station_status_device: "Separate station status device (optional)",
       station_entity: "Legacy station anchor (optional)",
+      presentation: "Details type",
     });
   const windRoles = [
     "wind_speed",
@@ -682,79 +669,6 @@ export function registerStationCards(
     }
     chartReadout() {
       return cursorGuide;
-    }
-  }
-  class StationHeader extends StationCard {
-    static extraStylesheets = ["styles/cards/page-heading-type.css"];
-
-    static getConfigForm() {
-      return stationForm([
-        ...stationFields(["battery", "voltage"], ["data_available"]),
-        text("eyebrow"),
-        text("location"),
-        flag("show_voltage"),
-      ]);
-    }
-    static getDeviceEditorOptions() {
-      return stationEditorOptions(["battery", "voltage"], ["data_available"]);
-    }
-
-    connectedCallback() {
-      super.connectedCallback();
-      syncSectionStyles(this);
-    }
-    disconnectedCallback() {
-      clearSectionStyles(this);
-    }
-    setConfig(config) {
-      super.setConfig(config);
-      syncSectionStyles(this);
-    }
-    render() {
-      const on = binary(this, "data_available"),
-        battery = number(this, "battery");
-      return (
-        '<header class="wx-page-title" data-harborline-page-heading><div>' +
-        (this.cfg.eyebrow
-          ? '<p class="eyebrow">' + html(this.cfg.eyebrow) + "</p>"
-          : "") +
-        "<h1>" +
-        html(this.cfg.title ?? "Weather") +
-        "</h1>" +
-        (this.cfg.location
-          ? '<span class="wx-location">' +
-            mdi("map-marker-outline") +
-            html(this.cfg.location) +
-            "</span>"
-          : "") +
-        "</div><aside>" +
-        (on
-          ? '<span class="wx-station-status ' +
-            (on === "on" ? "good" : "warn") +
-            '"><i></i>' +
-            html(
-              on === "on"
-                ? "Station online"
-                : on === "off"
-                  ? "Station offline"
-                  : "Station status unavailable",
-            ) +
-            "</span>"
-          : "") +
-        (battery === null
-          ? ""
-          : "<span>" +
-            mdi("battery") +
-            html(
-              this.cfg.show_voltage === true
-                ? measure(this, "battery", 0) +
-                    " battery · " +
-                    measure(this, "voltage", 2)
-                : measure(this, "battery", 0) + " battery",
-            ) +
-            "</span>") +
-        "</aside></header>"
-      );
     }
   }
   const compass = (bearing) => {
@@ -1068,7 +982,7 @@ export function registerStationCards(
         "</div>",
     );
   }
-  class StationTrend extends MiniTrend {
+  class WeatherDetails extends MiniTrend {
     static getStubConfig() {
       return { presentation: "wind" };
     }
@@ -1079,7 +993,7 @@ export function registerStationCards(
           "presentation",
           [
             { value: "wind", label: "Wind" },
-            { value: "sky", label: "Sky and sunlight" },
+            { value: "sky", label: "Sky & Sunlight" },
           ],
           true,
         ),
@@ -1095,192 +1009,13 @@ export function registerStationCards(
 
     setConfig(c) {
       if (!["wind", "sky"].includes(c?.presentation))
-        throw Error("Select wind or sky for the station trend.");
+        throw Error("Select Wind or Sky & Sunlight for Weather Details.");
       super.setConfig(c);
     }
     render() {
       return this.cfg?.presentation === "sky"
         ? renderSkyStation.call(this)
         : renderWindStation.call(this);
-    }
-  }
-  class CameraStation extends StationCard {
-    static getConfigForm() {
-      return form(
-        [
-          device("device", [{ domain: "camera" }]),
-          text("title"),
-          section(
-            "advanced",
-            "Advanced camera assignment",
-            [entity("entity", ["camera"])],
-            true,
-          ),
-        ],
-        { device: "Camera device", entity: "Override camera entity" },
-      );
-    }
-    static getDeviceEditorOptions() {
-      return {
-        describe: (config, hass) =>
-          config.device
-            ? describeDeviceRoles(hass, {
-                device: config.device,
-                roles: { camera: { domains: ["camera"] } },
-                overrides: { camera: config.entity },
-              })
-            : [],
-      };
-    }
-
-    constructor() {
-      super();
-      this.mountVersion = 0;
-    }
-    cameraEntity() {
-      return (
-        resolveDeviceRoles(this.hass, {
-          device: this.cfg?.device,
-          roles: { camera: { domains: ["camera"] } },
-          overrides: { camera: this.cfg?.entity },
-        }).camera ?? null
-      );
-    }
-    syncCamera() {
-      const next = this.cameraEntity();
-      if (this.cameraBinding === next) return;
-      this.cameraBinding = next;
-      this.player?.remove();
-      this.player = null;
-      this.mounting = false;
-      ++this.mountVersion;
-    }
-    setConfig(c) {
-      super.setConfig(c);
-      void this.mountCamera();
-    }
-    set hass(h) {
-      super.hass = h;
-      if (this.player) this.player.hass = h;
-    }
-    get hass() {
-      return super.hass;
-    }
-    update() {
-      this.syncCamera();
-      super.update();
-      // On phone widths the shared paint gate can create the mount after connection.
-      const target = this.cameraMount();
-      this.observeMount(target);
-      if (target && (!this.player || this.player.parentNode !== target))
-        void this.mountCamera();
-    }
-    connectedCallback() {
-      this.sizeObserver ??= new ResizeObserver(() => this.resizePlayer());
-      super.connectedCallback();
-      // The desktop mount can already exist from a pre-connection render.
-      if (this.mountTarget) this.sizeObserver.observe(this.mountTarget);
-      void this.mountCamera();
-    }
-    disconnectedCallback() {
-      this.sizeObserver?.disconnect();
-      this.mountTarget = null;
-      this.player?.remove();
-      this.player = null;
-      this.mounting = false;
-      ++this.mountVersion;
-    }
-    cameraMount(): HTMLElement | null {
-      const target = this.content?.querySelector(".wx-camera-mount");
-      return target instanceof HTMLElement ? target : null;
-    }
-    observeMount(target: HTMLElement | null) {
-      if (this.mountTarget === target) return;
-      if (this.mountTarget) this.sizeObserver?.unobserve(this.mountTarget);
-      this.mountTarget = target;
-      if (target) this.sizeObserver?.observe(target);
-    }
-    ratio() {
-      // The Lovelace host can be briefly collapsed while Sections lays it out.
-      // The actual full-bleed slot owns the player's native ratio and resize.
-      const { clientWidth: w = 0, clientHeight: h = 0 } =
-        this.mountTarget ?? {};
-      return w > 1 && h > 1 ? w + ":" + h : "16:9";
-    }
-    nativeConfig(ratio) {
-      return {
-        type: "picture-entity",
-        entity: this.cameraEntity(),
-        camera_view: "live",
-        show_state: false,
-        show_name: false,
-        aspect_ratio: ratio,
-        fit_mode: "cover",
-        tap_action: { action: "more-info" },
-      };
-    }
-    resizePlayer() {
-      if (!this.player) return;
-      const ratio = this.ratio();
-      if (this.lastRatio === ratio) return;
-      this.lastRatio = ratio;
-      // Native build can return an error-card placeholder without a setConfig method.
-      if (typeof this.player.setConfig === "function")
-        this.player.setConfig(this.nativeConfig(ratio));
-    }
-    async mountCamera() {
-      const target = this.cameraMount(),
-        id = this.cameraEntity();
-      if (!this.isConnected || !target) return;
-      this.observeMount(target);
-      if (!entityId(id, "camera")) {
-        target.textContent =
-          "Choose a camera device or override the camera entity.";
-        return;
-      }
-      if (this.player) {
-        if (this.player.parentNode !== target)
-          target.replaceChildren(this.player);
-        return;
-      }
-      if (this.mounting) return;
-      this.mounting = true;
-      const version = this.mountVersion;
-      try {
-        const helpers = await (
-          window as unknown as Window & {
-            loadCardHelpers(): Promise<{
-              createCardElement(
-                config: object,
-              ): HTMLElement & { hass?: unknown };
-            }>;
-          }
-        ).loadCardHelpers();
-        if (version !== this.mountVersion || !this.isConnected) return;
-        const ratio = this.ratio();
-        this.lastRatio = ratio;
-        const player = helpers.createCardElement(this.nativeConfig(ratio));
-        player.hass = this.hass;
-        this.player = player;
-        this.cameraMount()?.replaceChildren(player);
-      } catch {
-        const placeholder = this.cameraMount();
-        if (version === this.mountVersion && placeholder)
-          placeholder.textContent = "Camera preview unavailable.";
-      } finally {
-        if (version === this.mountVersion) this.mounting = false;
-      }
-    }
-    render() {
-      return renderCardShell(
-        {
-          className: "wx-media-bleed wx-camera-panel",
-          label: this.cfg?.title ?? "Skycam",
-          variant: "media",
-          inset: "full-bleed",
-        },
-        '<div class="wx-camera-mount" data-harborline-stop-surface></div>',
-      );
     }
   }
   class LocalConditions extends Weather {
@@ -1325,10 +1060,9 @@ export function registerStationCards(
             : editor.computeHelper(field),
       };
     }
-    render() {
+    card(w, dialog = false) {
       if (!this.cfg) return "";
-      const w = this.weatherData(),
-        offline = !this.stationOnline();
+      const offline = !this.stationOnline();
       const tempUnit = w.temp.unit;
       const temperature =
         offline || w.temp.value === null ? "—" : this.format(w.temp.value);
@@ -1341,23 +1075,66 @@ export function registerStationCards(
               ? "Dry at station"
               : "";
       const state = w.rawCondition,
-        ambient = this.ambient(w);
+        ambient = dialog ? null : this.ambient(w);
       const showMetricIcons = this.cfg.show_metric_icons === true;
       const p = measure(this, "sea_level_pressure", 2),
         trend = words(value(this, "pressure_trend")?.state);
-      const extended = this.cachedOutlook(true)?.text || this.dailySynopsis(w);
-      const outlook = extended
-        ? '<aside class="wx-outlook wx-extended" aria-label="Extended outlook"><div><span class="eyebrow">Extended outlook</span><br><strong>' +
-          html(extended) +
-          "</strong></div></aside>"
-        : "";
-      return shell(
-        this,
-        this.cfg.title ?? "Current Weather",
-        "",
-        this.alertMarkup(w) +
-          '<div class="wx-conditions"' +
-          (ambient ? ' data-ambient-key="' + html(ambient.key) + '"' : "") +
+      const short = this.cachedOutlook()?.text || this.outlook(w)?.text;
+      const extended =
+        this.cachedOutlook(true)?.text ||
+        [short?.trim().replace(/([^.!?])$/, "$1."), this.dailySynopsis(w)]
+          .filter(Boolean)
+          .join(" ");
+      const outlook =
+        !dialog && this.cfg.show_outlook !== false && extended
+          ? '<aside class="wx-outlook wx-extended" aria-label="What Changes Next"><div><span class="eyebrow">What Changes Next:</span> <strong>' +
+            html(extended) +
+            "</strong></div></aside>"
+          : "";
+      const calm = isCalmWind(w.wind.value, w.wind.unit);
+      const wind =
+        w.wind.value === null
+          ? "—"
+          : calm
+            ? "Calm"
+            : [
+                this.format(w.wind.value) +
+                  (w.wind.unit ? " " + w.wind.unit : ""),
+                w.direction,
+              ]
+                .filter(Boolean)
+                .join(" ");
+      const high = n(w.daily?.temperature),
+        low = n(w.daily?.templow);
+      const extrema = [
+        high === null ? "" : "H " + this.format(high, 0) + "°",
+        low === null ? "" : "L " + this.format(low, 0) + "°",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      const title = this.cfg.title ?? "Current Weather";
+      const header = this.cardHeader({
+        title: this.cfg.show_heading === false && !dialog ? null : title,
+        kind: "eyebrow",
+        action: dialog ? null : "weather",
+        actionLabel: this.detailsPath
+          ? "Open Weather dashboard"
+          : "Weather details",
+        popup: !this.detailsPath,
+      });
+      return renderCardShell(
+        {
+          className:
+            "card wx-panel wx-hero weather" +
+            (dialog ? " weather-in-dialog" : ambient ? " weather-ambient" : ""),
+          label: title,
+          header,
+          activation:
+            !dialog && this.cfg.whole_card_action === true ? "card" : "button",
+          leading: this.alertMarkup(w),
+          data: ambient ? { "data-ambient-key": ambient.key } : undefined,
+        },
+        '<div class="wx-conditions"' +
           '><div class="wx-conditions-main"><p class="wx-main-temp">' +
           html(temperature) +
           (temperature === "—" || !tempUnit
@@ -1382,35 +1159,72 @@ export function registerStationCards(
                     w.apparent.unit,
                 ) +
                 "</p>") +
-          (realized && !offline
+          (this.cfg.show_rain_indicator === true && realized && !offline
             ? '<p class="wx-chip">' + html(realized) + "</p>"
+            : "") +
+          (extrema
+            ? '<p class="wx-condition-range" aria-label="Forecast high and low">' +
+              html(extrema) +
+              "</p>"
+            : "") +
+          '<p class="wx-condition-wind" aria-label="' +
+          html(calm ? "Wind: calm" : "Wind " + wind) +
+          '">' +
+          html("Wind · " + wind) +
+          "</p>" +
+          (w.todayRain.value >= 0.005
+            ? '<p class="micro">' +
+              html(
+                this.format(w.todayRain.value, 2) +
+                  " " +
+                  w.todayRain.unit +
+                  " rain today",
+              ) +
+              "</p>"
+            : "") +
+          (w.rain.value > 0
+            ? '<p class="micro">' +
+              html(
+                this.format(w.rain.value, w.rain.value < 0.01 ? 3 : 2) +
+                  " " +
+                  w.rain.unit +
+                  " " +
+                  (w.rainLabel || "Rain rate"),
+              ) +
+              "</p>"
             : "") +
           "</div>" +
           (ambient
             ? '<div class="wx-hero-visual">' + ambient.backdrop + "</div>"
             : "") +
-          '<div class="wx-condition-data">' +
-          decorate(
-            "Humidity",
-            offline ? "—" : measure(this, "humidity", 0),
-            showMetricIcons ? "water-percent" : "",
-          ) +
-          decorate(
-            "Dew point",
-            offline ? "—" : measure(this, "dew_point", 0),
-            showMetricIcons ? "water-outline" : "",
-          ) +
-          decorate(
-            "Sea-level pressure",
-            offline
-              ? "—"
-              : p +
-                  (trend === "rising" ? " ↑" : trend === "falling" ? " ↓" : ""),
-            showMetricIcons ? "gauge" : "",
-          ) +
-          "</div></div>" +
+          (this.cfg.show_attributes !== false
+            ? '<div class="wx-condition-data">' +
+              decorate(
+                "Humidity",
+                offline ? "—" : measure(this, "humidity", 0),
+                showMetricIcons ? "water-percent" : "",
+              ) +
+              decorate(
+                "Dew point",
+                offline ? "—" : measure(this, "dew_point", 0),
+                showMetricIcons ? "water-outline" : "",
+              ) +
+              decorate(
+                "Sea-level pressure",
+                offline
+                  ? "—"
+                  : p +
+                      (trend === "rising"
+                        ? " ↑"
+                        : trend === "falling"
+                          ? " ↓"
+                          : ""),
+                showMetricIcons ? "gauge" : "",
+              ) +
+              "</div>"
+            : "") +
+          "</div>" +
           outlook,
-        "wx-hero",
       );
     }
   }
@@ -1710,43 +1524,31 @@ export function registerStationCards(
   }
   const cards: [StationCardTag, unknown, string, string][] = [
     [
-      "harborline-weather-trend",
-      StationTrend,
-      "Station trend",
-      "Wind and sunlight presentations of one station trend.",
+      "harborline-weather-details",
+      WeatherDetails,
+      "Details",
+      "Choose Wind or Sky & Sunlight for station details.",
     ],
     [
-      "harborline-ui-station-heading",
-      StationHeader,
-      "Weather page heading",
-      "Weather heading with optional station health, location, and battery.",
-    ],
-    [
-      "harborline-ui-station-local",
+      "harborline-weather",
       LocalConditions,
-      "Local conditions",
-      "Local temperature, station observations, and current conditions.",
+      "Current Weather",
+      "Current conditions, wind, station observations and outlook.",
     ],
     [
-      "harborline-ui-station-rain",
+      "harborline-weather-rain",
       RainStation,
       "Station rain & lightning",
       "Rain totals, current rain intensity, and local lightning readings.",
     ],
     [
-      "harborline-ui-station-history",
+      "harborline-weather-history",
       History,
       "Station history",
       "Historical station readings with selectable measurement and time range.",
     ],
     [
-      "harborline-ui-station-camera",
-      CameraStation,
-      "Sky camera",
-      "Read-only preview of a selected Home Assistant camera.",
-    ],
-    [
-      "harborline-ui-station-forecast",
+      "harborline-weather-forecast",
       Forecast,
       "Forecast strip",
       "Weather forecast with hourly or daily presentation.",
@@ -1762,7 +1564,7 @@ export function registerStationCards(
         type: tag,
         name: "Harborline Weather · " + name,
         description,
-        preview: tag !== "harborline-ui-station-camera",
+        preview: true,
       });
     }
   }

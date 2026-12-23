@@ -20,7 +20,7 @@ Object.defineProperties(globalThis, {
 const built = (path: string) =>
   new URL("../dist/" + path, import.meta.url).href;
 
-test("Weather can declare its existing elements without Home registration or registry waits", async () => {
+test("Weather can declare its canonical elements without Home registration or registry waits", async () => {
   await import(built("ui/lovelace-card.mjs"));
   assert.equal(
     registry.size,
@@ -34,14 +34,16 @@ test("Weather can declare its existing elements without Home registration or reg
   registerWeatherFamily();
 
   for (const name of [
-    "harborline-ui-home-weather",
-    "harborline-ui-home-weather-alert-banner",
-    "harborline-weather-trend",
-    "harborline-ui-station-forecast",
-    "harborline-ui-station-local",
+    "harborline-weather",
+    "harborline-weather-alerts",
+    "harborline-weather-details",
+    "harborline-weather-forecast",
+    "harborline-weather-rain",
+    "harborline-weather-history",
   ])
     assert(registry.has(name), "Missing Weather tag: " + name);
 
+  assert.equal(registry.size, 6);
   assert(!registry.has("harborline-ui-home-team-tracker"));
   assert(!registry.has("harborline-ui-home-calendar"));
   const entries = [...registry];

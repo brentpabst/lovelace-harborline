@@ -8,7 +8,7 @@ export async function verifyNativePicker(page: Page, dashboardUrl: string) {
   const required = new Set([
     ...standaloneArtifacts.map(({ tag }) => tag),
     "harborline-page",
-    "harborline-weather-feature",
+    "harborline-weather",
     "harborline-hockey-feature",
     "harborline-ui-live-heading",
     "harborline-ui-station-heading",

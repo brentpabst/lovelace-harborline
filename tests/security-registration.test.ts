@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const alarmTag = "harborline-ui-security-alarm-panel";
-const entryTag = "harborline-ui-security-entry-points";
+const alarmTag = "harborline-security-alarm";
+const entryTag = "harborline-security-entry";
 const registry = new Map<string, CustomElementConstructor>();
 const host = { customCards: [] as Array<{ type: string; preview: boolean }> };
 Object.defineProperties(globalThis, {

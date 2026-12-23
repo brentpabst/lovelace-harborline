@@ -15,7 +15,12 @@
       "repository": "https://github.com/kalkih/mini-graph-card",
       "configuration": "custom:mini-graph-card",
       "usage": "Optional trend graphs, including inside Harborline Card.",
-      "compatibleSlots": [{ "card": "custom:harborline-card", "slot": "card" }],
+      "compatibleSlots": [
+        {
+          "card": "custom:harborline-card",
+          "slot": "card"
+        }
+      ],
       "installation": "Install separately as a Dashboard resource through Marketplace or HACS, where available.",
       "fallback": "Use native History Graph or omit the graphs."
     },
@@ -42,12 +47,30 @@
       "usage": "Optional only when configured in a compatible Harborline slot.",
       "compatibleSlots": [
         {
-          "card": "custom:harborline-page-heading",
+          "card": "custom:harborline-header",
           "slot": "status"
         }
       ],
       "installation": "Install and register Mushroom separately through Marketplace or HACS, where available. Harborline does not install it.",
       "fallback": "The header uses the configured native Tile fallback, if available, or shows a quiet unavailable label."
+    },
+    {
+      "id": "calendar-card-pro",
+      "repository": "https://github.com/alexpfau/calendar-card-pro",
+      "configuration": "custom:calendar-card-pro",
+      "usage": "Optional external calendar content and agenda drawer in a Harborline Card accent composition; no Harborline card requires it.",
+      "compatibleSlots": [
+        {
+          "card": "custom:harborline-card",
+          "slot": "card"
+        },
+        {
+          "card": "custom:harborline-card",
+          "slot": "drawer.card"
+        }
+      ],
+      "installation": "Install separately as a Dashboard resource through Marketplace or HACS, where available.",
+      "fallback": "The generic card and drawer retain their configured unavailable message; a native calendar can be configured independently."
     }
   ]
 }

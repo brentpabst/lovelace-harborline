@@ -857,7 +857,7 @@ export function createHomeSecurityCard({
 }
 
 export function registerSecurityCard(dependencies: SecurityDependencies) {
-  const type = "harborline-ui-home-security";
+  const type = "harborline-security-summary";
   if (customElements.get(type)) return;
   customElements.define(
     type,

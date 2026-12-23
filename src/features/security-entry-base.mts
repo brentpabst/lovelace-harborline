@@ -619,13 +619,13 @@ function registerSecurityCard(
       type: tag,
       name,
       description,
-      preview: tag === "harborline-ui-security-entry-points",
+      preview: tag === "harborline-security-entry",
     });
 }
 
 export function registerSecurityAlarmPanel() {
   registerSecurityCard(
-    "harborline-ui-security-alarm-panel",
+    "harborline-security-alarm",
     NavySecurityAlarmPanel,
     "Navy Security · Alarm panel",
     "Alarm state and native code-required keypad.",
@@ -634,7 +634,7 @@ export function registerSecurityAlarmPanel() {
 
 export function registerSecurityEntryPoints() {
   registerSecurityCard(
-    "harborline-ui-security-entry-points",
+    "harborline-security-entry",
     NavySecurityEntryPoints,
     "Navy Security · Exterior entry points",
     "Door, garage, lock and window monitoring with exception-first filters.",

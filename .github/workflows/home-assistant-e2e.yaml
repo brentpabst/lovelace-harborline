@@ -51,8 +51,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run setup:chromium
+      - name: Download exact optional Calendar Card Pro fixture
+        run: |
+          mkdir -p .local
+          curl --fail --location --retry 3 https://github.com/alexpfau/calendar-card-pro/releases/download/v7.1.0/calendar-card-pro.js -o .local/calendar-card-pro-v7.1.0.js
+          echo "2fb1bc91489fe9f770688cceb2579a18988c512cb05de2971560ff8aff884c6b  .local/calendar-card-pro-v7.1.0.js" | sha256sum --check
       - run: npm run test:ha:disposable
         env:
+          HARBORLINE_TEST_CALENDAR_PRO_MODULE: .local/calendar-card-pro-v7.1.0.js
           HARBORLINE_NATIVE_LAYOUT: "1"
           HARBORLINE_VERIFY_THEME: "1"
           HARBORLINE_WIKI_THEME_ROOT: .local/proof-theme

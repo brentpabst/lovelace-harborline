@@ -30,7 +30,7 @@ export function compositionViews(dashboard: unknown): JsonObject[] {
       (card) =>
         card.type === "custom:" + type &&
         (variant === undefined ||
-          (card.presentation ?? card.kind ?? card.period) === variant),
+          (card.variant ?? card.presentation ?? card.kind ?? card.period) === variant),
     );
     assert(card, "Missing fictional composition card: " + type);
     return structuredClone(card);
@@ -60,14 +60,14 @@ export function compositionViews(dashboard: unknown): JsonObject[] {
   const home = cards("home"),
     weather = cards("weather"),
     appliances = cards("appliances");
-  const homeHeading = get(home, "harborline-page-heading");
-  const calendar = get(home, "harborline-ui-home-calendar");
-  const security = get(home, "harborline-ui-home-security");
-  const current = get(home, "harborline-weather-feature", "glimpse");
-  const hockey = get(home, "harborline-hockey-feature", "auto");
-  const assist = get(home, "harborline-ui-home-assist");
+  const homeHeading = get(home, "harborline-header");
+  const calendar = get(home, "harborline-card", "accent");
+  const security = get(home, "harborline-security-summary");
+  const current = get(home, "harborline-weather");
+  const hockey = get(home, "harborline-team-scoreboard", "auto");
+  const assist = get(home, "harborline-card", "pill");
   const climate = {
-    ...get(home, "harborline-ui-home-desktop-climate"),
+    ...get(home, "harborline-climate"),
     zones: [
       { entity: "climate.harborline_example_studio", label: "Demo studio" },
       {
@@ -80,21 +80,21 @@ export function compositionViews(dashboard: unknown): JsonObject[] {
       },
     ],
   };
-  const weatherHeading = get(weather, "harborline-page-heading");
-  const local = get(weather, "harborline-weather-feature", "local");
+  const weatherHeading = get(weather, "harborline-header");
+  const local = get(weather, "harborline-weather");
   // Unlike the public starter example, the disposable HA fixture includes this
   // specific unavailable camera. Preserve that state to exercise the native
   // picture-entity surface without making requests to a real feed.
   const camera = {
-    ...get(weather, "harborline-ui-station-camera"),
-    entity: "camera.harborline_example_station_unavailable",
+    ...get(weather, "harborline-card"),
+    card: {type: "picture-entity", entity: "camera.harborline_example_station_unavailable", camera_view: "live", show_name: false, show_state: false},
   };
-  const hourly = get(weather, "harborline-ui-station-forecast", "hourly");
-  const daily = get(weather, "harborline-ui-station-forecast", "daily");
-  const wind = get(weather, "harborline-weather-trend", "wind");
-  const rain = get(weather, "harborline-ui-station-rain");
-  const sky = get(weather, "harborline-weather-trend", "sky");
-  const history = get(weather, "harborline-ui-station-history");
+  const hourly = get(weather, "harborline-weather-forecast", "hourly");
+  const daily = get(weather, "harborline-weather-forecast", "daily");
+  const wind = get(weather, "harborline-weather-details", "wind");
+  const rain = get(weather, "harborline-weather-rain");
+  const sky = get(weather, "harborline-weather-details", "sky");
+  const history = get(weather, "harborline-weather-history");
   return [
     view(
       "fixture-home-rail",
@@ -143,11 +143,11 @@ export function compositionViews(dashboard: unknown): JsonObject[] {
       "Fixture Appliances",
       section(
         3,
-        place(get(appliances, "harborline-page-heading")),
-        place(get(appliances, "harborline-appliance-cycle-card", "washer"), 12),
-        place(get(appliances, "harborline-appliance-cycle-card", "dryer"), 12),
+        place(get(appliances, "harborline-header")),
+        place(get(appliances, "harborline-appliances", "washer"), 12),
+        place(get(appliances, "harborline-appliances", "dryer"), 12),
         place(
-          get(appliances, "harborline-appliance-cycle-card", "dishwasher"),
+          get(appliances, "harborline-appliances", "dishwasher"),
           12,
         ),
         place({

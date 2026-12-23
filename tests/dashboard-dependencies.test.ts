@@ -28,6 +28,7 @@ test("third-party dashboard resources are opt-in, not suite or demo requirements
     assert(resource.usage && resource.installation && resource.fallback);
   }
   assert.deepEqual([...ids].sort(), [
+    "calendar-card-pro",
     "card-mod",
     "mini-graph-card",
     "mushroom",
@@ -39,7 +40,7 @@ test("third-party dashboard resources are opt-in, not suite or demo requirements
   );
   assert.equal(mushroom.configuration, "custom:mushroom-entity-card");
   assert.deepEqual(mushroom.compatibleSlots, [
-    { card: "custom:harborline-page-heading", slot: "status" },
+    { card: "custom:harborline-header", slot: "status" },
   ]);
   const radar = optionalDashboardResources.find(
     (resource: { id: string }) => resource.id === "weather-radar-card",
@@ -52,7 +53,7 @@ test("third-party dashboard resources are opt-in, not suite or demo requirements
     if (typeof node.type === "string" && node.type.startsWith("custom:"))
       assert.match(
         node.type,
-        /^custom:harborline-/,
+        /^custom:(?:harborline-|calendar-card-pro$)/,
         "Demo needs no other cards",
       );
     assert(!Object.hasOwn(node, "card_mod"), "Demo needs no Card Mod");

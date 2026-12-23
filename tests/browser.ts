@@ -226,8 +226,8 @@ async function checkSecurityActivity(
     proof + ": native Sections",
   );
   for (const tag of [
-    "harborline-ui-security-alarm-panel",
-    "harborline-ui-security-entry-points",
+    "harborline-security-alarm",
+    "harborline-security-entry",
     "harborline-security-cameras",
   ]) {
     await page.locator(tag).waitFor({ state: "visible" });
@@ -442,7 +442,7 @@ async function recordThemedHeading(
     view,
     width,
     palette,
-    tag: "harborline-page-heading",
+    tag: "harborline-header",
     title,
     box,
     firstContentY: Math.round(first.y * 100) / 100,
@@ -468,12 +468,12 @@ async function recordThemedHeading(
 const views = {
   home: { card: "harborline-ui-home-calendar", drawers: ["View calendar"] },
   security: {
-    card: "harborline-ui-security-alarm-panel",
+    card: "harborline-security-alarm",
     drawers: ["Open security activity"],
   },
-  weather: { card: "harborline-weather-feature", drawers: [] },
+  weather: { card: "harborline-weather", drawers: [] },
   appliances: {
-    card: "harborline-appliance-cycle-card",
+    card: "harborline-appliances",
     drawers: [
       "Open Demo washer details",
       "Open Demo dryer details",
@@ -650,7 +650,7 @@ try {
         }, preference);
       }
       const proof = `${view}-${width}-${colorScheme}`;
-      const canonical = page.locator("harborline-page-heading");
+      const canonical = page.locator("harborline-header");
       if (view === "home") {
         if (process.env.HARBORLINE_DISPOSABLE_HA === "1") {
           await visibleCard
@@ -679,8 +679,8 @@ try {
           );
           await checkHomeMasthead(canonical, width);
           const expected = [
-            ["harborline-ui-home-security", ".card.security"],
-            ["harborline-weather-feature", ".card.weather"],
+            ["harborline-security-summary", ".card.security"],
+            ["harborline-weather", ".card.weather"],
             ["harborline-hockey-feature", ".card.scoreboard"],
           ] as const;
           for (const [tag, full] of expected) {
@@ -688,7 +688,7 @@ try {
             assert.equal(await card.count(), 1, proof + " single " + tag);
             const cardWidth = await card.evaluate((outer, tagName) => {
               const inner =
-                tagName === "harborline-ui-home-security"
+                tagName === "harborline-security-summary"
                   ? outer
                   : outer.shadowRoot?.firstElementChild;
               return inner?.clientWidth ?? 0;
@@ -700,7 +700,7 @@ try {
         } else {
           await page
             .locator(
-              "harborline-page-heading, harborline-page, harborline-ui-live-heading",
+              "harborline-header, harborline-page, harborline-ui-live-heading",
             )
             .first()
             .waitFor({ state: "visible" });
@@ -778,7 +778,7 @@ try {
       } else {
         await page
           .locator(
-            "harborline-page-heading, harborline-page, harborline-ui-security-navigation",
+            "harborline-header, harborline-page, harborline-ui-security-navigation",
           )
           .first()
           .waitFor({ state: "visible" });

@@ -95,7 +95,7 @@ test("dishwasher history returns the last completed cycle in the requested windo
 
 test("dishwasher drawer tolerates missing optional run-history fields", () => {
   type DrawerContext = { config: ApplianceConfig; _hass: { states: ApplianceStates }; sheet: object };
-  const proto = cards.get("harborline-appliance-cycle-card")?.prototype as {
+  const proto = cards.get("harborline-appliances")?.prototype as {
     phaseInfo(this: DrawerContext, view: { mode: string }): unknown;
   };
   assert.equal(typeof proto?.phaseInfo, "function");

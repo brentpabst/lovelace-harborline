@@ -31,7 +31,7 @@ test("every registered Harborline card and compatibility presentation has a visu
     ...standaloneArtifacts.map((artifact) => artifact.tag),
     ...cards.map((card) => card.type),
     "harborline-page",
-    "harborline-weather-feature",
+    "harborline-weather",
     "harborline-hockey-feature",
     "harborline-ui-live-heading",
     "harborline-ui-station-heading",

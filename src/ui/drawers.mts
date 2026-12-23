@@ -301,21 +301,16 @@ export const makeDrawerHeader = (
   return header;
 };
 const detailDrawerKinds: Record<string, readonly [string, string]> = {
-  "harborline-ui-home-calendar": [
-    "mdi:calendar-blank-outline",
-    "Upcoming events",
-  ],
-  "harborline-ui-home-weather": [
+  "harborline-weather": [
     "mdi:weather-partly-cloudy",
     "Current conditions",
   ],
-  "harborline-ui-home-weather-alert-banner": [
+  "harborline-weather-alerts": [
     "mdi:weather-lightning",
     "Weather alerts",
   ],
-  "harborline-ui-home-security": ["mdi:shield-home-outline", "Entry points"],
-  "harborline-ui-home-team-tracker": ["mdi:hockey-sticks", "Hockey"],
-  "harborline-ui-home-team-scoreboard": ["mdi:hockey-sticks", "Hockey"],
+  "harborline-security-summary": ["mdi:shield-home-outline", "Entry points"],
+  "harborline-team-scoreboard": ["mdi:hockey-sticks", "Hockey"],
   "harborline-security-timeline": [
     "mdi:shield-search-outline",
     "Security activity",

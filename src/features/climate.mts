@@ -443,7 +443,7 @@ class NavyDesktopClimate extends HarborlineCard {
     }
   }
 }
-const tag = "harborline-ui-home-desktop-climate";
+const tag = "harborline-climate";
 if (!customElements.get(tag)) customElements.define(tag, NavyDesktopClimate);
 window.customCards ??= [];
 if (!window.customCards.some((c) => c.type === tag))

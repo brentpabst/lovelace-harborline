@@ -17,7 +17,7 @@ test("the example uses one shared heading on all four native Sections views", ()
       case "weather":
       case "appliances":
         assert.deepEqual(first, {
-          type: "custom:harborline-page-heading",
+          type: "custom:harborline-header",
           title: view.title,
           ...(view.path === "weather"
             ? {
@@ -38,7 +38,7 @@ test("the example uses one shared heading on all four native Sections views", ()
         assert.equal(
           section.cards.filter(
             (card) =>
-              isObject(card) && card.type === "custom:harborline-page-heading",
+              isObject(card) && card.type === "custom:harborline-header",
           ).length,
           1,
         );
@@ -50,7 +50,7 @@ test("the example uses one shared heading on all four native Sections views", ()
         break;
       case "home":
         assert.deepEqual(first, {
-          type: "custom:harborline-page-heading",
+          type: "custom:harborline-header",
           title: "Home",
           clock: {
             greeting: true,
@@ -61,7 +61,7 @@ test("the example uses one shared heading on all four native Sections views", ()
         assert.equal(
           section.cards.filter(
             (card) =>
-              isObject(card) && card.type === "custom:harborline-page-heading",
+              isObject(card) && card.type === "custom:harborline-header",
           ).length,
           1,
         );
@@ -74,7 +74,7 @@ test("the example uses one shared heading on all four native Sections views", ()
       case "security":
         assert.equal(view.type, "sections");
         assert.deepEqual(first, {
-          type: "custom:harborline-page-heading",
+          type: "custom:harborline-header",
           title: "Security",
           slots: {
             actions: {
@@ -93,9 +93,9 @@ test("the example uses one shared heading on all four native Sections views", ()
         assert.deepEqual(
           section.cards.map((card) => isObject(card) && card.type),
           [
-            "custom:harborline-page-heading",
-            "custom:harborline-ui-security-alarm-panel",
-            "custom:harborline-ui-security-entry-points",
+            "custom:harborline-header",
+            "custom:harborline-security-alarm",
+            "custom:harborline-security-entry",
             "custom:harborline-security-cameras",
           ],
         );

@@ -66,10 +66,10 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
   fixedHockey.forEach(add);
   for (const config of [...source, ...fixedHockey]) {
     const aliases: Record<string, string> = {
-      "custom:harborline-weather-feature:glimpse":
-        "custom:harborline-ui-home-weather",
-      "custom:harborline-weather-feature:local":
-        "custom:harborline-ui-station-local",
+      "custom:harborline-weather:glimpse":
+        "custom:harborline-weather",
+      "custom:harborline-weather:local":
+        "custom:harborline-weather",
       "custom:harborline-hockey-feature:pill":
         "custom:harborline-ui-home-team-tracker",
       "custom:harborline-hockey-feature:card":
@@ -182,8 +182,8 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
     const activity = schema.find((field) => field.name === "activity");
     const fixtureTitle = "Editor round trip " + index;
     const stationMetrics =
-      card.type === "custom:harborline-ui-station-local" ||
-      (card.type === "custom:harborline-weather-feature" &&
+      card.type === "custom:harborline-weather" ||
+      (card.type === "custom:harborline-weather" &&
         card.presentation === "local");
     if (stationMetrics)
       assert(
@@ -288,7 +288,7 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
     } else {
       assert.equal(
         card.type,
-        "custom:harborline-ui-home-weather-alert-banner",
+        "custom:harborline-weather-alerts",
         "Missing editable fixture for " + card.type,
       );
     }

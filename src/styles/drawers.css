@@ -154,7 +154,7 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]
   > .harborline-shared-drawer-head {
   position: static;
   height: auto;
-  margin: 0 0 var(--sheet-layout-gap);
+  margin: 0;
 }
 dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]
   > .harborline-shared-drawer-head
@@ -762,32 +762,25 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer]
   }
   :host(
     [data-harborline-layout-pending]:is(
-      harborline-ui-home-calendar,
-      harborline-ui-home-weather,
-      harborline-ui-home-security,
-      harborline-appliance-cycle-card,
+      harborline-weather,
+      harborline-security-summary,
+      harborline-appliances,
       harborline-security-timeline
     )
   ) {
     min-block-size: 76px;
   }
   :host(
-    harborline-ui-home-weather-alert-banner[data-harborline-layout-pending]
+    harborline-weather-alerts[data-harborline-layout-pending]
   ) {
     min-block-size: 0;
   }
-  :host(harborline-appliance-cycle-card[data-harborline-layout-pending])
+  :host(harborline-appliances[data-harborline-layout-pending])
     .cycle-card {
     visibility: hidden;
   }
 }
 
-/* Calendar detail rows retain the hero surface, even inside a light drawer. */
-dialog.harborline-detail-drawer[open]
-  > .agenda.dialog-rows
-  :is(.event-date, .event-date small, .event-time, .empty) {
-  color: var(--harborline-ui-hero-muted, inherit);
-}
 /* Only the existing drawer's content region can scroll. The chrome is a fixed row. */
 /* Match the skin's specificity: its padding:0 must never override the managed layout.
    The appliance and generic drawers use one gutter policy for fixed header and body. */

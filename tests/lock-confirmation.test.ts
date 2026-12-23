@@ -62,7 +62,7 @@ registerSecurityCard({
 });
 
 function mockCard(states: EntityStates, groups: Record<string, Source[]>) {
-  const Security = cards.get("harborline-ui-home-security");
+  const Security = cards.get("harborline-security-summary");
   assert(Security);
   const card = new Security();
   const writes: unknown[][] = [];

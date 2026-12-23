@@ -40,7 +40,7 @@
    optional clock's typography or the adjacent native control geometry. */
 .harborline-page-heading:not([data-heading-clock]):not([data-heading-activity])
   h1 {
-  line-height: 1.24;
+  line-height: 1.02;
 }
 .page-heading-text {
   min-width: 0;
@@ -66,7 +66,7 @@
       [data-heading-activity]
     )
     h1 {
-    line-height: 1.18;
+    line-height: 1.02;
   }
   .page-heading-text {
     flex-basis: 100%;

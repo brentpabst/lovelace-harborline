@@ -4,10 +4,12 @@ import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { Browser } from "playwright";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
+import { calendarChild } from "../scripts/calendar-child.ts";
+import { loadCalendarProFixture } from "./calendar-pro-fixture.ts";
 
 const triggers = [
-  ["short-calendar", "button[data-action='calendar']", false],
-  ["long-calendar", "button[data-action='calendar']", true],
+  ["short-calendar", "button[data-harborline-action]", false],
+  ["long-calendar", "button[data-harborline-action]", true],
   ["alerts", "button[data-action='alert-banner']", true],
   ["entry", "button[data-action='security-overview']", true],
   ["team-pill", "button[data-action='team-tracker']", false],
@@ -37,8 +39,23 @@ export async function checkDrawerScrollFixtures(browser: Browser, origin: URL) {
           await page.goto(
             new URL("/ordinary-dashboard/drawer-fixture", origin).href,
           );
+          const actualCalendar = await loadCalendarProFixture(page);
+          const calendars: {
+            kind: string;
+            preview: Record<string, unknown>;
+            agenda: Record<string, unknown>;
+          }[] = ["short", "long"].map((kind) => ({
+            kind,
+            preview: calendarChild({
+              entity: "calendar.harborline_example_" + kind,
+            }),
+            agenda: calendarChild(
+              { entity: "calendar.harborline_example_" + kind },
+              true,
+            ),
+          }));
           await page.evaluate(
-            async ({ dark, palette }) => {
+            async ({ dark, palette, actualCalendar, calendars }) => {
               const main = document.querySelector("main")!;
               main.style.minHeight = "2400px";
               if (innerWidth <= 600) {
@@ -141,22 +158,65 @@ export async function checkDrawerScrollFixtures(browser: Browser, origin: URL) {
                   throw Error("Drawer fixture must not operate devices");
                 },
               };
+              // Offline fixture proves generic scrolling only. Pinned CI proves actual Calendar Card Pro.
+              if (
+                !actualCalendar &&
+                !customElements.get("fixture-drawer-content")
+              ) {
+                class DrawerFixture extends HTMLElement {
+                  setConfig(config: { count: number }) {
+                    const root =
+                      this.shadowRoot ?? this.attachShadow({ mode: "open" });
+                    root.replaceChildren(
+                      ...Array.from({ length: config.count }, (_, i) => {
+                        const row = document.createElement("p");
+                        row.textContent = "Fictional reservation " + (i + 1);
+                        row.style.paddingBlock = "12px";
+                        return row;
+                      }),
+                    );
+                  }
+                }
+                customElements.define("fixture-drawer-content", DrawerFixture);
+              }
               const cards: [string, string, Record<string, unknown>][] = [
-                ...["short", "long"].map(
-                  (kind): [string, string, Record<string, unknown>] => [
+                ...calendars.map(
+                  ({
+                    kind,
+                    preview,
+                    agenda,
+                  }): [string, string, Record<string, unknown>] => [
                     kind + "-calendar",
-                    "harborline-ui-home-calendar",
+                    "harborline-card",
                     {
-                      entity: id("calendar", kind),
-                      label: "Fictional " + kind + " agenda",
+                      variant: "accent",
+                      title: "Coming up",
+                      details: "Fictional " + kind + " agenda",
                       whole_card_action: true,
+                      card: actualCalendar
+                        ? preview
+                        : {
+                            type: "custom:fixture-drawer-content",
+                            count: kind === "short" ? 2 : 3,
+                          },
+                      drawer: {
+                        id: "fixture-" + kind + "-calendar",
+                        title: "Fictional " + kind + " agenda",
+                        trigger_label: "View calendar",
+                        card: actualCalendar
+                          ? agenda
+                          : {
+                              type: "custom:fixture-drawer-content",
+                              count: kind === "short" ? 2 : 36,
+                            },
+                      },
                     },
                   ],
                 ),
-                ["alerts", "harborline-ui-home-weather-alert-banner", { nws }],
+                ["alerts", "harborline-weather-alerts", { nws }],
                 [
                   "entry",
-                  "harborline-ui-home-security",
+                  "harborline-security-summary",
                   {
                     compact: true,
                     read_only: true,
@@ -183,7 +243,7 @@ export async function checkDrawerScrollFixtures(browser: Browser, origin: URL) {
                 main.append(card);
               }
             },
-            { dark, palette },
+            { dark, palette, actualCalendar, calendars },
           );
 
           let shortCalendarWidth = 0;
@@ -191,6 +251,23 @@ export async function checkDrawerScrollFixtures(browser: Browser, origin: URL) {
             const trigger = page
               .locator('[data-drawer-fixture="' + fixture + '"]')
               .locator(selector);
+            if (actualCalendar && fixture.endsWith("-calendar")) {
+              const card = page
+                .locator(
+                  '[data-drawer-fixture="' + fixture + '"] calendar-card-pro',
+                )
+                .first();
+              await card
+                .getByText("Fictional reservation 1", { exact: true })
+                .waitFor();
+              assert.equal(
+                await card
+                  .getByText("Fictional reservation 4", { exact: true })
+                  .count(),
+                0,
+                "Preview cap retains no fourth event",
+              );
+            }
             await trigger.click();
             const drawer = page.getByRole("dialog").first();
             await drawer.waitFor({ state: "visible" });
@@ -202,6 +279,24 @@ export async function checkDrawerScrollFixtures(browser: Browser, origin: URL) {
               exact: true,
             });
             assert.equal(await body.count(), 1, proof + " " + fixture);
+            const spacing = await drawer.evaluate((el) => {
+              const head = el
+                .querySelector(
+                  ":scope > :is(.sheet-head,.harborline-shared-drawer-head)",
+                )!
+                .getBoundingClientRect();
+              const content = el
+                .querySelector(":scope > [data-harborline-drawer-body]")!
+                .getBoundingClientRect();
+              return {
+                actual: content.top - head.bottom,
+                expected: parseFloat(getComputedStyle(el).rowGap),
+              };
+            });
+            assert(
+              Math.abs(spacing.actual - spacing.expected) <= 1,
+              `${proof} ${fixture}: exact shared header/body gap (${spacing.actual} vs ${spacing.expected})`,
+            );
             const title = drawer.getByRole("heading", { level: 2 }).first();
             const headBefore = {
               close: await close.boundingBox(),
@@ -324,7 +419,13 @@ export async function checkDrawerScrollFixtures(browser: Browser, origin: URL) {
           await page.mouse.wheel(0, 180);
           await page.waitForFunction(() => window.scrollY > 0);
           assert.deepEqual(errors, [], proof);
-          console.log("PASS drawer containment, gutter, and focus", proof);
+          console.log(
+            "PASS drawer containment, gutter, and focus",
+            proof,
+            actualCalendar
+              ? "actual Calendar Card Pro v7.1.0"
+              : "offline generic fixture",
+          );
         } finally {
           await page.close();
         }

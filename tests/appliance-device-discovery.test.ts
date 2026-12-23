@@ -360,7 +360,7 @@ test("climate zone resolution is independent per device and explicit override, a
   );
 
   // Click command entry point with a stale target. Its fresh registry check must return before touching service.
-  const proto = cards.get("harborline-ui-home-desktop-climate")!.prototype as {
+  const proto = cards.get("harborline-climate")!.prototype as {
     command(
       this: object,
       id: string,

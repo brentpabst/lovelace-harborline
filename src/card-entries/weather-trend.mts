@@ -1,2 +1,2 @@
 import { registerStandaloneStation } from "./station-register.mjs";
-registerStandaloneStation("harborline-weather-trend");
+registerStandaloneStation("harborline-weather-details");

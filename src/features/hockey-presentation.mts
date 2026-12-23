@@ -77,7 +77,7 @@ function teamPanel(owner, team, score, color, role) {
 const snapshots = new WeakMap();
 const shotCount = (x) =>
   /^[0-9]{1,3}$/.test(String(x ?? "")) ? Number(x) : null;
-export function liveStatus(owner, g, a) {
+export function liveStatusLabel(owner, g, a) {
   if (g.label !== "Live" || a.sport !== "hockey") {
     clearTimeout(snapshots.get(owner)?.timer);
     snapshots.delete(owner);
@@ -152,6 +152,10 @@ export function liveStatus(owner, g, a) {
       deadline - now + 15,
     );
   }
+  return label;
+}
+export function liveStatus(owner, g, a) {
+  const label = liveStatusLabel(owner, g, a);
   return label
     ? '<span class="scoreboard-clock-state ' +
         (label === "Running" ? "scoreboard-clock-running" : "") +

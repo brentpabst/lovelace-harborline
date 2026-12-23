@@ -54,7 +54,7 @@ const fixture = `<!doctype html>
   });
 
   const header = (config) => {
-    const el = document.createElement("harborline-page-heading");
+    const el = document.createElement("harborline-header");
     el.setConfig(config);
     el.hass = { config: { time_zone: "Pacific/Honolulu" }, states: {} };
     view.append(el);
@@ -176,7 +176,7 @@ try {
         for (const route of ["installed", "fallback", "absent"]) {
           await page.goto(`http://127.0.0.1:${address.port}/${route}`);
           const [plain, optional] = await page
-            .locator("harborline-page-heading")
+            .locator("harborline-header")
             .all();
           assert.equal(
             await plain.locator("h1").textContent(),
@@ -255,7 +255,7 @@ try {
         }
         // Shared heading status, inline trigger, and safe-area geometry with the current theme.
         await page.goto(`http://127.0.0.1:${address.port}/inline-status`);
-        const readouts = page.locator("harborline-page-heading").filter({
+        const readouts = page.locator("harborline-header").filter({
           has: page.getByRole("heading", {
             name: "Example conditions",
             exact: true,
@@ -277,7 +277,10 @@ try {
           const style = getComputedStyle(el);
           return parseFloat(style.lineHeight) / parseFloat(style.fontSize);
         });
-        assert(rhythm >= 1.17, "Title-only heading restores vertical rhythm");
+        assert(
+          rhythm >= 1 && rhythm <= 1.09,
+          "Plain heading restores compact title rhythm",
+        );
         const inlineTrigger = readouts.getByRole("button", {
           name: "Read details",
         });
@@ -341,11 +344,16 @@ try {
           const body = el
             .querySelector("[data-harborline-drawer-body]")!
             .getBoundingClientRect();
+          const head = el
+            .querySelector(".harborline-shared-drawer-head")!
+            .getBoundingClientRect();
           const close = el
             .querySelector(".close-sheet")!
             .getBoundingClientRect();
           return {
             top: rect.top,
+            gap: body.top - head.bottom,
+            expectedGap: parseFloat(getComputedStyle(el).rowGap),
             bottom: innerHeight - body.bottom,
             left: body.left - rect.left,
             right: rect.right - close.right,
@@ -353,6 +361,10 @@ try {
             close: close.height,
           };
         });
+        assert(
+          Math.abs(geometry.gap - geometry.expectedGap) <= 1,
+          "Managed drawer uses one shared gap",
+        );
         if (viewport.width === 390) {
           assert(geometry.top >= 46, "Dialog respects synthetic notch");
           assert(
@@ -381,13 +393,13 @@ try {
         await inlineDrawer.waitFor({ state: "hidden" });
 
         await page.goto(`http://127.0.0.1:${address.port}/activity-missing`);
-        const absent = page.locator("harborline-page-heading").filter({
+        const absent = page.locator("harborline-header").filter({
           has: page.getByRole("heading", {
             name: "Activity absent",
             exact: true,
           }),
         });
-        const fallback = page.locator("harborline-page-heading").filter({
+        const fallback = page.locator("harborline-header").filter({
           has: page.getByRole("heading", {
             name: "Activity fallback",
             exact: true,
@@ -461,7 +473,7 @@ try {
         // Closing the dialog is synchronous; its close event clears the route.
         await page.waitForURL((url) => url.hash === "");
         await page
-          .locator("harborline-page-heading")
+          .locator("harborline-header")
           .filter({
             has: page.getByRole("heading", {
               name: "First owner",
@@ -484,7 +496,7 @@ try {
         );
         await configured.waitFor({ state: "visible" });
         await page
-          .locator("harborline-page-heading")
+          .locator("harborline-header")
           .filter({
             has: page.getByRole("heading", {
               name: "First owner",

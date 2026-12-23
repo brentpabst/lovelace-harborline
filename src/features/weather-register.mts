@@ -6,16 +6,16 @@ import {
   syncSectionStyles,
   clearSectionStyles,
 } from "../ui/lovelace-card.mjs";
-import { registerCurrentWeather } from "./weather-factory.mjs";
+import { makeWeatherCard } from "./weather-factory.mjs";
 import { registerStationCards } from "./station-weather.mjs";
 import { registerWeatherAlert } from "./weather-alerts.mjs";
 
 let registered = false;
 
-// Preserve the suite's weather registrations for existing dashboards.
+// Register the canonical weather family.
 export function registerWeatherFamily() {
   if (registered) return;
-  const Weather = registerCurrentWeather();
+  const Weather = makeWeatherCard();
   registerStationCards({
     Base: HarborlineCard,
     Weather,

@@ -435,7 +435,7 @@ try {
               },
             ],
             [
-              "harborline-ui-home-desktop-climate",
+              "harborline-climate",
               {
                 zones: [
                   {
@@ -448,11 +448,11 @@ try {
             legacySecurity
               ? ["harborline-page", { presentation: "security", activity }]
               : [
-                  "harborline-page-heading",
+                  "harborline-header",
                   { title: "Security", slots: { actions: activity } },
                 ],
             [
-              "harborline-weather-feature",
+              "harborline-weather",
               {
                 presentation: "glimpse",
                 entity: weather,
@@ -460,7 +460,7 @@ try {
               },
             ],
             [
-              "harborline-appliance-cycle-card",
+              "harborline-appliances",
               {
                 kind: "washer",
                 title: "Demo washer",
@@ -468,7 +468,7 @@ try {
               },
             ],
             [
-              "harborline-appliance-cycle-card",
+              "harborline-appliances",
               {
                 kind: "dryer",
                 title: "Demo dryer",
@@ -476,7 +476,7 @@ try {
               },
             ],
             [
-              "harborline-appliance-cycle-card",
+              "harborline-appliances",
               {
                 kind: "dishwasher",
                 title: "Demo dishwasher",
@@ -500,8 +500,8 @@ try {
       );
       for (const tag of [
         "harborline-ui-home-calendar",
-        "harborline-ui-home-desktop-climate",
-        "harborline-weather-feature",
+        "harborline-climate",
+        "harborline-weather",
       ]) {
         const heading = page.locator(tag).locator("ha-card > header");
         await heading.waitFor({ state: "visible" });
@@ -525,7 +525,7 @@ try {
       await page.waitForFunction(() =>
         [
           ...document.querySelectorAll(
-            "main > harborline-appliance-cycle-card",
+            "main > harborline-appliances",
           ),
         ].every((host) => {
           const link = host.shadowRoot?.querySelector<HTMLLinkElement>(
@@ -558,7 +558,7 @@ try {
           proof + " compact card height " + kind + ": " + compact.height,
         );
       }
-      const range = page.locator("harborline-weather-feature .weather-range");
+      const range = page.locator("harborline-weather .weather-range");
       await range.waitFor({ state: "visible", timeout: 3500 });
       assert.equal(
         await range.getAttribute("aria-label"),
@@ -589,7 +589,7 @@ try {
           const tag =
             surface === "Calendar / Home"
               ? "harborline-ui-home-calendar"
-              : "harborline-appliance-cycle-card";
+              : "harborline-appliances";
           const base = page
             .locator(tag)
             .locator("ha-card[data-harborline-card]")
@@ -1354,7 +1354,7 @@ try {
             const two = seed([50, 10]);
             for (const [idx, client] of [one, { ...one }, two].entries()) {
               const card = document.createElement(
-                "harborline-weather-trend",
+                "harborline-weather-details",
               ) as LovelaceCard;
               card.id = `station-cache-${idx}`;
               card.setConfig(config);
@@ -1366,7 +1366,7 @@ try {
           if (testIsolation) {
             const config = cards.find(
               (card) =>
-                card.type === "custom:harborline-weather-feature" &&
+                card.type === "custom:harborline-weather" &&
                 card.presentation === "glimpse",
             );
             if (!config || typeof config.entity !== "string")
@@ -1382,7 +1382,7 @@ try {
             const host = document.createElement("section");
             const pair = ["weather-first", "weather-second"].map((key) => {
               const card = document.createElement(
-                "harborline-weather-feature",
+                "harborline-weather",
               ) as LovelaceCard;
               card.id = key;
               card.setConfig(props);
@@ -1440,9 +1440,9 @@ try {
       });
       if (viewConfig.path === "home" && [390, 768, 1366].includes(width)) {
         const cards = [
-          ["harborline-ui-home-security", ".card.security"],
-          ["harborline-weather-feature", ".card.weather"],
-          ["harborline-hockey-feature", ".card.scoreboard"],
+          ["harborline-security-summary", ".card.security"],
+          ["harborline-weather", ".card.weather"],
+          ["harborline-team-scoreboard", ".card.scoreboard"],
         ] as const;
         for (const [tag, full] of cards) {
           const card = page.locator("main > " + tag);
@@ -1504,11 +1504,8 @@ try {
           });
           const measuredWidth = await card.evaluate(
             (el) =>
-              (
-                el.shadowRoot?.querySelector(
-                  "harborline-ui-home-weather, harborline-ui-home-team-scoreboard",
-                ) ?? el
-              ).clientWidth,
+              (el.shadowRoot?.querySelector("harborline-weather") ?? el)
+                .clientWidth,
           );
           await card
             .locator(measuredWidth <= 280 ? ".home-status-pill" : full)
@@ -1609,7 +1606,7 @@ try {
         await page.waitForFunction(() => {
           const host = document.querySelector("#weather-first")?.shadowRoot;
           const inner = host?.querySelector(
-            "harborline-ui-home-weather",
+            "harborline-weather",
           )?.shadowRoot;
           return inner
             ?.querySelector(".wx-now .temp")
@@ -1670,16 +1667,16 @@ try {
           labels: (string | RegExp)[];
         }>((config, index) => {
           const card = String(config.type).slice(7);
-          if (card === "harborline-ui-security-alarm-panel")
+          if (card === "harborline-security-alarm")
             return [{ index, labels: ["Armed home", "Triggered"] }];
-          if (card === "harborline-appliance-cycle-card")
+          if (card === "harborline-appliances")
             return [
               {
                 index,
                 labels: ["First fixture program", "Second fixture program"],
               },
             ];
-          if (card === "harborline-ui-home-desktop-climate")
+          if (card === "harborline-climate")
             return [{ index, labels: [/^28(?:\.0)?\s*°/, /^29(?:\.0)?\s*°/] }];
           return [];
         });

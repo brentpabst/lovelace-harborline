@@ -8,6 +8,11 @@ import { resolve } from "node:path";
 import type { Browser } from "playwright";
 import type { HomeAssistant, LovelaceCard, EntityState } from "../src/types.js";
 import { wikiCards, wikiImageKey } from "../scripts/wiki-catalog.ts";
+import { demoCalendar } from "./ha-fixtures.ts";
+import {
+  calendarProFixturePath,
+  loadCalendarProFixture,
+} from "./calendar-pro-fixture.ts";
 
 export async function captureWikiGallery(
   browser: Browser,
@@ -106,10 +111,14 @@ export async function captureWikiGallery(
           native &&
           (card.tag === "harborline-card" && example.label === "Native tile"
             ? "wiki-native-tile"
-            : card.tag === "harborline-page-heading" &&
-                example.label === "Nested status and action"
-              ? "wiki-native-heading"
-              : null);
+            : card.tag === "harborline-card" &&
+                example.label === "Accent calendar" &&
+                calendarProFixturePath
+              ? "wiki-native-calendar"
+              : card.tag === "harborline-header" &&
+                  example.label === "Nested status and action"
+                ? "wiki-native-heading"
+                : null);
 
         const page = await browser.newPage({
           viewport: { width, height: 950 },
@@ -117,7 +126,13 @@ export async function captureWikiGallery(
           hasTouch: compact,
           ...(native ? { storageState: native.storageState } : {}),
         });
-        await page.clock.setFixedTime(new Date("2026-01-12T15:00:00Z"));
+        await page.clock.setFixedTime(
+          new Date(
+            actualNativeScene === "wiki-native-calendar"
+              ? "2026-12-01T15:14:13Z"
+              : "2026-01-12T15:00:00Z",
+          ),
+        );
         const errors: string[] = [];
         const missing: string[] = [];
         page.on("pageerror", (error) => errors.push(error.message));
@@ -178,6 +193,19 @@ export async function captureWikiGallery(
             });
         } else
           await page.goto(new URL("/ordinary-dashboard/wiki", origin).href);
+        const calendarScene =
+          card.tag === "harborline-card" && example.label === "Accent calendar";
+        let actualCalendar = false;
+        if (calendarScene && native && calendarProFixturePath) {
+          await page.waitForFunction(
+            () => Boolean(customElements.get("calendar-card-pro")),
+            undefined,
+            { timeout: 30_000 },
+          );
+          actualCalendar = true;
+        } else if (calendarScene && !native) {
+          actualCalendar = await loadCalendarProFixture(page);
+        }
         await page.addScriptTag({
           url: new URL("/wiki-theme/fonts/fonts.js", origin).href,
           type: "module",
@@ -259,7 +287,7 @@ export async function captureWikiGallery(
               document.body.style.color = "var(--primary-text-color)";
               document.body.style.fontFamily = "var(--ha-font-family-body)";
               const wideHeading =
-                tag === "harborline-page-heading" ||
+                tag === "harborline-header" ||
                 tag === "harborline-ui-live-heading" ||
                 tag === "harborline-page";
               main.style.cssText =
@@ -453,7 +481,7 @@ export async function captureWikiGallery(
                   state("binary_sensor", kind + "_completed", "off");
               }
               if (
-                tag === "harborline-appliance-cycle-card" &&
+                tag === "harborline-appliances" &&
                 scenario !== "active"
               ) {
                 const kind = String(config.kind);
@@ -794,14 +822,14 @@ export async function captureWikiGallery(
         await surface.waitFor({ state: "visible" });
         if (
           !compact &&
-          (card.tag === "harborline-ui-home-weather" ||
-            card.tag === "harborline-ui-station-local" ||
-            card.tag === "harborline-weather-feature")
+          (card.tag === "harborline-weather" ||
+            card.tag === "harborline-weather" ||
+            card.tag === "harborline-weather")
         )
           await surface
             .getByText(/Tomorrow: sunny/i)
             .waitFor({ state: "visible" });
-        if (card.tag === "harborline-ui-station-forecast")
+        if (card.tag === "harborline-weather-forecast")
           await surface
             .getByText(example.label === "Hourly" ? /4\s*PM/i : /Tue.*1\/13/i)
             .first()
@@ -881,12 +909,26 @@ export async function captureWikiGallery(
               JSON.stringify(geometry),
           );
         }
+        if (calendarScene)
+          await surface
+            .getByText(
+              actualCalendar
+                ? actualNativeScene === "wiki-native-calendar"
+                  ? demoCalendar.allDaySummary
+                  : "Demo meeting"
+                : String(
+                    example.config.unavailable_text ??
+                      "Embedded card unavailable",
+                  ),
+              { exact: true },
+            )
+            .waitFor({ state: "visible" });
         if (native && card.tag === "harborline-card") {
           if (example.label === "Native tile")
             await surface
               .locator(".embedded-card-content hui-tile-card")
               .waitFor({ state: "visible" });
-          else
+          else if (example.label === "Missing optional child")
             await surface
               .getByText("Trend chart unavailable", { exact: true })
               .waitFor({ state: "visible" });
@@ -895,7 +937,7 @@ export async function captureWikiGallery(
           native &&
           ((card.tag === "harborline-card" &&
             example.label === "Native tile") ||
-            (card.tag === "harborline-page-heading" &&
+            (card.tag === "harborline-header" &&
               example.label === "Nested status and action"))
         ) {
           const expected =

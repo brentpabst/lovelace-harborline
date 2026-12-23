@@ -40,10 +40,10 @@ const browser = await chromium.launch();
 const rows: object[] = [];
 const titles = {
   home: { title: "Hello, Harborline!", content: "harborline-ui-home-calendar" },
-  weather: { title: "Weather", content: "harborline-weather-feature" },
+  weather: { title: "Weather", content: "harborline-weather" },
   appliances: {
     title: "Appliances",
-    content: "harborline-appliance-cycle-card",
+    content: "harborline-appliances",
   },
 } as const;
 
@@ -146,7 +146,7 @@ try {
       const tag: string =
         view === "home"
           ? variant === "candidate"
-            ? "harborline-page-heading"
+            ? "harborline-header"
             : "harborline-page"
           : variant === "before-plain"
             ? "harborline-page"

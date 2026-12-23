@@ -10,12 +10,12 @@ const injectedImport = "/harborline-test-delayed-import.css";
 export async function waitForWeatherLayout(page: Page) {
   await page.waitForFunction(() => {
     const fixtures = [
-      ...document.querySelectorAll("[data-scene] harborline-weather-feature"),
+      ...document.querySelectorAll("[data-scene] harborline-weather"),
     ];
     return (
       fixtures.length > 0 &&
       fixtures.every((outer) => {
-        const root = outer.shadowRoot?.firstElementChild?.shadowRoot;
+        const root = outer.shadowRoot;
         const stage = root?.querySelector(".wx-conditions, .wx-glimpse-stage");
         return stage && getComputedStyle(stage).display === "grid";
       })
@@ -34,7 +34,7 @@ export async function checkWeatherFirstPaint(
   url: URL,
   artifacts?: string,
 ) {
-  const tag = "harborline-weather-feature";
+  const tag = "harborline-weather";
   const profiles = [
     [1366, 320, "light", "delayed"],
     [1024, 480, "dark", "delayed"],
@@ -124,7 +124,7 @@ export async function checkWeatherFirstPaint(
             const card = document.createElement(tag) as LovelaceCard;
             card.id = presentation;
             card.setConfig({
-              presentation,
+              show_attributes: presentation === "local",
               entity,
               title:
                 presentation === "local" ? "Station weather" : "Home weather",
@@ -170,9 +170,7 @@ export async function checkWeatherFirstPaint(
       await mount();
       await request;
       await page.waitForFunction(() => {
-        const city =
-          document.querySelector("#local")?.shadowRoot?.firstElementChild
-            ?.shadowRoot;
+        const city = document.querySelector("#local")?.shadowRoot;
         const art = city?.querySelector(".atmosphere");
         return art && getComputedStyle(art).position === "absolute";
       });
@@ -190,9 +188,11 @@ export async function checkWeatherFirstPaint(
         .locator("#local .wx-main-temp")
         .filter({ hasText: "21.3" })
         .waitFor();
-      const navigate = page.getByRole("button", {
-        name: "Open Weather dashboard",
-      });
+      const navigate = page
+        .getByRole("button", {
+          name: "Open Weather dashboard",
+        })
+        .first();
       await navigate.focus();
       assert(
         await navigate.evaluate(
@@ -229,39 +229,13 @@ export async function checkWeatherFirstPaint(
         label +
           ": current conditions must not request legacy heading typography",
       );
-      if (viewport === 1366 && scenario === "delayed") {
-        await page.evaluate(() => {
-          const legacy = document.createElement(
-            "harborline-ui-station-heading",
-          ) as LovelaceCard;
-          legacy.id = "legacy-heading";
-          legacy.setConfig({
-            title: "Legacy weather heading",
-            eyebrow: "Local conditions",
-          });
-          legacy.hass = { states: {} };
-          document.querySelector("main")!.append(legacy);
-        });
-        const legacy = page.locator("#legacy-heading h1");
-        await legacy.waitFor();
-        await page.waitForFunction(() => {
-          const root = document.querySelector("#legacy-heading")?.shadowRoot;
-          const link = root?.querySelector<HTMLLinkElement>(
-            'link[href$="/page-heading-type.css"]',
-          );
-          const heading = root?.querySelector(".wx-page-title .eyebrow");
-          return Boolean(
-            link?.sheet &&
-            heading &&
-            getComputedStyle(heading).fontSize === "12px" &&
-            getComputedStyle(heading).marginBlockEnd === "4px",
-          );
-        });
-        assert(
-          requestedHeading,
-          "Legacy Station heading must still load its typography directly",
-        );
-      }
+      assert.equal(
+        await page.evaluate(() =>
+          Boolean(customElements.get("harborline-ui-station-heading")),
+        ),
+        false,
+        "Legacy station heading is not registered",
+      );
       assert.deepEqual(errors, [], label);
       console.log("PASS weather cold-paint containment and recovery", label);
     } finally {

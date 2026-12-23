@@ -17,7 +17,7 @@ const cases = [
   },
   {
     name: "Navy Home · Weather alert banner",
-    tag: "harborline-ui-home-weather-alert-banner",
+    tag: "harborline-weather-alerts",
     key: "nws",
     id: "sensor.harborline_example_editor_alerts",
     label: "Demo NWS alerts",
