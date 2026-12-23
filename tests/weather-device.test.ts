@@ -201,6 +201,120 @@ test("Ambiguous and unavailable readings remain absent rather than choosing anot
   assert.equal(selected.sensors.wind_gust, id("epsilon"));
 });
 
+test("Verified station companion roles are shared by runtime and editor; no inference from measured rainfall", () => {
+  const { hass, add } = fixture();
+  const link = (
+    station: string,
+    binary: string,
+    ident: string,
+    entry: string,
+  ) => {
+    Object.assign(hass.devices![station]!, {
+      identifiers: [["weatherflow_forecast", ident]],
+      config_entries: [entry],
+    });
+    Object.assign(hass.devices![binary]!, {
+      identifiers: [["weatherflow_forecast", ident + "_binary"]],
+      config_entries: [entry],
+    });
+  };
+  const otherStatus = "fixture-other-status";
+  hass.devices![otherStatus] = { id: otherStatus };
+  link(first, statusDevice, "101", "entry-a");
+  link(second, otherStatus, "202", "entry-b");
+  const rain = id("fixture_rain", "binary_sensor");
+  const otherRain = id("fixture_other_rain", "binary_sensor");
+  add(rain, statusDevice, "on", undefined, "is_raining");
+  add(otherRain, otherStatus, "off", undefined, "is_raining");
+  assert.equal(
+    stationBindings(hass, { station_device: first }).status.is_raining,
+    rain,
+  );
+  assert.equal(
+    stationBindings(hass, { station_entity: id("eta") }).status.is_raining,
+    rain,
+  );
+  assert.equal(
+    stationBindings(hass, { station_device: second }).status.is_raining,
+    otherRain,
+  );
+  assert.equal(
+    stationBindings(hass, { station_device: first }).dataAvailability.entity,
+    id("omicron", "binary_sensor"),
+  );
+  assert.equal(
+    stationBindings(hass, {
+      station_device: first,
+      station_status_device: otherStatus,
+    }).status.is_raining,
+    otherRain,
+  );
+  assert.equal(
+    stationBindings(hass, {
+      station_device: first,
+      binary_entities: { is_raining: otherRain },
+    }).status.is_raining,
+    otherRain,
+  );
+
+  const direct = id("fixture_direct", "binary_sensor");
+  add(direct, first, "off", undefined, "is_raining");
+  assert.equal(
+    stationBindings(hass, { station_device: first }).status.is_raining,
+    direct,
+  );
+  hass.states[direct]!.state = "unavailable";
+  assert.equal(
+    stationBindings(hass, { station_device: first }).status.is_raining,
+    undefined,
+  );
+  delete hass.entities![direct];
+  add(
+    id("fixture_untrusted", "binary_sensor"),
+    statusDevice,
+    "off",
+    undefined,
+    "is_raining",
+    undefined,
+    "mqtt",
+  );
+  assert.equal(
+    stationBindings(hass, { station_device: first }).status.is_raining,
+    rain,
+  );
+  add(
+    id("fixture_duplicate", "binary_sensor"),
+    statusDevice,
+    "unavailable",
+    undefined,
+    "is_raining",
+  );
+  assert.equal(
+    stationBindings(hass, { station_device: first }).status.is_raining,
+    undefined,
+  );
+  delete hass.entities![id("fixture_duplicate", "binary_sensor")];
+  hass.devices!["ambiguous_status"] = {
+    ...hass.devices![statusDevice]!,
+    id: "ambiguous_status",
+  };
+  assert.equal(
+    stationBindings(hass, { station_device: first }).status.is_raining,
+    undefined,
+  );
+  delete hass.devices!["ambiguous_status"];
+  hass.devices![statusDevice]!.config_entries = ["wrong-entry"];
+  assert.equal(
+    stationBindings(hass, { station_device: first }).status.is_raining,
+    undefined,
+  );
+  delete hass.devices![statusDevice]!.identifiers;
+  assert.equal(
+    stationBindings(hass, { station_device: first }).status.is_raining,
+    undefined,
+  );
+});
+
 const registry = new Map<string, CustomElementConstructor>();
 Object.defineProperties(globalThis, {
   HTMLElement: { configurable: true, value: class {} },

@@ -4,6 +4,9 @@
  */
 import {
   describeDeviceRoles,
+  describeResolvedDeviceRoles,
+  deviceForEntity,
+  type DeviceRoleResolution,
   discoverDeviceRoles,
   resolveDeviceRoles,
   type DeviceRole,
@@ -178,6 +181,90 @@ function configuredStatusIds(config: StationConfig, flat: boolean) {
   return explicit;
 }
 
+/** WeatherFlow Forecast registers one station-specific config entry and
+ * separate service devices: identifiers (domain, station ID) and
+ * (domain, station ID + "_binary"). This is integration registry metadata,
+ * not an entity-ID or device-name suffix heuristic. See the upstream
+ * weatherflow_forecast sensor.py, binary_sensor.py and config_flow.py.
+ * Do not generalize to the local WeatherFlow integration: its single entry
+ * represents every station on the network.
+ */
+function companionStatusDevice(
+  hass: HomeAssistant | undefined,
+  station: unknown,
+): string | "ambiguous" | undefined {
+  if (typeof station !== "string" || !hass?.devices) return;
+  const owner = hass.devices[station];
+  if (owner?.id !== station || owner.disabled_by) return;
+  const ids = owner.identifiers?.filter(
+    ([platform, id]) =>
+      platform === "weatherflow_forecast" && /^[0-9]+$/.test(id),
+  );
+  if (ids?.length !== 1 || owner.config_entries?.length !== 1) return;
+  const matching = Object.entries(hass.devices).filter(
+    ([id, candidate]) =>
+      id !== station &&
+      candidate?.id === id &&
+      candidate.identifiers?.some(
+        ([platform, value]) =>
+          platform === "weatherflow_forecast" &&
+          value === ids[0][1] + "_binary",
+      ) &&
+      candidate.config_entries?.length === 1 &&
+      candidate.config_entries[0] === owner.config_entries![0],
+  );
+  if (matching.length > 1) return "ambiguous";
+  if (matching[0]?.[1]?.disabled_by) return;
+  return matching[0]?.[0];
+}
+
+const companionRole = (role: DeviceRole): DeviceRole => ({
+  ...role,
+  platforms: ["weatherflow_forecast"],
+});
+
+function statusResolutions(
+  hass: HomeAssistant | undefined,
+  config: StationConfig,
+  flat: boolean,
+): Record<WeatherStatusRole, DeviceRoleResolution> {
+  const options = {
+    device: config.station_status_device || config.station_device,
+    roles: weatherStatusRoles,
+    overrides: configuredStatusIds(config, flat),
+    legacyAnchor: config.station_entity,
+  };
+  const primary = discoverDeviceRoles(hass, options);
+  // A separately configured status device is an explicit scope, not a hint.
+  if (
+    config.station_status_device ||
+    !Object.values(primary).some((r) => r.status === "missing")
+  )
+    return primary;
+  const companion = companionStatusDevice(
+    hass,
+    config.station_device || deviceForEntity(hass, config.station_entity),
+  );
+  if (!companion) return primary;
+  const fallback =
+    companion === "ambiguous"
+      ? undefined
+      : discoverDeviceRoles(hass, {
+          device: companion,
+          roles: {
+            data_available: companionRole(weatherStatusRoles.data_available),
+            is_freezing: companionRole(weatherStatusRoles.is_freezing),
+            is_raining: companionRole(weatherStatusRoles.is_raining),
+            is_lightning: companionRole(weatherStatusRoles.is_lightning),
+          },
+        });
+  for (const role of Object.keys(primary) as WeatherStatusRole[]) {
+    if (primary[role].status === "missing")
+      primary[role] = fallback?.[role] ?? { status: "ambiguous" };
+  }
+  return primary;
+}
+
 function resolve(
   hass: HomeAssistant | undefined,
   config: StationConfig,
@@ -185,6 +272,7 @@ function resolve(
 ) {
   const station = config.station_device;
   const legacyAnchor = config.station_entity;
+  const status = statusResolutions(hass, config, flat);
   return {
     sensors: resolveDeviceRoles(hass, {
       device: station,
@@ -192,18 +280,12 @@ function resolve(
       overrides: configuredSensorIds(config, flat),
       legacyAnchor,
     }),
-    status: resolveDeviceRoles(hass, {
-      device: config.station_status_device || station,
-      roles: weatherStatusRoles,
-      overrides: configuredStatusIds(config, flat),
-      legacyAnchor,
-    }),
-    dataAvailability: discoverDeviceRoles(hass, {
-      device: config.station_status_device || station,
-      roles: { data_available: weatherStatusRoles.data_available },
-      overrides: configuredStatusIds(config, flat),
-      legacyAnchor,
-    }).data_available,
+    status: Object.fromEntries(
+      Object.entries(status).flatMap(([role, result]) =>
+        result.entity ? [[role, result.entity]] : [],
+      ),
+    ) as Partial<Record<WeatherStatusRole, string>>,
+    dataAvailability: status.data_available,
   };
 }
 type WeatherBindings = ReturnType<typeof resolve>;
@@ -266,6 +348,7 @@ export function stationEditorOptions(
     describe: (config: StationConfig, hass: HomeAssistant | undefined) => {
       if (!stationConfigured(config) && !config.station_status_device)
         return [];
+      const status = statusResolutions(hass, config, flat);
       return [
         ...describeDeviceRoles(hass, {
           device: config.station_device,
@@ -273,12 +356,12 @@ export function stationEditorOptions(
           roles: select(weatherSensorRoles, [...readings]),
           overrides: configuredSensorIds(config, flat),
         }),
-        ...describeDeviceRoles(hass, {
-          device: config.station_status_device || config.station_device,
-          legacyAnchor: config.station_entity,
-          roles: select(weatherStatusRoles, [...statuses]),
-          overrides: configuredStatusIds(config, flat),
-        }),
+        ...(statuses.length
+          ? describeResolvedDeviceRoles(
+              hass,
+              Object.fromEntries(statuses.map((role) => [role, status[role]])),
+            )
+          : []),
       ];
     },
   };

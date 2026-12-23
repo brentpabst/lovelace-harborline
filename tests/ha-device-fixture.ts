@@ -11,7 +11,7 @@ type FixtureDevice = {
   manufacturer: string;
   config_entries: string[];
   connections: [];
-  identifiers: [];
+  identifiers: Array<[string, string]>;
   labels: [];
   disabled_by: null;
   name_by_user: null;
@@ -68,6 +68,20 @@ for (const [index, group] of groups.entries())
     };
   });
 
+// Fictional WeatherFlow Forecast's distinct measurement/status devices share
+// the integration-specific station identifier and config entry.
+for (const side of [0, 1]) {
+  const id = String(8100 + side);
+  const config = ["fixture-weatherflow-" + id];
+  Object.assign(deviceFixtures.weather[side], {
+    identifiers: [["weatherflow_forecast", id]],
+    config_entries: config,
+  });
+  Object.assign(deviceFixtures["weather-status"][side], {
+    identifiers: [["weatherflow_forecast", id + "_binary"]],
+    config_entries: config,
+  });
+}
 export const fixtureDeviceRegistry = Object.values(deviceFixtures).flat();
 export const fixtureEntityRegistry: FixtureEntity[] = [];
 export const fixtureDeviceStates: Record<string, State> = {};
@@ -134,6 +148,14 @@ for (const group of groups) {
       role(16, "wind_speed", "mph", "wind_gust");
     }
     if (group === "weather" || group === "sky") role(90, "illuminance", "lx");
+    if (group === "weather-status")
+      add(
+        "binary_sensor",
+        side ? "off" : "on",
+        {},
+        "is_raining",
+        "weatherflow_forecast",
+      );
     if (group === "weather" || group === "weather-status") {
       add("binary_sensor", side ? "on" : "off", {}, "is_lightning");
       add("binary_sensor", "on", {}, "data_available");
