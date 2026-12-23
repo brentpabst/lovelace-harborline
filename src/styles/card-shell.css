@@ -138,6 +138,31 @@
   }
 }
 
+/* Match the established Harborline semantic roles. Stock fallback pairs
+   mirror the existing light/dark values in base-refined.css. */
+:host {
+  --heading-status-good-fallback: #24664d;
+  --heading-status-caution-fallback: #9a3d27;
+  --heading-status-good: var(
+    --harborline-good,
+    var(--harborline-ui-good, var(--heading-status-good-fallback))
+  );
+  --heading-status-caution: var(
+    --harborline-caution,
+    var(--harborline-ui-caution, var(--heading-status-caution-fallback))
+  );
+}
+:host([data-heading-color-mode="dark"]) {
+  --heading-status-good-fallback: #a5debc;
+  --heading-status-caution-fallback: #ffb09b;
+}
+@media (prefers-color-scheme: dark) {
+  :host(:not([data-heading-color-mode])) {
+    --heading-status-good-fallback: #a5debc;
+    --heading-status-caution-fallback: #ffb09b;
+  }
+}
+
 /* Read-only status/value slots are independent of the native nested status tile. */
 .page-heading-status-items:not([hidden]) {
   display: flex;
@@ -191,10 +216,13 @@
 
 /* The existing success/warning role may optionally color the binary label. */
 .page-heading-status-item[data-color-state][data-tone="on"] {
-  color: var(--success-color, var(--harborline-ui-success, currentColor));
+  color: var(--heading-status-good);
 }
 .page-heading-status-item[data-color-state][data-tone="off"] {
-  color: var(--warning-color, var(--harborline-ui-warning, currentColor));
+  color: var(--heading-status-caution);
+}
+.page-heading-status-item[data-color-state] .page-heading-status-dot {
+  color: inherit;
 }
 
 /* Move only the optional same-row status text, never the flex layout of

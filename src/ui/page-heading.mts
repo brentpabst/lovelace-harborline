@@ -183,6 +183,10 @@ export class PageHeadingSurface extends HTMLElement {
 
   set hass(hass: HomeAssistant) {
     this.#hass = hass;
+    const darkMode = hass?.themes?.darkMode;
+    if (typeof darkMode === "boolean")
+      this.dataset.headingColorMode = darkMode ? "dark" : "light";
+    else delete this.dataset.headingColorMode;
     this.#detailsDrawer.hass = hass;
     this.#status.hass = hass;
     if (this.#clock) this.#clock.hass = hass;

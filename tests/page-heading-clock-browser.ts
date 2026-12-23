@@ -352,6 +352,7 @@ try {
         for (const [viewportWidth, cardWidth] of [
           [1366, 320],
           [1366, 340],
+          [1366, 344],
           [1366, 360],
           [1366, 1065],
           [768, 640],
@@ -428,7 +429,10 @@ try {
             }
             if (
               solar &&
-              (cardWidth === 340 || cardWidth === 390 || cardWidth === 1065)
+              (cardWidth === 340 ||
+                cardWidth === 344 ||
+                cardWidth === 390 ||
+                cardWidth === 1065)
             ) {
               const before = await card.locator("h1").boundingBox();
               await card.evaluate(
@@ -442,6 +446,7 @@ try {
                       title: "Fictional briefing",
                       trigger_label: "Daily briefing",
                       trigger_style: "inline",
+                      icon: "mdi:white-balance-sunny",
                       card: { type: "markdown", content: "Fictional details" },
                     },
                   });
@@ -484,6 +489,59 @@ try {
                   JSON.stringify(rhythm),
               );
               assert.equal(Math.round(rhythm.height), 44);
+              const horizontal = await launcher.evaluate((el) => {
+                const frame = el.closest("header")!;
+                const title = frame.querySelector("h1")!;
+                const icon = el.querySelector("ha-icon")!;
+                const rect = el.getBoundingClientRect(),
+                  frameRect = frame.getBoundingClientRect();
+                const titleRect = title.getBoundingClientRect(),
+                  iconRect = icon.getBoundingClientRect();
+                return {
+                  button: rect.left - frameRect.left,
+                  icon: iconRect.left - frameRect.left,
+                  title: titleRect.left - frameRect.left,
+                  right: frameRect.right - rect.right,
+                  padding: parseFloat(getComputedStyle(el).paddingInlineStart),
+                  outline: parseFloat(getComputedStyle(el).outlineOffset),
+                };
+              });
+              assert(
+                Math.abs(horizontal.button - (horizontal.title - 10)) <= 2,
+                `Rich launcher inset should be 10px left of title: ${JSON.stringify(horizontal)}`,
+              );
+              assert(
+                Math.abs(horizontal.icon - horizontal.button) <= 1,
+                `Launcher icon starts at button edge: ${JSON.stringify(horizontal)}`,
+              );
+              assert(
+                horizontal.button >= 4 && horizontal.right >= 4,
+                "Focus outline remains inside header bounds",
+              );
+              await launcher.focus();
+              assert(
+                await launcher.evaluate((el) => el.matches(":focus-visible")),
+                "Keyboard focus remains visible",
+              );
+              const focus = await launcher.evaluate((el) => {
+                const css = getComputedStyle(el);
+                return {
+                  outline: parseFloat(css.outlineWidth),
+                  offset: parseFloat(css.outlineOffset),
+                  style: css.outlineStyle,
+                };
+              });
+              assert(
+                focus.style !== "none" &&
+                  focus.outline >= 2 &&
+                  focus.offset >= 0,
+                "Visible keyboard focus outline",
+              );
+              assert(
+                horizontal.button >= focus.outline + focus.offset - 0.5,
+                "Focus outline is not clipped at the start",
+              );
+
               const delta = await card.locator("header").evaluate((frame) => {
                 const root = frame.querySelector<HTMLElement>(
                   ".page-heading-drawer-trigger",
