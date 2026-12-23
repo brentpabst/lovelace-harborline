@@ -301,14 +301,8 @@ export const makeDrawerHeader = (
   return header;
 };
 const detailDrawerKinds: Record<string, readonly [string, string]> = {
-  "harborline-weather": [
-    "mdi:weather-partly-cloudy",
-    "Current conditions",
-  ],
-  "harborline-weather-alerts": [
-    "mdi:weather-lightning",
-    "Weather alerts",
-  ],
+  "harborline-weather": ["mdi:weather-partly-cloudy", "Current conditions"],
+  "harborline-weather-alerts": ["mdi:weather-lightning", "Weather alerts"],
   "harborline-security-summary": ["mdi:shield-home-outline", "Entry points"],
   "harborline-team-scoreboard": ["mdi:hockey-sticks", "Hockey"],
   "harborline-security-timeline": [

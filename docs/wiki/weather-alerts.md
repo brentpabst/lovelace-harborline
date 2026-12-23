@@ -4,7 +4,7 @@
 
 Conditional banner for a configured alert feed and/or local lightning observations.
 
-**Card type:** `custom:harborline-ui-home-weather-alert-banner`.
+**Card type:** `custom:harborline-weather-alerts`.
 
 **Availability:** Marketplace suite or separately packaged manual archive. See [Standalone resources](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/standalone-cards.md).
 
@@ -21,9 +21,9 @@ Actual Harborline component renders in a disposable fictional Home Assistant usi
 
 ### Alert
 
-![Synthetic Alert light](images/ui-home-weather-alert-banner-alert-light.png)
+![Synthetic Alert light](images/weather-alerts-alert-light.png)
 
-![Synthetic Alert dark](images/ui-home-weather-alert-banner-alert-dark.png)
+![Synthetic Alert dark](images/weather-alerts-alert-dark.png)
 
 ## Examples
 
@@ -32,7 +32,7 @@ Replace each fictional `harborline_example_*` device or entity identifier with r
 ### Alert
 
 ```yaml
-type: custom:harborline-ui-home-weather-alert-banner
+type: custom:harborline-weather-alerts
 nws: sensor.harborline_example_alert_feed
 is_lightning: binary_sensor.harborline_example_lightning
 ```

@@ -225,13 +225,13 @@ export async function checkDrawerScrollFixtures(browser: Browser, origin: URL) {
                 ],
                 [
                   "team-pill",
-                  "harborline-ui-home-team-tracker",
-                  { entity: team },
+                  "harborline-team-scoreboard",
+                  { entity: team, presentation: "pill" },
                 ],
                 [
                   "team-card",
-                  "harborline-ui-home-team-scoreboard",
-                  { entity: team },
+                  "harborline-team-scoreboard",
+                  { entity: team, presentation: "card" },
                 ],
               ];
               for (const [key, tag, config] of cards) {

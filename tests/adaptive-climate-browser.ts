@@ -72,9 +72,7 @@ export async function checkAdaptiveClimate(
       const card = page.locator("harborline-climate");
       await card.locator(".desk-climate-zone").first().waitFor();
       await page.waitForFunction(() => {
-        const card = document.querySelector(
-          "harborline-climate",
-        );
+        const card = document.querySelector("harborline-climate");
         return Array.from(
           card?.shadowRoot?.querySelectorAll("link[rel=stylesheet]") ?? [],
         ).every((link) => Boolean((link as HTMLLinkElement).sheet));

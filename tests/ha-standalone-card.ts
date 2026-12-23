@@ -591,8 +591,9 @@ try {
       ...standaloneArtifacts
         .map(({ tag }) => tag)
         .filter((tag) => tag !== artifact.tag),
-      "harborline-weather",
+      "harborline-weather-feature",
       "harborline-page",
+      "harborline-hockey-feature",
     ];
     assert.deepEqual(
       await page.evaluate(
@@ -601,7 +602,7 @@ try {
       ),
       [],
     );
-    if (current) {
+    if (artifact.tag === "harborline-weather") {
       await card
         .getByRole("button", { name: "Weather details", exact: true })
         .click();

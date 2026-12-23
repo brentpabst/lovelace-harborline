@@ -27,18 +27,23 @@ test("every registered Harborline card and compatibility presentation has a visu
     },
   });
   await import(new URL("../dist/harborline.js", import.meta.url).href);
-  const expected = new Set([
-    ...standaloneArtifacts.map((artifact) => artifact.tag),
-    ...cards.map((card) => card.type),
-    "harborline-page",
-    "harborline-weather",
-    "harborline-hockey-feature",
-    "harborline-ui-live-heading",
-    "harborline-ui-station-heading",
-    "harborline-ui-security-navigation",
-    "harborline-ui-home-section-title",
-  ]);
-  assert(expected.size >= 23);
+  const expected = new Set(standaloneArtifacts.map((artifact) => artifact.tag));
+  assert.equal(expected.size, 16);
+  assert.deepEqual(
+    [...new Set(cards.map((entry) => entry.type))].sort(),
+    [...expected].sort(),
+  );
+  assert.equal(cards.length, expected.size);
+  assert.deepEqual(
+    [...elements.keys()]
+      .filter(
+        (tag) =>
+          tag.startsWith("harborline-") &&
+          tag !== "harborline-normalized-editor",
+      )
+      .sort(),
+    [...expected].sort(),
+  );
   const assignmentInventory = await readFile(
     new URL("../docs/device-assignment.md", import.meta.url),
     "utf8",

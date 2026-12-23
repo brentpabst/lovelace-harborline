@@ -20,6 +20,7 @@ function collect(input: unknown): Config[] {
       "sections",
       "cards",
       "card",
+      "drawer",
       "slots",
       "status",
       "actions",
@@ -40,7 +41,11 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
     delete clean.grid_options;
     const key = [
       clean.type,
-      clean.presentation ?? clean.kind ?? clean.period ?? "",
+      clean.presentation ?? clean.kind ?? clean.period ?? clean.variant ?? "",
+      clean.responsive === true ? "responsive" : "",
+      (clean.card as Config | undefined)?.type ?? "",
+      clean.drawer ? "drawer" : "",
+      clean.status_items ? "status_items" : "",
       clean.compact === true ? "compact" : "",
       clean.clock ? "clock" : "",
       clean.slots
@@ -52,66 +57,43 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
   source.forEach(add);
   add({
     type: "custom:harborline-card",
+    variant: "standard",
     title: "Synthetic embedded card",
     card: { type: "markdown", content: "Synthetic nested text" },
   });
-  const hockey = source.find(
-    (config) => config.type === "custom:harborline-hockey-feature",
+  const team = source.find(
+    (config) => config.type === "custom:harborline-team-scoreboard",
   );
-  assert(hockey, "The demo includes the responsive hockey config");
-  const fixedHockey: Config[] = [
-    { ...hockey, presentation: "pill" },
-    { ...hockey, presentation: "card" },
-  ];
-  fixedHockey.forEach(add);
-  for (const config of [...source, ...fixedHockey]) {
-    const aliases: Record<string, string> = {
-      "custom:harborline-weather:glimpse":
-        "custom:harborline-weather",
-      "custom:harborline-weather:local":
-        "custom:harborline-weather",
-      "custom:harborline-hockey-feature:pill":
-        "custom:harborline-ui-home-team-tracker",
-      "custom:harborline-hockey-feature:card":
-        "custom:harborline-ui-home-team-scoreboard",
-    };
-    const direct =
-      aliases[String(config.type) + ":" + String(config.presentation)];
-    if (direct) add({ ...config, type: direct });
-  }
-  add({
-    type: "custom:harborline-ui-live-heading",
-    title: "Demo live heading",
-    sun_entity: "sun.harborline_example_daylight",
-  });
-  add({
-    type: "custom:harborline-ui-home-section-title",
-    title: "Demo section",
-  });
-  add({
-    type: "custom:harborline-ui-station-heading",
-    title: "Demo station",
-    station_entity: "sensor.harborline_example_station_precipitation_rate",
-  });
-  const timeline = source.find(
-    (c) => c.type === "custom:harborline-security-timeline",
-  );
-  assert(timeline);
-  add({ type: "custom:harborline-ui-security-navigation", activity: timeline });
-  for (const presentation of [
-    "home",
-    "security",
-    "weather",
-    "appliances",
-    "section",
-  ]) {
+  assert(team, "The demo includes the scoreboard config");
+  for (const presentation of ["pill", "card"]) add({ ...team, presentation });
+  for (const variant of ["accent", "pill"])
     add({
-      type: "custom:harborline-page",
-      presentation,
-      title: "Demo header",
-      ...(presentation === "security" ? { activity: timeline } : {}),
+      type: "custom:harborline-card",
+      variant,
+      title: "Synthetic " + variant,
+      details: "Synthetic description",
+      ...(variant === "pill"
+        ? {
+            icon: "mdi:microphone",
+            tap_action: {
+              action: "assist",
+              pipeline_id: "preferred",
+              start_listening: false,
+            },
+          }
+        : {}),
     });
-  }
+  add({
+    type: "custom:harborline-header",
+    title: "Demo station",
+    status_items: [
+      {
+        entity: "sensor.harborline_example_station_battery",
+        presentation: "value",
+        label: "Battery",
+      },
+    ],
+  });
   for (const { tag } of standaloneArtifacts) {
     assert(
       [...cases.values()].some((config) => config.type === "custom:" + tag),
@@ -179,12 +161,9 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
     const count = schema.length;
     assert(count > 0, "Missing editable native form for " + card.type);
     const title = schema.find((field) => field.name === "title");
-    const activity = schema.find((field) => field.name === "activity");
+
     const fixtureTitle = "Editor round trip " + index;
-    const stationMetrics =
-      card.type === "custom:harborline-weather" ||
-      (card.type === "custom:harborline-weather" &&
-        card.presentation === "local");
+    const stationMetrics = card.type === "custom:harborline-weather";
     if (stationMetrics)
       assert(
         schema.some((field) => field.name === "show_metric_icons"),
@@ -207,12 +186,7 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
     // Write via the real native controls and reopen each saved configuration.
     // The alert banner has no title; its NWS binding already has a dedicated
     // native picker round-trip in verifyReadOnlyEditors.
-    if (title || activity) {
-      if (activity && !title)
-        await native
-          .getByText("Recent activity", { exact: true })
-          .first()
-          .click();
+    if (title) {
       const textInput = native
         .locator("ha-selector-text input")
         .filter({ visible: true })
@@ -231,8 +205,7 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
       await editor.getByRole("button", { name: "Save", exact: true }).click();
       await dialog.waitFor({ state: "hidden" });
       const expected = structuredClone(card);
-      if (title) expected.title = fixtureTitle;
-      else (expected.activity as Config).title = fixtureTitle;
+      expected.title = fixtureTitle;
       if (stationMetrics) expected.show_metric_icons = true;
       const saved = await page.evaluate(
         async ({ route, index }) => {
@@ -263,11 +236,6 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
       }
       await controls.first().press("Space");
       await dialog.waitFor({ state: "visible" });
-      if (activity && !title)
-        await native
-          .getByText("Recent activity", { exact: true })
-          .first()
-          .click();
       assert.equal(
         await textInput.inputValue(),
         fixtureTitle,
@@ -283,7 +251,11 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
       console.log(
         "PASS native save and reopen",
         card.type,
-        card.presentation ?? card.kind ?? card.period ?? "default",
+        card.presentation ??
+          card.kind ??
+          card.period ??
+          card.variant ??
+          "default",
       );
     } else {
       assert.equal(
@@ -297,7 +269,11 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
     console.log(
       "PASS native visual editor",
       card.type,
-      card.presentation ?? card.kind ?? card.period ?? "default",
+      card.presentation ??
+        card.kind ??
+        card.period ??
+        card.variant ??
+        "default",
       count,
       "schema nodes",
     );

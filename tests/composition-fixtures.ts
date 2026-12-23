@@ -30,7 +30,8 @@ export function compositionViews(dashboard: unknown): JsonObject[] {
       (card) =>
         card.type === "custom:" + type &&
         (variant === undefined ||
-          (card.variant ?? card.presentation ?? card.kind ?? card.period) === variant),
+          (card.variant ?? card.presentation ?? card.kind ?? card.period) ===
+            variant),
     );
     assert(card, "Missing fictional composition card: " + type);
     return structuredClone(card);
@@ -87,7 +88,13 @@ export function compositionViews(dashboard: unknown): JsonObject[] {
   // picture-entity surface without making requests to a real feed.
   const camera = {
     ...get(weather, "harborline-card"),
-    card: {type: "picture-entity", entity: "camera.harborline_example_station_unavailable", camera_view: "live", show_name: false, show_state: false},
+    card: {
+      type: "picture-entity",
+      entity: "camera.harborline_example_station_unavailable",
+      camera_view: "live",
+      show_name: false,
+      show_state: false,
+    },
   };
   const hourly = get(weather, "harborline-weather-forecast", "hourly");
   const daily = get(weather, "harborline-weather-forecast", "daily");
@@ -146,10 +153,7 @@ export function compositionViews(dashboard: unknown): JsonObject[] {
         place(get(appliances, "harborline-header")),
         place(get(appliances, "harborline-appliances", "washer"), 12),
         place(get(appliances, "harborline-appliances", "dryer"), 12),
-        place(
-          get(appliances, "harborline-appliances", "dishwasher"),
-          12,
-        ),
+        place(get(appliances, "harborline-appliances", "dishwasher"), 12),
         place({
           type: "history-graph",
           title: "Fictional refrigeration history",

@@ -4,7 +4,7 @@
 
 One reusable card for washers, dryers and dishwashers, with progress and detail/history views.
 
-**Card type:** `custom:harborline-appliance-cycle-card`.
+**Card type:** `custom:harborline-appliances`.
 
 **Availability:** Marketplace suite or separately packaged manual archive. See [Standalone resources](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/standalone-cards.md).
 
@@ -22,54 +22,54 @@ Actual Harborline component renders in a disposable fictional Home Assistant usi
 
 ### Washer
 
-![Synthetic Washer light](images/appliance-cycle-card-washer-light.png)
+![Synthetic Washer light](images/appliances-washer-light.png)
 
-![Synthetic Washer dark](images/appliance-cycle-card-washer-dark.png)
+![Synthetic Washer dark](images/appliances-washer-dark.png)
 
 ### Washer idle
 
-![Synthetic Washer idle light](images/appliance-cycle-card-washer-idle-light.png)
+![Synthetic Washer idle light](images/appliances-washer-idle-light.png)
 
-![Synthetic Washer idle dark](images/appliance-cycle-card-washer-idle-dark.png)
+![Synthetic Washer idle dark](images/appliances-washer-idle-dark.png)
 
 ### Washer delayed
 
-![Synthetic Washer delayed light](images/appliance-cycle-card-washer-delayed-light.png)
+![Synthetic Washer delayed light](images/appliances-washer-delayed-light.png)
 
-![Synthetic Washer delayed dark](images/appliance-cycle-card-washer-delayed-dark.png)
+![Synthetic Washer delayed dark](images/appliances-washer-delayed-dark.png)
 
 ### Dryer
 
-![Synthetic Dryer light](images/appliance-cycle-card-dryer-light.png)
+![Synthetic Dryer light](images/appliances-dryer-light.png)
 
-![Synthetic Dryer dark](images/appliance-cycle-card-dryer-dark.png)
+![Synthetic Dryer dark](images/appliances-dryer-dark.png)
 
 ### Dryer idle
 
-![Synthetic Dryer idle light](images/appliance-cycle-card-dryer-idle-light.png)
+![Synthetic Dryer idle light](images/appliances-dryer-idle-light.png)
 
-![Synthetic Dryer idle dark](images/appliance-cycle-card-dryer-idle-dark.png)
+![Synthetic Dryer idle dark](images/appliances-dryer-idle-dark.png)
 
 ### Dishwasher
 
-![Synthetic Dishwasher light](images/appliance-cycle-card-dishwasher-light.png)
+![Synthetic Dishwasher light](images/appliances-dishwasher-light.png)
 
-![Synthetic Dishwasher dark](images/appliance-cycle-card-dishwasher-dark.png)
+![Synthetic Dishwasher dark](images/appliances-dishwasher-dark.png)
 
 ### Dishwasher idle
 
-![Synthetic Dishwasher idle light](images/appliance-cycle-card-dishwasher-idle-light.png)
+![Synthetic Dishwasher idle light](images/appliances-dishwasher-idle-light.png)
 
-![Synthetic Dishwasher idle dark](images/appliance-cycle-card-dishwasher-idle-dark.png)
+![Synthetic Dishwasher idle dark](images/appliances-dishwasher-idle-dark.png)
 
 ## Examples
 
-Replace each fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Start with the device-first quick setup where applicable; the illustrated configurations include optional explicit mappings as advanced examples. If a configuration includes an optional list or slot, remove it when not needed. Active, idle and delayed illustrations use the same configuration with different fictional HA states; no additional card is needed.
+Replace each fictional `harborline_example_*` device or entity identifier with real choices in Home Assistant. Start with the device-first quick setup where applicable; the illustrated configurations include optional explicit mappings as advanced examples. If a configuration includes an optional list or slot, remove it when not needed.
 
 ### Washer device-first quick setup
 
 ```yaml
-type: custom:harborline-appliance-cycle-card
+type: custom:harborline-appliances
 kind: washer
 device: harborline_example_washer_device
 ```
@@ -77,7 +77,7 @@ device: harborline_example_washer_device
 ### Dryer device-first quick setup
 
 ```yaml
-type: custom:harborline-appliance-cycle-card
+type: custom:harborline-appliances
 kind: dryer
 device: harborline_example_dryer_device
 ```
@@ -85,7 +85,7 @@ device: harborline_example_dryer_device
 ### Dishwasher device-first quick setup
 
 ```yaml
-type: custom:harborline-appliance-cycle-card
+type: custom:harborline-appliances
 kind: dishwasher
 device: harborline_example_dishwasher_device
 ```
@@ -93,7 +93,7 @@ device: harborline_example_dishwasher_device
 ### Washer
 
 ```yaml
-type: custom:harborline-appliance-cycle-card
+type: custom:harborline-appliances
 kind: washer
 device: harborline_example_washer_device
 title: Demo washer
@@ -106,7 +106,7 @@ completed_entity: binary_sensor.harborline_example_washer_completed
 ### Dryer
 
 ```yaml
-type: custom:harborline-appliance-cycle-card
+type: custom:harborline-appliances
 kind: dryer
 device: harborline_example_dryer_device
 title: Demo dryer
@@ -119,7 +119,7 @@ completed_entity: binary_sensor.harborline_example_dryer_completed
 ### Dishwasher
 
 ```yaml
-type: custom:harborline-appliance-cycle-card
+type: custom:harborline-appliances
 kind: dishwasher
 device: harborline_example_dishwasher_device
 title: Demo dishwasher

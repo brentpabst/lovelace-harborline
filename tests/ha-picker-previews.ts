@@ -5,16 +5,12 @@ import { standaloneArtifacts } from "../scripts/package-card.ts";
 
 export async function verifyNativePicker(page: Page, dashboardUrl: string) {
   assert(process.env.HARBORLINE_DISPOSABLE_HA === "1");
-  const required = new Set([
-    ...standaloneArtifacts.map(({ tag }) => tag),
-    "harborline-page",
-    "harborline-weather",
-    "harborline-hockey-feature",
-    "harborline-ui-live-heading",
-    "harborline-ui-station-heading",
-    "harborline-ui-security-navigation",
-    "harborline-ui-home-section-title",
-  ]);
+  const required = new Set(standaloneArtifacts.map(({ tag }) => tag));
+  assert.equal(
+    required.size,
+    16,
+    "Canonical native picker inventory has 16 types",
+  );
   const themes =
     process.env.HARBORLINE_VERIFY_THEME === "1"
       ? ["default", "Harborline"]
@@ -62,7 +58,7 @@ export async function verifyNativePicker(page: Page, dashboardUrl: string) {
         { theme, dark: colorScheme === "dark" },
       );
       const registry = await page.evaluate(async () => {
-        await customElements.whenDefined("harborline-hockey-feature");
+        await customElements.whenDefined("harborline-team-scoreboard");
         const host = window as typeof window & {
           customCards?: {
             type: string;
@@ -76,8 +72,16 @@ export async function verifyNativePicker(page: Page, dashboardUrl: string) {
         );
       });
       const registered = new Set(registry.map(({ type }) => type));
-      for (const tag of required)
-        assert(registered.has(tag), "Missing native picker offering: " + tag);
+      assert.deepEqual(
+        [...registered].sort(),
+        [...required].sort(),
+        "Picker exposes exactly the canonical component inventory",
+      );
+      assert.equal(
+        registry.length,
+        required.size,
+        "One native picker entry per public component",
+      );
       await page
         .locator("hui-grid-section")
         .getByRole("button", { name: "Add card", exact: true })
@@ -115,7 +119,7 @@ export async function verifyNativePicker(page: Page, dashboardUrl: string) {
             );
             continue;
           }
-          if (entry.type === "harborline-ui-station-heading") {
+          if (entry.type === "harborline-header") {
             const fits = await preview.locator("h1").evaluate((heading) => {
               const range = document.createRange();
               range.selectNodeContents(heading);
@@ -124,7 +128,7 @@ export async function verifyNativePicker(page: Page, dashboardUrl: string) {
                 heading.getBoundingClientRect().width + 2
               );
             });
-            assert(fits, "Weather page title is clipped in the native picker");
+            assert(fits, "Header title is clipped in the native picker");
           }
           assert.equal(
             await content.locator("hui-error-card").count(),

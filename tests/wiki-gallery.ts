@@ -101,11 +101,10 @@ export async function captureWikiGallery(
       for (const dark of [false, true]) {
         const compact =
           example.config.compact === true ||
-          card.tag.endsWith("-assist") ||
-          card.tag.endsWith("-team-tracker") ||
-          (card.tag.endsWith("hockey-feature") &&
+          example.config.variant === "pill" ||
+          (card.tag === "harborline-team-scoreboard" &&
             example.config.presentation === "pill") ||
-          card.tag.endsWith("-alert-banner");
+          card.tag === "harborline-weather-alerts";
         const width = compact ? 390 : 1366;
         const actualNativeScene =
           native &&
@@ -115,10 +114,13 @@ export async function captureWikiGallery(
                 example.label === "Accent calendar" &&
                 calendarProFixturePath
               ? "wiki-native-calendar"
-              : card.tag === "harborline-header" &&
-                  example.label === "Nested status and action"
-                ? "wiki-native-heading"
-                : null);
+              : card.tag === "harborline-card" &&
+                  example.label === "Native camera"
+                ? "wiki-native-camera"
+                : card.tag === "harborline-header" &&
+                    example.label === "Nested status and action"
+                  ? "wiki-native-heading"
+                  : null);
 
         const page = await browser.newPage({
           viewport: { width, height: 950 },
@@ -286,10 +288,7 @@ export async function captureWikiGallery(
                 "var(--primary-background-color)";
               document.body.style.color = "var(--primary-text-color)";
               document.body.style.fontFamily = "var(--ha-font-family-body)";
-              const wideHeading =
-                tag === "harborline-header" ||
-                tag === "harborline-ui-live-heading" ||
-                tag === "harborline-page";
+              const wideHeading = tag === "harborline-header";
               main.style.cssText =
                 "max-width:" +
                 (compact ? "374" : wideHeading ? "1200" : "760") +
@@ -480,10 +479,7 @@ export async function captureWikiGallery(
                 if (kind !== "dishwasher")
                   state("binary_sensor", kind + "_completed", "off");
               }
-              if (
-                tag === "harborline-appliances" &&
-                scenario !== "active"
-              ) {
+              if (tag === "harborline-appliances" && scenario !== "active") {
                 const kind = String(config.kind);
                 const previous = states[id("sensor", kind)];
                 if (scenario === "idle") {
@@ -820,12 +816,7 @@ export async function captureWikiGallery(
           )
           .first();
         await surface.waitFor({ state: "visible" });
-        if (
-          !compact &&
-          (card.tag === "harborline-weather" ||
-            card.tag === "harborline-weather" ||
-            card.tag === "harborline-weather")
-        )
+        if (!compact && card.tag === "harborline-weather")
           await surface
             .getByText(/Tomorrow: sunny/i)
             .waitFor({ state: "visible" });
@@ -834,7 +825,11 @@ export async function captureWikiGallery(
             .getByText(example.label === "Hourly" ? /4\s*PM/i : /Tue.*1\/13/i)
             .first()
             .waitFor({ state: "visible" });
-        if (native && card.tag === "harborline-ui-station-camera") {
+        if (
+          native &&
+          card.tag === "harborline-card" &&
+          example.label === "Native camera"
+        ) {
           const geometry = await surface.evaluate(async (host) => {
             const collect = (
               node: Element | ShadowRoot,
@@ -853,7 +848,10 @@ export async function captureWikiGallery(
                 : undefined;
             };
             const measure = () => {
-              const slot = collect(host.shadowRoot!, ".wx-camera-mount")[0];
+              const slot = collect(
+                host.shadowRoot!,
+                ".embedded-card-content",
+              )[0];
               const player = collect(
                 host.shadowRoot!,
                 "hui-picture-entity-card",

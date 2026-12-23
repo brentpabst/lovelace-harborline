@@ -466,7 +466,10 @@ async function recordThemedHeading(
 }
 
 const views = {
-  home: { card: "harborline-ui-home-calendar", drawers: ["View calendar"] },
+  home: {
+    card: "harborline-card:has([data-harborline-accent-card])",
+    drawers: ["View calendar"],
+  },
   security: {
     card: "harborline-security-alarm",
     drawers: ["Open security activity"],
@@ -653,9 +656,19 @@ try {
       const canonical = page.locator("harborline-header");
       if (view === "home") {
         if (process.env.HARBORLINE_DISPOSABLE_HA === "1") {
-          await visibleCard
-            .getByText(demoCalendar.allDaySummary, { exact: true })
-            .waitFor({ state: "visible" });
+          if (process.env.HARBORLINE_TEST_CALENDAR_PRO_MODULE) {
+            await visibleCard
+              .locator("calendar-card-pro")
+              .waitFor({ state: "visible" });
+            await visibleCard
+              .getByText(demoCalendar.allDaySummary, { exact: true })
+              .first()
+              .waitFor({ state: "visible" });
+          } else {
+            await visibleCard
+              .getByText("Calendar Card Pro unavailable", { exact: true })
+              .waitFor({ state: "visible" });
+          }
         }
         if (nativeNavigation) {
           assert.equal(
@@ -681,18 +694,15 @@ try {
           const expected = [
             ["harborline-security-summary", ".card.security"],
             ["harborline-weather", ".card.weather"],
-            ["harborline-hockey-feature", ".card.scoreboard"],
+            ["harborline-team-scoreboard", ".card.scoreboard"],
           ] as const;
           for (const [tag, full] of expected) {
             const card = page.locator(tag);
             assert.equal(await card.count(), 1, proof + " single " + tag);
-            const cardWidth = await card.evaluate((outer, tagName) => {
-              const inner =
-                tagName === "harborline-security-summary"
-                  ? outer
-                  : outer.shadowRoot?.firstElementChild;
+            const cardWidth = await card.evaluate((outer) => {
+              const inner = outer;
               return inner?.clientWidth ?? 0;
-            }, tag);
+            });
             assert(cardWidth > 0, proof + " measured " + tag);
             const presentation = cardWidth <= 280 ? ".home-status-pill" : full;
             await card.locator(presentation).waitFor({ state: "visible" });

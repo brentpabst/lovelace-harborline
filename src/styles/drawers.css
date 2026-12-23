@@ -770,13 +770,10 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer]
   ) {
     min-block-size: 76px;
   }
-  :host(
-    harborline-weather-alerts[data-harborline-layout-pending]
-  ) {
+  :host(harborline-weather-alerts[data-harborline-layout-pending]) {
     min-block-size: 0;
   }
-  :host(harborline-appliances[data-harborline-layout-pending])
-    .cycle-card {
+  :host(harborline-appliances[data-harborline-layout-pending]) .cycle-card {
     visibility: hidden;
   }
 }

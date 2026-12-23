@@ -100,8 +100,14 @@ export async function checkWeatherConsolidation(
             show_rain_indicator: Boolean(i & 4),
           });
         }
-        mount("adaptive", { responsive: true });
+        mount("adaptive", { responsive: true, show_details: true });
         mount("compact", { compact: true });
+        mount("no-details", {
+          show_details: false,
+          whole_card_action: true,
+          details_path: "/fixture/weather",
+        });
+        mount("no-details-compact", { show_details: false, compact: true });
       }, colorScheme === "dark");
       await page.waitForFunction(() =>
         [...document.querySelectorAll("harborline-weather")].every(
@@ -153,8 +159,31 @@ export async function checkWeatherConsolidation(
           colorScheme + ": case " + i,
         );
       }
+      const noDetails = page.locator("#no-details");
+      assert.equal(
+        await noDetails.locator('button[data-action="weather"]').count(),
+        0,
+      );
+      assert.equal(await noDetails.locator(".card-surface").count(), 0);
+      const informationalPill = page.locator(
+        "#no-details-compact .home-status-pill",
+      );
+      assert.equal(
+        await informationalPill.locator(".home-pill-arrow").count(),
+        0,
+      );
+      assert.equal(await informationalPill.isEnabled(), false);
+      await noDetails.locator(".wx-conditions").click();
+      assert.equal(await page.locator("#no-details dialog[open]").count(), 0);
+      assert(!page.url().endsWith("/fixture/weather"));
       const adaptive = page.locator("#adaptive");
       assert.equal(await adaptive.locator(".wx-conditions").count(), 1);
+      assert.equal(
+        await adaptive
+          .getByRole("button", { name: "Weather details", exact: true })
+          .count(),
+        1,
+      );
       assert.equal(await page.locator("#compact .home-status-pill").count(), 1);
       await adaptive.evaluate((e) => {
         e.style.width = "175px";

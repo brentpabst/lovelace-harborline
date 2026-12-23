@@ -4,7 +4,7 @@
 
 Local rainfall, rain rate and lightning observations.
 
-**Card type:** `custom:harborline-ui-station-rain`.
+**Card type:** `custom:harborline-weather-rain`.
 
 **Availability:** Marketplace suite or separately packaged manual archive. See [Standalone resources](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/standalone-cards.md).
 
@@ -22,9 +22,9 @@ Actual Harborline component renders in a disposable fictional Home Assistant usi
 
 ### Rain and lightning
 
-![Synthetic Rain and lightning light](images/ui-station-rain-rain-and-lightning-light.png)
+![Synthetic Rain and lightning light](images/weather-rain-rain-and-lightning-light.png)
 
-![Synthetic Rain and lightning dark](images/ui-station-rain-rain-and-lightning-dark.png)
+![Synthetic Rain and lightning dark](images/weather-rain-rain-and-lightning-dark.png)
 
 ## Examples
 
@@ -33,14 +33,14 @@ Replace each fictional `harborline_example_*` device or entity identifier with r
 ### Device-first quick setup
 
 ```yaml
-type: custom:harborline-ui-station-rain
+type: custom:harborline-weather-rain
 station_device: harborline_example_station_device
 ```
 
 ### Rain and lightning
 
 ```yaml
-type: custom:harborline-ui-station-rain
+type: custom:harborline-weather-rain
 station_device: harborline_example_station_device
 station_status_device: harborline_example_station_status_device
 binary_entities:

@@ -4,7 +4,7 @@
 
 Wind/compass or sky and solar trend, selected by presentation.
 
-**Card type:** `custom:harborline-weather-trend`.
+**Card type:** `custom:harborline-weather-details`.
 
 **Availability:** Marketplace suite or separately packaged manual archive. See [Standalone resources](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/standalone-cards.md).
 
@@ -22,15 +22,15 @@ Actual Harborline component renders in a disposable fictional Home Assistant usi
 
 ### Wind
 
-![Synthetic Wind light](images/weather-trend-wind-light.png)
+![Synthetic Wind light](images/weather-details-wind-light.png)
 
-![Synthetic Wind dark](images/weather-trend-wind-dark.png)
+![Synthetic Wind dark](images/weather-details-wind-dark.png)
 
 ### Sky
 
-![Synthetic Sky light](images/weather-trend-sky-light.png)
+![Synthetic Sky light](images/weather-details-sky-light.png)
 
-![Synthetic Sky dark](images/weather-trend-sky-dark.png)
+![Synthetic Sky dark](images/weather-details-sky-dark.png)
 
 ## Examples
 
@@ -39,7 +39,7 @@ Replace each fictional `harborline_example_*` device or entity identifier with r
 ### Wind device-first quick setup
 
 ```yaml
-type: custom:harborline-weather-trend
+type: custom:harborline-weather-details
 presentation: wind
 station_device: harborline_example_station_device
 ```
@@ -47,7 +47,7 @@ station_device: harborline_example_station_device
 ### Sky device-first quick setup
 
 ```yaml
-type: custom:harborline-weather-trend
+type: custom:harborline-weather-details
 presentation: sky
 station_device: harborline_example_station_device
 sun_entity: sun.harborline_example_daylight
@@ -56,7 +56,7 @@ sun_entity: sun.harborline_example_daylight
 ### Wind
 
 ```yaml
-type: custom:harborline-weather-trend
+type: custom:harborline-weather-details
 presentation: wind
 station_device: harborline_example_station_device
 station_status_device: harborline_example_station_status_device
@@ -92,7 +92,7 @@ entities:
 ### Sky
 
 ```yaml
-type: custom:harborline-weather-trend
+type: custom:harborline-weather-details
 presentation: sky
 station_device: harborline_example_station_device
 station_status_device: harborline_example_station_status_device

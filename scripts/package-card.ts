@@ -9,26 +9,26 @@ import { root, runningAsScript } from "./release-model.ts";
 const deviceDiscoveryFiles = ["device-entities.mjs", "entity-id.mjs"] as const;
 
 const weatherCommonFiles = [
-    "LICENSE",
-    "assets/dashboard/styles/cards/base-refined.css",
-    "assets/dashboard/styles/cards/card-surface-v3.css",
-    "assets/dashboard/styles/cards/current-weather-day-night.css",
-    "assets/dashboard/styles/cards/weather-ambient-glimpse-hit.css",
-    "assets/dashboard/weather-ambient.js",
-    ...deviceDiscoveryFiles,
-    "features/current-weather.mjs",
-    "features/weather-device-roles.mjs",
-    "features/weather-factory.mjs",
-    "styles/drawers.css",
-    "styles/theme.css",
-    "ui/assets.mjs",
-    "ui/editor-schema.mjs",
-    "ui/chrome.mjs",
-    "ui/drawers.mjs",
-    "ui/lovelace-card.mjs",
-    "ui/responsive-presentation.mjs",
-    "ui/markup.mjs",
-  ] as const;
+  "LICENSE",
+  "assets/dashboard/styles/cards/base-refined.css",
+  "assets/dashboard/styles/cards/card-surface-v3.css",
+  "assets/dashboard/styles/cards/current-weather-day-night.css",
+  "assets/dashboard/styles/cards/weather-ambient-glimpse-hit.css",
+  "assets/dashboard/weather-ambient.js",
+  ...deviceDiscoveryFiles,
+  "features/current-weather.mjs",
+  "features/weather-device-roles.mjs",
+  "features/weather-factory.mjs",
+  "styles/drawers.css",
+  "styles/theme.css",
+  "ui/assets.mjs",
+  "ui/editor-schema.mjs",
+  "ui/chrome.mjs",
+  "ui/drawers.mjs",
+  "ui/lovelace-card.mjs",
+  "ui/responsive-presentation.mjs",
+  "ui/markup.mjs",
+] as const;
 
 export const stationWeatherArtifact = {
   entry: "card-entries/station-weather.mjs",
@@ -44,9 +44,7 @@ export const stationWeatherArtifact = {
   ],
 } as const;
 
-export const weatherArtifacts = [
-  stationWeatherArtifact,
-] as const;
+export const weatherArtifacts = [stationWeatherArtifact] as const;
 
 const stationCatalog = [
   ["station-rain", "harborline-weather-rain"],
@@ -142,11 +140,7 @@ export const securityDeviceArtifacts = [
 });
 
 export const hockeyArtifacts = [
-  [
-    "team-scoreboard",
-    "features/hockey.mjs",
-    "harborline-team-scoreboard",
-  ],
+  ["team-scoreboard", "features/hockey.mjs", "harborline-team-scoreboard"],
 ].map(([name, entry, tag]) => ({
   entry,
   tag,

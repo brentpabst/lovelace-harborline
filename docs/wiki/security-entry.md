@@ -4,7 +4,7 @@
 
 Grouped exterior entry states with attention filtering and guarded actions.
 
-**Card type:** `custom:harborline-ui-security-entry-points`.
+**Card type:** `custom:harborline-security-entry`.
 
 **Availability:** Marketplace suite or separately packaged manual archive. See [Standalone resources](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/standalone-cards.md).
 
@@ -22,9 +22,9 @@ Actual Harborline component renders in a disposable fictional Home Assistant usi
 
 ### Entries
 
-![Synthetic Entries light](images/ui-security-entry-points-entries-light.png)
+![Synthetic Entries light](images/security-entry-entries-light.png)
 
-![Synthetic Entries dark](images/ui-security-entry-points-entries-dark.png)
+![Synthetic Entries dark](images/security-entry-entries-dark.png)
 
 ## Examples
 
@@ -33,7 +33,7 @@ Replace each fictional `harborline_example_*` device or entity identifier with r
 ### Device-first quick setup
 
 ```yaml
-type: custom:harborline-ui-security-entry-points
+type: custom:harborline-security-entry
 groups:
   locks:
     - device: harborline_example_lock_device
@@ -45,7 +45,7 @@ read_only: true
 ### Entries
 
 ```yaml
-type: custom:harborline-ui-security-entry-points
+type: custom:harborline-security-entry
 title: Entry points
 groups:
   locks:

@@ -4,7 +4,7 @@
 
 Dedicated hourly or daily forecast from an HA weather provider.
 
-**Card type:** `custom:harborline-ui-station-forecast`.
+**Card type:** `custom:harborline-weather-forecast`.
 
 **Availability:** Marketplace suite or separately packaged manual archive. See [Standalone resources](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/standalone-cards.md).
 
@@ -20,15 +20,15 @@ Actual Harborline component renders in a disposable fictional Home Assistant usi
 
 ### Hourly
 
-![Synthetic Hourly light](images/ui-station-forecast-hourly-light.png)
+![Synthetic Hourly light](images/weather-forecast-hourly-light.png)
 
-![Synthetic Hourly dark](images/ui-station-forecast-hourly-dark.png)
+![Synthetic Hourly dark](images/weather-forecast-hourly-dark.png)
 
 ### Daily
 
-![Synthetic Daily light](images/ui-station-forecast-daily-light.png)
+![Synthetic Daily light](images/weather-forecast-daily-light.png)
 
-![Synthetic Daily dark](images/ui-station-forecast-daily-dark.png)
+![Synthetic Daily dark](images/weather-forecast-daily-dark.png)
 
 ## Examples
 
@@ -37,7 +37,7 @@ Replace each fictional `harborline_example_*` device or entity identifier with r
 ### Hourly
 
 ```yaml
-type: custom:harborline-ui-station-forecast
+type: custom:harborline-weather-forecast
 entity: weather.harborline_example_forecast
 period: hourly
 ```
@@ -45,7 +45,7 @@ period: hourly
 ### Daily
 
 ```yaml
-type: custom:harborline-ui-station-forecast
+type: custom:harborline-weather-forecast
 entity: weather.harborline_example_forecast
 period: daily
 ```

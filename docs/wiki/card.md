@@ -2,7 +2,7 @@
 
 # Harborline Card
 
-A reusable surface for a native or installed third-party Lovelace card.
+A reusable standard, accent, or pill surface for native and supported installed cards.
 
 **Card type:** `custom:harborline-card`.
 
@@ -13,10 +13,10 @@ A reusable surface for a native or installed third-party Lovelace card.
 ## Setup and behavior
 
 - Choose a title, optional details/icon and the nested card configuration. The nested card owns its controls and data; the shell does not execute service calls or toggle entities.
-- Supported native child types are Tile, Button, Markdown, Entities, Entity, History Graph, Statistic, Sensor and Gauge. Installed custom child cards are optional; Harborline children are rejected to avoid recursion. This does not install any dependency.
+- Supported native child types include Picture Entity, Tile, Button, Markdown, Entities, Entity, History Graph, Statistic, Sensor and Gauge. Installed custom child cards are optional, including Calendar Card Pro for the accent calendar; Harborline children are rejected to avoid recursion. This does not install any dependency.
 - The default padded content inset is suitable for most controls. Full-bleed retains header padding but extends the child to the shell edges. For example, Mini Graph Card can be installed separately and configured with group: false. See the [embedded-card guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/embedded-card.md) for the full example. If a child cannot load, the shell preserves its header and shows unavailable_text.
 - Configure the optional drawer to show a nested Lovelace card. An optional compact trigger uses the drawer icon and shared theme controls. See the [configurable drawer guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/configurable-drawer.md).
-- Use details_entity for native more-info, or tap_action for same-origin navigation, more-info, or none; show_chevron: false places the action on the title. Critical-action confirmations belong to the child. The editor accepts the nested YAML object, not the child’s own visual editor.
+- Use details_entity for native more-info, or tap_action for native Assist, same-origin navigation, more-info, or none; show_chevron: false places the action on the title. Critical-action confirmations belong to the child. The editor accepts the nested YAML object, not the child’s own visual editor.
 
 ## Visual examples
 
@@ -27,6 +27,24 @@ Actual Harborline component renders in a disposable fictional Home Assistant usi
 ![Synthetic Native tile light](images/card-native-tile-light.png)
 
 ![Synthetic Native tile dark](images/card-native-tile-dark.png)
+
+### Assist pill
+
+![Synthetic Assist pill light](images/card-assist-pill-light.png)
+
+![Synthetic Assist pill dark](images/card-assist-pill-dark.png)
+
+### Accent calendar
+
+![Synthetic Accent calendar light](images/card-accent-calendar-light.png)
+
+![Synthetic Accent calendar dark](images/card-accent-calendar-dark.png)
+
+### Native camera
+
+![Synthetic Native camera light](images/card-native-camera-light.png)
+
+![Synthetic Native camera dark](images/card-native-camera-dark.png)
 
 ### Missing optional child
 
@@ -57,6 +75,135 @@ card:
     action: more-info
 ```
 
+### Assist pill
+
+```yaml
+type: custom:harborline-card
+variant: pill
+title: Assist
+details: Open Home Assistant Assist
+icon: mdi:microphone
+tap_action:
+  action: assist
+  pipeline_id: preferred
+  start_listening: false
+```
+
+### Accent calendar
+
+```yaml
+type: custom:harborline-card
+variant: accent
+title: Coming up
+details: Family calendar
+whole_card_action: true
+unavailable_text: Calendar Card Pro unavailable
+card:
+  type: custom:calendar-card-pro
+  entities:
+    - entity: calendar.harborline_example_events
+  view: list
+  days_to_show: 3
+  background_color: transparent
+  vertical_line_width: 0px
+  today_indicator: false
+  day_separator_width: 1px
+  day_separator_color: var(--divider-color)
+  weekday_font_size: 12px
+  day_font_size: 12px
+  month_font_size: 12px
+  event_font_size: 19px
+  show_time: true
+  show_location: true
+  show_past_events: true
+  past_event_opacity: 100
+  show_labels: false
+  show_description: false
+  show_countdown: false
+  show_now_indicator: false
+  show_single_allday_time: true
+  show_multiday_allday_time: true
+  split_multiday_events: false
+  toolbar:
+    show: false
+  tap_action:
+    action: none
+  hold_action:
+    action: none
+  event_tap_action:
+    action: none
+  event_hold_action:
+    action: none
+  allow_event_edit: false
+  allow_event_delete: false
+  open_links: false
+  title_max_lines: 1
+  list:
+    date_vertical_alignment: top
+    compact_events_to_show: 3
+drawer:
+  id: wiki-calendar
+  title: Calendar
+  trigger_label: View calendar
+  card:
+    type: custom:calendar-card-pro
+    entities:
+      - entity: calendar.harborline_example_events
+    view: list
+    days_to_show: 7
+    background_color: transparent
+    vertical_line_width: 0px
+    today_indicator: false
+    day_separator_width: 1px
+    day_separator_color: var(--divider-color)
+    weekday_font_size: 12px
+    day_font_size: 12px
+    month_font_size: 12px
+    event_font_size: 19px
+    show_time: true
+    show_location: true
+    show_past_events: true
+    past_event_opacity: 100
+    show_labels: false
+    show_description: false
+    show_countdown: false
+    show_now_indicator: false
+    show_single_allday_time: true
+    show_multiday_allday_time: true
+    split_multiday_events: false
+    toolbar:
+      show: false
+    tap_action:
+      action: none
+    hold_action:
+      action: none
+    event_tap_action:
+      action: none
+    event_hold_action:
+      action: none
+    allow_event_edit: false
+    allow_event_delete: false
+    open_links: false
+    title_max_lines: 0
+    list:
+      date_vertical_alignment: top
+  unavailable_text: Calendar Card Pro unavailable
+```
+
+### Native camera
+
+```yaml
+type: custom:harborline-card
+title: Station camera
+content_inset: full-bleed
+card:
+  type: picture-entity
+  entity: camera.harborline_example_station_unavailable
+  show_name: false
+  show_state: false
+  camera_view: live
+```
+
 ### Missing optional child
 
 ```yaml
@@ -75,25 +222,29 @@ card:
 
 All fields below are derived from the native editor schema. Dot paths indicate nesting; `[]` denotes each list row. 'Not set' means no explicit editor default is injected; runtime fallbacks are described in Setup. Conditional fields may apply only to a selected presentation. Existing advanced YAML not represented in a form is retained on unrelated editor changes.
 
-| YAML key                     | Type / accepted values                  | Editor default or requirement | What it does                                                                                          |
-| ---------------------------- | --------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `title`                      | string                                  | Not set                       | Display title for the card or heading.                                                                |
-| `details`                    | string                                  | Not set                       | Optional explanatory text shown below the card title.                                                 |
-| `icon`                       | icon ID                                 | Not set                       | Optional Material Design icon ID.                                                                     |
-| `details_entity`             | entity ID                               | Not set                       | Optional entity whose native Home Assistant more-info dialog opens from the card header.              |
-| `show_chevron`               | boolean                                 | true                          | Show the corner action; when false the title retains the configured action.                           |
-| `tap_action.action`          | choice: `none`, `more-info`, `navigate` | Not set                       | Header or surface action: none, entity more-info, or same-origin navigation.                          |
-| `tap_action.entity`          | entity ID                               | Not set                       | Entity opened by the more-info action; overrides the details entity when present.                     |
-| `tap_action.navigation_path` | string                                  | Not set                       | Same-origin dashboard route or fragment for navigation.                                               |
-| `content_inset`              | choice: `padded`, `full-bleed`          | Not set                       | Padded child area or full bleed with preserved header padding.                                        |
-| `card`                       | object                                  | Not set                       | Nested card configuration. Paste the configuration for one supported native or installed custom card. |
-| `unavailable_text`           | string                                  | Not set                       | Message shown when the optional child cannot load.                                                    |
-| `drawer.id`                  | string                                  | Not set                       | Id.                                                                                                   |
-| `drawer.title`               | string                                  | Not set                       | Display title for the card or heading.                                                                |
-| `drawer.trigger_label`       | string                                  | Not set                       | Trigger label.                                                                                        |
-| `drawer.trigger_style`       | choice: `pill`, `inline`                | Not set                       | Trigger style.                                                                                        |
-| `drawer.icon`                | icon ID                                 | Not set                       | Optional Material Design icon ID.                                                                     |
-| `drawer.card`                | object                                  | Not set                       | Nested card configuration. Paste the configuration for one supported native or installed custom card. |
-| `drawer.unavailable_text`    | string                                  | Not set                       | Message shown when the optional child cannot load.                                                    |
+| YAML key                     | Type / accepted values                            | Editor default or requirement | What it does                                                                                                                                                                  |
+| ---------------------------- | ------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant`                    | choice: `standard`, `accent`, `pill`              | Not set                       | Variant.                                                                                                                                                                      |
+| `title`                      | string                                            | Not set                       | Display title for the card or heading.                                                                                                                                        |
+| `details`                    | string                                            | Not set                       | Optional explanatory text shown below the card title.                                                                                                                         |
+| `icon`                       | icon ID                                           | Not set                       | Optional Material Design icon ID.                                                                                                                                             |
+| `details_entity`             | entity ID                                         | Not set                       | Optional entity whose native Home Assistant more-info dialog opens from the card header.                                                                                      |
+| `show_chevron`               | boolean                                           | true                          | Show the corner action; when false the title retains the configured action.                                                                                                   |
+| `whole_card_action`          | boolean                                           | false                         | Allow clicking the card surface to open details. Open the configured drawer from the card and its header instead of a separate trigger when no other card action is selected. |
+| `tap_action.action`          | choice: `none`, `more-info`, `navigate`, `assist` | Not set                       | Header or surface action: none, entity more-info, or same-origin navigation.                                                                                                  |
+| `tap_action.entity`          | entity ID                                         | Not set                       | Entity opened by the more-info action; overrides the details entity when present.                                                                                             |
+| `tap_action.navigation_path` | string                                            | Not set                       | Same-origin dashboard route or fragment for navigation.                                                                                                                       |
+| `tap_action.pipeline_id`     | pipeline ID                                       | Not set                       | Assist pipeline to open; preferred uses HA’s preferred pipeline.                                                                                                              |
+| `tap_action.start_listening` | boolean                                           | false                         | Request immediate native Assist listening when opened.                                                                                                                        |
+| `content_inset`              | choice: `padded`, `full-bleed`                    | Not set                       | Padded child area or full bleed with preserved header padding.                                                                                                                |
+| `card`                       | object                                            | Not set                       | Nested card configuration. Paste the configuration for one supported native or installed custom card.                                                                         |
+| `unavailable_text`           | string                                            | Not set                       | Message shown when the optional child cannot load.                                                                                                                            |
+| `drawer.id`                  | string                                            | Not set                       | Id.                                                                                                                                                                           |
+| `drawer.title`               | string                                            | Not set                       | Display title for the card or heading.                                                                                                                                        |
+| `drawer.trigger_label`       | string                                            | Not set                       | Trigger label.                                                                                                                                                                |
+| `drawer.trigger_style`       | choice: `pill`, `inline`                          | Not set                       | Trigger style.                                                                                                                                                                |
+| `drawer.icon`                | icon ID                                           | Not set                       | Optional Material Design icon ID.                                                                                                                                             |
+| `drawer.card`                | object                                            | Not set                       | Nested card configuration. Paste the configuration for one supported native or installed custom card.                                                                         |
+| `drawer.unavailable_text`    | string                                            | Not set                       | Message shown when the optional child cannot load.                                                                                                                            |
 
 [All cards and installation](Home.md)

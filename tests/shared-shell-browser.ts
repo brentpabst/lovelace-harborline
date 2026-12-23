@@ -240,7 +240,12 @@ export async function checkSharedShellStyles(
     if (shape.host === "harborline-weather") {
       assert(shape.title?.text, name + ": Conditions keeps its title");
       assert.equal(shape.iconCount, 0, name + ": no Conditions icon");
-      assert.equal(shape.arrowCount, 0, name + ": no Conditions trigger");
+      assert.equal(
+        shape.arrowCount,
+        proof.startsWith("weather ") ? 0 : 1,
+        name +
+          ": dedicated Conditions is title-only; Home retains details/navigation",
+      );
     }
     if (shape.type === "standard" && shape.inset !== "full-bleed" && first) {
       assert.equal(shape.padding, first.padding, name + ": shared inset");
@@ -264,9 +269,7 @@ export async function checkSharedShellStyles(
 /** Exercise the actual packaged chrome, including clicks originating inside a shadow child. */
 export async function checkSharedShellActions(page: Page, url: string) {
   await page.goto(url);
-  await page.waitForFunction(() =>
-    customElements.get("harborline-appliances"),
-  );
+  await page.waitForFunction(() => customElements.get("harborline-appliances"));
   await page.evaluate(async () => {
     await customElements.whenDefined("harborline-weather");
     const path = performance

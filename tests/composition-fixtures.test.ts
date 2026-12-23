@@ -73,9 +73,13 @@ test("native composition fixtures preserve one logical card per arrangement", ()
     "full",
   ]);
   const camera = placements(views[2]).find(
-    (item) => item.type === "custom:harborline-card" && item.content_inset === "full-bleed",
+    (item) =>
+      item.type === "custom:harborline-card" &&
+      item.content_inset === "full-bleed",
   );
-  assert(camera && isObject(camera.card) && typeof camera.card.entity === "string");
+  assert(
+    camera && isObject(camera.card) && typeof camera.card.entity === "string",
+  );
   assert(
     Object.hasOwn(fixtures(), camera.card.entity),
     "Native picture-entity needs a seeded synthetic camera, even when unavailable",

@@ -260,14 +260,10 @@ const descriptions: Record<string, string> = {
   double_tap_action: "HA action for double tap.",
 };
 const runtimeDefaults: Record<string, string> = {
-  "harborline-ui-home-calendar.days_to_show": "14",
-  "harborline-ui-home-calendar.preview_days": "3",
   "harborline-security-timeline.range_hours": "24",
   "harborline-security-timeline.page_size": "12",
   "harborline-security-cameras.event_hold_seconds": "40",
-  "harborline-ui-station-forecast.period": "daily",
-  "harborline-ui-home-assist.pipeline_id": "preferred",
-  "harborline-ui-home-assist.start_listening": "false",
+  "harborline-weather-forecast.period": "daily",
 };
 function kind(node: SelectorNode, path: string): string {
   if (path.endsWith("color_overrides")) return "map (team: color)";

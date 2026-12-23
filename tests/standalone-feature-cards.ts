@@ -110,20 +110,11 @@ for (const artifact of [
           const alarm = "alarm_control_panel.harborline_example_alarm";
           const team = "sensor.harborline_example_team";
           const washer = "sensor.harborline_example_washer";
-          const calendar = "calendar.harborline_example_events";
           const alert = "sensor.harborline_example_alerts";
           const homeConfigs: Record<
             string,
             { title: string; [key: string]: unknown }
           > = {
-            "harborline-ui-home-calendar": {
-              title: "Fixture calendar",
-              entity: calendar,
-            },
-            "harborline-ui-home-assist": {
-              title: "Fixture Assist",
-              pipeline_id: "preferred",
-            },
             "harborline-security-summary": { title: "Fixture security" },
             "harborline-weather-alerts": {
               title: "NWS alert active",
@@ -334,25 +325,6 @@ for (const artifact of [
           .waitFor();
         await page.keyboard.press("Escape");
         await dialog.waitFor({ state: "hidden" });
-      } else if (artifact.tag === "harborline-ui-home-calendar") {
-        await page
-          .getByText("Fixture calendar event", { exact: true })
-          .waitFor();
-        await page.getByRole("button", { name: "View calendar" }).click();
-        await page.getByRole("dialog").waitFor();
-      } else if (artifact.tag === "harborline-ui-home-assist") {
-        await page.evaluate(() =>
-          document.addEventListener("hass-action", (event) => {
-            document.body.dataset.action = (
-              event as CustomEvent
-            ).detail.config.tap_action.action;
-          }),
-        );
-        await page.getByRole("button", { name: /fixture assist/i }).click();
-        assert.equal(
-          await page.locator("body").getAttribute("data-action"),
-          "assist",
-        );
       } else if (artifact.tag === "harborline-security-summary") {
         await page
           .getByText("Fixture security", { exact: true })

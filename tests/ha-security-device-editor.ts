@@ -59,18 +59,4 @@ export const securityDeviceEditorCases: DeviceEditorCase[] = [
     roleLabel: "Lock",
     config: { title: "Fictional device report", slots: { actions: timeline } },
   },
-  {
-    tag: "harborline-ui-security-navigation",
-    group: "lock",
-    rowPath: ["activity", "sources"],
-    roleLabel: "Lock",
-    config: { activity: timeline },
-  },
-  {
-    tag: "harborline-page",
-    group: "lock",
-    rowPath: ["activity", "sources"],
-    roleLabel: "Lock",
-    config: { presentation: "security", activity: timeline },
-  },
 ];

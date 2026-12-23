@@ -323,4 +323,3 @@ export class HarborlineCard extends HTMLElement {
     if (action && !this.dialog.open) this.focusAction(action);
   }
 }
-

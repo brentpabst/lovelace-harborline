@@ -4,7 +4,7 @@
 
 Multi-zone thermostat readings, setpoints and HVAC modes.
 
-**Card type:** `custom:harborline-ui-home-desktop-climate`.
+**Card type:** `custom:harborline-climate`.
 
 **Availability:** Marketplace suite or separately packaged manual archive. See [Standalone resources](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/standalone-cards.md).
 
@@ -21,9 +21,9 @@ Actual Harborline component renders in a disposable fictional Home Assistant usi
 
 ### Climate
 
-![Synthetic Climate light](images/ui-home-desktop-climate-climate-light.png)
+![Synthetic Climate light](images/climate-climate-light.png)
 
-![Synthetic Climate dark](images/ui-home-desktop-climate-climate-dark.png)
+![Synthetic Climate dark](images/climate-climate-dark.png)
 
 ## Examples
 
@@ -32,7 +32,7 @@ Replace each fictional `harborline_example_*` device or entity identifier with r
 ### Device-first quick setup
 
 ```yaml
-type: custom:harborline-ui-home-desktop-climate
+type: custom:harborline-climate
 zones:
   - device: harborline_example_studio_device
 ```
@@ -40,7 +40,7 @@ zones:
 ### Climate
 
 ```yaml
-type: custom:harborline-ui-home-desktop-climate
+type: custom:harborline-climate
 title: Climate
 zones:
   - device: harborline_example_studio_device

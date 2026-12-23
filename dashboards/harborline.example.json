@@ -2,6 +2,7 @@
   "bindings": {
     "observations": {
       "type": "custom:harborline-weather",
+      "show_details": false,
       "show_rain_indicator": true,
       "entity": "weather.harborline_example_forecast",
       "nws": "sensor.harborline_example_alert_feed",

@@ -4,7 +4,7 @@
 
 Reusable view heading with optional clock, greeting, and native status/action slots.
 
-**Card type:** `custom:harborline-page-heading`.
+**Card type:** `custom:harborline-header`.
 
 **Availability:** Marketplace suite or separately packaged manual archive. See [Standalone resources](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/standalone-cards.md).
 
@@ -23,21 +23,21 @@ Actual Harborline component renders in a disposable fictional Home Assistant usi
 
 ### Title
 
-![Synthetic Title light](images/page-heading-title-light.png)
+![Synthetic Title light](images/header-title-light.png)
 
-![Synthetic Title dark](images/page-heading-title-dark.png)
+![Synthetic Title dark](images/header-title-dark.png)
 
 ### Clock
 
-![Synthetic Clock light](images/page-heading-clock-light.png)
+![Synthetic Clock light](images/header-clock-light.png)
 
-![Synthetic Clock dark](images/page-heading-clock-dark.png)
+![Synthetic Clock dark](images/header-clock-dark.png)
 
 ### Nested status and action
 
-![Synthetic Nested status and action light](images/page-heading-nested-status-and-action-light.png)
+![Synthetic Nested status and action light](images/header-nested-status-and-action-light.png)
 
-![Synthetic Nested status and action dark](images/page-heading-nested-status-and-action-dark.png)
+![Synthetic Nested status and action dark](images/header-nested-status-and-action-dark.png)
 
 ## Examples
 
@@ -46,14 +46,14 @@ Replace each fictional `harborline_example_*` device or entity identifier with r
 ### Title
 
 ```yaml
-type: custom:harborline-page-heading
+type: custom:harborline-header
 title: Weather
 ```
 
 ### Clock
 
 ```yaml
-type: custom:harborline-page-heading
+type: custom:harborline-header
 title: Home
 clock:
   greeting: true
@@ -63,7 +63,7 @@ clock:
 ### Nested status and action
 
 ```yaml
-type: custom:harborline-page-heading
+type: custom:harborline-header
 title: Security
 slots:
   status:

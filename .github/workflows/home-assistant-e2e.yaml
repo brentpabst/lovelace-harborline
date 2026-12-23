@@ -62,7 +62,7 @@ jobs:
           HARBORLINE_NATIVE_LAYOUT: "1"
           HARBORLINE_VERIFY_THEME: "1"
           HARBORLINE_WIKI_THEME_ROOT: .local/proof-theme
-          HARBORLINE_WIKI_ARTIFACTS: ${{ startsWith(github.head_ref, 'docs/') && '.local/wiki-native-artifacts/images' || '' }}
+          HARBORLINE_WIKI_ARTIFACTS: ${{ (startsWith(github.head_ref, 'docs/') || github.head_ref == 'feat/151-canonical-cards') && '.local/wiki-native-artifacts/images' || '' }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

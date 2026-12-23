@@ -22,7 +22,7 @@ async function assertPresentation(card: Locator, full: string) {
   const width = await card.evaluate((element) => {
     const rendered =
       element.shadowRoot?.querySelector(
-        "harborline-weather, harborline-ui-home-team-scoreboard",
+        "harborline-weather, harborline-team-scoreboard",
       ) ?? element;
     return rendered.clientWidth;
   });
@@ -163,11 +163,14 @@ export async function checkNativeComposition(
   };
 
   await visit("fixture-home-rail");
-  const calendar = await one(page, "harborline-ui-home-calendar");
+  const calendar = await one(
+    page,
+    "harborline-card:has([data-harborline-accent-card])",
+  );
   const climate = await one(page, "harborline-climate");
   const current = await one(page, "harborline-weather");
   const security = await one(page, "harborline-security-summary");
-  const hockey = await one(page, "harborline-hockey-feature");
+  const hockey = await one(page, "harborline-team-scoreboard");
   await assertPresentation(current, ".card.weather");
   await assertPresentation(security, ".card.security");
   await assertPresentation(hockey, ".card.scoreboard");
@@ -197,8 +200,8 @@ export async function checkNativeComposition(
   const paired = await Promise.all([
     one(page, "harborline-security-summary"),
     one(page, "harborline-weather"),
-    one(page, "harborline-hockey-feature"),
-    one(page, "harborline-ui-home-assist"),
+    one(page, "harborline-team-scoreboard"),
+    one(page, "harborline-card:has([data-harborline-surface=pill])"),
   ]);
   for (const card of paired.slice(0, 3))
     await card.locator(".home-status-pill").waitFor();
@@ -227,7 +230,10 @@ export async function checkNativeComposition(
   await visit("fixture-weather-grid");
   const station = await one(page, "harborline-weather");
   const radar = await one(page, "hui-markdown-card");
-  const camera = await one(page, "harborline-ui-station-camera");
+  const camera = await one(
+    page,
+    "harborline-card:has(hui-picture-entity-card)",
+  );
   const forecasts = page.locator("harborline-weather-forecast");
   await forecasts.first().waitFor();
   assert.equal(await forecasts.count(), 2, "One hourly and one daily forecast");

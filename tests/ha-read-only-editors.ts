@@ -10,7 +10,7 @@ type SavedConfig = {
 const cases = [
   {
     name: "Navy Home · Team Tracker scoreboard",
-    tag: "harborline-ui-home-team-scoreboard",
+    tag: "harborline-team-scoreboard",
     key: "entity",
     id: "sensor.harborline_example_team",
     label: "Demo hockey team",

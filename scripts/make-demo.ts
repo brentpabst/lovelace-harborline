@@ -67,6 +67,7 @@ export function makeDemo(): Demo {
   const weatherConfig = { entity: weather, nws, ...station };
   const bindings = {
     observations: card("harborline-weather", {
+      show_details: false,
       show_rain_indicator: true,
       ...weatherConfig,
     }),
@@ -94,9 +95,7 @@ export function makeDemo(): Demo {
             clock: { greeting: true, sun_entity: eid("sun", "daylight") },
           }),
         ),
-        mobile(
-          card("harborline-weather-alerts", { nws, ...station }),
-        ),
+        mobile(card("harborline-weather-alerts", { nws, ...station })),
         place(
           card("harborline-security-summary", {
             title: "Security",
@@ -116,13 +115,37 @@ export function makeDemo(): Demo {
         ),
         mobile(
           card("harborline-card", {
-            variant: "pill", title: "Assist", details: "Open Home Assistant Assist", icon: "mdi:microphone",
-            tap_action: { action: "assist", pipeline_id: "preferred", start_listening: false },
+            variant: "pill",
+            title: "Assist",
+            details: "Open Home Assistant Assist",
+            icon: "mdi:microphone",
+            tap_action: {
+              action: "assist",
+              pipeline_id: "preferred",
+              start_listening: false,
+            },
           }),
           6,
         ),
         place(
-          card("harborline-card", {variant: "accent", title:"Demo calendar", details:"Family calendar", whole_card_action:true, unavailable_text:"Calendar Card Pro unavailable", card: calendarChild({entities:[eid("calendar","events")]}),drawer:{id:"demo-calendar",title:"Demo calendar",trigger_label:"View calendar",unavailable_text:"Calendar Card Pro unavailable",card:calendarChild({entities:[eid("calendar","events")]},true)} }),
+          card("harborline-card", {
+            variant: "accent",
+            title: "Demo calendar",
+            details: "Family calendar",
+            whole_card_action: true,
+            unavailable_text: "Calendar Card Pro unavailable",
+            card: calendarChild({ entities: [eid("calendar", "events")] }),
+            drawer: {
+              id: "demo-calendar",
+              title: "Demo calendar",
+              trigger_label: "View calendar",
+              unavailable_text: "Calendar Card Pro unavailable",
+              card: calendarChild(
+                { entities: [eid("calendar", "events")] },
+                true,
+              ),
+            },
+          }),
         ),
         wide(
           card("harborline-climate", {
@@ -209,13 +232,23 @@ export function makeDemo(): Demo {
         ),
         place(card("harborline-weather-rain", station)),
         place(
-          card("harborline-weather-details", { presentation: "sky", ...station }),
+          card("harborline-weather-details", {
+            presentation: "sky",
+            ...station,
+          }),
         ),
         place(card("harborline-weather-history", station)),
         place(
           card("harborline-card", {
-            title: "Optional demo station camera", content_inset: "full-bleed",
-            card: {type: "picture-entity", entity: eid("camera", "optional"), camera_view: "live", show_name: false, show_state: false},
+            title: "Optional demo station camera",
+            content_inset: "full-bleed",
+            card: {
+              type: "picture-entity",
+              entity: eid("camera", "optional"),
+              camera_view: "live",
+              show_name: false,
+              show_state: false,
+            },
           }),
         ),
       ),

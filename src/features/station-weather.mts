@@ -1116,7 +1116,7 @@ export function registerStationCards(
       const header = this.cardHeader({
         title: this.cfg.show_heading === false && !dialog ? null : title,
         kind: "eyebrow",
-        action: dialog ? null : "weather",
+        action: dialog || this.cfg.show_details === false ? null : "weather",
         actionLabel: this.detailsPath
           ? "Open Weather dashboard"
           : "Weather details",
@@ -1130,7 +1130,11 @@ export function registerStationCards(
           label: title,
           header,
           activation:
-            !dialog && this.cfg.whole_card_action === true ? "card" : "button",
+            !dialog &&
+            this.cfg.show_details !== false &&
+            this.cfg.whole_card_action === true
+              ? "card"
+              : "button",
           leading: this.alertMarkup(w),
           data: ambient ? { "data-ambient-key": ambient.key } : undefined,
         },
