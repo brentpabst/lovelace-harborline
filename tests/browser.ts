@@ -805,7 +805,9 @@ try {
               .match(/.{2}/g)!
               .map((part) => parseInt(part, 16));
             assert.equal(
-              await assist.evaluate((el) => getComputedStyle(el).backgroundColor),
+              await assist.evaluate(
+                (el) => getComputedStyle(el).backgroundColor,
+              ),
               `rgb(${channels.join(", ")})`,
               proof + " generic Assist uses the public theme tint",
             );
