@@ -68,12 +68,9 @@
   height: 16px;
   color: var(--harborline-ui-accent);
 }
-.weather-rain-rate {
-  font-weight: 700;
-}
-.weather-rain-rate svg {
-  width: 19px;
-  height: 19px;
+.weather-rain-context {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .wx-outlook {
   display: flex;

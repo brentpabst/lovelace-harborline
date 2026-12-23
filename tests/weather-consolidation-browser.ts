@@ -49,7 +49,7 @@ export async function checkWeatherConsolidation(
         const hass = {
           states: {
             [weather]: {
-              state: "sunny",
+              state: "rainy",
               attributes: {
                 temperature: 21.3,
                 temperature_unit: "°C",
@@ -141,8 +141,8 @@ export async function checkWeatherConsolidation(
             attributes: Boolean(root.querySelector(".wx-condition-data")),
             rain: Boolean(
               root
-                .querySelector(".wx-chip")
-                ?.textContent?.includes("Dry at station"),
+                .querySelector(".wx-rain-context")
+                ?.textContent?.includes("No rain detected"),
             ),
             conditionCount: root.querySelectorAll(".wx-conditions").length,
           };
@@ -206,6 +206,217 @@ export async function checkWeatherConsolidation(
       assert.deepEqual(errors, []);
     } finally {
       await page.close();
+    }
+  }
+  await checkWeatherRainTransitions(browser, url, artifactDirectory);
+}
+
+/** Exercise the actual card through changing local readings, without private bindings. */
+export async function checkWeatherRainTransitions(
+  browser: Browser,
+  url: URL,
+  artifactDirectory?: string,
+) {
+  for (const colorScheme of ["light", "dark"] as const) {
+    for (const viewport of [1366, 390, 320]) {
+      const page = await browser.newPage({
+        viewport: { width: viewport, height: 900 },
+        colorScheme,
+        hasTouch: viewport < 400,
+      });
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.route("**/*", (route) =>
+        new URL(route.request().url()).origin === url.origin
+          ? route.continue()
+          : route.abort(),
+      );
+      try {
+        await page.goto(url.href);
+        await page.waitForFunction(() =>
+          customElements.get("harborline-weather"),
+        );
+        await page.evaluate(
+          ({ dark, width }) => {
+            const weather = "weather.harborline_example_conditions";
+            const temp = "sensor.harborline_example_temperature";
+            const rate = "sensor.harborline_example_rain_rate";
+            const today = "sensor.harborline_example_rain_today";
+            const raining = "binary_sensor.harborline_example_raining";
+            const online = "binary_sensor.harborline_example_station_online";
+            const host = document.querySelector("main")!;
+            host.style.width = width + "px";
+            document.documentElement.style.setProperty(
+              "--primary-text-color",
+              dark ? "#f5f3ee" : "#17263a",
+            );
+            document.documentElement.style.setProperty(
+              "--ha-card-background",
+              dark ? "#202020" : "#fff",
+            );
+            const card = document.createElement(
+              "harborline-weather",
+            ) as LovelaceCard;
+            card.id = "context-rain";
+            card.setConfig({
+              entity: weather,
+              temperature: temp,
+              rain: rate,
+              rain_today: today,
+              binary_entities: { is_raining: raining, data_available: online },
+              show_rain_indicator: true,
+              show_outlook: false,
+              show_details: false,
+            });
+            card.hass = {
+              states: {
+                [weather]: { state: "rainy", attributes: {} },
+                [temp]: {
+                  state: "49.1",
+                  attributes: { unit_of_measurement: "°F" },
+                },
+                [rate]: {
+                  state: "0.04",
+                  attributes: { unit_of_measurement: "in/h" },
+                },
+                [today]: {
+                  state: "0.12",
+                  attributes: { unit_of_measurement: "in" },
+                },
+                [raining]: { state: "on", attributes: {} },
+                [online]: { state: "on", attributes: {} },
+                "sun.sun": { state: "above_horizon", attributes: {} },
+              },
+              themes: { darkMode: dark },
+              config: { time_zone: "UTC", unit_system: { temperature: "°F" } },
+              callApi: async () => ({}),
+              callWS: async () => ({}),
+              callService: async () => {
+                throw Error("No device actions in visual fixtures");
+              },
+            } as unknown as HomeAssistant;
+            host.append(card);
+          },
+          {
+            dark: colorScheme === "dark",
+            width: viewport > 400 ? 344 : viewport - 32,
+          },
+        );
+        const card = page.locator("#context-rain");
+        await page.waitForFunction(() => {
+          const root = document.querySelector("#context-rain")?.shadowRoot;
+          return (
+            !!root?.querySelector(".wx-rain-context") &&
+            [...root.querySelectorAll<HTMLLinkElement>("link")].every(
+              (link) => !!link.sheet,
+            )
+          );
+        });
+        for (const [condition, raining, rate, today, online, expected] of [
+          [
+            "rainy",
+            "on",
+            "0.04",
+            "0.12",
+            "on",
+            "Raining · 0.04 in/h · 0.12 in today",
+          ],
+          [
+            "rainy",
+            "off",
+            "0.04",
+            "0.12",
+            "on",
+            "No rain detected · 0.12 in today",
+          ],
+          ["sunny", "off", "0", "0.12", "on", "0.12 in today"],
+          ["rainy", "unknown", "unavailable", "0.12", "on", "0.12 in today"],
+          [
+            "rainy",
+            "off",
+            "unavailable",
+            "unavailable",
+            "on",
+            "No rain detected",
+          ],
+          ["rainy", "on", "unavailable", "unavailable", "on", "Raining"],
+          ["rainy", "off", "0.04", "0.12", "off", ""],
+          ["sunny", "off", "0", "0", "on", ""],
+        ]) {
+          await card.evaluate(
+            (element, values) => {
+              const widget = element as LovelaceCard;
+              const hass = widget.hass!;
+              const [condition, raining, rate, today, online] = values;
+              const states = { ...hass.states };
+              for (const [id, state] of Object.entries({
+                "weather.harborline_example_conditions": condition,
+                "sensor.harborline_example_rain_rate": rate,
+                "sensor.harborline_example_rain_today": today,
+                "binary_sensor.harborline_example_raining": raining,
+                "binary_sensor.harborline_example_station_online": online,
+              }))
+                states[id] = { attributes: {}, ...states[id], state };
+              widget.hass = { ...hass, states };
+            },
+            [condition, raining, rate, today, online],
+          );
+          const row = card.locator(".wx-rain-context");
+          if (expected) {
+            await row.waitFor();
+            await page.waitForFunction(
+              (text) =>
+                document
+                  .querySelector("#context-rain")
+                  ?.shadowRoot?.querySelector(".wx-rain-context")
+                  ?.textContent === text,
+              expected,
+            );
+            assert.equal(await row.count(), 1);
+            assert.equal(await row.textContent(), expected);
+            assert.equal(await row.getAttribute("aria-label"), "Local rain");
+            const geometry = await row.evaluate((el) => {
+              const card = el.closest(".wx-panel")!.getBoundingClientRect();
+              const row = el.getBoundingClientRect();
+              return {
+                visible: row.height > 0 && row.width > 0,
+                contained: row.left >= card.left && row.right <= card.right,
+                fits: el.scrollWidth <= el.clientWidth + 1,
+              };
+            });
+            assert.deepEqual(geometry, {
+              visible: true,
+              contained: true,
+              fits: true,
+            });
+            if (
+              artifactDirectory &&
+              ["Raining ·", "No rain detected ·", "0.12 in today"].some(
+                (prefix) => expected.startsWith(prefix),
+              )
+            )
+              await card.screenshot({
+                path:
+                  artifactDirectory +
+                  "/rain-context-" +
+                  viewport +
+                  "-" +
+                  colorScheme +
+                  "-" +
+                  expected.split(" ")[0] +
+                  ".png",
+                animations: "disabled",
+              });
+          } else {
+            await row.waitFor({ state: "detached" });
+          }
+          assert.equal(await card.locator(".wx-chip").count(), 0);
+          assert.equal(await card.locator(".wx-condition-name").count(), 1);
+        }
+        assert.deepEqual(errors, []);
+      } finally {
+        await page.close();
+      }
     }
   }
 }

@@ -104,9 +104,6 @@
   font-size: 12px;
   color: var(--harborline-ui-accent);
 }
-.wx-conditions-main .wx-chip {
-  margin-top: 7px;
-}
 .wx-reading {
   min-width: 0;
   display: grid;
@@ -928,6 +925,11 @@
   display: grid;
   gap: 6px;
   min-width: 0;
+}
+.wx-rain-context {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .wx-condition-summary {
   display: flex;
