@@ -1,7 +1,7 @@
 {
   "themeRevision": "db4da7107a63950868bbea323870cfdc16df55b3b020098cc946e50169207fd6",
-  "cardsRevision": "59fbb05dee2331cb4d676c641f9c68df75c1defa3c2ec180e6c0501918a185ea",
-  "runtimeTree": "86f59f7416c710873b744d1bf09cd4aa9219d20a18748852102e61855a01b496",
+  "cardsRevision": "6c2b539ce34775ff243350be9a469546fb46a54132fcc10d7968bfd46c2a0467",
+  "runtimeTree": "226c479bbfc4eeec636053cf6dc90c306d47d674421ad5a6500de2e82d9e3cae",
   "captureEnvironment": "disposable-home-assistant",
   "fontAssets": {
     "fonts.js": "eb1f5c9062ae78fdd9ea10ea0b125142685dd599f44f6ddd89841aae83c1fdfb",
@@ -228,7 +228,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 271,
-      "hash": "7347ed9bd833810c2d65b692c918063ab85dbf8be2683390200c8bc5a943b413",
+      "hash": "356db736577badef51bcea524680a6c533224d9d415a0cb9ff6834650e91c7f6",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -281,7 +281,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 271,
-      "hash": "dc606b204844db0befce677b8243a694bebda4303acfb75e11288bfeae1ffa22",
+      "hash": "1deb114e03d7d6dd7fb8f551dc198329b58a9b3cce02fc4c9b4e2d49a7b887ff",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -883,7 +883,7 @@
       "viewport": 1366,
       "width": 1110,
       "height": 88,
-      "hash": "1271a4bc8414821d93801eef83b363f07251711f38835588e3777c7b02622a1a",
+      "hash": "c41700e0e0fae2cb46555318f98394dbe74b9508207ba9fe690a94e0e5634a02",
       "typography": {
         "title": {
           "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
@@ -942,7 +942,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 231,
-      "hash": "aac3280856096e91c1f3104fd9329656ae32f3d66b9654c4c722254ce982c7f7",
+      "hash": "597890cb426ad4f2e669916f61e3920e180f59de94be0aaa848255081d332b0f",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -1368,7 +1368,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 252,
-      "hash": "740446172e49b623a41bb6078093a0f7c4c8a2ff61eda21680ea75ffd9fd6aec",
+      "hash": "4a353bd981093eaea4a60b4b82455171baf0fc30e325ca70a61477cc1d8d70d6",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -1474,7 +1474,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 864,
-      "hash": "b12c987bba40159a2dd67d976b8264f6596ef7e85e80b7c1944a33935ef54408",
+      "hash": "701a85eb6d24bc1169ade416a6dc559320556303ff1db60727fa8384ad9506f7",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -1527,7 +1527,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 864,
-      "hash": "36d0d6cf17938aed10af302d72286dd47f4094794e27a4a0bce2315c9ac49919",
+      "hash": "deffa1452d871a6223bac459f4accac1bb5747efabb98d7f8785277c4a508459",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -1580,7 +1580,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 370,
-      "hash": "3e8d3c1b38c2e179a3b07bae9967736c9da51b562faad84f70da1daf6fa768f0",
+      "hash": "3b261fa03fbbfb03632b01e12de4ca3a2ac14c2cde546ae4accf1cb0fbabba6d",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -1909,8 +1909,8 @@
       "palette": "light",
       "viewport": 1366,
       "width": 760,
-      "height": 299,
-      "hash": "2311b64615a6d9765ac9406bb8e7e876836f8237fce0eda2f526417e9acf983b",
+      "height": 327,
+      "hash": "5a10c2f58c8b61677bae51e0348ea0fc14edaac4b67697d3f0cb22f8c06d6fc2",
       "typography": {
         "eyebrow": {
           "family": "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
@@ -1969,8 +1969,8 @@
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
-      "height": 299,
-      "hash": "dd92d83dc48f7582e2457d7a2a2853aabc8d546087042be48723d2592a38891a",
+      "height": 327,
+      "hash": "a9ca8b76bb607074aee4866fecc70dc1dc8a79953ee44e83971cdf31cda66418",
       "typography": {
         "eyebrow": {
           "family": "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
@@ -2084,7 +2084,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 228,
-      "hash": "7bc1a6bbeb5b25de7d98e8ad1b1aad2476a7f1ccd1be2c38ccb4eebfbc69d6bf",
+      "hash": "c6171a115132edb07f02646356db62bbc73957d086d8eb1b9e02da3436506b0a",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -2138,7 +2138,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 214,
-      "hash": "c54613d71a893b76dfeac2984d0d59cc52b77e33bb38df9ab6931f0b8213a888",
+      "hash": "d33f8798fe855ca04c33620a9ed75f78e3acfaaf300e11bfbbbaff4bcb891957",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -2191,7 +2191,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 214,
-      "hash": "8cbeb09c5de49a197e0a34a78ff0085d2582d9f91f348fcd694276e02184eb1d",
+      "hash": "fe07f2a190213f1161d863bc277020c7eed2bdb8668039b652640db2c8bf43ad",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -2244,7 +2244,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 148,
-      "hash": "4fc5db58d52eefa4247f37bb04c146f3dfd1ccffaf4f359b03b3efe219d1f924",
+      "hash": "efa224fe9f47dea6c2fcc717b42e3de370d96a6e42be8801849e2b134d5be3f4",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -2297,7 +2297,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 148,
-      "hash": "3c225e8713ed0cf5c54f68a0c8264833c7c0523cc8c27f72a086a8647d610658",
+      "hash": "0415d007ac3a045e7b8a80b3dd7ecb8a558fc8ecb1efa39884a8db5d810defa5",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -2403,7 +2403,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 145,
-      "hash": "d4da6c40ea02bb5aaedee8188451b6e1c101a0e1ece1097f8c640b5a9d1838ab",
+      "hash": "36df1423fffd945e7a95aa0e2ae2e7a6917be8f2d96366bbd567ee8b9dcedfaa",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -3368,7 +3368,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 202,
-      "hash": "6176e4e516254726c7488911e2f2d64bb0b581e7a77910b7b787247c864b69a1",
+      "hash": "4c25e8c21b32fe1b832d2106e5d6240847b82535b16a1895a73e98c2136b5ea8",
       "typography": {
         "eyebrow": {
           "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -3484,7 +3484,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 240,
-      "hash": "483c9de187acc44e47a925c435e2cc4de410f1c4b0e727fc2cbaf9e908e166d6",
+      "hash": "c9580271552d470efdb903ad6569e52b453a96a4e0b66c1977a70398ce17ac64",
       "typography": {
         "eyebrow": {
           "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -3542,7 +3542,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 142,
-      "hash": "3dbbe4bfabe162fc6ce92e8a3125dc6fd0d16349982f655e613b8493110c6303",
+      "hash": "9bb5ac316eceedf463d9df25414c9530c70f3ef344505dc3afa112b9ccc8b2b0",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -3594,7 +3594,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 142,
-      "hash": "7401b6b2fa36f5682500e234b995bf698af5d354f78e8f6ab609a16692401fa0",
+      "hash": "40d41b6a3c3c02841600a3bfe665135755059218be4da587a8bf5806ee54d6e7",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -3704,7 +3704,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 187,
-      "hash": "61e9bd9341f30cd1b3e0baa1747e62906447810821f0623e31ad11dd89205e19",
+      "hash": "ed597fd4a0db6ca2ac99dc751340a3df09dcf8e6d0f8f4cc4c09ba85e60f967b",
       "typography": {
         "eyebrow": {
           "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -3762,7 +3762,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 142,
-      "hash": "2e87ae1802382c0c074ac20e04c82086dc4e9cf5ffffe052f79a84c2b5c61eb4",
+      "hash": "264e7ab38b1ba9acd2a3c011cad2de3e547caeeb478a23bff074a0743f73ad99",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -3918,7 +3918,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 204,
-      "hash": "eec7177888eb1e267a3e6a2ed16fae52b81293f29c908fab8f79a73a4536975e",
+      "hash": "98e9581844f905507eb44ce4898aa679025a3fd52ba22a0fd9d1c23a2ab3e0c1",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -4022,7 +4022,7 @@
       "viewport": 1366,
       "width": 760,
       "height": 178,
-      "hash": "cfdc46d663c6716f8fd7b476c22d3bf1e8c6e47aa02cb638d8530b1c686af2b4",
+      "hash": "1b4ac90e6b348ac189b9dbdb45d19fa0b7b39663153e6fb91eb198dadc075bfa",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
