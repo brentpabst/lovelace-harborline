@@ -128,7 +128,7 @@ const stations = [
 ];
 const controlNotes = [
   "Start with read_only: true. Device selection discovers a uniquely compatible monitored entity, but security control commands require deliberate same-device actuator overrides plus availability, capabilities and confirmation. Unsupported controls are not offered.",
-  "Locks use confirmation; cover closing requires an explicitly configured obstruction sensor with a known clear state. Never substitute a sensor for an obstruction guard or infer a garage lock.",
+  "Locks require confirmation and recheck explicitly paired contact and sensor health before dispatch; ambiguous, open or unavailable contact guards block the command. Cover closing requires an explicitly configured obstruction sensor with a known clear state. Never substitute a sensor for an obstruction guard or infer a garage lock.",
   "Alarm commands use Home Assistant's native PIN UI when supported. The card does not store or infer a PIN.",
 ];
 export const wikiCards: DocCard[] = [
