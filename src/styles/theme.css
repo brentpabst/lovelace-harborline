@@ -618,7 +618,8 @@ ha-card.embedded-card[data-harborline-surface="pill"] {
 [data-harborline-surface="pill"] [data-pill-paired] .card-header__title {
   font-size: 12px;
 }
-ha-card[data-harborline-card][data-harborline-surface="pill"] .card-surface__trigger {
+ha-card[data-harborline-card][data-harborline-surface="pill"]
+  .card-surface__trigger {
   position: relative;
   margin: 0 0 -44px -32px;
   inline-size: 44px;
