@@ -14,7 +14,7 @@ Reusable view heading with optional clock, greeting, and native status/action sl
 
 - Use the same heading on different views. Omit clock for a title-only heading; add clock.greeting to enable the clock and greeting. Title and subtitle are plain text.
 - Optional slots.status accepts a native Tile or Mushroom Entity Card. slots.actions accepts a native Button or Harborline Security Timeline. More-info, navigation and none are supported native actions; choose a fallback native child or a subdued fallback label if an optional resource is unavailable.
-- Use an optional drawer and a native action or direct URL fragment to open more content without another grid card. See the [drawer guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/configurable-drawer.md).
+- Use an optional drawer, its compact themed trigger, a native action, or a direct URL fragment to open more content without another grid card. See the [drawer guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/configurable-drawer.md).
 - Mushroom is optional; install only the chosen external card. Do not install a second Harborline resource for an already registered timeline.
 
 ## Visual examples

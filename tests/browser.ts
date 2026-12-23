@@ -596,6 +596,55 @@ try {
         .filter({ visible: true })
         .first();
       await visibleCard.waitFor({ state: "visible" });
+      if (
+        proofTheme &&
+        view === "home" &&
+        process.env.HARBORLINE_DISPOSABLE_HA === "1"
+      ) {
+        // The frontend subscribes to the user's persisted theme in Core, which
+        // can overwrite localStorage on the next browser context. Set that
+        // preference through HA's own frontend user-data API and await its
+        // subscription before testing the native computed palette.
+        const preference = {
+          theme: "Harborline",
+          dark: colorScheme === "dark",
+        };
+        await page.waitForFunction(() => {
+          const app = document.querySelector("home-assistant") as unknown as {
+            hass?: { connection?: unknown; themes?: unknown };
+          } | null;
+          return Boolean(app?.hass?.connection && app.hass.themes);
+        });
+        await page.evaluate(async (value) => {
+          const app = document.querySelector("home-assistant") as unknown as {
+            hass: {
+              connection: {
+                sendMessagePromise: (
+                  message: Record<string, unknown>,
+                ) => Promise<unknown>;
+              };
+            };
+          };
+          await app.hass.connection.sendMessagePromise({
+            type: "frontend/set_user_data",
+            key: "theme",
+            value,
+          });
+        }, preference);
+        await page.waitForFunction((expected) => {
+          const app = document.querySelector("home-assistant") as unknown as {
+            hass?: {
+              selectedTheme?: { theme?: string; dark?: boolean };
+              themes?: { darkMode?: boolean };
+            };
+          } | null;
+          return (
+            app?.hass?.selectedTheme?.theme === expected.theme &&
+            app.hass.selectedTheme.dark === expected.dark &&
+            app.hass.themes?.darkMode === expected.dark
+          );
+        }, preference);
+      }
       const proof = `${view}-${width}-${colorScheme}`;
       const canonical = page.locator("harborline-page-heading");
       if (view === "home") {
