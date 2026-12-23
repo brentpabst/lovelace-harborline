@@ -172,6 +172,21 @@ try {
         await whole.getByRole("heading", { name: "Whole-card drawer" }).click();
         const drawer = page.getByRole("dialog", { name: "Fixture drawer" });
         await drawer.getByRole("button", { name: "camera.drawer" }).waitFor();
+        const iconless = await drawer.evaluate((el) => {
+          const head = el.querySelector(".harborline-shared-drawer-head")!;
+          const title = head.querySelector("h2")!.getBoundingClientRect();
+          return {
+            icons: head.querySelectorAll(".sheet-device").length,
+            titleInset: title.left - head.getBoundingClientRect().left,
+            close: head.querySelector("button")!.getBoundingClientRect().width,
+          };
+        });
+        assert.equal(iconless.icons, 0, "No empty generic drawer icon");
+        assert(
+          iconless.titleInset <= 1,
+          "Iconless drawer title should reclaim inset",
+        );
+        assert.equal(Math.round(iconless.close), 44);
         const scrollOwner = await drawer.evaluate((el) => ({
           outer: getComputedStyle(el).overflowY,
           body: getComputedStyle(

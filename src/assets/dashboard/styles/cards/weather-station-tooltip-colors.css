@@ -607,7 +607,6 @@
 }
 .wx-condition-data {
   grid-column: 1 / -1;
-  grid-row: 2;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 1.28fr);
   gap: 7px;
   padding: 9px 0 0;
@@ -668,14 +667,6 @@
   --ha-card-border-width: 0;
   --ha-card-border-radius: 0;
   --ha-card-box-shadow: none;
-}
-@container (min-width:480px) {
-  .wx-fcast-hourly li {
-    min-width: 0;
-    flex: 1 1 0;
-    padding-inline: 2px;
-    font-size: 11px;
-  }
 }
 [data-wx-cursor] {
   cursor: crosshair;
@@ -834,21 +825,6 @@
   color: var(--harborline-ui-accent);
 }
 
-/* Keep all seven day headers visible in a desktop forecast strip. */
-@container (min-width:480px) {
-  .wx-fcast-daily {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(max-content, 1fr));
-  }
-  .wx-fcast-daily li {
-    min-width: 0;
-    padding-inline: 1px;
-  }
-  .wx-daily-label {
-    gap: 2px;
-    font-size: 9.5px;
-  }
-}
 /* Timestamp and readings are separated without taking up in-flow space. */
 .wx-panel .wx-cursor-readout {
   padding: 8px 10px;
@@ -883,15 +859,6 @@
 .wx-mini .wx-cursor-readout {
   font-size: 11px;
 }
-@container (min-width:420px) {
-  .wx-fcast-hourly li {
-    min-width: 0;
-    flex: 1 1 0;
-    padding-inline: 1px;
-    font-size: 10.5px;
-  }
-}
-
 .wx-fcast-daily .wx-daily-label {
   gap: 4px;
   font-size: 11.5px;
@@ -902,19 +869,103 @@
   margin-block-start: -3px;
 }
 
-/* Unified Weather uses the station conditions layout at all full-card widths. */
-.wx-hero .wx-outlook :is(.eyebrow, strong) {
-  display: inline;
+/* Allocate complete strips above the phone scroll range. Intrinsic long labels
+   can wrap inside their own cell instead of forcing later slots off-screen. */
+@container (min-width:420px) {
+  .wx-fcast-hourly li {
+    min-width: 0;
+    flex: 1 1 0;
+    padding-inline: 1px;
+    font-size: 10.5px;
+    white-space: normal;
+  }
+  .wx-fcast-hourly li > span {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+@container (min-width:480px) {
+  .wx-fcast-daily li {
+    min-width: 0;
+    flex: 1 1 0;
+    padding-inline: 1px;
+    white-space: normal;
+    font-size: 11px;
+  }
+  .wx-fcast-daily .wx-daily-label {
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px;
+    font-size: 10px;
+    white-space: normal;
+  }
+  .wx-fcast-daily .wx-forecast-values {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Keep current readings grouped across the whole card rather than confined
+   to the narrow reading/art half-width. */
+.wx-condition-readings {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.wx-condition-summary {
+  display: flex;
+  gap: 3px 12px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
 }
 .wx-condition-range,
 .wx-condition-wind {
-  margin-block: 4px 0;
+  margin: 0;
   font-size: 12px;
   color: var(--harborline-ui-muted);
+  overflow-wrap: anywhere;
 }
 .wx-condition-range {
   font-weight: 700;
 }
-.wx-conditions:not(:has(.wx-condition-data)) {
-  grid-template-rows: 1fr;
+.wx-condition-data-with-wind {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.wx-condition-data-with-wind > .wx-condition-wind {
+  display: grid;
+  align-self: start;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.wx-condition-data-with-wind > .wx-condition-wind span {
+  font-size: 11px;
+}
+.wx-condition-data-with-wind > .wx-condition-wind strong {
+  font-size: 13px;
+  color: var(--harborline-ui-ink);
+}
+@container (max-width:480px) {
+  .wx-condition-data-with-wind {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.wx-conditions:not(:has(.wx-hero-visual)) > .wx-conditions-main {
+  grid-column: 1 / -1;
+}
+.wx-hero .wx-outlook {
+  margin-top: 0;
+}
+.wx-hero .wx-outlook .eyebrow {
+  margin-block-end: 3px;
+}
+.wx-hero .wx-outlook strong {
+  font-weight: 600;
+  line-height: 1.35;
 }

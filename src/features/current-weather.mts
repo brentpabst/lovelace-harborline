@@ -432,6 +432,21 @@ export function createCurrentWeather(
         maximumFractionDigits: digits,
       }).format(value);
     }
+    hasDistinctApparentTemperature(w) {
+      const unit = String(w.temp.unit ?? "")
+        .trim()
+        .toUpperCase();
+      const apparentUnit = String(w.apparent.unit ?? "")
+        .trim()
+        .toUpperCase();
+      return (
+        w.apparent.value !== null &&
+        (w.temp.value === null ||
+          !unit ||
+          unit !== apparentUnit ||
+          this.format(w.temp.value) !== this.format(w.apparent.value))
+      );
+    }
     sensorId(key: keyof typeof stationFields) {
       const role = stationFields[key];
       return role
@@ -875,13 +890,7 @@ export function createCurrentWeather(
       const high = numeric(w.daily?.temperature),
         low = numeric(w.daily?.templow),
         out = this.cachedOutlook() ?? this.outlook(w);
-      if (
-        w.apparent.value !== null &&
-        (w.temp.value === null ||
-          w.apparent.unit !== w.temp.unit ||
-          Math.abs(w.apparent.value - w.temp.value) >=
-            (w.apparent.unit === "°C" ? 2 : 3))
-      )
+      if (this.hasDistinctApparentTemperature(w))
         refs.push(
           `<span>Feels like ${html(this.format(w.apparent.value) + (w.apparent.unit || "°"))}</span>`,
         );

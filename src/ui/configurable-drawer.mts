@@ -6,6 +6,7 @@ import {
   DrawerController,
   layoutDrawerBody,
   makeDrawerHeader,
+  optionalDrawerIcon,
 } from "./drawers.mjs";
 import { choice, field, section, text } from "./editor-schema.mjs";
 
@@ -288,10 +289,7 @@ export class ConfiguredDrawer {
         ".harborline-drawer-dismiss",
       );
       if (!head || !close) return;
-      const icon = document.createElement("ha-icon");
-      icon.className = "sheet-device";
-      icon.setAttribute("icon", config.icon || "mdi:information-outline");
-      icon.setAttribute("aria-hidden", "true");
+      const icon = optionalDrawerIcon(config.icon);
       const title = document.createElement("h2");
       title.id = "harborline-configured-drawer-title";
       title.textContent = config.title;

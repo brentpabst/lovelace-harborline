@@ -344,3 +344,36 @@ test("canonical local conditions show wind and default attributes but opt in to 
   assert.match(card.render(), /wx-conditions/);
   assert.doesNotMatch(card.render(), /home-status-pill/);
 });
+
+test("apparent temperature is shown only when distinct at the displayed precision and compatible units", () => {
+  const fixture = new FixtureCard("9");
+  const card = Object.assign(Object.create(Current.prototype), fixture);
+  const data = card.weatherData();
+  for (const [temp, apparent, visible] of [
+    [{ value: 43.2, unit: "°F" }, { value: 43.2, unit: "°F" }, false],
+    [{ value: 43.21, unit: "°F" }, { value: 43.24, unit: "°F" }, false],
+    [{ value: 43.21, unit: "°F" }, { value: 43.26, unit: "°F" }, true],
+    [{ value: 43.2, unit: "°F" }, { value: null, unit: "°F" }, false],
+    [{ value: null, unit: "°F" }, { value: 43.2, unit: "°F" }, true],
+    [{ value: 43.2, unit: "°F" }, { value: 43.2, unit: "°C" }, true],
+    [{ value: 43.2, unit: "°F" }, { value: 43.2, unit: "" }, true],
+  ] as const) {
+    card.weatherData = () => ({ ...data, temp, apparent });
+    assert.equal(
+      card.render().includes("Feels like"),
+      visible,
+      JSON.stringify({ temp, apparent }),
+    );
+  }
+  card.weatherData = () => ({
+    ...data,
+    temp: { value: 43.2, unit: "°F" },
+    apparent: { value: 43.2, unit: "°F" },
+    daily: { temperature: 55, templow: 38 },
+  });
+  const markup = card.render();
+  assert.match(
+    markup,
+    /class="wx-condition-summary"[^>]*><[^>]*class="wx-condition-range"[^>]*>H 55° · L 38°<\/[^>]+><[^>]*class="wx-condition-wind"/,
+  );
+});

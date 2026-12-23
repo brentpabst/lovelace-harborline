@@ -35,6 +35,17 @@ test("Calendar Card Pro config preserves bindings, scoped display and read-only 
   assert.deepEqual(agenda.list, { date_vertical_alignment: "top" });
   assert.equal(preview.show_location, false);
   assert.equal(preview.title_max_lines, 1);
+  assert.equal(preview.day_font_size, "16px");
+  assert.equal(preview.weekday_font_size, "13px");
+  assert.equal(preview.today_date_font_weight, "bold");
+  assert.equal(preview.additional_card_spacing, "-12px");
+  assert.equal(preview.event_spacing, "7px");
+  assert.equal(preview.day_spacing, "8px");
+  // The seven-day agenda remains unchanged; don't impose Home preview sizing on the drawer.
+  assert.equal(agenda.day_font_size, "12px");
+  assert.equal(agenda.weekday_font_size, "12px");
+  assert.equal(agenda.additional_card_spacing, undefined);
+  assert.equal(agenda.today_date_font_weight, undefined);
   assert.equal(agenda.title_max_lines, 0);
   for (const child of [preview, agenda]) {
     assert.deepEqual(child.event_tap_action, { action: "none" });

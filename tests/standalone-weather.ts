@@ -301,7 +301,10 @@ try {
           '.wx-condition-wind[aria-label="Wind: calm"]',
         );
         await calm.waitFor();
-        assert.equal(await calm.innerText(), "Wind · Calm");
+        assert.match(
+          (await calm.innerText()).replace(/\s+/g, " "),
+          /^Wind (?:· )?Calm$/,
+        );
         const trigger = page.getByRole("button", {
           name: "Weather details",
           exact: true,

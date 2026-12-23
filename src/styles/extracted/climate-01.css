@@ -166,7 +166,9 @@ button.desk-climate-name {
   outline: 2px solid var(--harborline-ui-accent);
   outline-offset: 2px;
 }
-@container climate-zone (max-width: 205px) {
+/* Keep both controls on the same row in a normal three-zone desktop card.
+   Stack only where the actual zone cannot support their minimum targets. */
+@container climate-zone (max-width: 170px) {
   .desk-climate-controls {
     grid-template-columns: minmax(0, 1fr);
   }

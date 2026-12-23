@@ -9,11 +9,16 @@ export async function checkAdaptiveClimate(
   url: URL,
   artifacts?: string,
 ) {
-  for (const dark of [false, true]) {
+  for (const [dark, touch] of [
+    [false, false],
+    [true, false],
+    [false, true],
+    [true, true],
+  ] as const) {
     const page = await browser.newPage({
       viewport: { width: 390, height: 900 },
       colorScheme: dark ? "dark" : "light",
-      hasTouch: true,
+      hasTouch: touch,
     });
     try {
       await page.route("**/*", (route) =>
@@ -56,7 +61,10 @@ export async function checkAdaptiveClimate(
         const hass = {
           states: {
             [zoneOne]: state,
-            [zoneTwo]: state,
+            [zoneTwo]: {
+              ...state,
+              attributes: { ...state.attributes, temperature: 70.5 },
+            },
             [zoneOffline]: { state: "unavailable", attributes: {} },
           },
           themes: { darkMode: dark },
@@ -77,14 +85,16 @@ export async function checkAdaptiveClimate(
           card?.shadowRoot?.querySelectorAll("link[rel=stylesheet]") ?? [],
         ).every((link) => Boolean((link as HTMLLinkElement).sheet));
       });
-      for (const [viewport, allocated, columns] of [
-        [390, 320, 1],
-        [390, 360, 1],
-        [768, 480, 1],
-        [768, 540, 2],
-        [1024, 610, 2],
-        [1366, 705, 3],
-        [1920, 880, 3],
+      for (const [viewport, allocated, columns, controlColumns] of [
+        [390, 220, 1, 1],
+        [390, 320, 1, 2],
+        [390, 360, 1, 2],
+        [768, 480, 1, 2],
+        [768, 540, 2, 2],
+        [1024, 610, 2, 2],
+        [1366, 662, 3, 2],
+        [1366, 705, 3, 2],
+        [1920, 880, 3, 2],
       ] as const) {
         await page.setViewportSize({ width: viewport, height: 900 });
         await card.evaluate((element, allocated) => {
@@ -104,6 +114,27 @@ export async function checkAdaptiveClimate(
               .length,
             labels: zones.map((zone) => zone.getAttribute("aria-label")),
             minWidth: Math.min(...boxes.map((item) => item.width)),
+            controlColumns: zones.map((zone) => {
+              const children = Array.from(
+                zone.querySelector(".desk-climate-controls")!.children,
+              );
+              const top = children[0].getBoundingClientRect().top;
+              return children.filter(
+                (child) =>
+                  Math.abs(child.getBoundingClientRect().top - top) < 1,
+              ).length;
+            }),
+            minimumButtonWidth: Math.min(
+              ...Array.from(grid.querySelectorAll(".desk-climate-step")).map(
+                (el) => el.getBoundingClientRect().width,
+              ),
+            ),
+            minimumButtonHeight: Math.min(
+              ...Array.from(grid.querySelectorAll(".desk-climate-step")).map(
+                (el) => el.getBoundingClientRect().height,
+              ),
+            ),
+
             overflows: [
               grid,
               ...zones,
@@ -127,6 +158,19 @@ export async function checkAdaptiveClimate(
           "Unavailable zone",
         ]);
         assert(geometry.minWidth >= 180, `${allocated}px cramped climate zone`);
+        assert.deepEqual(
+          geometry.controlColumns,
+          [controlColumns, controlColumns, controlColumns],
+          `${allocated}px setpoint/mode rows`,
+        );
+        assert(
+          geometry.minimumButtonWidth >= 24,
+          `${allocated}px setpoint touch width ${geometry.minimumButtonWidth}`,
+        );
+        assert(
+          geometry.minimumButtonHeight >= (touch ? 42 : 30),
+          `${allocated}px setpoint touch height ${geometry.minimumButtonHeight}`,
+        );
         assert.equal(geometry.overflows, 0, `${allocated}px overflow`);
         assert.equal(
           geometry.offline,
@@ -138,11 +182,11 @@ export async function checkAdaptiveClimate(
           await card.getByRole("button", { name: /Raise setpoint/ }).count(),
           2,
         );
-        if (artifacts && [320, 540, 705].includes(allocated))
+        if (artifacts && [320, 540, 662, 705].includes(allocated))
           await card.screenshot({
             path: resolve(
               artifacts,
-              `adaptive-climate-${allocated}-${dark ? "dark" : "light"}.png`,
+              `adaptive-climate-${allocated}-${dark ? "dark" : "light"}-${touch ? "touch" : "pointer"}.png`,
             ),
             animations: "disabled",
           });
@@ -153,6 +197,6 @@ export async function checkAdaptiveClimate(
     }
   }
   console.log(
-    "PASS adaptive climate: 7 allocated widths in both palettes, no live commands",
+    "PASS adaptive climate: 9 allocated widths, both palettes and pointer/touch profiles, no live commands",
   );
 }

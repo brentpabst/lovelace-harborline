@@ -4,6 +4,7 @@ import {
   attachHarborlineSharedStyle,
   layoutDrawerBody,
   makeDrawerHeader,
+  optionalDrawerIcon,
   DrawerController,
 } from "./drawers.mjs";
 
@@ -127,10 +128,7 @@ export class ActivityDrawerLauncher {
       close.setAttribute("aria-label", "Close activity");
       close.autofocus = true;
 
-      const icon = document.createElement("ha-icon");
-      icon.className = "sheet-device";
-      icon.setAttribute("icon", "mdi:shield-search-outline");
-      icon.setAttribute("aria-hidden", "true");
+      const icon = optionalDrawerIcon(this.#config.icon);
       const title = document.createElement("h2");
       title.id = "harborline-security-activity-title";
       title.textContent = "Recent activity";

@@ -1497,7 +1497,11 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       msg.setAttribute("role", "status");
       control.append(msg);
     }
-    content.append(control);
+    // Real controls belong immediately after the cycle summary, above the
+    // timeline. Read-only and locked-state notices remain with progress.
+    if (controls.course || controls.target)
+      content.insertBefore(control, summary.nextSibling);
+    else content.append(control);
     if (extras.length) {
       const details = el("section", "sheet-section");
       details.append(el("h3", null, "Cycle details"));
