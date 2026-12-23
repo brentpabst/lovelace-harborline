@@ -381,7 +381,7 @@ export const wikiCards: DocCard[] = [
     "Wind/compass or sky and solar trend, selected by presentation.",
     [
       ...stations,
-      "Use presentation: wind for speed, direction, gust and Max Gust (today’s maximum), or presentation: sky for UV, solar and daylight data. The history mini-chart retains numeric readings even when the current wind display says Calm; it depends on Recorder availability.",
+      "Use presentation: wind for speed and direction, with Lull, Gust and Max Gust (today’s maximum) displayed in that order, or presentation: sky for UV, solar and daylight data. The history mini-chart retains numeric readings even when the current wind display says Calm; it depends on Recorder availability.",
     ],
     [
       shape("Wind", { presentation: "wind", ...station }),

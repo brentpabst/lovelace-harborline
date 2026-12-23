@@ -196,6 +196,13 @@ test("overview and station preserve station priority, display calm without direc
     const wind = Object.assign(Object.create(Wind.prototype), fixture);
     const output = wind.render();
     assert.match(output, rendered, state + unit);
+    assert.deepEqual(
+      [...output.matchAll(/<span>(Lull|Gust|Max Gust)<\/span>/g)].map(
+        (match) => match[1],
+      ),
+      ["Lull", "Gust", "Max Gust"],
+      state + unit,
+    );
     assert.equal(output.includes('class="wx-needle"'), !calm);
     assert.equal(output.includes("270° · From W"), !calm);
     if (calm) {

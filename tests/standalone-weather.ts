@@ -371,7 +371,15 @@ try {
               rect(".wx-mini"),
             ];
             const label = root.querySelector(".wx-wind-dir")!;
+            const metrics = Array.from(
+              root.querySelectorAll(".wx-metrics .wx-reading span"),
+              (metric) => ({
+                text: metric.textContent,
+                y: metric.getBoundingClientRect().y,
+              }),
+            );
             return {
+              metrics,
               card,
               direction,
               compass,
@@ -406,6 +414,13 @@ try {
             { state, cardinal, bearing },
           );
         const calmLayout = await readWindLayout();
+        assert.deepEqual(
+          calmLayout.metrics.map((metric) => metric.text),
+          ["Lull", "Gust", "Max Gust"],
+          "Wind metric reading order",
+        );
+        assert(calmLayout.metrics[0]!.y < calmLayout.metrics[1]!.y);
+        assert(calmLayout.metrics[1]!.y < calmLayout.metrics[2]!.y);
         assert.equal(calmLayout.text, "");
         assert.equal(calmLayout.hidden, "true");
         assert(
@@ -433,6 +448,7 @@ try {
           assert.deepEqual(layout.direction, calmLayout.direction);
           assert.deepEqual(layout.compass, calmLayout.compass);
           assert.deepEqual(layout.elements, calmLayout.elements);
+          assert.deepEqual(layout.metrics, calmLayout.metrics);
           assert.equal(
             await page.locator(".wx-needle").count(),
             label && bearing !== "unavailable" ? 1 : 0,

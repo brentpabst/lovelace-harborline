@@ -932,8 +932,8 @@ export function registerStationCards(
         html(windMeasure(this, "wind_speed")) +
         "</strong>" +
         '<div class="wx-metrics">' +
-        decorate("Gust", windMeasure(this, "wind_gust")) +
         decorate("Lull", windMeasure(this, "wind_lull")) +
+        decorate("Gust", windMeasure(this, "wind_gust")) +
         decorate("Max Gust", peakText) +
         "</div>" +
         this.miniPlot("Wind speed over 6 hours") +
