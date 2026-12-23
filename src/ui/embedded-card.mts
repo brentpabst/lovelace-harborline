@@ -371,12 +371,39 @@ export class HarborlineCard extends HTMLElement {
     this.#pillSnapshot = snapshot;
     const titleNode = this.#pillHeader.querySelector(".card-header__title");
     const titleTarget = titleNode?.querySelector("button") ?? titleNode;
-    const pair = title.match(/^(.+?)(\s+(?:vs\.?|@|·|\/|–|—)\s+)(.+)$/i);
+    // Explicit labels may identify any pair separator and supersede logo array order.
+    // Older helpers use ordered logos alongside a conventional paired title.
+    const explicit = logos.length === 2 && logos.every((logo) => logo.label);
+    const ordered = explicit
+      ? [...logos].sort(
+          (left, right) =>
+            title.indexOf(left.label) - title.indexOf(right.label),
+        )
+      : logos;
+    let pair: string[] | null = title.match(
+      /^(.+?)(\s+(?:vs\.?|@|·|\/|–|—)\s+)(.+)$/i,
+    );
+    if (explicit && ordered[0]!.label !== ordered[1]!.label) {
+      const first = ordered[0]!.label;
+      const last = ordered[1]!.label;
+      if (
+        title.startsWith(first) &&
+        title.endsWith(last) &&
+        title.length > first.length + last.length
+      ) {
+        pair = [
+          title,
+          first,
+          title.slice(first.length, title.length - last.length),
+          last,
+        ];
+      }
+    }
     const paired =
-      logos.length === 2 &&
+      ordered.length === 2 &&
       pair &&
-      (!logos[0]!.label || logos[0]!.label === pair[1]) &&
-      (!logos[1]!.label || logos[1]!.label === pair[3]);
+      (!ordered[0]!.label || ordered[0]!.label === pair[1]) &&
+      (!ordered[1]!.label || ordered[1]!.label === pair[3]);
     this.#pillHeader.toggleAttribute("data-pill-paired", Boolean(paired));
     const makeLogo = (logo: (typeof logos)[number]) => {
       const img = document.createElement("img");
@@ -394,14 +421,23 @@ export class HarborlineCard extends HTMLElement {
           if (index) titleTarget.append(document.createTextNode(pair[2]!));
           const group = document.createElement("span");
           group.className = "embedded-pill-logo-group";
-          group.append(makeLogo(logos[index]!), document.createTextNode(label));
+          group.append(
+            makeLogo(ordered[index]!),
+            document.createTextNode(label),
+          );
           titleTarget.append(group);
         }
       } else {
         titleTarget.textContent = title;
-        for (const logo of logos) titleTarget.append(makeLogo(logo));
+        // Conflicting explicit labels must not attach an image to a different label.
+        for (const logo of logos.filter(
+          (item) => !item.label || item.label === title,
+        ))
+          titleTarget.append(makeLogo(logo));
       }
       titleTarget.setAttribute("title", title);
+      if (titleTarget instanceof HTMLButtonElement)
+        titleTarget.setAttribute("aria-label", title);
     }
     const sub = this.#pillHeader.querySelector(".card-header__subtitle");
     if (sub) {
@@ -418,6 +454,12 @@ export class HarborlineCard extends HTMLElement {
     this.#pillHeader
       .querySelector(".card-header__icon")
       ?.setAttribute("icon", icon);
+    this.#pillHeader
+      .querySelector("button[data-harborline-action]")
+      ?.setAttribute(
+        "aria-description",
+        [subtitle, badge].filter(Boolean).join(" · "),
+      );
     this.#surface.setAttribute(
       "aria-label",
       [title, subtitle, badge].filter(Boolean).join(" · "),
