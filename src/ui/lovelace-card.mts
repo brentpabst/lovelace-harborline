@@ -2,6 +2,7 @@
 import { escapeHtml as html } from "./markup.mjs";
 import { isEntityId as entityId } from "../entity-id.mjs";
 import { asset, attachSectionsSpacing } from "./assets.mjs";
+import { isCompactWidth } from "./responsive-presentation.mjs";
 import { connect, cardHeader, pill, type HeaderOptions } from "./chrome.mjs";
 import {
   attachHarborlineCardType,
@@ -192,7 +193,7 @@ export class HarborlineCard extends HTMLElement {
     const updateWidth = (width: number) => {
       // A hidden card is not a compact card. Wait for its first usable width.
       if (width <= 0) return;
-      const compact = width <= 380;
+      const compact = isCompactWidth(width, this.cfg);
       if (this.compactWidth === compact) return;
       this.compactWidth = compact;
       this.update();

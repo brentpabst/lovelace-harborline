@@ -20,6 +20,10 @@ import {
 import type { HomeAssistant } from "../types.js";
 import { decorativeMdi as symbol } from "../ui/markup.mjs";
 import { renderCardShell } from "../ui/chrome.mjs";
+import {
+  compactWidthField,
+  compactWidthHelper,
+} from "../ui/responsive-presentation.mjs";
 const alarmRole: DeviceRole = { domains: ["alarm_control_panel"] };
 const lockRole: DeviceRole = { domains: ["lock"] };
 const contactRole: DeviceRole = {
@@ -131,7 +135,7 @@ export function securityEditorForm(
         : []),
       flag("read_only"),
       ...(presentation === "summary"
-        ? [flag("compact"), flag("responsive")]
+        ? [flag("compact"), flag("responsive"), compactWidthField()]
         : []),
       ...(presentation === "entries"
         ? [
@@ -154,8 +158,10 @@ export function securityEditorForm(
       read_only: "Read-only",
       alarm: "Alarm entity override",
       alarm_device: "Alarm device",
+      compact_max_width: "Compact maximum width (px)",
     },
     {
+      compact_max_width: compactWidthHelper,
       read_only:
         "Disable remote actions. Device-only assignments monitor status; explicit entity overrides on the selected device are required for commands, along with existing capability checks and confirmations.",
       groups:

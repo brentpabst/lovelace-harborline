@@ -303,14 +303,14 @@ for (const artifact of [
           const scoreboard = page.locator(artifact.tag);
           assert.equal(await scoreboard.count(), 1);
           await scoreboard.evaluate((element) => {
-            (element as HTMLElement).style.inlineSize = "340px";
+            (element as HTMLElement).style.inlineSize = "175px";
           });
           const pill = scoreboard.locator(".home-status-pill");
           await pill.waitFor({ state: "visible" });
           await pill.click();
           await dialog.waitFor({ state: "visible" });
           await scoreboard.evaluate((element) => {
-            (element as HTMLElement).style.inlineSize = "440px";
+            (element as HTMLElement).style.inlineSize = "344px";
           });
           await scoreboard
             .locator(".card.scoreboard")

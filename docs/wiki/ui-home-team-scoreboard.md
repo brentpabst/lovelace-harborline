@@ -42,14 +42,15 @@ show_details: true
 
 All fields below are derived from the native editor schema. Dot paths indicate nesting; `[]` denotes each list row. 'Not set' means no explicit editor default is injected; runtime fallbacks are described in Setup. Conditional fields may apply only to a selected presentation. Existing advanced YAML not represented in a form is retained on unrelated editor changes.
 
-| YAML key                         | Type / accepted values | Editor default or requirement | What it does                                                                   |
-| -------------------------------- | ---------------------- | ----------------------------- | ------------------------------------------------------------------------------ |
-| `title`                          | string                 | Not set                       | Display title for the card or heading.                                         |
-| `entity`                         | entity ID (`sensor`)   | Required in editor            | Primary entity whose state or attributes provide this feature’s data.          |
-| `show_details`                   | boolean                | true                          | Show additional game details.                                                  |
-| `team_colors`                    | boolean                | true                          | Use colors supplied by compatible team data when available.                    |
-| `color_overrides`                | map (team: color)      | Not set                       | Explicit team abbreviation-to-color map (edited as rows in the visual editor). |
-| `color_overrides[].abbreviation` | string                 | Required in editor            | The historic configuration map key (team abbreviation).                        |
-| `color_overrides[].color`        | color string           | Required in editor            | Optional display color.                                                        |
+| YAML key                         | Type / accepted values | Editor default or requirement | What it does                                                                                                                                        |
+| -------------------------------- | ---------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`                          | string                 | Not set                       | Display title for the card or heading.                                                                                                              |
+| `entity`                         | entity ID (`sensor`)   | Required in editor            | Primary entity whose state or attributes provide this feature’s data.                                                                               |
+| `show_details`                   | boolean                | true                          | Show additional game details.                                                                                                                       |
+| `compact_max_width`              | number (120–600)       | Not set                       | Compact maximum width (px). Allocated card width (px) at which to use the compact presentation. Defaults to 280; only used in responsive/auto mode. |
+| `team_colors`                    | boolean                | true                          | Use colors supplied by compatible team data when available.                                                                                         |
+| `color_overrides`                | map (team: color)      | Not set                       | Explicit team abbreviation-to-color map (edited as rows in the visual editor).                                                                      |
+| `color_overrides[].abbreviation` | string                 | Required in editor            | The historic configuration map key (team abbreviation).                                                                                             |
+| `color_overrides[].color`        | color string           | Required in editor            | Optional display color.                                                                                                                             |
 
 [All cards and installation](Home.md)

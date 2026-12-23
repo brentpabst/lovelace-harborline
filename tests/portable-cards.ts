@@ -17,6 +17,7 @@ import {
   checkSharedShellStyles,
 } from "./shared-shell-browser.ts";
 import { checkAppliancePresentation } from "./appliance-presentation-browser.ts";
+import { checkAdaptiveClimate } from "./adaptive-climate-browser.ts";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 
 const { values } = parseArgs({ options: { zip: { type: "string" } } });
@@ -1049,6 +1050,11 @@ try {
     new URL("/ordinary-dashboard/appliance-presentation", origin),
     { artifacts: visualProof },
   );
+  await checkAdaptiveClimate(
+    browser,
+    new URL("/ordinary-dashboard/adaptive-climate", origin),
+    visualProof,
+  );
   const coverage = new Set<string>();
   for (const { width, dark, themed } of sizes) {
     for (const viewConfig of example.views) {
@@ -1449,21 +1455,48 @@ try {
             const host = el as HTMLElement;
             // Model the real Sections allocation without introducing a second card.
             host.style.display = "block";
-            host.style.inlineSize = "min(100%, 340px)";
+            host.style.inlineSize = "min(100%, 175px)";
           });
           const pill = card.locator(".home-status-pill");
           await pill.waitFor({ state: "visible" });
           assert.equal(
             await pill.evaluate((node) => getComputedStyle(node).blockSize),
             "64px",
-            "Compact layout follows card width even on a desktop",
+            "A phone half-width placement uses the compact presentation",
           );
           assert.equal(await card.locator(full).count(), 0);
           await card.evaluate((el) => {
-            (el as HTMLElement).style.inlineSize = "440px";
+            (el as HTMLElement).style.inlineSize = "min(100%, 344px)";
           });
           await card.locator(full).waitFor({ state: "visible" });
           assert.equal(await card.locator(".home-status-pill").count(), 0);
+          const original = [...byType.values()].find(
+            (item) => item.type === "custom:" + tag,
+          );
+          assert(original);
+          await card.evaluate((el, config) => {
+            (el as LovelaceCard).setConfig({
+              ...config,
+              compact_max_width: 380,
+            });
+          }, original);
+          await pill.waitFor({ state: "visible" });
+          await card.evaluate((el, config) => {
+            (el as LovelaceCard).setConfig({
+              ...config,
+              compact_max_width: 380,
+              compact: false,
+            });
+          }, original);
+          await card.locator(full).waitFor({ state: "visible" });
+          await card.evaluate((el, config) => {
+            (el as LovelaceCard).setConfig({ ...config, compact: true });
+          }, original);
+          await pill.waitFor({ state: "visible" });
+          await card.evaluate((el, config) => {
+            (el as LovelaceCard).setConfig(config);
+          }, original);
+          await card.locator(full).waitFor({ state: "visible" });
           await card.evaluate((el) => {
             const host = el as HTMLElement;
             host.style.removeProperty("inline-size");
@@ -1478,7 +1511,7 @@ try {
               ).clientWidth,
           );
           await card
-            .locator(measuredWidth <= 380 ? ".home-status-pill" : full)
+            .locator(measuredWidth <= 280 ? ".home-status-pill" : full)
             .waitFor({ state: "visible" });
         }
       }

@@ -7,6 +7,10 @@ import {
 } from "../ui/editor-schema.mjs";
 import { escapeHtml as html } from "../ui/markup.mjs";
 import { renderCardShell } from "../ui/chrome.mjs";
+import {
+  compactWidthField,
+  compactWidthHelper,
+} from "../ui/responsive-presentation.mjs";
 /* Desktop Team Tracker shares the mobile pill's data, logo validation and details dialog. */
 import { NavyTeamTracker as TeamTracker } from "./team-tracker-base.mjs";
 import {
@@ -37,9 +41,14 @@ class NavyTeamScoreboard extends TeamTracker {
         text("title"),
         entity("entity", ["sensor"], true),
         flag("show_details", true),
+        compactWidthField(),
         ...teamColorFields(),
       ],
-      { entity: "Team Tracker sensor" },
+      {
+        entity: "Team Tracker sensor",
+        compact_max_width: "Compact maximum width (px)",
+      },
+      { compact_max_width: compactWidthHelper },
     );
   }
   render() {
