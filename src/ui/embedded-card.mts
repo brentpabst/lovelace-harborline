@@ -44,7 +44,10 @@ const cleanText = (value: unknown) =>
   typeof value === "string" ? value.trim() : "";
 
 export class HarborlineCard extends HTMLElement {
-  readonly #surface = createCardShell({ className: "embedded-card" });
+  readonly #surface = createCardShell({
+    className: "embedded-card",
+    headerDensity: "roomy",
+  });
   readonly #slot = cardContent();
   readonly #description = document.createElement("p");
   readonly #content = document.createElement("div");

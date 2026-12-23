@@ -36,6 +36,12 @@
   flex-wrap: wrap;
   gap: 10px 16px;
 }
+/* Large title-only headings follow the editorial baseline, without changing the
+   optional clock's typography or the adjacent native control geometry. */
+.harborline-page-heading:not([data-heading-clock]):not([data-heading-activity])
+  h1 {
+  line-height: 1.24;
+}
 .page-heading-text {
   min-width: 0;
   flex: 1 1 auto;
@@ -56,6 +62,12 @@
   display: block;
 }
 @media (max-width: 700px) {
+  .harborline-page-heading:not([data-heading-clock]):not(
+      [data-heading-activity]
+    )
+    h1 {
+    line-height: 1.18;
+  }
   .page-heading-text {
     flex-basis: 100%;
   }
@@ -123,5 +135,56 @@
         var(--ds-font-display, Georgia, serif);
       font-size: clamp(30px, 11cqi, 48px);
     }
+  }
+}
+
+/* Read-only status/value slots are independent of the native nested status tile. */
+.page-heading-status-items:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-inline-size: 0;
+  gap: 6px 14px;
+  max-inline-size: 100%;
+  font: 500 var(--harborline-text-sm, 14px)/1.4
+    var(--harborline-font-body, Lato, system-ui, sans-serif);
+  color: var(--secondary-text-color, currentColor);
+}
+.page-heading-status-item {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.page-heading-status-item ha-icon {
+  --mdc-icon-size: 16px;
+  flex: none;
+}
+.page-heading-status-dot {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+.page-heading-status-item[data-tone="on"] .page-heading-status-dot {
+  color: var(--success-color, var(--harborline-ui-success, currentColor));
+}
+.page-heading-status-item[data-tone="off"] .page-heading-status-dot {
+  color: var(--warning-color, var(--harborline-ui-warning, currentColor));
+}
+.page-heading-status-item[data-tone="unknown"] {
+  color: var(--secondary-text-color, currentColor);
+}
+[data-heading-clock] > .page-heading-status-items:not([hidden]) {
+  grid-column: 1 / -1;
+  margin-block-start: 10px;
+}
+@media (max-width: 700px) {
+  .page-heading-status-items:not([hidden]) {
+    justify-content: flex-start;
+    flex-basis: 100%;
   }
 }

@@ -35,11 +35,6 @@
 }
 .entry-alarm-card {
   min-height: 246px;
-  background-image: radial-gradient(
-    ellipse at 95% 0%,
-    var(--entry-tint),
-    transparent 72%
-  );
 }
 .entry-alarm-hero {
   display: flex;

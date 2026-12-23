@@ -74,6 +74,21 @@ const fixture = `<!doctype html>
       }
     } : { status: { label: "Reading unavailable" } },
   });
+  if (location.pathname === "/inline-status") {
+    const heading = header({
+      title: "Example conditions",
+      status_items: [
+        { entity: "binary_sensor.fixture_station", presentation: "binary", label: "Station", on_label: "online", off_label: "offline" },
+        { entity: "sensor.fixture_battery", presentation: "value", icon: "mdi:battery", label: "Battery" },
+      ],
+      slots: {status: {type: "tile", name: "Native fallback", entity: "sensor.fixture_temp"}},
+      drawer: {id: "example-inline", title: "Readings", trigger_label: "Read details", trigger_style: "inline", icon: "mdi:white-balance-sunny", card: {type: "button", name: "Nested action"}}
+    });
+    heading.hass = { states: {
+      "binary_sensor.fixture_station": {state: "on", attributes: {}},
+      "sensor.fixture_battery": {state: "57", attributes: {unit_of_measurement: "%"}},
+    }};
+  }
   if (location.pathname === "/activity-missing") {
     const activity = {
       type: "custom:harborline-security-timeline",
@@ -144,242 +159,390 @@ try {
   try {
     for (const viewport of [
       { width: 390, height: 840 },
+      { width: 768, height: 900 },
       { width: 1440, height: 900 },
-    ]) {
-      const page = await browser.newPage({
-        viewport,
-        colorScheme: viewport.width === 390 ? "dark" : "light",
-      });
-      const failed: string[] = [];
-      page.on("pageerror", (error) => failed.push(error.message));
-      page.on("response", (response) => {
-        if (response.status() >= 400) failed.push(response.url());
-      });
-      for (const route of ["installed", "fallback", "absent"]) {
-        await page.goto(`http://127.0.0.1:${address.port}/${route}`);
-        const [plain, optional] = await page
+    ])
+      for (const colorScheme of ["dark", "light"] as const) {
+        const page = await browser.newPage({
+          viewport,
+          colorScheme,
+          hasTouch: viewport.width === 390,
+        });
+        const failed: string[] = [];
+        page.on("pageerror", (error) => failed.push(error.message));
+        page.on("response", (response) => {
+          if (response.status() >= 400) failed.push(response.url());
+        });
+        for (const route of ["installed", "fallback", "absent"]) {
+          await page.goto(`http://127.0.0.1:${address.port}/${route}`);
+          const [plain, optional] = await page
+            .locator("harborline-page-heading")
+            .all();
+          assert.equal(
+            await plain.locator("h1").textContent(),
+            "The same heading",
+          );
+          assert.equal(
+            await plain.locator("[data-heading-slot]:visible").count(),
+            0,
+          );
+          assert.equal(await optional.locator("h1").textContent(), "Controls");
+          const status = optional.locator('[data-heading-slot="status"]');
+          await status.waitFor({ state: "visible" });
+          if (route === "installed") {
+            assert.equal(
+              await status.locator("mushroom-entity-card").count(),
+              1,
+            );
+          } else if (route === "fallback") {
+            assert.equal(await status.locator("hui-tile-card").count(), 1);
+            assert.equal(
+              await status
+                .getByRole("button", { name: "Native fallback" })
+                .count(),
+              1,
+            );
+          } else {
+            assert.equal(await status.locator("button").count(), 0);
+            assert.equal(await status.textContent(), "Reading unavailable");
+          }
+          assert.equal(
+            await page.evaluate(() => !!customElements.get("harborline-page")),
+            false,
+          );
+          assert.equal(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth > innerWidth,
+            ),
+            false,
+          );
+
+          const action = optional.getByRole("button", { name: "Inspect" });
+          await action.waitFor({ state: "visible" });
+          await page.keyboard.press("Tab");
+          if (route !== "absent") await page.keyboard.press("Tab");
+          assert.equal(
+            await action.evaluate((el) => el.matches(":focus")),
+            true,
+          );
+          await page.keyboard.press("Enter");
+          assert.equal(
+            await optional
+              .locator("hui-button-card")
+              .getAttribute("data-activated"),
+            "true",
+          );
+
+          await optional.evaluate((element) => {
+            const header = element as HTMLElement & {
+              setConfig(config: object): void;
+            };
+            header.setConfig({
+              title: "Renamed",
+              slots: { status: { type: "tile", entity: "sensor.invalid" } },
+            });
+          });
+          await status.waitFor({ state: "visible" });
+          assert.equal(await status.textContent(), "Status unavailable");
+          assert.equal(
+            await optional.locator('[data-heading-slot="actions"]').isHidden(),
+            true,
+          );
+          assert.equal(
+            await plain.locator("h1").textContent(),
+            "The same heading",
+          );
+        }
+        // Shared heading status, inline trigger, and safe-area geometry with the current theme.
+        await page.goto(`http://127.0.0.1:${address.port}/inline-status`);
+        const readouts = page
           .locator("harborline-page-heading")
-          .all();
+          .filter({
+            has: page.getByRole("heading", {
+              name: "Example conditions",
+              exact: true,
+            }),
+          });
+        await readouts.getByText("Station online", { exact: true }).waitFor();
         assert.equal(
-          await plain.locator("h1").textContent(),
-          "The same heading",
+          await readouts.getByText("Battery 57%", { exact: true }).count(),
+          1,
+        );
+        await readouts
+          .getByRole("button", { name: "Native fallback" })
+          .waitFor();
+        const headline = readouts.getByRole("heading", {
+          name: "Example conditions",
+          exact: true,
+        });
+        const rhythm = await headline.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return parseFloat(style.lineHeight) / parseFloat(style.fontSize);
+        });
+        assert(rhythm >= 1.17, "Title-only heading restores vertical rhythm");
+        const inlineTrigger = readouts.getByRole("button", {
+          name: "Read details",
+        });
+        await inlineTrigger.waitFor();
+        assert.equal(
+          await inlineTrigger
+            .locator(".configurable-drawer-chevron svg")
+            .count(),
+          1,
+        );
+        assert.equal(await inlineTrigger.locator("ha-icon").count(), 1);
+        assert.equal(
+          await inlineTrigger.evaluate((el) =>
+            Math.round(el.getBoundingClientRect().height),
+          ),
+          44,
         );
         assert.equal(
-          await plain.locator("[data-heading-slot]:visible").count(),
+          await inlineTrigger.evaluate(
+            (el) => getComputedStyle(el).backgroundColor,
+          ),
+          "rgba(0, 0, 0, 0)",
+        );
+        await readouts.evaluate((el) => {
+          const card = el as HTMLElement & {
+            hass: {
+              states: Record<string, { state: string; attributes: object }>;
+            };
+          };
+          card.hass = {
+            states: {
+              "binary_sensor.fixture_station": { state: "off", attributes: {} },
+              "sensor.fixture_battery": {
+                state: "unavailable",
+                attributes: {},
+              },
+            },
+          };
+          el.setAttribute(
+            "style",
+            "--harborline-safe-area-top:47px;--harborline-safe-area-bottom:34px;--harborline-safe-area-left:6px;--harborline-safe-area-right:8px",
+          );
+        });
+        assert.equal(
+          await readouts.getByText("Station offline", { exact: true }).count(),
+          1,
+        );
+        assert.equal(
+          await readouts
+            .getByText("Battery unavailable", { exact: true })
+            .count(),
+          1,
+        );
+        await inlineTrigger.click();
+        const inlineDrawer = page.getByRole("dialog", { name: "Readings" });
+        await inlineDrawer
+          .getByRole("button", { name: "Nested action" })
+          .waitFor();
+        const geometry = await inlineDrawer.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          const body = el
+            .querySelector("[data-harborline-drawer-body]")!
+            .getBoundingClientRect();
+          const close = el
+            .querySelector(".close-sheet")!
+            .getBoundingClientRect();
+          return {
+            top: rect.top,
+            bottom: innerHeight - body.bottom,
+            left: body.left - rect.left,
+            right: rect.right - close.right,
+            closeTop: close.top - rect.top,
+            close: close.height,
+          };
+        });
+        if (viewport.width === 390) {
+          assert(geometry.top >= 46, "Dialog respects synthetic notch");
+          assert(
+            geometry.bottom >= 49,
+            "Body clears bottom safe area and gutter",
+          );
+          assert(
+            geometry.left >= 21 &&
+              geometry.right >= 23 &&
+              geometry.closeTop >= 17,
+            "Shared drawer content/close retains safe gutter",
+          );
+          assert.equal(Math.round(geometry.close), 44);
+        }
+        await page.keyboard.press("Escape");
+        await inlineDrawer.waitFor({ state: "hidden" });
+        await page.waitForURL((url) => !url.hash);
+        assert(await inlineTrigger.evaluate((el) => el.matches(":focus")));
+        await page.goto(
+          `http://127.0.0.1:${address.port}/inline-status#example-inline`,
+        );
+        await inlineDrawer
+          .getByRole("button", { name: "Nested action" })
+          .waitFor();
+        await page.keyboard.press("Escape");
+        await inlineDrawer.waitFor({ state: "hidden" });
+
+        await page.goto(`http://127.0.0.1:${address.port}/activity-missing`);
+        const absent = page.locator("harborline-page-heading").filter({
+          has: page.getByRole("heading", {
+            name: "Activity absent",
+            exact: true,
+          }),
+        });
+        const fallback = page.locator("harborline-page-heading").filter({
+          has: page.getByRole("heading", {
+            name: "Activity fallback",
+            exact: true,
+          }),
+        });
+        await absent
+          .getByText("Action unavailable", { exact: true })
+          .waitFor({ state: "visible" });
+        assert.equal(await absent.getByRole("button").count(), 0);
+        await fallback
+          .getByRole("button", { name: "Native action fallback", exact: true })
+          .waitFor({ state: "visible" });
+        assert.equal(
+          await page
+            .getByRole("button", { name: "Open security activity" })
+            .count(),
           0,
         );
-        assert.equal(await optional.locator("h1").textContent(), "Controls");
-        const status = optional.locator('[data-heading-slot="status"]');
-        await status.waitFor({ state: "visible" });
-        if (route === "installed") {
-          assert.equal(await status.locator("mushroom-entity-card").count(), 1);
-        } else if (route === "fallback") {
-          assert.equal(await status.locator("hui-tile-card").count(), 1);
-          assert.equal(
-            await status
-              .getByRole("button", { name: "Native fallback" })
-              .count(),
-            1,
-          );
-        } else {
-          assert.equal(await status.locator("button").count(), 0);
-          assert.equal(await status.textContent(), "Reading unavailable");
-        }
         assert.equal(
-          await page.evaluate(() => !!customElements.get("harborline-page")),
-          false,
+          await page.locator("harborline-security-timeline").count(),
+          0,
         );
         assert.equal(
-          await page.evaluate(
-            () => document.documentElement.scrollWidth > innerWidth,
+          await page.evaluate(() =>
+            Boolean(customElements.get("harborline-security-timeline")),
           ),
           false,
         );
-
-        const action = optional.getByRole("button", { name: "Inspect" });
-        await action.waitFor({ state: "visible" });
-        await page.keyboard.press("Tab");
-        if (route !== "absent") await page.keyboard.press("Tab");
-        assert.equal(await action.evaluate((el) => el.matches(":focus")), true);
-        await page.keyboard.press("Enter");
+        await page.goto(
+          `http://127.0.0.1:${address.port}/configured-drawer#fictional-drawer`,
+        );
+        const configured = page.getByRole("dialog", {
+          name: "Configured detail",
+        });
+        await configured.getByRole("button", { name: "Nested action" }).click();
         assert.equal(
-          await optional
+          await configured
             .locator("hui-button-card")
             .getAttribute("data-activated"),
           "true",
         );
-
-        await optional.evaluate((element) => {
-          const header = element as HTMLElement & {
-            setConfig(config: object): void;
-          };
-          header.setConfig({
-            title: "Renamed",
-            slots: { status: { type: "tile", entity: "sensor.invalid" } },
-          });
+        assert.equal(
+          await page.getByRole("dialog", { name: "Duplicate detail" }).count(),
+          0,
+        );
+        await page.keyboard.press("Escape");
+        await configured.waitFor({ state: "hidden" });
+        await page.waitForURL((url) => !url.hash);
+        const trigger = page.getByRole("button", { name: "Native details" });
+        await trigger.click();
+        await configured.waitFor({ state: "visible" });
+        const scrollRegion = configured.getByRole("region", {
+          name: "Details content",
         });
-        await status.waitFor({ state: "visible" });
-        assert.equal(await status.textContent(), "Status unavailable");
-        assert.equal(
-          await optional.locator('[data-heading-slot="actions"]').isHidden(),
-          true,
+        await scrollRegion.evaluate((region) => {
+          const tall = document.createElement("div");
+          tall.style.height = "1600px";
+          region.append(tall);
+          region.scrollTop = 300;
+        });
+        assert(
+          await scrollRegion.evaluate(
+            (region) =>
+              region.scrollTop > 0 && region.clientHeight < region.scrollHeight,
+          ),
         );
-        assert.equal(
-          await plain.locator("h1").textContent(),
-          "The same heading",
-        );
-      }
-      await page.goto(`http://127.0.0.1:${address.port}/activity-missing`);
-      const absent = page.locator("harborline-page-heading").filter({
-        has: page.getByRole("heading", {
-          name: "Activity absent",
-          exact: true,
-        }),
-      });
-      const fallback = page.locator("harborline-page-heading").filter({
-        has: page.getByRole("heading", {
-          name: "Activity fallback",
-          exact: true,
-        }),
-      });
-      await absent
-        .getByText("Action unavailable", { exact: true })
-        .waitFor({ state: "visible" });
-      assert.equal(await absent.getByRole("button").count(), 0);
-      await fallback
-        .getByRole("button", { name: "Native action fallback", exact: true })
-        .waitFor({ state: "visible" });
-      assert.equal(
+
+        await page.keyboard.press("Escape");
+        await configured.waitFor({ state: "hidden" });
+        assert(await trigger.evaluate((button) => button.matches(":focus")));
+        // Closing the dialog is synchronous; its close event clears the route.
+        await page.waitForURL((url) => url.hash === "");
         await page
-          .getByRole("button", { name: "Open security activity" })
-          .count(),
-        0,
-      );
-      assert.equal(
-        await page.locator("harborline-security-timeline").count(),
-        0,
-      );
-      assert.equal(
-        await page.evaluate(() =>
-          Boolean(customElements.get("harborline-security-timeline")),
-        ),
-        false,
-      );
-      await page.goto(
-        `http://127.0.0.1:${address.port}/configured-drawer#fictional-drawer`,
-      );
-      const configured = page.getByRole("dialog", {
-        name: "Configured detail",
-      });
-      await configured.getByRole("button", { name: "Nested action" }).click();
-      assert.equal(
-        await configured
-          .locator("hui-button-card")
-          .getAttribute("data-activated"),
-        "true",
-      );
-      assert.equal(
-        await page.getByRole("dialog", { name: "Duplicate detail" }).count(),
-        0,
-      );
-      await page.keyboard.press("Escape");
-      await configured.waitFor({ state: "hidden" });
-      await page.waitForURL((url) => !url.hash);
-      const trigger = page.getByRole("button", { name: "Native details" });
-      await trigger.click();
-      await configured.waitFor({ state: "visible" });
-      const scrollRegion = configured.getByRole("region", {
-        name: "Details content",
-      });
-      await scrollRegion.evaluate((region) => {
-        const tall = document.createElement("div");
-        tall.style.height = "1600px";
-        region.append(tall);
-        region.scrollTop = 300;
-      });
-      assert(
-        await scrollRegion.evaluate(
-          (region) =>
-            region.scrollTop > 0 && region.clientHeight < region.scrollHeight,
-        ),
-      );
-
-      await page.keyboard.press("Escape");
-      await configured.waitFor({ state: "hidden" });
-      assert(await trigger.evaluate((button) => button.matches(":focus")));
-      // Closing the dialog is synchronous; its close event clears the route.
-      await page.waitForURL((url) => url.hash === "");
-      await page
-        .locator("harborline-page-heading")
-        .filter({
-          has: page.getByRole("heading", { name: "First owner", exact: true }),
-        })
-        .evaluate((el) => el.remove());
-      await page.getByRole("button", { name: "Duplicate trigger" }).click();
-      const fallbackDrawer = page.getByRole("dialog", {
-        name: "Duplicate detail",
-      });
-      await fallbackDrawer
-        .getByRole("status")
-        .getByText("Drawer content unavailable")
-        .waitFor();
-      await fallbackDrawer.getByRole("button", { name: /close/i }).click();
-      await fallbackDrawer.waitFor({ state: "hidden" });
-      await page.goto(
-        `http://127.0.0.1:${address.port}/configured-drawer?fresh=1#fictional-drawer`,
-      );
-      await configured.waitFor({ state: "visible" });
-      await page
-        .locator("harborline-page-heading")
-        .filter({
-          has: page.getByRole("heading", { name: "First owner", exact: true }),
-        })
-        .evaluate((el) => el.remove());
-      await fallbackDrawer.waitFor({ state: "visible" });
-      assert.equal(new URL(page.url()).hash, "#fictional-drawer");
-      await page.keyboard.press("Escape");
-      await page.waitForURL((url) => !url.hash);
-
-      await page.goto(`http://127.0.0.1:${address.port}/delayed-drawer`);
-      const delayedTrigger = page.getByRole("button", { name: "Read details" });
-      await delayedTrigger.waitFor();
-      assert.equal(
-        await delayedTrigger.locator("ha-icon").getAttribute("icon"),
-        "mdi:white-balance-sunny",
-      );
-      assert.equal(
-        await delayedTrigger.locator("ha-icon").getAttribute("aria-hidden"),
-        "true",
-      );
-      await delayedTrigger.click();
-      const delayed = page.getByRole("dialog", { name: "Delayed details" });
-      await delayed.waitFor({ state: "visible" });
-      assert.equal(await delayed.locator("hui-markdown-card").count(), 0);
-      await delayed
-        .getByRole("button", { name: "Close details" })
-        .evaluate(async (button) => {
-          (button as HTMLButtonElement).click();
-          // Reproduce HA/ResizeObserver synchronization and lazy-child resolution
-          // before the browser dispatches the queued native close event.
-          (window as unknown as { finishMarkdown(): void }).finishMarkdown();
-          for (let step = 0; step < 20; step++) await Promise.resolve();
-          window.dispatchEvent(new CustomEvent("location-changed"));
+          .locator("harborline-page-heading")
+          .filter({
+            has: page.getByRole("heading", {
+              name: "First owner",
+              exact: true,
+            }),
+          })
+          .evaluate((el) => el.remove());
+        await page.getByRole("button", { name: "Duplicate trigger" }).click();
+        const fallbackDrawer = page.getByRole("dialog", {
+          name: "Duplicate detail",
         });
-      await page.waitForURL((url) => !url.hash);
-      await delayed.waitFor({ state: "hidden" });
-      assert(
-        await delayedTrigger.evaluate((button) => button.matches(":focus")),
-      );
-      assert.equal(await page.locator("hui-markdown-card").count(), 0);
-      await delayedTrigger.click();
-      await delayed.getByRole("button", { name: "Delayed Markdown" }).waitFor();
-      await delayed.getByRole("button", { name: "Close details" }).click();
-      await page.waitForURL((url) => !url.hash);
-      await delayed.waitFor({ state: "hidden" });
+        await fallbackDrawer
+          .getByRole("status")
+          .getByText("Drawer content unavailable")
+          .waitFor();
+        await fallbackDrawer.getByRole("button", { name: /close/i }).click();
+        await fallbackDrawer.waitFor({ state: "hidden" });
+        await page.goto(
+          `http://127.0.0.1:${address.port}/configured-drawer?fresh=1#fictional-drawer`,
+        );
+        await configured.waitFor({ state: "visible" });
+        await page
+          .locator("harborline-page-heading")
+          .filter({
+            has: page.getByRole("heading", {
+              name: "First owner",
+              exact: true,
+            }),
+          })
+          .evaluate((el) => el.remove());
+        await fallbackDrawer.waitFor({ state: "visible" });
+        assert.equal(new URL(page.url()).hash, "#fictional-drawer");
+        await page.keyboard.press("Escape");
+        await page.waitForURL((url) => !url.hash);
 
-      assert.deepEqual(failed, []);
-      await page.close();
-    }
+        await page.goto(`http://127.0.0.1:${address.port}/delayed-drawer`);
+        const delayedTrigger = page.getByRole("button", {
+          name: "Read details",
+        });
+        await delayedTrigger.waitFor();
+        assert.equal(
+          await delayedTrigger.locator("ha-icon").getAttribute("icon"),
+          "mdi:white-balance-sunny",
+        );
+        assert.equal(
+          await delayedTrigger.locator("ha-icon").getAttribute("aria-hidden"),
+          "true",
+        );
+        await delayedTrigger.click();
+        const delayed = page.getByRole("dialog", { name: "Delayed details" });
+        await delayed.waitFor({ state: "visible" });
+        assert.equal(await delayed.locator("hui-markdown-card").count(), 0);
+        await delayed
+          .getByRole("button", { name: "Close details" })
+          .evaluate(async (button) => {
+            (button as HTMLButtonElement).click();
+            // Reproduce HA/ResizeObserver synchronization and lazy-child resolution
+            // before the browser dispatches the queued native close event.
+            (window as unknown as { finishMarkdown(): void }).finishMarkdown();
+            for (let step = 0; step < 20; step++) await Promise.resolve();
+            window.dispatchEvent(new CustomEvent("location-changed"));
+          });
+        await page.waitForURL((url) => !url.hash);
+        await delayed.waitFor({ state: "hidden" });
+        assert(
+          await delayedTrigger.evaluate((button) => button.matches(":focus")),
+        );
+        assert.equal(await page.locator("hui-markdown-card").count(), 0);
+        await delayedTrigger.click();
+        await delayed
+          .getByRole("button", { name: "Delayed Markdown" })
+          .waitFor();
+        await delayed.getByRole("button", { name: "Close details" }).click();
+        await page.waitForURL((url) => !url.hash);
+        await delayed.waitFor({ state: "hidden" });
+
+        assert.deepEqual(failed, []);
+        await page.close();
+      }
   } finally {
     await browser.close();
   }

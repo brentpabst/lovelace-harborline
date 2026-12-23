@@ -72,3 +72,24 @@ Run `npm run build`, then `node tests/page-heading-browser.ts` with Playwright C
 For real native Home Assistant validation, use `HARBORLINE_DISPOSABLE_PROFILE=header npm run test:ha:disposable` or the **Standalone heading in Home Assistant** GitHub workflow. The runner requires a local Docker engine, creates a fresh synthetic HA, and registers only the standalone heading resource. It exercises native controls and fallback text over two differently named views with no optional resources loaded. The fixture uses an unsupported radar type only to verify a scoped “Radar unavailable” label beside an independent native forecast; it does not add or claim header support for the Radar Card.
 
 Set `sections_style: even-gutters` on the shared heading only when that native Sections view intentionally uses 16px row and column spacing. Unconfigured views retain Home Assistant defaults. The existing Security activity launcher retains its compatible spacing.
+
+## Optional inline status and value readouts
+
+The heading can have a read-only inline strip without an extra dashboard card. Configure each item through the **Status items** visual editor or use YAML. Native Tile/Mushroom status slots can still be present alongside these readouts.
+
+```yaml
+type: custom:harborline-page-heading
+title: Studio
+status_items:
+  - entity: binary_sensor.studio_available
+    presentation: binary
+    label: Station
+    on_label: online
+    off_label: offline
+  - entity: sensor.studio_battery
+    presentation: value
+    icon: mdi:battery
+    label: Battery
+```
+
+An unspecified presentation shows the literal HA state and its unit. The binary presentation uses a status dot and the supplied on/off labels (defaults on/off). Missing, unknown and unavailable states are marked unavailable, never presented as online or zero. Both readouts wrap on narrow screens; the heading runs no device actions.

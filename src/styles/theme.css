@@ -24,6 +24,7 @@
   --ds-card-inline-inset: 18px;
   --ds-card-padding: var(--ds-card-block-inset) var(--ds-card-inline-inset);
   --ds-card-header-height: 36px;
+  --ds-card-header-compact-height: 20px;
   --ds-card-header-gap: 10px;
   --ds-card-content-gap: var(--harborline-card-content-gap, 8px);
   --ds-title: 700 1.25rem/1.2 var(--ds-font-display);
@@ -117,6 +118,10 @@ ha-card[data-harborline-card] > [data-harborline-pattern="card-header"] {
   margin-block-end: var(--ds-card-content-gap, 8px);
 }
 ha-card[data-harborline-card][data-harborline-surface="standard"]
+  > [data-harborline-pattern="card-header"] {
+  min-block-size: var(--ds-card-header-compact-height);
+}
+ha-card[data-harborline-card][data-harborline-surface="standard"][data-harborline-header-density="roomy"]
   > [data-harborline-pattern="card-header"] {
   min-block-size: var(--ds-card-header-height);
 }
@@ -370,7 +375,14 @@ ha-card[data-harborline-card][data-harborline-activation="header"]
   padding-inline: 8px;
   overflow-wrap: anywhere;
 }
-/* The hero uses its compact eyebrow row; standard headers already reserve 36px. */
+/* Compact visual rows do not let the pointer target enlarge the title row.
+   The existing block inset and content gap keep the real target inside the card. */
+[data-harborline-card][data-harborline-header-density="compact"][data-harborline-surface="standard"]
+  > [data-harborline-pattern="card-header"]
+  > .card-surface__trigger {
+  margin-block: -7px;
+}
+/* The hero uses its compact eyebrow row; roomy headers reserve 36px. */
 [data-harborline-surface="hero"]
   > [data-harborline-pattern="card-header"]
   > .card-surface__trigger {
@@ -383,6 +395,11 @@ ha-card[data-harborline-card][data-harborline-activation="header"]
     min-inline-size: 44px;
     block-size: 44px;
     margin-block: -4px;
+  }
+  [data-harborline-card][data-harborline-header-density="compact"][data-harborline-surface="standard"]
+    > [data-harborline-pattern="card-header"]
+    > .card-surface__trigger:not([data-harborline-action-text]) {
+    margin-block: -12px;
   }
   [data-harborline-surface="hero"]
     > [data-harborline-pattern="card-header"]
@@ -414,6 +431,12 @@ ha-card[data-harborline-card][data-harborline-activation="header"]
   text-transform: inherit;
   text-align: start;
   cursor: pointer;
+}
+@media (pointer: coarse) {
+  [data-harborline-card] .card-header__title-action {
+    min-block-size: 44px;
+    margin-block: -12px;
+  }
 }
 [data-harborline-card] [data-harborline-action]:focus-visible {
   outline: 2px solid currentColor;

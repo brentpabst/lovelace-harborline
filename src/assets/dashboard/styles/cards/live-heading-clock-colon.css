@@ -108,7 +108,9 @@ header[data-heading-clock] > h1 {
 /* Preserve the old solar layout; explicitly configured child controls get their own row. */
 @media (min-width: 701px) {
   header[data-heading-clock]:has(
-      :is(.sun-times, .page-heading-slot):not([hidden])
+      :is(.sun-times, .page-heading-slot, .page-heading-status-items):not(
+        [hidden]
+      )
     ) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -117,19 +119,25 @@ header[data-heading-clock] > h1 {
     align-items: start;
   }
   header[data-heading-clock]:has(
-      :is(.sun-times, .page-heading-slot):not([hidden])
+      :is(.sun-times, .page-heading-slot, .page-heading-status-items):not(
+        [hidden]
+      )
     )
     > :is(.eyebrow, h1, .page-heading-subtitle, blockquote) {
     grid-column: 1;
   }
   header[data-heading-clock]:has(
-      :is(.sun-times, .page-heading-slot):not([hidden])
+      :is(.sun-times, .page-heading-slot, .page-heading-status-items):not(
+        [hidden]
+      )
     )
     > h1 {
     max-inline-size: none;
   }
   header[data-heading-clock]:has(
-      :is(.sun-times, .page-heading-slot):not([hidden])
+      :is(.sun-times, .page-heading-slot, .page-heading-status-items):not(
+        [hidden]
+      )
     )
     > .clock {
     position: static;

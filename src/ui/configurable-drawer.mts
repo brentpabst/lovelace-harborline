@@ -1,18 +1,19 @@
 import type { HomeAssistant } from "../types.js";
 import { ChildCardHost, nativeLeafCardTypes } from "./child-card-host.mjs";
-import { drawer, styles } from "./chrome.mjs";
+import { cardChevron, drawer, styles } from "./chrome.mjs";
 import {
   attachHarborlineSharedStyle,
   DrawerController,
   layoutDrawerBody,
   makeDrawerHeader,
 } from "./drawers.mjs";
-import { field, section, text } from "./editor-schema.mjs";
+import { choice, field, section, text } from "./editor-schema.mjs";
 
 type Config = {
   id: string;
   title: string;
   trigger_label?: string;
+  trigger_style?: "pill" | "inline";
   icon?: string;
   card?: unknown;
   unavailable_text?: string;
@@ -31,6 +32,10 @@ export function drawerFields() {
     text("id"),
     text("title"),
     text("trigger_label"),
+    choice("trigger_style", [
+      { value: "pill", label: "Filled pill" },
+      { value: "inline", label: "Inline link" },
+    ]),
     field("icon", { icon: {} }),
     field("card", { object: {} }),
     text("unavailable_text"),
@@ -132,6 +137,7 @@ export class ConfiguredDrawer {
       title,
       card,
       trigger_label: string(raw.trigger_label),
+      trigger_style: raw.trigger_style === "inline" ? "inline" : "pill",
       icon: string(raw.icon),
       unavailable_text: string(raw.unavailable_text),
     };
@@ -143,6 +149,8 @@ export class ConfiguredDrawer {
         attachHarborlineSharedStyle(root);
       }
       this.#trigger.replaceChildren();
+      this.#trigger.dataset.harborlineTriggerStyle =
+        this.#config.trigger_style ?? "pill";
       if (this.#config.icon) {
         const icon = document.createElement("ha-icon");
         icon.setAttribute("icon", this.#config.icon);
@@ -152,6 +160,13 @@ export class ConfiguredDrawer {
       const caption = document.createElement("span");
       caption.textContent = this.#config.trigger_label;
       this.#trigger.append(caption);
+      if (this.#config.trigger_style === "inline") {
+        const arrow = document.createElement("span");
+        arrow.className = "configurable-drawer-chevron";
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.innerHTML = cardChevron;
+        this.#trigger.append(arrow);
+      }
       this.#trigger.hidden = false;
       triggerSlot.append(this.#trigger);
     }

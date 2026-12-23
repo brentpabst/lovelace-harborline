@@ -36,3 +36,5 @@ A Harborline **surface card** renders one native Home Assistant `ha-card` using 
 - Visual checks use synthetic data at phone and desktop widths, stock and Harborline light/dark, including packaged standalone resources and disposable Home Assistant. A Chromium phone viewport is not a physical iPhone test.
 
 See [component map](components.md) and [independent archives](standalone-dependency-map.md).
+
+The standard card shell uses a compact 20px visual title row for feature cards; the approved appliance and generic embedded-card shells explicitly use the 36px roomy header. An action's real hit area remains independent of this visual row; coarse-pointer corner controls retain the 44px target. The neutral alarm surface uses the same theme background as other standard cards; alarm-state colors remain in the existing content and controls.

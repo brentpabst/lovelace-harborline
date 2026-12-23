@@ -91,6 +91,7 @@ All fields below are derived from the native editor schema. Dot paths indicate n
 | `drawer.id`                  | string                                  | Not set                       | Id.                                                                                                   |
 | `drawer.title`               | string                                  | Not set                       | Display title for the card or heading.                                                                |
 | `drawer.trigger_label`       | string                                  | Not set                       | Trigger label.                                                                                        |
+| `drawer.trigger_style`       | choice: `pill`, `inline`                | Not set                       | Trigger style.                                                                                        |
 | `drawer.icon`                | icon ID                                 | Not set                       | Optional Material Design icon ID.                                                                     |
 | `drawer.card`                | object                                  | Not set                       | Nested card configuration. Paste the configuration for one supported native or installed custom card. |
 | `drawer.unavailable_text`    | string                                  | Not set                       | Message shown when the optional child cannot load.                                                    |
