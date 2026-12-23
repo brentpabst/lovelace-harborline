@@ -102,6 +102,94 @@ export function compositionViews(dashboard: unknown): JsonObject[] {
   const rain = get(weather, "harborline-weather-rain");
   const sky = get(weather, "harborline-weather-details", "sky");
   const history = get(weather, "harborline-weather-history");
+  const genericPill = (
+    wide: JsonObject,
+    title: string,
+    key: string,
+    icon: string,
+  ) =>
+    place(
+      {
+        type: "custom:harborline-card",
+        variant: "pill",
+        title,
+        icon,
+        pill_entity: "sensor.harborline_example_" + key + "_pill",
+        tap_action: {
+          action: "more-info",
+          entity: "sensor.harborline_example_" + key + "_pill",
+        },
+        wide_card: place(wide),
+      },
+      6,
+    );
+  const generic = [
+    genericPill(
+      { ...security, compact: false, responsive: false },
+      "Security",
+      "security",
+      "mdi:shield-home",
+    ),
+    genericPill(
+      { ...current, compact: false, responsive: false },
+      "Weather",
+      "weather",
+      "mdi:weather-partly-cloudy",
+    ),
+    genericPill(
+      { ...hockey, presentation: "card" },
+      "Hockey",
+      "hockey",
+      "mdi:hockey-puck",
+    ),
+  ];
+  generic[0]!.tap_action = {
+    action: "navigate",
+    navigation_path: "/lovelace-harborline/security",
+  };
+  generic[1]!.tap_action = {
+    action: "navigate",
+    navigation_path: "/lovelace-harborline/weather",
+  };
+  generic[2]!.tap_action = { action: "none" };
+  generic[2]!.whole_card_action = true;
+  const gameDrawer = (key: string, id: string) => {
+    const entity = "sensor.harborline_example_" + key;
+    return {
+      id,
+      title: "Game details",
+      trigger_label: "Open game details",
+      card: {
+        type: "markdown",
+        content: `{% set entity = '${entity}' %}
+{% if not has_value(entity) %}
+Scores unavailable
+{% elif not state_attr(entity, 'matchup') %}
+{{ states(entity) | e }}
+{% else %}
+<h3>{{ state_attr(entity, 'matchup') | e }}</h3>
+{% for key, label in [('score','Score'),('shots','Shots on goal'),('clock','Clock'),('start','Start'),('venue','Venue'),('watch','Watch'),('latest','Latest play')] %}
+{% set value = state_attr(entity, key) %}
+{% if value is not none %}
+<p><strong>{{ label }}:</strong> {{ value | e }}</p>
+{% endif %}
+{% endfor %}
+{% endif %}`,
+      },
+    };
+  };
+  generic[2]!.drawer = gameDrawer("hockey_pill", "fixture-generic-game");
+  const noGame = place(
+    {
+      type: "custom:harborline-card",
+      variant: "pill",
+      title: "Hockey",
+      pill_entity: "sensor.harborline_example_hockey_no_game_pill",
+      whole_card_action: true,
+      drawer: gameDrawer("hockey_no_game_pill", "fixture-generic-no-game"),
+    },
+    6,
+  );
   return [
     view(
       "fixture-home-rail",
@@ -144,6 +232,21 @@ export function compositionViews(dashboard: unknown): JsonObject[] {
         place(sky, 12),
         place(history),
       ),
+    ),
+    view(
+      "fixture-home-generic",
+      "Fixture generic pills",
+      section(1, place(homeHeading), ...generic, place(assist, 6)),
+    ),
+    view(
+      "fixture-home-generic-wide",
+      "Fixture generic full children",
+      section(1, place(homeHeading), ...generic.map((card) => place(card))),
+    ),
+    view(
+      "fixture-home-generic-no-game",
+      "Fixture generic no-game details",
+      section(1, place(homeHeading), noGame),
     ),
     view(
       "fixture-appliances-grid",

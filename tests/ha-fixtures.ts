@@ -17,6 +17,33 @@ const numeric = (state: number, unit: string): State => ({
 });
 export function fixtures(now = Date.now()): Record<string, State> {
   return {
+    [sensor + "security_pill"]: {
+      state: "Secure & Disarmed",
+      attributes: { tone: "success", icon: "mdi:shield-home" },
+    },
+    [sensor + "weather_pill"]: {
+      state: "66°F · Partly cloudy",
+      attributes: { title: "Weather", icon: "mdi:weather-partly-cloudy" },
+    },
+    [sensor + "hockey_pill"]: {
+      state: "Sat 7 PM",
+      attributes: {
+        title: "OWL vs FOX",
+        badge: "Live",
+        matchup: "OWL vs FOX",
+        score: "3–2",
+        shots: "12–10",
+        clock: "2nd · 04:21",
+        start: "Saturday 7 PM",
+        venue: "Fixture Arena",
+        watch: "ESPN",
+        latest: "OWL shot blocked <fixture>",
+      },
+    },
+    [sensor + "hockey_no_game_pill"]: {
+      state: "No game listed",
+      attributes: { title: "Hockey" },
+    },
     [sensor + "washer"]: {
       state: "running",
       attributes: { friendly_name: "Demo washer", remaining_time: 32 },

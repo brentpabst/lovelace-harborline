@@ -199,9 +199,35 @@ try {
     .locator("ha-form ha-selector-text input")
     .first();
   await embeddedTitle.fill("Fixture embedded editor");
-  // The card body YAML is the top-level selector; the optional Drawer
-  // section has its own YAML selector and must round-trip independently.
-  const nested = embeddedEditor.locator("ha-form ha-selector-object").first();
+  // Locate the actual card body field, not an ordinal object selector.
+  // The optional wide presentation and drawer have independent YAML fields.
+  async function nestedObject() {
+    const embeddedForm = embeddedEditor.locator("ha-form").first();
+    const embeddedCardField = await embeddedForm.evaluate((element) => {
+      const form = element as HTMLElement & {
+        schema?: Array<{ name: string }>;
+      };
+      if (!form.schema?.some((field) => field.name === "card")) return false;
+      const controls = [
+        ...(form.shadowRoot?.querySelector(".root")?.children ?? []),
+      ];
+      const control = controls.find((child) => {
+        const field = child as HTMLElement & {
+          schema?: { name: string };
+          name?: string;
+        };
+        return field.schema?.name === "card" || field.name === "card";
+      });
+      if (!control) return false;
+      control.setAttribute("data-fixture-embedded-card-field", "");
+      return true;
+    });
+    assert(embeddedCardField, "Native embedded card schema field missing");
+    return embeddedForm.locator(
+      "[data-fixture-embedded-card-field] ha-selector-object",
+    );
+  }
+  let nested = await nestedObject();
   const drawerSection = embeddedEditor
     .locator("ha-expansion-panel")
     .filter({ hasText: "Optional drawer" });
@@ -352,6 +378,7 @@ try {
     drawerIcon,
     "Drawer icon must reopen with its authored value",
   );
+  nested = await nestedObject();
   await nested.waitFor();
   assert.deepEqual(
     await nested.evaluate(

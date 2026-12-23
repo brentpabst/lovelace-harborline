@@ -269,6 +269,113 @@ export async function checkNativeComposition(
   await game.and(page.locator(":focus")).waitFor();
   await capture("home-paired");
 
+  await visit("fixture-home-generic");
+  const generic = page.locator("harborline-card");
+  assert.equal(await generic.count(), 4);
+  for (const [index, expected] of [
+    "Secure & Disarmed",
+    "66°F · Partly cloudy",
+    "Sat 7 PM",
+  ].entries()) {
+    const pill = generic
+      .nth(index)
+      .locator('ha-card[data-harborline-surface="pill"]');
+    await pill.waitFor({ state: "visible" });
+    assert((await pill.innerText()).includes(expected));
+    const bounds = await box(pill);
+    assert(Math.abs(bounds.height - 64) <= 1);
+    assert.equal(
+      await generic
+        .nth(index)
+        .locator(
+          "harborline-security-summary, harborline-weather, harborline-team-scoreboard",
+        )
+        .count(),
+      0,
+    );
+  }
+  const genericGame = generic
+    .nth(2)
+    .getByRole("button", { name: "Open game details" });
+  await genericGame.focus();
+  await page.keyboard.press("Enter");
+  const genericDialog = page.getByRole("dialog", { name: "Game details" });
+  await genericDialog.waitFor();
+  for (const value of [
+    "OWL vs FOX",
+    "Score: 3–2",
+    "Shots on goal: 12–10",
+    "Clock: 2nd · 04:21",
+    "Start: Saturday 7 PM",
+    "Venue: Fixture Arena",
+    "Watch: ESPN",
+    "Latest play: OWL shot blocked <fixture>",
+  ])
+    await genericDialog.getByText(value, { exact: true }).waitFor();
+  await page.keyboard.press("Escape");
+  await genericDialog.waitFor({ state: "hidden" });
+  await genericGame.and(page.locator(":focus")).waitFor();
+  await capture("home-generic");
+  await generic.nth(0).locator("button[data-harborline-action]").click();
+  await page.waitForURL((url) => url.pathname.endsWith("/security"));
+  await visit("fixture-home-generic");
+  await generic.nth(1).locator("button[data-harborline-action]").click();
+  await page.waitForURL((url) => url.pathname.endsWith("/weather"));
+
+  await visit("fixture-home-generic-wide");
+  const wide = page.locator("harborline-card");
+  assert.equal(await wide.count(), 3);
+  for (const [index, child] of [
+    "harborline-security-summary",
+    "harborline-weather",
+    "harborline-team-scoreboard",
+  ].entries()) {
+    try {
+      await wide.nth(index).locator(child).waitFor({ state: "visible" });
+    } catch (error) {
+      console.error(
+        "GENERIC_WIDE_DIAGNOSTIC",
+        await wide.evaluateAll((nodes) =>
+          nodes.map((node) => ({
+            width: node.getBoundingClientRect().width,
+            height: node.getBoundingClientRect().height,
+            title: node.shadowRoot
+              ?.querySelector("ha-card")
+              ?.getAttribute("aria-label"),
+            wideHidden: node.shadowRoot
+              ?.querySelector(".embedded-card-wide")
+              ?.hasAttribute("hidden"),
+            wideChild: node.shadowRoot?.querySelector(".embedded-card-wide")
+              ?.firstElementChild?.localName,
+            registered: [
+              "harborline-weather",
+              "harborline-security-summary",
+              "harborline-team-scoreboard",
+            ].map((tag) => Boolean(customElements.get(tag))),
+          })),
+        ),
+      );
+      throw error;
+    }
+    assert.equal(await wide.nth(index).locator(child).count(), 1);
+    await wide
+      .nth(index)
+      .locator('ha-card[data-harborline-surface="pill"]')
+      .waitFor({ state: "hidden" });
+  }
+  await capture("home-generic-wide");
+
+  await visit("fixture-home-generic-no-game");
+  const noGamePill = await one(page, "harborline-card");
+  await noGamePill.getByText("No game listed", { exact: true }).waitFor();
+  await noGamePill.getByRole("button", { name: "Open game details" }).click();
+  await page
+    .getByRole("dialog", { name: "Game details" })
+    .getByText("No game listed", { exact: true })
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await capture("home-generic-no-game");
+
   await visit("fixture-weather-grid");
   const station = await one(page, "harborline-weather");
   const radar = await one(page, "hui-markdown-card");

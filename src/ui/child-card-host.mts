@@ -34,6 +34,7 @@ function allowedType(
   type: unknown,
   types: ReadonlySet<string>,
   allowInstalledCustom: boolean,
+  allowHarborlineLeaf: boolean,
 ): type is string {
   return (
     typeof type === "string" &&
@@ -41,7 +42,10 @@ function allowedType(
       ? types.has(type) &&
         (allowInstalledCustom || type === "tile" || type === "button")
       : customCardType.test(type) &&
-        !type.startsWith("custom:harborline-") &&
+        (!type.startsWith("custom:harborline-") ||
+          (allowHarborlineLeaf &&
+            type !== "custom:harborline-card" &&
+            type !== "custom:harborline-header")) &&
         (types.has(type) || allowInstalledCustom))
   );
 }
@@ -56,6 +60,7 @@ export class ChildCardHost {
   readonly #platform: ChildCardPlatform;
   readonly #options: {
     allowInstalledCustom?: boolean;
+    allowHarborlineLeaf?: boolean;
     onUnavailable?: () => void;
   };
   #child?: LovelaceCard<ChildConfig>;
@@ -68,6 +73,7 @@ export class ChildCardHost {
     platform: ChildCardPlatform = globalThis,
     options: {
       allowInstalledCustom?: boolean;
+      allowHarborlineLeaf?: boolean;
       onUnavailable?: () => void;
     } = {},
   ) {
@@ -124,14 +130,40 @@ export class ChildCardHost {
           config.type,
           this.#allowedTypes,
           Boolean(this.#options.allowInstalledCustom),
+          Boolean(this.#options.allowHarborlineLeaf),
         )
       )
         return "unavailable";
-      if (
-        config.type.startsWith("custom:") &&
-        !this.#platform.customElements?.get(config.type.slice("custom:".length))
-      )
-        return "unavailable";
+      if (config.type.startsWith("custom:")) {
+        const tag = config.type.slice("custom:".length);
+        const registry = this.#platform.customElements;
+        if (!registry?.get(tag)) {
+          // The Marketplace suite registers the generic wrapper before its
+          // asynchronous weather family and scoreboard imports. A wide slot
+          // may become visible during that startup window. Await registration
+          // only for opted-in Harborline leaf children; no resources are loaded
+          // and missing standalone siblings still fall back to the pill.
+          if (
+            !this.#options.allowHarborlineLeaf ||
+            !tag.startsWith("harborline-") ||
+            !registry?.whenDefined
+          )
+            return "unavailable";
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          try {
+            const registered = await Promise.race([
+              registry.whenDefined(tag).then(() => true),
+              new Promise<boolean>((resolve) => {
+                timer = setTimeout(() => resolve(false), 5000);
+              }),
+            ]);
+            if (generation !== this.#generation) return "superseded";
+            if (!registered || !registry.get(tag)) return "unavailable";
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+      }
 
       const helpers = await this.#platform.loadCardHelpers?.();
       if (generation !== this.#generation) return "superseded";

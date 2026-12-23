@@ -6,7 +6,6 @@ import {
   section,
 } from "../ui/editor-schema.mjs";
 import { escapeHtml as html } from "../ui/markup.mjs";
-import { composedElements } from "../ui/chrome.mjs";
 import { stationEditorOptions } from "./weather-device-roles.mjs";
 import type {
   createCurrentWeather,
@@ -102,11 +101,35 @@ export function registerWeatherAlert(
       this.toggleAttribute("data-alert-hidden", !show);
       if (!this.isConnected) return;
       if (!this.gridItem) {
-        for (const node of composedElements(this as unknown as HTMLElement)) {
-          const wrapper = node.closest?.(".card");
-          const root = wrapper?.getRootNode() as ShadowRoot;
-          if (root?.host?.localName !== "hui-grid-section") continue;
-          this.gridItem = wrapper;
+        const host = this as unknown as HTMLElement;
+        // Native Sections places the card inside hui-card and its skeleton
+        // overlay. Cross only those exact native plumbing elements (and the
+        // editor wrapper), not arbitrary composed ancestors or card layouts.
+        const placementHosts = new Set([
+          "ha-skeleton-overlay",
+          "hui-card",
+          "hui-card-edit-mode",
+          "hui-card-visibility-edit-mode",
+        ]);
+        for (
+          let node: Element | null = host;
+          node;
+          node =
+            node.parentElement ??
+            (node.getRootNode() as ShadowRoot).host ??
+            null
+        ) {
+          const root = node.getRootNode() as ShadowRoot;
+          if (
+            node.matches(".card") &&
+            root.host?.localName === "hui-grid-section"
+          ) {
+            this.gridItem = node;
+          } else if (node === host || placementHosts.has(node.localName)) {
+            continue;
+          } else {
+            break;
+          }
           if (!root.querySelector("link[data-harborline-banner-grid]")) {
             const link = document.createElement("link");
             link.rel = "stylesheet";
