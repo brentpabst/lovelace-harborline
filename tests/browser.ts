@@ -788,6 +788,30 @@ try {
             const presentation = cardWidth <= 280 ? ".home-status-pill" : full;
             await card.locator(presentation).waitFor({ state: "visible" });
           }
+          if (proofTheme && width === 390) {
+            const assist = page
+              .locator(
+                'harborline-card ha-card[data-harborline-surface="pill"]',
+              )
+              .filter({ visible: true });
+            // The example Home uses full-width Security, whereas the paired
+            // composition fixture exercises the actual two-up compact pills.
+            await assist.waitFor({ state: "visible" });
+            const tint =
+              proofTheme.Harborline.modes[colorScheme]["harborline-tint"];
+            assert.match(tint, /^#[0-9a-f]{6}$/i);
+            const channels = tint
+              .slice(1)
+              .match(/.{2}/g)!
+              .map((part) => parseInt(part, 16));
+            assert.equal(
+              await assist.evaluate(
+                (el) => getComputedStyle(el).backgroundColor,
+              ),
+              `rgb(${channels.join(", ")})`,
+              proof + " generic Assist uses the public theme tint",
+            );
+          }
         } else {
           await page
             .locator(
