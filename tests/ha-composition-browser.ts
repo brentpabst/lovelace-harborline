@@ -330,7 +330,33 @@ export async function checkNativeComposition(
     "harborline-weather",
     "harborline-team-scoreboard",
   ].entries()) {
-    await wide.nth(index).locator(child).waitFor({ state: "visible" });
+    try {
+      await wide.nth(index).locator(child).waitFor({ state: "visible" });
+    } catch (error) {
+      console.error(
+        "GENERIC_WIDE_DIAGNOSTIC",
+        await wide.evaluateAll((nodes) =>
+          nodes.map((node) => ({
+            width: node.getBoundingClientRect().width,
+            height: node.getBoundingClientRect().height,
+            title: node.shadowRoot
+              ?.querySelector("ha-card")
+              ?.getAttribute("aria-label"),
+            wideHidden: node.shadowRoot
+              ?.querySelector(".embedded-card-wide")
+              ?.hasAttribute("hidden"),
+            wideChild: node.shadowRoot?.querySelector(".embedded-card-wide")
+              ?.firstElementChild?.localName,
+            registered: [
+              "harborline-weather",
+              "harborline-security-summary",
+              "harborline-team-scoreboard",
+            ].map((tag) => Boolean(customElements.get(tag))),
+          })),
+        ),
+      );
+      throw error;
+    }
     assert.equal(await wide.nth(index).locator(child).count(), 1);
     await wide
       .nth(index)

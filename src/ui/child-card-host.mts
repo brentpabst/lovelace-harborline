@@ -134,11 +134,36 @@ export class ChildCardHost {
         )
       )
         return "unavailable";
-      if (
-        config.type.startsWith("custom:") &&
-        !this.#platform.customElements?.get(config.type.slice("custom:".length))
-      )
-        return "unavailable";
+      if (config.type.startsWith("custom:")) {
+        const tag = config.type.slice("custom:".length);
+        const registry = this.#platform.customElements;
+        if (!registry?.get(tag)) {
+          // The Marketplace suite registers the generic wrapper before its
+          // asynchronous weather family and scoreboard imports. A wide slot
+          // may become visible during that startup window. Await registration
+          // only for opted-in Harborline leaf children; no resources are loaded
+          // and missing standalone siblings still fall back to the pill.
+          if (
+            !this.#options.allowHarborlineLeaf ||
+            !tag.startsWith("harborline-") ||
+            !registry?.whenDefined
+          )
+            return "unavailable";
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          try {
+            const registered = await Promise.race([
+              registry.whenDefined(tag).then(() => true),
+              new Promise<boolean>((resolve) => {
+                timer = setTimeout(() => resolve(false), 5000);
+              }),
+            ]);
+            if (generation !== this.#generation) return "superseded";
+            if (!registered || !registry.get(tag)) return "unavailable";
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+      }
 
       const helpers = await this.#platform.loadCardHelpers?.();
       if (generation !== this.#generation) return "superseded";
