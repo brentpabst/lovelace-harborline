@@ -88,6 +88,9 @@ export class ConfiguredDrawer {
     this.#controller = new DrawerController(this.#dialog, {
       backdrop: "outside",
       onClose: () => {
+        this.#generation++;
+        this.#opening = undefined;
+        this.#controller.cancel();
         this.#nested.clear();
         const target = this.#returnFocus;
         this.#returnFocus = undefined;
@@ -135,8 +138,20 @@ export class ConfiguredDrawer {
     const root = this.#owner.shadowRoot;
     root?.append(this.#dialog);
     if (this.#config.trigger_label) {
-      if (root) styles(root);
-      this.#trigger.textContent = this.#config.trigger_label;
+      if (root) {
+        styles(root);
+        attachHarborlineSharedStyle(root);
+      }
+      this.#trigger.replaceChildren();
+      if (this.#config.icon) {
+        const icon = document.createElement("ha-icon");
+        icon.setAttribute("icon", this.#config.icon);
+        icon.setAttribute("aria-hidden", "true");
+        this.#trigger.append(icon);
+      }
+      const caption = document.createElement("span");
+      caption.textContent = this.#config.trigger_label;
+      this.#trigger.append(caption);
       this.#trigger.hidden = false;
       triggerSlot.append(this.#trigger);
     }
@@ -228,7 +243,10 @@ export class ConfiguredDrawer {
 
   async #show(): Promise<void> {
     const config = this.#config;
-    if (!config || this.#dialog.open || this.#opening) return;
+    // Native close queues a close event. Until that event clears the owned
+    // route, ignore a resize or location signal for the closing session.
+    if (!config || this.#dialog.open || this.#opening || this.#openRoute)
+      return;
     const ticket = (this.#opening = Symbol());
     const generation = ++this.#generation;
     try {

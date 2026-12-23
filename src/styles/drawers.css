@@ -798,3 +798,42 @@ dialog[data-harborline-drawer-scroll][open] > [data-harborline-drawer-body] {
   outline: 2px solid var(--sheet-accent);
   outline-offset: -2px;
 }
+
+/* Configured drawer trigger is outside the dialog and shares theme controls. */
+button.configurable-drawer-trigger {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 44px;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: 8px 14px;
+  border: 1px solid var(--ha-card-border-color, var(--divider-color, currentColor));
+  border-radius: var(--harborline-radius-pill, 999px);
+  background: var(--secondary-background-color, var(--card-background-color, transparent));
+  color: var(--primary-text-color, CanvasText);
+  font: 600 14px/1.4 var(--harborline-font-ui, var(--ha-font-family-body, system-ui, sans-serif));
+  cursor: pointer;
+  text-align: start;
+}
+button.configurable-drawer-trigger[hidden] {
+  display: none;
+}
+button.configurable-drawer-trigger ha-icon {
+  --mdc-icon-size: 20px;
+  flex: none;
+  color: var(--primary-color, currentColor);
+}
+button.configurable-drawer-trigger:hover:not(:disabled) {
+  border-color: var(--primary-color, currentColor);
+}
+button.configurable-drawer-trigger:focus-visible {
+  outline: 2px solid var(--primary-color, currentColor);
+  outline-offset: 2px;
+}
+button.configurable-drawer-trigger:disabled {
+  color: var(--disabled-text-color, GrayText);
+  cursor: default;
+}

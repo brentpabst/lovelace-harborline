@@ -141,7 +141,7 @@ export const wikiCards: DocCard[] = [
       "Choose a title, optional details/icon and the nested card configuration. The nested card owns its controls and data; the shell does not execute service calls or toggle entities.",
       "Supported native child types are Tile, Button, Markdown, Entities, Entity, History Graph, Statistic, Sensor and Gauge. Installed custom child cards are optional; Harborline children are rejected to avoid recursion. This does not install any dependency.",
       "The default padded content inset is suitable for most controls. Full-bleed retains header padding but extends the child to the shell edges. For example, Mini Graph Card can be installed separately and configured with group: false. See the [embedded-card guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/embedded-card.md) for the full example. If a child cannot load, the shell preserves its header and shows unavailable_text.",
-      "Configure the optional drawer to show a nested Lovelace card without taking layout space until it opens. See the [configurable drawer guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/configurable-drawer.md).",
+      "Configure the optional drawer to show a nested Lovelace card. An optional compact trigger uses the drawer icon and shared theme controls. See the [configurable drawer guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/configurable-drawer.md).",
       "Use details_entity for native more-info, or tap_action for same-origin navigation, more-info, or none; show_chevron: false places the action on the title. Critical-action confirmations belong to the child. The editor accepts the nested YAML object, not the child’s own visual editor.",
     ],
     [
@@ -179,7 +179,7 @@ export const wikiCards: DocCard[] = [
     [
       "Use the same heading on different views. Omit clock for a title-only heading; add clock.greeting to enable the clock and greeting. Title and subtitle are plain text.",
       "Optional slots.status accepts a native Tile or Mushroom Entity Card. slots.actions accepts a native Button or Harborline Security Timeline. More-info, navigation and none are supported native actions; choose a fallback native child or a subdued fallback label if an optional resource is unavailable.",
-      "Use an optional drawer and a native action or direct URL fragment to open more content without another grid card. See the [drawer guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/configurable-drawer.md).",
+      "Use an optional drawer, its compact themed trigger, a native action, or a direct URL fragment to open more content without another grid card. See the [drawer guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/configurable-drawer.md).",
       "Mushroom is optional; install only the chosen external card. Do not install a second Harborline resource for an already registered timeline.",
     ],
     [
