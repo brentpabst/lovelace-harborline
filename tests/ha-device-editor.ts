@@ -46,7 +46,7 @@ const cases = [
       group: "sky",
       choice: {
         field: "presentation",
-        label: "Sky and sunlight",
+        label: "Sky & Sunlight",
         value: "sky",
       },
     },
