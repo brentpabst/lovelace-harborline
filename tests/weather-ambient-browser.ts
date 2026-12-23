@@ -1,5 +1,6 @@
 /** Sample the painted condition strokes, not just the outer SVG's CSS box. */
 import assert from "node:assert/strict";
+import { checkWeatherArtScale } from "./weather-art-scale-browser.ts";
 import {
   checkWeatherConsolidation,
   checkWeatherParityLayout,
@@ -63,6 +64,7 @@ export async function checkWeatherAmbientFixtures(
   await checkWeatherFirstPaint(browser, url, artifacts);
   await checkWeatherConsolidation(browser, url, artifacts);
   await checkWeatherParityLayout(browser, url, artifacts);
+  await checkWeatherArtScale(browser, url, artifacts);
   const failures: string[] = [];
   let passed = 0;
 

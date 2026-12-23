@@ -1,0 +1,250 @@
+import assert from "node:assert/strict";
+import type { Browser } from "playwright";
+import type { HomeAssistant, LovelaceCard } from "../src/types.js";
+
+/** The rail's full hero art must not shrink when temperature and secondary readings get tighter. */
+export async function checkWeatherArtScale(
+  browser: Browser,
+  url: URL,
+  artifacts?: string,
+) {
+  for (const colorScheme of ["light", "dark"] as const) {
+    const page = await browser.newPage({
+      viewport: { width: 1366, height: 900 },
+      colorScheme,
+      reducedMotion: "reduce",
+    });
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("response", (response) => {
+      if (response.status() >= 400) errors.push(response.url());
+    });
+    await page.route("**/*", (route) =>
+      new URL(route.request().url()).origin === url.origin
+        ? route.continue()
+        : route.abort(),
+    );
+    try {
+      await page.goto(url.href);
+      await page.waitForFunction(() =>
+        customElements.get("harborline-weather"),
+      );
+      await page.evaluate((dark) => {
+        const host = document.querySelector("main")!;
+        Object.assign(host.style, {
+          display: "grid",
+          justifyItems: "start",
+          gap: "12px",
+        });
+        document.body.style.background = dark ? "#111a29" : "#f5f2ea";
+        const weather = "weather.harborline_example_cloudy";
+        const rain = "binary_sensor.harborline_example_raining";
+        const summary = "sensor.harborline_example_outlook";
+        const today = new Date().toISOString().slice(0, 10);
+        const daily = [
+          {
+            datetime: today + "T12:00:00Z",
+            condition: "cloudy",
+            temperature: 55,
+            templow: 38,
+          },
+        ];
+        const mount = (
+          container: HTMLElement,
+          id: string,
+          width: number,
+          condition: string,
+          wind: number,
+          station = false,
+        ) => {
+          const card = document.createElement(
+            "harborline-weather",
+          ) as LovelaceCard;
+          card.id = id;
+          card.style.width = width + "px";
+          card.setConfig({
+            entity: weather,
+            summary_entity: summary,
+            responsive: !station,
+            show_details: !station,
+            show_rain_indicator: station,
+            binary_entities: { is_raining: rain },
+          });
+          card.hass = {
+            states: {
+              [weather]: {
+                state: condition,
+                attributes: {
+                  temperature: 43.2,
+                  apparent_temperature: 43.2,
+                  temperature_unit: "°F",
+                  wind_speed: wind,
+                  wind_speed_unit: "mph",
+                  wind_bearing: 270,
+                },
+              },
+              [rain]: { state: "off", attributes: {} },
+              [summary]: {
+                state: "Clouds linger",
+                attributes: {
+                  updated_at: new Date().toISOString(),
+                  forecast_entity: weather,
+                  source: "ai_task",
+                  long_outlook:
+                    "Clouds linger through the afternoon; skies begin clearing tomorrow.",
+                },
+              },
+              "sun.sun": {
+                state:
+                  condition === "clear-night"
+                    ? "below_horizon"
+                    : "above_horizon",
+                attributes: {},
+              },
+            },
+            themes: { darkMode: dark },
+            config: { time_zone: "UTC", unit_system: { temperature: "°F" } },
+            callApi: async (
+              _method: string,
+              _path: string,
+              data: { type: string },
+            ) => ({
+              service_response: {
+                [weather]: { forecast: data.type === "daily" ? daily : [] },
+              },
+            }),
+            callWS: async () => ({}),
+            callService: async () => {
+              throw Error("Read-only weather art fixture");
+            },
+          } as unknown as HomeAssistant;
+          container.append(card);
+        };
+        const compare = document.createElement("section");
+        compare.id = "compare-art";
+        Object.assign(compare.style, {
+          display: "grid",
+          gridTemplateColumns: "344px 284px",
+          gap: "12px",
+          alignItems: "start",
+        });
+        host.append(compare);
+        const railSlot = document.createElement("div");
+        const stationSlot = document.createElement("div");
+        compare.append(railSlot, stationSlot);
+        mount(railSlot, "rail-cloudy", 344, "partlycloudy", 0);
+        mount(stationSlot, "station-cloudy", 284, "partlycloudy", 0, true);
+        for (const width of [284, 320, 344, 390, 464]) {
+          const row = document.createElement("section");
+          Object.assign(row.style, {
+            display: "grid",
+            gap: "12px",
+            gridTemplateColumns: "repeat(2," + width + "px)",
+          });
+          row.id = "art-width-" + width;
+          host.append(row);
+          for (const [scene, wind] of [
+            ["cloudy", 0],
+            ["sunny", 0],
+            ["partlycloudy", 0],
+            ["windy", 18],
+            ["clear-night", 0],
+            ["rainy", 8],
+          ] as const)
+            mount(row, "art-" + width + "-" + scene, width, scene, wind);
+        }
+      }, colorScheme === "dark");
+      await page.waitForFunction(() =>
+        [...document.querySelectorAll("harborline-weather")].every(
+          (card) =>
+            Boolean(card.shadowRoot?.querySelector(".atmosphere svg")) &&
+            Boolean(card.shadowRoot?.querySelector(".wx-condition-range")) &&
+            [
+              ...(card.shadowRoot?.querySelectorAll<HTMLLinkElement>("link") ??
+                []),
+            ].every((link) => Boolean(link.sheet)),
+        ),
+      );
+      const geometry = await page.evaluate(() =>
+        [...document.querySelectorAll("harborline-weather")].map((card) => {
+          const root = card.shadowRoot!;
+          const art = root.querySelector(".atmosphere")!;
+          const svg = art.querySelector("svg")!;
+          const svgRect = svg.getBoundingClientRect();
+          const artRect = art.getBoundingClientRect();
+          const cloud = svg.querySelector(".clouds");
+          const shell = root.querySelector("ha-card")!;
+          const shellRect = shell.getBoundingClientRect();
+          const readingRect = root
+            .querySelector(".wx-conditions-main")!
+            .getBoundingClientRect();
+          const wind = root.querySelector(".wx-condition-wind")!;
+          return {
+            id: card.id,
+            width: svgRect.width,
+            height: svgRect.height,
+            clouds: cloud?.getBoundingClientRect().width ?? null,
+            contained:
+              artRect.left >= readingRect.right - 1 &&
+              artRect.right <= shellRect.right + 1 &&
+              artRect.bottom <= shellRect.bottom + 1 &&
+              shell.scrollWidth <= shell.clientWidth + 1,
+            groupedWind: Boolean(wind.closest(".wx-condition-summary")),
+            apparent: root.textContent?.includes("Feels like"),
+            regular:
+              getComputedStyle(root.querySelector(".wx-main-temp")!)
+                .fontWeight === "400",
+          };
+        }),
+      );
+      const rail = geometry.find((card) => card.id === "rail-cloudy")!;
+      const station = geometry.find((card) => card.id === "station-cloudy")!;
+      if (artifacts) {
+        await page.locator("#compare-art").screenshot({
+          path: artifacts + "/weather-art-rail-station-" + colorScheme + ".png",
+        });
+      }
+      assert(
+        rail.width >= 143 && rail.width <= 157,
+        "Full rail SVG uses available width: " + JSON.stringify(rail),
+      );
+      assert(
+        rail.height >= 106 && rail.height <= 122,
+        "Full rail restores reference art height: " + JSON.stringify(rail),
+      );
+      assert(
+        rail.clouds !== null && rail.clouds >= 100 && rail.clouds <= 116,
+        "Clouds have comparable visual weight: " + JSON.stringify(rail),
+      );
+      // The narrow station retains its existing smaller reading-driven art.
+      assert(
+        station.width >= 129 &&
+          station.width <= 133 &&
+          station.height >= 104 &&
+          station.height <= 110 &&
+          station.clouds !== null &&
+          station.clouds >= 97 &&
+          station.clouds <= 103,
+        "Station art stays proportionate: " + JSON.stringify(station),
+      );
+      for (const card of geometry) {
+        assert(
+          card.contained,
+          "Art must not overlap the reading or escape: " + JSON.stringify(card),
+        );
+        assert(
+          card.groupedWind && !card.apparent && card.regular,
+          "Preserve accepted weather layout and typography",
+        );
+      }
+      console.log(
+        "PASS weather art proportions",
+        colorScheme,
+        JSON.stringify({ rail, station }),
+      );
+      assert.deepEqual(errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+}

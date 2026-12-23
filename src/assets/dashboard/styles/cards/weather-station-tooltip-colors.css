@@ -598,10 +598,16 @@
 }
 .wx-hero-visual {
   grid-column: 2;
+  /* Let the available art column establish its own proportional footprint;
+     a taller reading (e.g. station rain status) can still size the row. */
+  aspect-ratio: 4 / 3;
+  inline-size: 100%;
   align-self: stretch;
 }
 .wx-conditions .wx-hero-visual .atmosphere {
-  inset-inline: -6px;
+  /* Narrow station readings retain the existing six-pixel breathing room.
+     As the card grows, taper to the full allocated column, not a stretched SVG. */
+  inset-inline: clamp(-6px, calc(10cqw - 34.4px), 0px);
 }
 .wx-condition-data {
   grid-column: 1 / -1;
