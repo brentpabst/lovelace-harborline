@@ -794,17 +794,20 @@ try {
                 'harborline-card ha-card[data-harborline-surface="pill"]',
               )
               .filter({ visible: true });
-            const security = page.locator(
-              "harborline-security-summary .home-status-pill",
-            );
+            // The example Home uses full-width Security, whereas the paired
+            // composition fixture exercises the actual two-up compact pills.
             await assist.waitFor({ state: "visible" });
-            await security.waitFor({ state: "visible" });
-            const background = (el: Element) =>
-              getComputedStyle(el).backgroundColor;
+            const tint =
+              proofTheme.Harborline.modes[colorScheme]["harborline-tint"];
+            assert.match(tint, /^#[0-9a-f]{6}$/i);
+            const channels = tint
+              .slice(1)
+              .match(/.{2}/g)!
+              .map((part) => parseInt(part, 16));
             assert.equal(
-              await assist.evaluate(background),
-              await security.evaluate(background),
-              proof + " generic Assist and compact Security pills share tint",
+              await assist.evaluate((el) => getComputedStyle(el).backgroundColor),
+              `rgb(${channels.join(", ")})`,
+              proof + " generic Assist uses the public theme tint",
             );
           }
         } else {
