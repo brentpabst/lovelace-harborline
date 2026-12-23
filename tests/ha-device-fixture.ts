@@ -42,6 +42,7 @@ const groupDefinitions = {
   dryer: ["dryer"],
   dishwasher: ["dishwasher", "Dishwasher"],
   climate: ["thermostat"],
+  vacuum: ["vacuum"],
 } as const;
 
 export type DeviceFixtureGroup = keyof typeof groupDefinitions;
@@ -196,6 +197,18 @@ for (const group of groups) {
         "miele",
       );
       add("sensor", "normal", { device_class: "enum" }, "program_id", "miele");
+    }
+    if (group === "vacuum") {
+      add(
+        "vacuum",
+        side ? "docked" : "cleaning",
+        { fan_speed: "normal", supported_features: 0 },
+        "vacuum",
+      );
+      role(80, "battery", "%");
+      role(17, "duration", "min", "stats_time");
+      role(25, "area", "m²", "stats_area");
+      add("sensor", "idle", {}, "station_state");
     }
     if (group === "climate")
       add("climate", "heat", {

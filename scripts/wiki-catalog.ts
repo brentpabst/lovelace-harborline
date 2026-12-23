@@ -143,7 +143,7 @@ export const wikiCards: DocCard[] = [
       "Supported native child types include Picture Entity, Tile, Button, Markdown, Entities, Entity, History Graph, Statistic, Sensor and Gauge. Installed custom child cards are optional, including Calendar Card Pro for the accent calendar; Harborline children are rejected in the ordinary nested card slot to avoid recursion. Optional wide_card on a generic pill can mount a registered native/custom leaf without an extra surface. Configure a full presentation explicitly; generic wrapper/header recursion remains blocked. This does not install any dependency.",
       "The default padded content inset is suitable for most controls. Full-bleed retains header padding but extends the child to the shell edges. For example, Mini Graph Card can be installed separately and configured with group: false. See the [embedded-card guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/embedded-card.md) for the full example. If a child cannot load, the shell preserves its header and shows unavailable_text.",
       "Configure the optional drawer to show a nested Lovelace card. An optional compact trigger uses the drawer icon and shared theme controls. See the [configurable drawer guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/configurable-drawer.md).",
-      "Bind pill_entity to a native HA template/helper entity: its state is subtitle; optional title, icon, tone, badge and logos attributes are generic presentation. wide_card mounts one full child above compact_max_width (default 280px), falling back to the pill if unavailable.",
+      "Bind pill_entity to a native HA template/helper entity: its state is subtitle; optional title, icon, compact_subtitle, tone, badge and logos attributes are generic presentation. Two paired logos follow title-label order and may specify exact label; compact_subtitle retains full state access. wide_card mounts one full child above compact_max_width (default 280px), falling back to the pill if unavailable.",
       "Use details_entity for native more-info, or tap_action for native Assist, same-origin navigation, more-info, or none; show_chevron: false places the action on the title. Critical-action confirmations belong to the child. The editor accepts the nested YAML object, not the child’s own visual editor.",
     ],
     [
@@ -353,11 +353,11 @@ export const wikiCards: DocCard[] = [
     "weather",
     "Harborline Weather",
     "Weather",
-    "Current conditions and local-station readings in one card, with independently configured outlook, attributes and rain indicator.",
+    "Current conditions and local-station readings in one card, with independently configured outlook, attributes and contextual rain status.",
     [
       ...weatherNotes,
       ...stations,
-      "show_outlook and show_attributes default true; show_rain_indicator defaults false. show_details defaults true; disable it on a dedicated Weather view with no redundant details action. Set show_metric_icons true for optional attribute icons.",
+      "show_outlook and show_attributes default true. show_rain_indicator defaults false; enable it to include observed rain status in a single contextual line. Positive daily rainfall is shown regardless of this toggle; measured rate appears during active rain, and No rain detected is shown only when a wet provider condition differs from a positive local no-rain observation. Missing data is not zero. show_details defaults true; disable it on a dedicated Weather view with no redundant details action. Set show_metric_icons true for optional attribute icons.",
     ],
     [
       shape("Current Weather", weatherConfig),
@@ -462,13 +462,30 @@ export const wikiCards: DocCard[] = [
     "appliances",
     "Harborline Appliances",
     "Appliances",
-    "One reusable card for washers, dryers and dishwashers, with progress and detail/history views.",
+    "One reusable card for washers, dryers, dishwashers and robot vacuums, with supported progress, telemetry and detail/history views.",
     [
-      "Choose kind first (washer, dryer or dishwasher) and then the appliance device. Uniquely compatible status/phase/program/time readings are derived; optional explicit mappings override them. Entity-only Miele dishwasher configurations also discover compatible, unique read-only consumables on the verified status device; explicit supplies take priority, and controls are never inferred. Availability varies by integration. Unknown phases and inactive cycles are not fabricated.",
-      "Optional remote controls must be explicitly selected and remain subject to availability, capability and confirmation checks. Switching device or kind invalidates earlier remote setup; omit controls for read-only use and do not guess command button IDs. Dishwasher supply mappings are optional.",
-      "Completion and history require the appropriate status and Recorder data. After a detected completion, Done is held for up to 30 minutes; the washer delayed-start state shows available schedule and settings without claiming an active countdown. No notification or automation is installed by this card.",
+      "Choose kind first (washer, dryer, dishwasher or vacuum) and then the appliance device. Uniquely compatible status/phase/program/time readings are derived; optional explicit mappings override them. Entity-only Miele dishwasher configurations also discover compatible, unique read-only consumables on the verified status device; explicit supplies take priority, and controls are never inferred. Availability varies by integration. Unknown phases and inactive cycles are not fabricated.",
+      "Optional remote controls must be explicitly selected and remain subject to availability, capability and confirmation checks. Switching device or kind invalidates earlier remote setup; omit controls for read-only use and do not guess command button IDs. Dishwasher supply mappings are optional. Vacuum is read-only in the Harborline interface. Its details link opens the selected native vacuum entity in Home Assistant; controls are never inferred or dispatched by Harborline.",
+      "Completion and history require the appropriate status and Recorder data. After a detected completion, Done is held for up to 30 minutes; the washer delayed-start state shows available schedule and settings without claiming an active countdown. No notification or automation is installed by this card. Vacuum displays native vacuum status, battery, map, attached mop, reported cleaning time/area and optional suction, station and consumable readings when reported. No cycle progress, ETA, room or stage sequence is inferred.",
     ],
-    ["washer", "dryer", "dishwasher"].flatMap((kind) => {
+    ["washer", "dryer", "dishwasher", "vacuum"].flatMap((kind) => {
+      if (kind === "vacuum") {
+        const config = {
+          kind,
+          device: device(kind),
+          entity: id("vacuum", kind),
+          battery_entity: id("sensor", "vacuum_battery"),
+          cleaning_duration_entity: id("sensor", "vacuum_duration"),
+          area_entity: id("sensor", "vacuum_area"),
+          station_entity: id("sensor", "vacuum_station"),
+          map_entity: id("select", "vacuum_map"),
+          mop_entity: id("binary_sensor", "vacuum_mop"),
+        };
+        return [
+          shape("Vacuum cleaning", config),
+          shape("Vacuum docked", config, "idle"),
+        ];
+      }
       const config = {
         kind,
         device: device(kind),
@@ -553,7 +570,7 @@ export const deviceQuickExamples: Record<
     "security-timeline": [
       { sources: [{ role: "door", device: device("entry") }] },
     ],
-    appliances: ["washer", "dryer", "dishwasher"].map((kind) => ({
+    appliances: ["washer", "dryer", "dishwasher", "vacuum"].map((kind) => ({
       kind,
       device: device(kind),
     })),

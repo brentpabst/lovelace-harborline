@@ -1,5 +1,5 @@
 /** Device-independent configuration and state used by the appliance card. */
-export type Kind = "washer" | "dryer" | "dishwasher";
+export type Kind = "washer" | "dryer" | "dishwasher" | "vacuum";
 export type Mode =
   | "off"
   | "unavailable"
@@ -27,6 +27,20 @@ export interface ApplianceConfig {
   time_zone?: string;
   controls?: Controls;
   supplies?: { rinse_aid?: string; powerdisk?: string };
+  battery_entity?: string;
+  cleaning_duration_entity?: string;
+  area_entity?: string;
+  station_entity?: string;
+  map_entity?: string;
+  mop_entity?: string;
+  water_flow_entity?: string;
+  main_brush_entity?: string;
+  side_brush_entity?: string;
+  filter_entity?: string;
+  solution_entity?: string;
+  dust_bag_entity?: string;
+  round_mop_entity?: string;
+  unit_care_entity?: string;
 }
 interface ApplianceAttributes {
   run_state?: string;
@@ -48,6 +62,8 @@ interface ApplianceAttributes {
   remote_start?: string | boolean;
   unit_of_measurement?: string;
   options?: unknown;
+  battery_level?: number;
+  fan_speed?: string;
 }
 export interface ApplianceEntity {
   state?: string;

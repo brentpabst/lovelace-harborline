@@ -56,6 +56,7 @@ export async function checkWeatherArtScale(
           condition: string,
           wind: number,
           station = false,
+          showRainStatus = station,
         ) => {
           const card = document.createElement(
             "harborline-weather",
@@ -67,7 +68,7 @@ export async function checkWeatherArtScale(
             summary_entity: summary,
             responsive: !station,
             show_details: !station,
-            show_rain_indicator: station,
+            show_rain_indicator: showRainStatus,
             binary_entities: { is_raining: rain },
           });
           card.hass = {
@@ -134,6 +135,17 @@ export async function checkWeatherArtScale(
         compare.append(railSlot, stationSlot);
         mount(railSlot, "rail-cloudy", 344, "partlycloudy", 0);
         mount(stationSlot, "station-cloudy", 284, "partlycloudy", 0, true);
+        const stationWithoutStatus = document.createElement("div");
+        host.append(stationWithoutStatus);
+        mount(
+          stationWithoutStatus,
+          "station-cloudy-no-rain-status",
+          284,
+          "partlycloudy",
+          0,
+          true,
+          false,
+        );
         for (const width of [284, 320, 344, 390, 464, 600, 760, 1065]) {
           const row = document.createElement("section");
           Object.assign(row.style, {
@@ -242,6 +254,22 @@ export async function checkWeatherArtScale(
           station.clouds >= 97 &&
           station.clouds <= 103,
         "Station art stays proportionate: " + JSON.stringify(station),
+      );
+      const stationWithoutStatus = geometry.find(
+        (card) => card.id === "station-cloudy-no-rain-status",
+      )!;
+      assert(
+        Math.abs(stationWithoutStatus.height - station.height) <= 1 &&
+          stationWithoutStatus.clouds !== null &&
+          station.clouds !== null &&
+          Math.abs(stationWithoutStatus.clouds - station.clouds) <= 1,
+        "Dedicated art does not depend on optional rain status: " +
+          JSON.stringify({ station, stationWithoutStatus }),
+      );
+      assert.equal(
+        await page.locator("#station-cloudy .wx-rain-context").count(),
+        0,
+        "No row is fabricated merely to size the artwork",
       );
       const wide = geometry.filter((card) => card.allocation >= 600);
       if (artifacts) {

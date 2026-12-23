@@ -74,6 +74,12 @@ export class HarborlineCard extends HTMLElement {
     },
   );
   readonly #wide = document.createElement("div");
+  readonly #loading = document.createElement("div");
+  #stylesReady = false;
+  #styleDeadline?: ReturnType<typeof setTimeout>;
+  #widePending = false;
+  #wideDeadline?: ReturnType<typeof setTimeout>;
+  #wideMounted = false;
   readonly #wideHost = new ChildCardHost(
     this.#wide,
     nativeLeafCardTypes,
@@ -86,6 +92,7 @@ export class HarborlineCard extends HTMLElement {
   );
   #wideConfig: unknown;
   #widthObserver?: ResizeObserver;
+  #widthFrame?: number;
   #wideActive = false;
   #wideGeneration = 0;
   #config?: Config;
@@ -122,11 +129,50 @@ export class HarborlineCard extends HTMLElement {
     );
     mountCardShell(this.#surface, { content: this.#slot });
     const root = this.attachShadow({ mode: "open" });
-    styles(root);
+    // This small critical rule is available before the external theme sheet.
+    // A neutral status placeholder prevents an unreadable accent card or a
+    // compact pill from flashing while we await the intended presentation.
+    const critical = document.createElement("style");
+    critical.textContent = `
+      :host { display: block; min-inline-size: 0; }
+      ha-card.embedded-card[hidden], .embedded-card-wide[hidden],
+      .embedded-card-loading[hidden] { display: none !important; }
+      .embedded-card-loading {
+        box-sizing: border-box;
+        display: grid;
+        place-items: center;
+        min-block-size: 64px;
+        padding: 12px;
+        border-radius: var(--harborline-radius-card, var(--ha-card-border-radius, 12px));
+        background: var(--ha-card-background, var(--card-background-color, transparent));
+        color: var(--secondary-text-color, currentColor);
+        border: 1px solid var(--divider-color, transparent);
+      }
+      .embedded-card-loading[data-roomy] { min-block-size: 192px; }
+      :host([data-harborline-style-fallback]) ha-card.embedded-card {
+        display: block;
+        box-sizing: border-box;
+        padding: 12px;
+        color: var(--primary-text-color, currentColor);
+        background: var(--ha-card-background, var(--card-background-color, transparent));
+      }
+    `;
+    root.append(critical);
+    const sheet = styles(root);
+    sheet?.addEventListener("load", () => this.#finishStyle(true), {
+      once: true,
+    });
+    sheet?.addEventListener("error", () => this.#finishStyle(false), {
+      once: true,
+    });
+    this.#loading.className = "embedded-card-loading";
+    this.#loading.setAttribute("role", "status");
+    this.#loading.textContent = "Loading card…";
+    this.#surface.hidden = true;
     this.#wide.className = "embedded-card-wide";
     this.#wide.hidden = true;
     this.#wide.dataset.harborlineStopSurface = "";
-    root.append(this.#surface, this.#wide);
+    root.append(this.#surface, this.#wide, this.#loading);
     registerCardShellInteraction(root);
     this.#detailsDrawer = new ConfiguredDrawer(this);
   }
@@ -134,10 +180,11 @@ export class HarborlineCard extends HTMLElement {
   setConfig(config: Config): void {
     this.#config = config;
     this.#wideGeneration++;
+    clearTimeout(this.#wideDeadline);
     this.#wideActive = false;
     this.#wideHost.clear();
-    this.#surface.hidden = false;
-    this.#wide.hidden = true;
+    this.#widePending = false;
+    this.#wideMounted = false;
     this.#pillSnapshot = "";
     this.#wideConfig = undefined;
     const variant =
@@ -160,6 +207,9 @@ export class HarborlineCard extends HTMLElement {
         this.#wideConfig = false;
       }
     }
+    // The allocated width may not be known until after attachment. Do not
+    // treat a hidden/zero-width host as a compact presentation.
+    this.#widePending = this.#wideConfig != null;
     const details = cleanText(config.details);
     const detailsEntity = config.tap_action?.entity ?? config.details_entity;
     const action =
@@ -272,6 +322,7 @@ export class HarborlineCard extends HTMLElement {
       this.#childConfig = false;
     }
     this.#updatePill();
+    this.#renderPresentation();
     if (this.isConnected) {
       void this.#mount();
       this.#syncWidth(this.getBoundingClientRect().width);
@@ -287,11 +338,23 @@ export class HarborlineCard extends HTMLElement {
   }
 
   connectedCallback(): void {
+    // A failed stylesheet must not leave the shell permanently blocked. Use
+    // readable neutral chrome on failure, and remove that fallback on load.
+    if (!this.#stylesReady)
+      this.#styleDeadline = setTimeout(() => this.#finishStyle(false), 5000);
+    this.#renderPresentation();
     this.#detailsDrawer.connect();
     if (typeof ResizeObserver === "function") {
-      this.#widthObserver = new ResizeObserver(([entry]) =>
-        this.#syncWidth(entry?.contentRect.width ?? 0),
-      );
+      this.#widthObserver = new ResizeObserver(() => {
+        if (this.#widthFrame != null) return;
+        // Presentation swaps also change the host height. Commit outside
+        // ResizeObserver delivery to avoid WebKit undelivered notifications.
+        this.#widthFrame = requestAnimationFrame(() => {
+          this.#widthFrame = undefined;
+          if (this.isConnected)
+            this.#syncWidth(this.getBoundingClientRect().width);
+        });
+      });
       this.#widthObserver.observe(this);
     }
     void this.#mount();
@@ -302,12 +365,17 @@ export class HarborlineCard extends HTMLElement {
     this.#detailsDrawer.disconnect();
     this.#generation++;
     this.#wideGeneration++;
+    clearTimeout(this.#wideDeadline);
     this.#widthObserver?.disconnect();
     this.#widthObserver = undefined;
+    if (this.#widthFrame != null) cancelAnimationFrame(this.#widthFrame);
+    this.#widthFrame = undefined;
     this.#wideActive = false;
     this.#wideHost.clear();
-    this.#surface.hidden = false;
-    this.#wide.hidden = true;
+    this.#widePending = this.#wideConfig != null;
+    this.#wideMounted = false;
+    clearTimeout(this.#styleDeadline);
+    this.#renderPresentation();
     this.#host.clear();
   }
 
@@ -341,11 +409,12 @@ export class HarborlineCard extends HTMLElement {
     )
       ? attrs.tone
       : "neutral";
+    const compactSubtitle = cleanText(attrs.compact_subtitle);
     const badge = cleanText(attrs.badge);
     const logos = Array.isArray(attrs.logos)
       ? attrs.logos.slice(0, 2).flatMap((item: unknown) => {
           if (!item || typeof item !== "object") return [];
-          const { url, alt } = item as Record<string, unknown>;
+          const { url, alt, label } = item as Record<string, unknown>;
           if (
             typeof url !== "string" ||
             typeof alt !== "string" ||
@@ -354,12 +423,13 @@ export class HarborlineCard extends HTMLElement {
             url.includes("\\")
           )
             return [];
-          return [{ url, alt }];
+          return [{ url, alt, label: cleanText(label) }];
         })
       : [];
     const snapshot = JSON.stringify([
       title,
       subtitle,
+      compactSubtitle,
       icon,
       tone,
       badge,
@@ -369,20 +439,83 @@ export class HarborlineCard extends HTMLElement {
     this.#pillSnapshot = snapshot;
     const titleNode = this.#pillHeader.querySelector(".card-header__title");
     const titleTarget = titleNode?.querySelector("button") ?? titleNode;
-    if (titleTarget) {
-      titleTarget.textContent = title;
-      for (const logo of logos) {
-        const img = document.createElement("img");
-        img.className = "embedded-pill-logo";
-        img.src = logo.url;
-        img.alt = logo.alt;
-        img.referrerPolicy = "no-referrer";
-        titleTarget.append(img);
+    // Explicit labels may identify any pair separator and supersede logo array order.
+    // Older helpers use ordered logos alongside a conventional paired title.
+    const explicit = logos.length === 2 && logos.every((logo) => logo.label);
+    const ordered = explicit
+      ? [...logos].sort(
+          (left, right) =>
+            title.indexOf(left.label) - title.indexOf(right.label),
+        )
+      : logos;
+    let pair: string[] | null = title.match(
+      /^(.+?)(\s+(?:vs\.?|@|·|\/|–|—)\s+)(.+)$/i,
+    );
+    if (explicit && ordered[0]!.label !== ordered[1]!.label) {
+      const first = ordered[0]!.label;
+      const last = ordered[1]!.label;
+      if (
+        title.startsWith(first) &&
+        title.endsWith(last) &&
+        title.length > first.length + last.length
+      ) {
+        pair = [
+          title,
+          first,
+          title.slice(first.length, title.length - last.length),
+          last,
+        ];
       }
+    }
+    const paired =
+      ordered.length === 2 &&
+      pair &&
+      (!ordered[0]!.label || ordered[0]!.label === pair[1]) &&
+      (!ordered[1]!.label || ordered[1]!.label === pair[3]);
+    this.#pillHeader.toggleAttribute("data-pill-paired", Boolean(paired));
+    const makeLogo = (logo: (typeof logos)[number]) => {
+      const img = document.createElement("img");
+      img.className = "embedded-pill-logo";
+      img.src = logo.url;
+      img.alt = logo.alt;
+      img.referrerPolicy = "no-referrer";
+      img.addEventListener("error", () => img.remove(), { once: true });
+      return img;
+    };
+    if (titleTarget) {
+      titleTarget.textContent = "";
+      if (paired && pair) {
+        for (const [index, label] of [pair[1]!, pair[3]!].entries()) {
+          if (index) {
+            const separator = document.createElement("span");
+            separator.className = "embedded-pill-logo-separator";
+            separator.textContent = pair[2]!;
+            titleTarget.append(separator);
+          }
+          const group = document.createElement("span");
+          group.className = "embedded-pill-logo-group";
+          group.append(
+            makeLogo(ordered[index]!),
+            document.createTextNode(label),
+          );
+          titleTarget.append(group);
+        }
+      } else {
+        titleTarget.textContent = title;
+        // Conflicting explicit labels must not attach an image to a different label.
+        for (const logo of logos.filter(
+          (item) => !item.label || item.label === title,
+        ))
+          titleTarget.append(makeLogo(logo));
+      }
+      titleTarget.setAttribute("title", title);
+      if (titleTarget instanceof HTMLButtonElement)
+        titleTarget.setAttribute("aria-label", title);
     }
     const sub = this.#pillHeader.querySelector(".card-header__subtitle");
     if (sub) {
-      sub.textContent = subtitle;
+      sub.textContent = compactSubtitle || subtitle;
+      sub.setAttribute("title", [subtitle, badge].filter(Boolean).join(" · "));
       (sub as HTMLElement).dataset.pillTone = tone;
       if (badge) {
         const span = document.createElement("span");
@@ -394,30 +527,80 @@ export class HarborlineCard extends HTMLElement {
     this.#pillHeader
       .querySelector(".card-header__icon")
       ?.setAttribute("icon", icon);
-    this.#surface.setAttribute("aria-label", title);
+    this.#pillHeader
+      .querySelector("button[data-harborline-action]")
+      ?.setAttribute(
+        "aria-description",
+        [subtitle, badge].filter(Boolean).join(" · "),
+      );
+    this.#surface.setAttribute(
+      "aria-label",
+      [title, subtitle, badge].filter(Boolean).join(" · "),
+    );
+  }
+
+  #finishStyle(loaded: boolean): void {
+    this.#stylesReady = true;
+    clearTimeout(this.#styleDeadline);
+    this.toggleAttribute("data-harborline-style-fallback", !loaded);
+    this.#renderPresentation();
+  }
+
+  #renderPresentation(): void {
+    const pending = !this.#stylesReady || this.#widePending;
+    this.#loading.hidden = !pending;
+    this.#loading.toggleAttribute(
+      "data-roomy",
+      this.#surface.dataset.harborlineSurface !== "pill" || this.#widePending,
+    );
+    this.#surface.hidden = pending || this.#wideMounted;
+    this.#wide.hidden = pending || !this.#wideMounted;
+    if (this.isConnected) {
+      if (pending) this.setAttribute("aria-busy", "true");
+      else this.removeAttribute("aria-busy");
+    }
   }
 
   #fallbackWide(): void {
-    this.#wide.hidden = true;
-    this.#surface.hidden = false;
+    this.#widePending = false;
+    this.#wideMounted = false;
+    this.#renderPresentation();
   }
 
   #syncWidth(width: number): void {
     if (!width || this.#wideConfig == null) return;
     const wide = !isCompactWidth(width, this.#config);
-    if (wide === this.#wideActive) return;
+    if (wide === this.#wideActive) {
+      // The first measured width may already be compact.
+      if (!wide && this.#widePending) this.#fallbackWide();
+      return;
+    }
     this.#wideActive = wide;
     const generation = ++this.#wideGeneration;
+    clearTimeout(this.#wideDeadline);
     if (!wide) {
       this.#wideHost.clear();
       this.#fallbackWide();
       return;
     }
+    this.#widePending = true;
+    this.#wideMounted = false;
+    this.#renderPresentation();
+    // Child registration has its own five-second bound; also bound unresolved
+    // platform helpers so the neutral placeholder can never strand a card.
+    this.#wideDeadline = setTimeout(() => {
+      if (generation !== this.#wideGeneration || !this.isConnected) return;
+      this.#wideGeneration++;
+      this.#wideHost.clear();
+      this.#fallbackWide();
+    }, 6000);
     void this.#wideHost.setConfig(this.#wideConfig).then((result) => {
       if (generation !== this.#wideGeneration || !this.isConnected) return;
+      clearTimeout(this.#wideDeadline);
       if (result === "mounted") {
-        this.#surface.hidden = true;
-        this.#wide.hidden = false;
+        this.#widePending = false;
+        this.#wideMounted = true;
+        this.#renderPresentation();
       } else this.#fallbackWide();
     });
   }

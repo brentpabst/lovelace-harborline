@@ -57,3 +57,8 @@ jobs:
           include-hidden-files: true
           retention-days: 7
       - run: node scripts/package-card.ts && node tests/standalone-weather.ts && node tests/standalone-feature-cards.ts && node tests/page-heading-browser.ts release/harborline-header.zip && node tests/base-variants-browser.ts release/harborline-card.zip && node tests/calendar-generated-config-browser.ts .local/calendar-card-pro-v7.1.0.js && node tests/standalone-coexistence.ts && node tests/page-heading-clock-browser.ts release/harborline-header.zip
+      - name: Verify generic wrapper and cold presentation in both browsers
+        run: |
+          node tests/embedded-card-first-paint-browser.ts release/harborline-card.zip
+          HARBORLINE_EMBEDDED_WEBKIT=1 node tests/embedded-card-first-paint-browser.ts release/harborline-card.zip
+          HARBORLINE_BASE_WEBKIT=1 node tests/base-variants-browser.ts release/harborline-card.zip

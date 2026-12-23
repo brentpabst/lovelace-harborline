@@ -104,8 +104,13 @@ export function weatherEditorForm(extraStation: string[] = []) {
       nws: "Weather alert entity",
       compact_max_width: "Compact maximum width (px)",
       show_details: "Show details action",
+      show_rain_indicator: "Show local rain status",
     },
-    { compact_max_width: compactWidthHelper },
+    {
+      compact_max_width: compactWidthHelper,
+      show_rain_indicator:
+        "Include observed rain status when raining, or when a wet provider condition differs from the local observation. Measured rainfall remains visible when available.",
+    },
   );
 }
 const conditions = {
@@ -586,7 +591,10 @@ export function createCurrentWeather(
         );
       const stationOn = (key) =>
         stationOnline && this.state(this.binaryId(key)) === "on";
-      const raining = stationOn("is_raining"),
+      const rainObservation = stationOnline
+        ? this.state(this.binaryId("is_raining"))
+        : undefined;
+      const raining = rainObservation === "on",
         freezing = stationOn("is_freezing");
       const wet = [
         "rainy",
@@ -701,6 +709,8 @@ export function createCurrentWeather(
         direction,
         condition,
         rawCondition,
+        providerCondition,
+        rainObservation,
         sunState,
         freezing,
         rain,
@@ -716,6 +726,35 @@ export function createCurrentWeather(
         hourly,
         units,
       };
+    }
+    rainContext(w) {
+      const includeStatus = this.cfg.show_rain_indicator === true;
+      const active =
+        w.rainObservation === "on" ||
+        (w.rainObservation !== "off" && w.rain.value > 0);
+      const providerWet = [
+        "rainy",
+        "pouring",
+        "lightning-rainy",
+        "snowy-rainy",
+      ].includes(w.providerCondition);
+      const amount = ({ value, unit }) => {
+        // Keep a real small positive measurement distinct from zero after formatting.
+        const digits = value > 0 && value < 0.01 ? 3 : 2;
+        const formatted =
+          value > 0 && value < 0.0005
+            ? "<" + this.format(0.001, 3)
+            : this.format(value, digits);
+        return formatted + (unit ? " " + unit : "");
+      };
+      const parts = [];
+      if (includeStatus && active) parts.push("Raining");
+      else if (includeStatus && w.rainObservation === "off" && providerWet)
+        parts.push("No rain detected");
+      if (active && w.rain.value !== null && w.rain.value >= 0)
+        parts.push(amount(w.rain));
+      if (w.todayRain.value > 0) parts.push(amount(w.todayRain) + " today");
+      return parts.join(" · ");
     }
     outlook(w) {
       const future = w.hourly.slice(0, 4);
@@ -905,13 +944,10 @@ export function createCurrentWeather(
         );
       }
       if (w.freezing) refs.push("<span>Freezing at the station</span>");
-      if (w.todayRain.value >= 0.005)
+      const rainContext = this.rainContext(w);
+      if (rainContext)
         refs.push(
-          `<span class="weather-rain-total" aria-label="Rain today">${svg("drop")}${html(this.format(w.todayRain.value, 2) + (w.todayRain.unit ? " " + w.todayRain.unit : "") + " today")}</span>`,
-        );
-      if (w.rain.value > 0)
-        refs.push(
-          `<span class="weather-rain-rate" title="${html(w.rainLabel || "Rain rate")}">${svg(w.rainGlyph)}${html([w.rainLabel, this.format(w.rain.value, w.rain.value < 0.01 ? 3 : 2) + (w.rain.unit ? " " + w.rain.unit : "")].filter(Boolean).join(" · "))}</span>`,
+          `<span class="weather-rain-context" role="group" aria-label="Local rain">${html(rainContext)}</span>`,
         );
       if (high !== null || low !== null) {
         const extrema = [

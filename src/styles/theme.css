@@ -596,24 +596,44 @@ ha-card.embedded-card[data-harborline-surface="pill"] {
   box-sizing: border-box;
   block-size: 64px;
 }
+[data-harborline-surface="pill"] > [data-harborline-pattern="card-header"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  align-content: center;
+}
 [data-harborline-surface="pill"] .card-header__copy {
   display: grid;
   gap: 2px;
   min-width: 0;
-  padding-inline-end: 10px;
 }
 [data-harborline-surface="pill"] .card-header__title {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-[data-harborline-surface="pill"] .card-surface__trigger {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-  margin: 0;
-  padding: 6px 8px 0 0;
-  place-items: start end;
+/* Two logos and their labels need the full title track, including with
+   wider platform fonts. Keep the disclosure target beside the title. */
+[data-harborline-card][data-harborline-surface="pill"]
+  > [data-pill-paired][data-harborline-pattern="card-header"] {
+  gap: 2px;
+}
+[data-harborline-surface="pill"] [data-pill-paired] .card-header__icon {
+  display: none;
+}
+[data-harborline-surface="pill"] [data-pill-paired] .card-header__title {
+  font-size: 12px;
+}
+ha-card[data-harborline-card][data-harborline-surface="pill"]
+  .card-surface__trigger {
+  position: relative;
+  margin: 0 0 -44px -32px;
+  inline-size: 44px;
+  min-inline-size: 44px;
+  block-size: 44px;
+  transform: translateY(-13px);
+  padding: 0;
+  place-items: center end;
 }
 [data-harborline-surface="pill"] .card-surface__trigger svg {
   inline-size: 12px;
@@ -637,4 +657,23 @@ ha-card.embedded-card[data-harborline-surface="pill"] {
   object-fit: contain;
   vertical-align: middle;
   margin-inline-start: 3px;
+}
+
+.embedded-pill-logo-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  vertical-align: middle;
+}
+.embedded-pill-logo-group .embedded-pill-logo {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+}
+
+.embedded-pill-logo-separator {
+  display: inline-block;
+  white-space: normal;
+  margin-inline: 2px;
+  vertical-align: middle;
 }

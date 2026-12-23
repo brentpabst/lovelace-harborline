@@ -873,7 +873,14 @@ export function registerStationCards(
       const a = number(this, "precipitation_today"),
         b = number(this, "precipitation_yesterday"),
         max = Math.max(0.01, a ?? 0, b ?? 0);
-      const active = binary(this, "is_raining"),
+      const bindings = stationBindings(this.hass, this.cfg);
+      const unavailable =
+        ["unavailable", "ambiguous", "invalid-override"].includes(
+          bindings.dataAvailability.status,
+        ) ||
+        (bindings.status.data_available &&
+          this.state(bindings.status.data_available) !== "on");
+      const active = unavailable ? undefined : binary(this, "is_raining"),
         rate = number(this, "precipitation_rate");
       const strikes = number(this, "lightning_strikes_last_3_hours"),
         one = number(this, "lightning_strikes_last_hour");
@@ -898,7 +905,7 @@ export function registerStationCards(
         (active === "on"
           ? "Raining"
           : active === "off"
-            ? "Dry at station"
+            ? "No rain detected"
             : "Rain status unavailable") +
         (rate === null
           ? ""
@@ -1067,14 +1074,11 @@ export function registerStationCards(
       const temperature =
         offline || w.temp.value === null ? "—" : this.format(w.temp.value);
       const showApparent = this.hasDistinctApparentTemperature(w);
-      const realized =
-        this.state(this.binaryId("is_raining")) === "on"
-          ? "Raining"
-          : this.state(this.binaryId("is_freezing")) === "on"
-            ? "Freezing at station"
-            : this.state(this.binaryId("is_raining")) === "off"
-              ? "Dry at station"
-              : "";
+      const rainContext = this.rainContext(w);
+      const freezing =
+        this.cfg.show_rain_indicator === true &&
+        w.freezing &&
+        w.rainObservation !== "on";
       const state = w.rawCondition,
         ambient = dialog ? null : this.ambient(w);
       const showMetricIcons = this.cfg.show_metric_icons === true;
@@ -1185,35 +1189,23 @@ export function registerStationCards(
                     w.apparent.unit,
                 ) +
                 "</p>") +
-          (this.cfg.show_rain_indicator === true && realized && !offline
-            ? '<p class="wx-chip">' + html(realized) + "</p>"
-            : "") +
-          (w.todayRain.value >= 0.005
-            ? '<p class="micro">' +
-              html(
-                this.format(w.todayRain.value, 2) +
-                  " " +
-                  w.todayRain.unit +
-                  " rain today",
-              ) +
-              "</p>"
-            : "") +
-          (w.rain.value > 0
-            ? '<p class="micro">' +
-              html(
-                this.format(w.rain.value, w.rain.value < 0.01 ? 3 : 2) +
-                  " " +
-                  w.rain.unit +
-                  " " +
-                  (w.rainLabel || "Rain rate"),
-              ) +
-              "</p>"
-            : "") +
+          (freezing ? '<p class="micro">Freezing at station</p>' : "") +
           "</div>" +
           (ambient
-            ? '<div class="wx-hero-visual">' + ambient.backdrop + "</div>"
+            ? '<div class="wx-hero-visual"' +
+              (this.cfg.show_details === false
+                ? " data-harborline-weather-dedicated"
+                : "") +
+              ">" +
+              ambient.backdrop +
+              "</div>"
             : "") +
           '<div class="wx-condition-readings">' +
+          (rainContext
+            ? '<p class="micro wx-rain-context" role="group" aria-label="Local rain">' +
+              html(rainContext) +
+              "</p>"
+            : "") +
           summary +
           (hasAttributes
             ? '<div class="wx-condition-data' +

@@ -29,6 +29,10 @@ export function fixtures(now = Date.now()): Record<string, State> {
       state: "Sat 7 PM",
       attributes: {
         title: "OWL vs FOX",
+        logos: [
+          { url: "/local/fixture-pill-logo.svg", alt: "Owl club" },
+          { url: "/local/fixture-pill-logo.svg", alt: "Fox club" },
+        ],
         badge: "Live",
         matchup: "OWL vs FOX",
         score: "3–2",
