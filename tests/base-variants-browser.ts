@@ -278,6 +278,7 @@ try {
           el.setConfig({
             variant: "pill",
             title: "Matchup",
+            icon: "mdi:hockey-puck",
             pill_entity: "sensor.paired",
             tap_action: { action: "navigate", navigation_path: "/fixture" },
           });
@@ -318,12 +319,8 @@ try {
         }, colorScheme);
         await pairing.locator(".embedded-pill-logo").first().waitFor();
         await pairing.locator(".embedded-pill-logo").last().waitFor();
-        await pairing
-          .locator(".embedded-pill-logo")
-          .last()
-          .evaluate(async (img) => {
-            await (img as HTMLImageElement).decode();
-          });
+        for (const logo of await pairing.locator(".embedded-pill-logo").all())
+          await logo.evaluate((img) => (img as HTMLImageElement).decode());
         for (const font of [
           "system-ui",
           "DejaVu Sans, sans-serif",
@@ -349,13 +346,41 @@ try {
                 .querySelector(".card-surface__trigger svg")!
                 .getBoundingClientRect();
               const bounds = title.getBoundingClientRect();
+              const icon = root.querySelector(".card-header__icon")!;
+              const iconRect = icon.getBoundingClientRect();
+              const surface = root
+                .querySelector("ha-card")!
+                .getBoundingClientRect();
               return {
+                icon: {
+                  name: icon.getAttribute("icon"),
+                  visible:
+                    getComputedStyle(icon).display !== "none" &&
+                    iconRect.width === 18 &&
+                    iconRect.height === 18 &&
+                    iconRect.left >= surface.left &&
+                    iconRect.right <= bounds.left &&
+                    iconRect.right <= surface.right &&
+                    iconRect.top >= surface.top &&
+                    iconRect.bottom <= surface.bottom,
+                },
+                iconRect: [
+                  iconRect.x,
+                  iconRect.y,
+                  iconRect.width,
+                  iconRect.height,
+                ],
+                titleRect: [bounds.x, bounds.y, bounds.width, bounds.height],
+                groupRects: groups.map((group) => {
+                  const r = group.getBoundingClientRect();
+                  return [r.x, r.y, r.width, r.height];
+                }),
                 groups: groups.map((group) => ({
                   label: group.textContent,
                   visible:
                     group.getBoundingClientRect().right <= bounds.right + 1 &&
                     group.getBoundingClientRect().left >= bounds.left - 1,
-                  image: !!group.querySelector("img"),
+                  image: !!group.querySelector("img")?.naturalWidth,
                 })),
                 target: [trigger.width, trigger.height],
                 titleFont: getComputedStyle(title).fontSize,
@@ -373,6 +398,11 @@ try {
                   .height,
               };
             });
+            assert.deepEqual(
+              geometry.icon,
+              { name: "mdi:hockey-puck", visible: true },
+              JSON.stringify(geometry),
+            );
             assert.deepEqual(geometry.groups, [
               { label: "OWL", visible: true, image: true },
               { label: "FOX", visible: true, image: true },
@@ -440,6 +470,7 @@ try {
           .locator(".embedded-pill-logo-group")
           .last();
         assert.equal(await stillVisible.innerText(), "FOX");
+        assert(await pairing.locator(".card-header__icon").isVisible());
         assert.equal(
           await stillVisible.locator("img").getAttribute("alt"),
           "Fox Club",
@@ -461,6 +492,7 @@ try {
           };
         });
         assert.equal(await pairing.locator(".embedded-pill-logo").count(), 0);
+        assert(await pairing.locator(".card-header__icon").isVisible());
         assert.equal(
           await pairing.locator(".card-header__title").innerText(),
           "OWL vs FOX",
@@ -471,6 +503,19 @@ try {
             .getAttribute("aria-description"),
           "Status",
         );
+        await pairing.evaluate((el) => {
+          (el as unknown as { hass: object }).hass = {
+            states: {
+              "sensor.paired": { state: "unavailable", attributes: {} },
+            },
+          };
+        });
+        await pairing.getByText("Unavailable", { exact: true }).waitFor();
+        assert.equal(
+          await pairing.locator(".card-header__icon").getAttribute("icon"),
+          "mdi:hockey-puck",
+        );
+        assert(await pairing.locator(".card-header__icon").isVisible());
         await pairing.evaluate((el) => {
           const pill = el as unknown as {
             setConfig: (config: object) => void;

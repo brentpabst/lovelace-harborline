@@ -157,6 +157,21 @@ export async function captureWikiGallery(
         await page.route("**/*", async (route) => {
           const url = new URL(route.request().url());
           if (url.origin !== origin.origin) return route.abort();
+          if (
+            url.pathname === "/wiki-fixture-owl.svg" ||
+            url.pathname === "/wiki-fixture-fox.svg"
+          ) {
+            const owl = url.pathname === "/wiki-fixture-owl.svg";
+            return route.fulfill({
+              contentType: "image/svg+xml",
+              body:
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="4" fill="' +
+                (owl ? "#356489" : "#a95131") +
+                '"/><path fill="white" d="' +
+                (owl ? "M3 4h10v7L8 14l-5-3z" : "M2 3l6 3 6-3-2 10H4z") +
+                '"/></svg>',
+            });
+          }
           if (url.pathname.startsWith("/wiki-theme/fonts/")) {
             const file = url.pathname.slice("/wiki-theme/fonts/".length);
             const body = fonts.get(file);
@@ -309,7 +324,13 @@ export async function captureWikiGallery(
               const wideHeading = tag === "harborline-header";
               main.style.cssText =
                 "max-width:" +
-                (compact ? "374" : wideHeading ? "1200" : "760") +
+                (config.pill_entity === "sensor.harborline_example_matchup_pill"
+                  ? "156.5"
+                  : compact
+                    ? "374"
+                    : wideHeading
+                      ? "1200"
+                      : "760") +
                 "px;margin:16px auto;border:0;";
               if (native)
                 main.style.cssText +=
@@ -340,6 +361,13 @@ export async function captureWikiGallery(
                   last_updated: stamp,
                 };
               };
+              state("sensor", "matchup_pill", "Sat 7 PM", {
+                title: "OWL vs FOX",
+                logos: [
+                  { url: "/wiki-fixture-owl.svg", alt: "Owl Club" },
+                  { url: "/wiki-fixture-fox.svg", alt: "Fox Club" },
+                ],
+              });
               state("weather", "forecast", "partlycloudy", {
                 friendly_name: "Demo forecast",
                 temperature: 18,
@@ -863,6 +891,43 @@ export async function captureWikiGallery(
           )
           .first();
         await surface.waitFor({ state: "visible" });
+        if (example.label === "Paired-logo pill") {
+          const logos = surface.locator(".embedded-pill-logo");
+          await logos
+            .last()
+            .evaluate((img) => (img as HTMLImageElement).decode());
+          const icon = surface.locator(".card-header__icon");
+          await icon.waitFor({ state: "visible" });
+          assert.equal(await icon.getAttribute("icon"), "mdi:hockey-puck");
+          const paired = await surface.evaluate((host) => {
+            const root = host.shadowRoot!;
+            const title = root
+              .querySelector(".card-header__title")!
+              .getBoundingClientRect();
+            const bounds = root
+              .querySelector(".card-header__icon")!
+              .getBoundingClientRect();
+            return {
+              iconBeforeTitle: bounds.right <= title.left,
+              pairs: [
+                ...root.querySelectorAll(".embedded-pill-logo-group"),
+              ].map((group) => ({
+                label: group.textContent,
+                visible:
+                  group.getBoundingClientRect().right <= title.right + 1 &&
+                  group.getBoundingClientRect().left >= title.left - 1,
+                loaded:
+                  (group.querySelector("img") as HTMLImageElement)
+                    .naturalWidth > 0,
+              })),
+            };
+          });
+          assert(paired.iconBeforeTitle);
+          assert.deepEqual(paired.pairs, [
+            { label: "OWL", visible: true, loaded: true },
+            { label: "FOX", visible: true, loaded: true },
+          ]);
+        }
         if (!compact && card.tag === "harborline-weather")
           await surface
             .getByText(/Tomorrow: sunny/i)

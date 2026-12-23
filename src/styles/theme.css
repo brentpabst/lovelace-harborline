@@ -612,14 +612,19 @@ ha-card.embedded-card[data-harborline-surface="pill"] {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Two logos and their labels need the full title track, including with
-   wider platform fonts. Keep the disclosure target beside the title. */
+/* Space-efficient paired title layout preserves the configured icon,
+   both inline labels/images and the independent disclosure target. */
+ha-card[data-harborline-card][data-harborline-surface="pill"]:has(
+    > [data-pill-paired]
+  ) {
+  padding-inline: clamp(4px, calc(50% - 68.5px), 10px);
+}
 [data-harborline-card][data-harborline-surface="pill"]
   > [data-pill-paired][data-harborline-pattern="card-header"] {
-  gap: 2px;
+  gap: 0;
 }
-[data-harborline-surface="pill"] [data-pill-paired] .card-header__icon {
-  display: none;
+[data-harborline-surface="pill"] [data-pill-paired] .card-header__identity {
+  gap: 2px;
 }
 [data-harborline-surface="pill"] [data-pill-paired] .card-header__title {
   font-size: 12px;
@@ -662,18 +667,18 @@ ha-card[data-harborline-card][data-harborline-surface="pill"]
 .embedded-pill-logo-group {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   vertical-align: middle;
 }
 .embedded-pill-logo-group .embedded-pill-logo {
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
   margin: 0;
 }
 
 .embedded-pill-logo-separator {
   display: inline-block;
   white-space: normal;
-  margin-inline: 2px;
+  margin-inline: 1px;
   vertical-align: middle;
 }
