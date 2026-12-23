@@ -151,13 +151,52 @@ function applianceBinding(config: ApplianceConfig) {
   };
 }
 
+/** Legacy status anchors authorize only read-only Miele dishwasher consumables.
+ * The registry device and status role must both be positively identified. */
+function legacySupplyBinding(config: ApplianceConfig, hass?: HomeAssistant) {
+  if (config.device || config.kind !== "dishwasher" || !config.entity) return;
+  const device = deviceForEntity(hass, config.entity);
+  const owner = device && hass?.devices?.[device];
+  const entry = hass?.entities?.[config.entity];
+  if (
+    !device ||
+    !owner ||
+    owner.id !== device ||
+    owner.model?.toLowerCase() !== "dishwasher" ||
+    entry?.platform !== "miele" ||
+    entry.translation_key !== "status" ||
+    entry.disabled_by ||
+    entry.hidden ||
+    !config.entity.startsWith("sensor.")
+  )
+    return;
+  return {
+    device,
+    roles: {
+      rinse_aid: dishwasherRoles.rinse_aid,
+      powerdisk: dishwasherRoles.powerdisk,
+    },
+    overrides: config.supplies,
+  };
+}
+
 /** Device defaults are resolved transiently against the current HA registry.
  * Authored overrides remain authoritative and are never copied from inferred IDs. */
 export function resolveApplianceConfig(
   config: ApplianceConfig,
   hass?: HomeAssistant,
 ): ApplianceConfig {
-  if (!config.device) return config;
+  if (!config.device) {
+    const binding = legacySupplyBinding(config, hass);
+    if (!binding) return config;
+    const resolved = resolveDeviceRoles(hass, binding);
+    const supplies = { ...config.supplies };
+    for (const key of ["rinse_aid", "powerdisk"] as const) {
+      if (!Object.hasOwn(supplies, key) && resolved[key])
+        supplies[key] = resolved[key];
+    }
+    return Object.keys(supplies).length ? { ...config, supplies } : config;
+  }
   const binding = applianceBinding(config);
   const resolved = resolveDeviceRoles(hass, binding);
   const result: ApplianceConfig = { ...config };
@@ -194,16 +233,22 @@ export function resolveApplianceConfig(
   return result;
 }
 
-function describeApplianceConfig(
+export function describeApplianceConfig(
   config: Record<string, unknown>,
   hass?: HomeAssistant,
 ) {
-  if (
-    !config.device ||
-    !["washer", "dryer", "dishwasher"].includes(String(config.kind))
-  )
+  if (!["washer", "dryer", "dishwasher"].includes(String(config.kind)))
     return [];
   const c = config as unknown as ApplianceConfig;
+  if (!c.device) {
+    const binding = legacySupplyBinding(c, hass);
+    return binding
+      ? describeDeviceRoles(hass, binding, {
+          rinse_aid: "Rinse aid",
+          powerdisk: "PowerDisk",
+        })
+      : [];
+  }
   const descriptions = describeDeviceRoles(hass, applianceBinding(c), {
     entity: "Status",
     phase_entity: "Phase",
