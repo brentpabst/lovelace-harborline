@@ -150,3 +150,131 @@ export class HeadingStatusContent {
     });
   }
 }
+
+/** Keep native flex geometry while aligning only a status group's rendered text.
+ * Native cards can be much taller than the title, so making both items flex
+ * baseline participants would move the title to the top of that row. */
+export class PlainHeadingStatusAlignment {
+  #observer?: ResizeObserver;
+  #active = false;
+  #raf?: number;
+  #offset = 0;
+  readonly #media =
+    typeof matchMedia === "function"
+      ? matchMedia("(min-width:701px)")
+      : undefined;
+
+  readonly #frame: HTMLElement;
+  readonly #title: HTMLElement;
+  readonly #status: HTMLElement;
+  constructor(frame: HTMLElement, title: HTMLElement, status: HTMLElement) {
+    this.#frame = frame;
+    this.#title = title;
+    this.#status = status;
+  }
+
+  configure(enabled: boolean): void {
+    this.disconnect();
+    if (!enabled || !this.#frame.isConnected) return;
+    this.#active = true;
+    if (typeof ResizeObserver === "function") {
+      this.#observer = new ResizeObserver(this.#schedule);
+      for (const element of new Set([
+        this.#frame,
+        this.#title,
+        this.#status,
+        ...Array.from(this.#frame.children),
+      ]))
+        this.#observer.observe(element);
+    }
+    window.addEventListener("resize", this.#schedule);
+    this.#media?.addEventListener("change", this.#schedule);
+    document.fonts?.addEventListener("loadingdone", this.#schedule);
+    void document.fonts?.ready.then(this.#schedule);
+    this.#schedule();
+  }
+
+  disconnect(): void {
+    this.#active = false;
+    this.#observer?.disconnect();
+    this.#observer = undefined;
+    if (this.#raf !== undefined) cancelAnimationFrame(this.#raf);
+    this.#raf = undefined;
+    window.removeEventListener("resize", this.#schedule);
+    this.#media?.removeEventListener("change", this.#schedule);
+    document.fonts?.removeEventListener("loadingdone", this.#schedule);
+    this.#apply(0);
+  }
+
+  #schedule = (): void => {
+    if (!this.#active || this.#raf !== undefined) return;
+    this.#raf = requestAnimationFrame(() => {
+      this.#raf = undefined;
+      this.#measure();
+    });
+  };
+
+  #apply(offset: number): void {
+    if (Math.abs(offset) < 0.1) offset = 0;
+    if (Math.abs(offset - this.#offset) < 0.1) return;
+    this.#offset = offset;
+    if (offset)
+      this.#status.style.setProperty(
+        "--heading-status-baseline-shift",
+        offset + "px",
+      );
+    else this.#status.style.removeProperty("--heading-status-baseline-shift");
+  }
+
+  #measure(): void {
+    const caption = this.#status.querySelector(
+      ".page-heading-status-item > span:last-child",
+    );
+    if (
+      !this.#active ||
+      !this.#media?.matches ||
+      this.#frame.hasAttribute("data-heading-clock") ||
+      this.#status.hidden ||
+      !caption
+    )
+      return this.#apply(0);
+    const title = this.#title.parentElement?.getBoundingClientRect();
+    const shifted = this.#status.getBoundingClientRect();
+    const naturalTop = shifted.top - this.#offset;
+    const naturalBottom = shifted.bottom - this.#offset;
+    if (
+      !title?.height ||
+      !shifted.height ||
+      naturalTop >= title.bottom - 1 ||
+      naturalBottom <= title.top + 1
+    )
+      return this.#apply(0); // A wrapped status row must stay in its own line.
+
+    // Zero-size inline probes share the real browser font baseline. Prepending
+    // gets the first line of wrapped text; never compute an offset from font size.
+    const probe = (parent: Element) => {
+      const el = document.createElement("span");
+      el.setAttribute("aria-hidden", "true");
+      el.style.cssText =
+        "display:inline-block;inline-size:0;block-size:0;vertical-align:baseline;visibility:hidden";
+      parent.prepend(el);
+      return el;
+    };
+    const headingProbe = probe(this.#title);
+    const statusProbe = probe(caption);
+    let offset =
+      this.#offset +
+      headingProbe.getBoundingClientRect().top -
+      statusProbe.getBoundingClientRect().top;
+    headingProbe.remove();
+    statusProbe.remove();
+    // Do not translate content into another flex line when a status group is
+    // unusually tall or wraps. Preserve the original layout envelope.
+    if (
+      naturalTop + offset < Math.min(naturalTop, title.top) - 1 ||
+      naturalBottom + offset > Math.max(naturalBottom, title.bottom) + 1
+    )
+      offset = 0;
+    this.#apply(offset);
+  }
+}

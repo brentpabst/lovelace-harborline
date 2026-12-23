@@ -197,29 +197,13 @@
   color: var(--warning-color, var(--harborline-ui-warning, currentColor));
 }
 
-/* Optional baseline alignment affects only the plain title/status pair.
-   A flex item's first text baseline is established by its text, not its icon. */
+/* Move only the optional same-row status text, never the flex layout of
+   the heading and its native slots. The offset comes from real text baselines. */
 @media (min-width: 701px) {
-  .harborline-page-heading:not(
-      [data-heading-clock]
-    )[data-heading-status-baseline]:has(
-      > .page-heading-status-items:not([hidden])
-    )
-    > :is(.page-heading-text, .page-heading-status-items) {
-    align-self: baseline;
-  }
   .harborline-page-heading:not(
       [data-heading-clock]
     )[data-heading-status-baseline]
     > .page-heading-status-items {
-    align-items: baseline;
-  }
-  .harborline-page-heading:not(
-      [data-heading-clock]
-    )[data-heading-status-baseline]
-    > .page-heading-status-items
-    .page-heading-status-item
-    > span:last-child {
-    align-self: baseline;
+    translate: 0 var(--heading-status-baseline-shift, 0px);
   }
 }

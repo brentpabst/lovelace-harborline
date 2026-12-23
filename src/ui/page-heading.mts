@@ -21,7 +21,10 @@ import { attachSectionsSpacing } from "./assets.mjs";
 import { HeadingClockContent } from "./page-heading-clock.mjs";
 import type { HeadingClockConfig } from "./page-heading-clock.mjs";
 import { ChildCardHost } from "./child-card-host.mjs";
-import { HeadingStatusContent } from "./heading-status.mjs";
+import {
+  HeadingStatusContent,
+  PlainHeadingStatusAlignment,
+} from "./heading-status.mjs";
 import {
   ActivityDrawerLauncher,
   activityTimelineReady,
@@ -98,6 +101,11 @@ export class PageHeadingSurface extends HTMLElement {
   readonly #heading = document.createElement("h1");
   readonly #subtitle = document.createElement("p");
   readonly #status = new HeadingStatusContent();
+  readonly #statusAlignment = new PlainHeadingStatusAlignment(
+    this.#frame,
+    this.#heading,
+    this.#status.element,
+  );
   readonly #slots = {
     status: makeSlot("status"),
     actions: makeSlot("actions"),
@@ -165,6 +173,7 @@ export class PageHeadingSurface extends HTMLElement {
         unavailableLabels[name];
     }
     this.#syncAppearance();
+    this.#syncStatusAlignment();
     if (this.isConnected) this.#mountSlots();
   }
 
@@ -185,10 +194,12 @@ export class PageHeadingSurface extends HTMLElement {
     this.#detailsDrawer.connect();
     this.#clock?.connect();
     this.#syncSpacing();
+    this.#syncStatusAlignment();
     this.#mountSlots();
   }
 
   disconnectedCallback(): void {
+    this.#statusAlignment.disconnect();
     this.#detailsDrawer.disconnect();
     this.#clock?.disconnect();
     this.#generation++;
@@ -259,6 +270,15 @@ export class PageHeadingSurface extends HTMLElement {
     this.#slots.actions.target.replaceChildren();
     this.#activity = undefined;
     this.#syncSpacing();
+  }
+
+  #syncStatusAlignment(): void {
+    this.#statusAlignment.configure(
+      this.isConnected &&
+        !this.#clock &&
+        this.#frame.hasAttribute("data-heading-status-baseline") &&
+        !this.#status.element.hidden,
+    );
   }
 
   #syncSpacing(): void {

@@ -24,6 +24,7 @@ const fixture = `<!doctype html>
       this.config = config;
       const button = document.createElement("button");
       button.textContent = config.name || config.entity;
+      if(config.fixture_height)button.style.height=config.fixture_height+"px";
       button.addEventListener("click", () => {
         this.dataset.activated = "true";
         if (config.tap_action?.action === "navigate") {
@@ -88,8 +89,9 @@ const fixture = `<!doctype html>
       {entity:"binary_sensor.fixture_station",presentation:"binary", label:"Online", on_label:""},
       {entity:"sensor.fixture_battery",precision:0,suffix:"battery",icon:"mdi:battery"}
     ],slots:{status:{type:"tile",name:"Native status",entity:"sensor.fixture_temp"},actions:{type:"button",name:"Inspect"}}};
-    for(const [id,alignment,clock] of [["default",undefined,false],["center","center",false],["baseline","baseline",false],["clock-center","center",true],["clock-baseline","baseline",true]]){
-      const el=header({...config,status_alignment:alignment,...(clock?{clock:{greeting:false,eyebrow:"Weather station"}}:{})});
+    for(const [id,alignment,clock] of [["default",undefined,false],["center","center",false],["baseline","baseline",false],["clock-center","center",true],["clock-baseline","baseline",true],["tall-center","center",false],["tall-baseline","baseline",false],["no-slot-center","center",false],["no-slot-baseline","baseline",false]]){
+      const slots=id.startsWith("no-slot")?undefined:id.startsWith("tall")?{status:{...config.slots.status,fixture_height:170},actions:config.slots.actions}:config.slots;
+      const el=header({...config,slots,status_alignment:alignment,...(clock?{clock:{greeting:false,eyebrow:"Weather station"}}:{})});
       el.dataset.alignmentFixture=id;
       el.style.setProperty("--harborline-font-display","Georgia, serif");
       el.hass={config:{time_zone:"UTC"},states:{"binary_sensor.fixture_station":{state:"on",attributes:{}},"sensor.fixture_battery":{state:"57.0",attributes:{unit_of_measurement:"%"}}}};
@@ -291,13 +293,18 @@ try {
           "baseline",
           "clock-center",
           "clock-baseline",
+          "tall-center",
+          "tall-baseline",
+          "no-slot-center",
+          "no-slot-baseline",
         ]) {
           await byAlignment(id)
             .getByText("57% battery", { exact: true })
             .waitFor();
-          await byAlignment(id)
-            .getByRole("button", { name: "Inspect" })
-            .waitFor();
+          if (!id.startsWith("no-slot"))
+            await byAlignment(id)
+              .getByRole("button", { name: "Inspect" })
+              .waitFor();
         }
         for (const cardWidth of viewport.width > 700
           ? [340, Math.min(1065, viewport.width - 20)]
@@ -316,6 +323,56 @@ try {
               label: `${viewport.width}/${cardWidth} ${colorScheme}`,
             },
           );
+          for (const kind of ["tall", "no-slot"]) {
+            const comparison = await verifyHeaderStatusAlignment(
+              byAlignment(kind + "-center"),
+              byAlignment(kind + "-baseline"),
+              {
+                wide: cardWidth > 650,
+                label: `${viewport.width}/${cardWidth} ${colorScheme} ${kind}`,
+              },
+            );
+            console.log(
+              "PASS layout-preserving status alignment",
+              kind,
+              viewport.width,
+              cardWidth,
+              colorScheme,
+              JSON.stringify({
+                centerTitle: comparison.center.title,
+                alignedTitle: comparison.baseline.title,
+                centerBaselineOffset:
+                  comparison.center.titleBaseline -
+                  comparison.center.statusBaselines[0],
+                alignedBaselineOffset:
+                  comparison.baseline.titleBaseline -
+                  comparison.baseline.statusBaselines[0],
+                slots: comparison.baseline.slots,
+              }),
+            );
+          }
+          if (cardWidth > 650) {
+            for (const mode of ["tall-center", "tall-baseline"])
+              await byAlignment(mode)
+                .locator("hui-tile-card button")
+                .evaluate((button) => {
+                  (button as HTMLElement).style.height = "230px";
+                });
+            await verifyHeaderStatusAlignment(
+              byAlignment("tall-center"),
+              byAlignment("tall-baseline"),
+              {
+                wide: true,
+                label: `${viewport.width}/${cardWidth} ${colorScheme} dynamically resized native tile`,
+              },
+            );
+            for (const mode of ["tall-center", "tall-baseline"])
+              await byAlignment(mode)
+                .locator("hui-tile-card button")
+                .evaluate((button) => {
+                  (button as HTMLElement).style.height = "170px";
+                });
+          }
           assert.deepEqual(
             await statusBaselineGeometry(byAlignment("center")),
             geometries.center,

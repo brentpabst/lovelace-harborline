@@ -6,6 +6,12 @@ export async function statusBaselineGeometry(card: Locator) {
   await card.locator("header").waitFor({ state: "visible" });
   return card.evaluate(async (host) => {
     await document.fonts.ready;
+    // Native child layout and ResizeObserver measurements settle through paint.
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+    );
     const root = host.shadowRoot!;
     const frame = root.querySelector("header")!;
     const title = frame.querySelector("h1")!;
