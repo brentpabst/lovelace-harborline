@@ -58,8 +58,23 @@ export async function verifyNativePicker(page: Page, dashboardUrl: string) {
         },
         { theme, dark: colorScheme === "dark" },
       );
-      const registry = await page.evaluate(async () => {
-        await customElements.whenDefined("harborline-team-scoreboard");
+      // Suite resources load independent cards concurrently. A single earlier
+      // scoreboard definition is not a readiness signal for the whole catalog.
+      await page.waitForFunction(
+        (tags) => {
+          const registered =
+            (window as Window & { customCards?: { type: string }[] })
+              .customCards ?? [];
+          return tags.every(
+            (tag) =>
+              customElements.get(tag) &&
+              registered.some((entry) => entry.type === tag),
+          );
+        },
+        [...required],
+        { timeout: 30_000 },
+      );
+      const registry = await page.evaluate(() => {
         const host = window as typeof window & {
           customCards?: {
             type: string;

@@ -256,6 +256,11 @@ export async function captureWikiGallery(
               el.style.display = "block";
               el.style.maxWidth = values.maxWidth;
               el.style.marginInline = "auto";
+              // Native panel backgrounds use the HA profile theme, not the
+              // locally forced illustration palette. Transparent headers need
+              // the corresponding canvas color in their cropped capture.
+              if (el.localName === "harborline-header")
+                el.style.backgroundColor = "var(--primary-background-color)";
               for (const [name, value] of Object.entries(values.palette))
                 el.style.setProperty("--" + name, value);
             },
@@ -1131,6 +1136,42 @@ export async function captureWikiGallery(
             /^"Harborline Lato"/,
             "Date must use the loaded UI font",
           );
+        if (actualNativeScene === "wiki-native-heading") {
+          const contrast = await surface.evaluate((host) => {
+            const heading = host.shadowRoot!.querySelector("h1")!;
+            const luminance = (color: string): number => {
+              const channels = color.match(/[\d.]+/g);
+              if (!channels || channels.length < 3)
+                throw new Error(
+                  "Expected an opaque RGB capture color: " + color,
+                );
+              if (channels.length === 4 && Number(channels[3]) !== 1)
+                throw new Error("Expected opaque capture color: " + color);
+              const [r, g, b] = channels.slice(0, 3).map((channel) => {
+                const value = Number(channel) / 255;
+                return value <= 0.04045
+                  ? value / 12.92
+                  : ((value + 0.055) / 1.055) ** 2.4;
+              });
+              return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            };
+            const foreground = getComputedStyle(heading).color;
+            const background = getComputedStyle(host).backgroundColor;
+            const values = [luminance(foreground), luminance(background)].sort(
+              (a, b) => b - a,
+            );
+            return {
+              foreground,
+              background,
+              ratio: (values[0] + 0.05) / (values[1] + 0.05),
+            };
+          });
+          assert(
+            contrast.ratio >= 4.5,
+            "Native heading capture has insufficient contrast: " +
+              JSON.stringify(contrast),
+          );
+        }
         const png = await surface.screenshot({
           path: image,
           animations: "disabled",
