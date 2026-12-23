@@ -55,6 +55,14 @@ const fixture = `
 </script>`;
 const server = createServer(async (request, response) => {
   const path = request.url ?? "/";
+  if (path === "/logo.svg") {
+    response
+      .writeHead(200, { "Content-Type": "image/svg+xml" })
+      .end(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="7" fill="blue"/></svg>',
+      );
+    return;
+  }
   if (path.startsWith("/dist/")) {
     try {
       const file = path.slice(6);
@@ -250,6 +258,101 @@ try {
           };
         });
         await adaptive.getByText("Unavailable", { exact: true }).waitFor();
+        // A genuinely loaded image must fit next to its own short label.
+        const paired = await page.evaluate(() => {
+          const el = document.createElement(
+            "harborline-card",
+          ) as HTMLElement & {
+            setConfig: (config: object) => void;
+            hass: object;
+          };
+          el.style.width = "145px";
+          el.setConfig({
+            variant: "pill",
+            title: "Matchup",
+            pill_entity: "sensor.paired",
+            tap_action: { action: "navigate", navigation_path: "/fixture" },
+          });
+          el.hass = {
+            states: {
+              "sensor.paired": {
+                state: "A long full subtitle which is accessible",
+                attributes: {
+                  title: "OWL vs FOX",
+                  compact_subtitle: "Short status",
+                  logos: [
+                    { url: "/logo.svg", alt: "Owl Club" },
+                    { url: "/logo.svg", alt: "Fox Club" },
+                  ],
+                },
+              },
+            },
+          };
+          document.querySelector("main")!.append(el);
+          return true;
+        });
+        assert(paired);
+        const pairing = base.last();
+        await pairing.locator(".embedded-pill-logo").first().waitFor();
+        await pairing.locator(".embedded-pill-logo").last().waitFor();
+        await pairing
+          .locator(".embedded-pill-logo")
+          .last()
+          .evaluate(async (img) => {
+            await (img as HTMLImageElement).decode();
+          });
+        for (const allocation of [145, 156.5, 180]) {
+          await pairing.evaluate((el, width) => {
+            el.style.width = width + "px";
+          }, allocation);
+          const geometry = await pairing.evaluate((el) => {
+            const root = el.shadowRoot!;
+            const title = root.querySelector(".card-header__title")!;
+            const groups = Array.from(
+              title.querySelectorAll(".embedded-pill-logo-group"),
+            );
+            const chevron = root
+              .querySelector(".card-surface__trigger svg")!
+              .getBoundingClientRect();
+            const bounds = title.getBoundingClientRect();
+            return {
+              groups: groups.map((group) => ({
+                label: group.textContent,
+                visible:
+                  group.getBoundingClientRect().right <= bounds.right + 1,
+                image: !!group.querySelector("img"),
+              })),
+              offset: Math.abs(
+                chevron.top +
+                  chevron.height / 2 -
+                  (bounds.top + bounds.height / 2),
+              ),
+              subtitle: root.querySelector(".card-header__subtitle")
+                ?.textContent,
+              accessible: root
+                .querySelector("ha-card")
+                ?.getAttribute("aria-label"),
+              height: root.querySelector("ha-card")!.getBoundingClientRect()
+                .height,
+            };
+          });
+          assert.deepEqual(geometry.groups, [
+            { label: "OWL", visible: true, image: true },
+            { label: "FOX", visible: true, image: true },
+          ]);
+          assert(
+            geometry.offset <= 2,
+            "Chevron aligned to title: " + geometry.offset,
+          );
+          assert.equal(geometry.subtitle, "Short status");
+          assert(
+            geometry.accessible?.includes(
+              "A long full subtitle which is accessible",
+            ),
+          );
+          assert.equal(geometry.height, 64);
+        }
+        await pairing.evaluate((el) => el.remove());
         const pill = base.nth(3).locator("ha-card");
         assert.equal(
           await pill.getAttribute("data-harborline-surface"),

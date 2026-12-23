@@ -68,9 +68,9 @@ standalone archive. For the standalone archive, register only its stable
 
 A pill can read an ordinary Home Assistant template sensor or helper using
 `pill_entity`. Its state becomes the supporting text. Optional attributes
-`title`, `icon`, `tone` (neutral, success, warning, danger), `badge`, and
+`title`, `icon`, `compact_subtitle`, `tone` (neutral, success, warning, danger), `badge`, and
 `logos` (up to two objects with HTTPS/local `url` and an `alt` string)
-provide generic presentation; when the entity is missing or unavailable the
+provide generic presentation. Supply a short optional `compact_subtitle` from the native template when the full state will not fit; the full state remains in the accessible label and tooltip. Two logos follow title order for paired labels separated by a spaced `vs`, `@`, `·`, `/`, `–`, or `—`; optional `label` on each logo declares its corresponding exact label. Matching pairs replace the separate icon and place each image immediately before its label; failed images leave the matching text visible. When the entity is missing or unavailable the
 pill shows Unavailable. Templates run in Home Assistant, never in the browser.
 Use a configured title and icon as the static fallback.
 

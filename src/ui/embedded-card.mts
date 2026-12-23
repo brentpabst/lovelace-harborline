@@ -341,11 +341,12 @@ export class HarborlineCard extends HTMLElement {
     )
       ? attrs.tone
       : "neutral";
+    const compactSubtitle = cleanText(attrs.compact_subtitle);
     const badge = cleanText(attrs.badge);
     const logos = Array.isArray(attrs.logos)
       ? attrs.logos.slice(0, 2).flatMap((item: unknown) => {
           if (!item || typeof item !== "object") return [];
-          const { url, alt } = item as Record<string, unknown>;
+          const { url, alt, label } = item as Record<string, unknown>;
           if (
             typeof url !== "string" ||
             typeof alt !== "string" ||
@@ -354,12 +355,13 @@ export class HarborlineCard extends HTMLElement {
             url.includes("\\")
           )
             return [];
-          return [{ url, alt }];
+          return [{ url, alt, label: cleanText(label) }];
         })
       : [];
     const snapshot = JSON.stringify([
       title,
       subtitle,
+      compactSubtitle,
       icon,
       tone,
       badge,
@@ -369,20 +371,42 @@ export class HarborlineCard extends HTMLElement {
     this.#pillSnapshot = snapshot;
     const titleNode = this.#pillHeader.querySelector(".card-header__title");
     const titleTarget = titleNode?.querySelector("button") ?? titleNode;
+    const pair = title.match(/^(.+?)(\s+(?:vs\.?|@|·|\/|–|—)\s+)(.+)$/i);
+    const paired =
+      logos.length === 2 &&
+      pair &&
+      (!logos[0]!.label || logos[0]!.label === pair[1]) &&
+      (!logos[1]!.label || logos[1]!.label === pair[3]);
+    this.#pillHeader.toggleAttribute("data-pill-paired", Boolean(paired));
+    const makeLogo = (logo: (typeof logos)[number]) => {
+      const img = document.createElement("img");
+      img.className = "embedded-pill-logo";
+      img.src = logo.url;
+      img.alt = logo.alt;
+      img.referrerPolicy = "no-referrer";
+      img.addEventListener("error", () => img.remove(), { once: true });
+      return img;
+    };
     if (titleTarget) {
-      titleTarget.textContent = title;
-      for (const logo of logos) {
-        const img = document.createElement("img");
-        img.className = "embedded-pill-logo";
-        img.src = logo.url;
-        img.alt = logo.alt;
-        img.referrerPolicy = "no-referrer";
-        titleTarget.append(img);
+      titleTarget.textContent = "";
+      if (paired && pair) {
+        for (const [index, label] of [pair[1]!, pair[3]!].entries()) {
+          if (index) titleTarget.append(document.createTextNode(pair[2]!));
+          const group = document.createElement("span");
+          group.className = "embedded-pill-logo-group";
+          group.append(makeLogo(logos[index]!), document.createTextNode(label));
+          titleTarget.append(group);
+        }
+      } else {
+        titleTarget.textContent = title;
+        for (const logo of logos) titleTarget.append(makeLogo(logo));
       }
+      titleTarget.setAttribute("title", title);
     }
     const sub = this.#pillHeader.querySelector(".card-header__subtitle");
     if (sub) {
-      sub.textContent = subtitle;
+      sub.textContent = compactSubtitle || subtitle;
+      sub.setAttribute("title", [subtitle, badge].filter(Boolean).join(" · "));
       (sub as HTMLElement).dataset.pillTone = tone;
       if (badge) {
         const span = document.createElement("span");
@@ -394,7 +418,10 @@ export class HarborlineCard extends HTMLElement {
     this.#pillHeader
       .querySelector(".card-header__icon")
       ?.setAttribute("icon", icon);
-    this.#surface.setAttribute("aria-label", title);
+    this.#surface.setAttribute(
+      "aria-label",
+      [title, subtitle, badge].filter(Boolean).join(" · "),
+    );
   }
 
   #fallbackWide(): void {

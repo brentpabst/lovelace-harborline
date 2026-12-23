@@ -269,6 +269,12 @@ export async function checkNativeComposition(
   await game.and(page.locator(":focus")).waitFor();
   await capture("home-paired");
 
+  await page.route("**/local/fixture-pill-logo.svg", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="7" fill="blue"/></svg>',
+    }),
+  );
   await visit("fixture-home-generic");
   const generic = page.locator("harborline-card");
   assert.equal(await generic.count(), 4);
@@ -294,6 +300,27 @@ export async function checkNativeComposition(
       0,
     );
   }
+  const pairedTitle = generic.nth(2).locator(".card-header__title");
+  await pairedTitle
+    .locator(".embedded-pill-logo")
+    .last()
+    .evaluate(async (el) => {
+      await (el as HTMLImageElement).decode();
+    });
+  const pairedGeometry = await pairedTitle.evaluate((el) => {
+    const bounds = el.getBoundingClientRect();
+    return Array.from(el.querySelectorAll(".embedded-pill-logo-group")).map(
+      (group) => ({
+        label: group.textContent,
+        visible: group.getBoundingClientRect().right <= bounds.right + 1,
+        image: !!group.querySelector("img"),
+      }),
+    );
+  });
+  assert.deepEqual(pairedGeometry, [
+    { label: "OWL", visible: true, image: true },
+    { label: "FOX", visible: true, image: true },
+  ]);
   const genericGame = generic
     .nth(2)
     .getByRole("button", { name: "Open game details" });
