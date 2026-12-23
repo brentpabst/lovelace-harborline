@@ -102,11 +102,12 @@ export function registerWeatherAlert(
       this.toggleAttribute("data-alert-hidden", !show);
       if (!this.isConnected) return;
       if (!this.gridItem) {
-        for (const node of composedElements(this as unknown as HTMLElement)) {
+        const host = this as unknown as HTMLElement;
+        for (const node of composedElements(host)) {
           // Only the alert itself or its native hui-card host may own a
           // Sections placement. A stack, layout or custom container's host
           // belongs to the entire composition, not this nested alert.
-          if (node !== this && node.localName !== "hui-card") break;
+          if (node !== host && node.localName !== "hui-card") break;
           const wrapper = node.closest?.(".card");
           const root = wrapper?.getRootNode() as ShadowRoot;
           if (root?.host?.localName !== "hui-grid-section") continue;
