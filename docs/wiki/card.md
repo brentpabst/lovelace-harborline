@@ -16,7 +16,7 @@ A reusable standard, accent, or pill surface for native and supported installed 
 - Supported native child types include Picture Entity, Tile, Button, Markdown, Entities, Entity, History Graph, Statistic, Sensor and Gauge. Installed custom child cards are optional, including Calendar Card Pro for the accent calendar; Harborline children are rejected in the ordinary nested card slot to avoid recursion. Optional wide_card on a generic pill can mount a registered native/custom leaf without an extra surface. Configure a full presentation explicitly; generic wrapper/header recursion remains blocked. This does not install any dependency.
 - The default padded content inset is suitable for most controls. Full-bleed retains header padding but extends the child to the shell edges. For example, Mini Graph Card can be installed separately and configured with group: false. See the [embedded-card guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/embedded-card.md) for the full example. If a child cannot load, the shell preserves its header and shows unavailable_text.
 - Configure the optional drawer to show a nested Lovelace card. An optional compact trigger uses the drawer icon and shared theme controls. See the [configurable drawer guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/configurable-drawer.md).
-- Bind pill_entity to a native HA template/helper entity: its state is subtitle; optional title, icon, compact_subtitle, tone, badge and logos attributes are generic presentation. Two paired logos follow title-label order and may specify exact label; compact_subtitle retains full state access. wide_card mounts one full child above compact_max_width (default 280px), falling back to the pill if unavailable.
+- Bind pill_entity to a native HA template/helper entity: its state is subtitle; optional title, icon, compact_subtitle, tone, badge and logos attributes are generic presentation. Two paired logos follow title-label order and may specify exact label; the configured leading icon remains visible. compact_subtitle retains full state access. wide_card mounts one full child above compact_max_width (default 280px), falling back to the pill if unavailable.
 - Use details_entity for native more-info, or tap_action for native Assist, same-origin navigation, more-info, or none; show_chevron: false places the action on the title. Critical-action confirmations belong to the child. The editor accepts the nested YAML object, not the child’s own visual editor.
 
 ## Visual examples
@@ -34,6 +34,12 @@ Actual Harborline component renders in a disposable fictional Home Assistant usi
 ![Synthetic Assist pill light](images/card-assist-pill-light.png)
 
 ![Synthetic Assist pill dark](images/card-assist-pill-dark.png)
+
+### Paired-logo pill
+
+![Synthetic Paired-logo pill light](images/card-paired-logo-pill-light.png)
+
+![Synthetic Paired-logo pill dark](images/card-paired-logo-pill-dark.png)
 
 ### Accent calendar
 
@@ -88,6 +94,19 @@ tap_action:
   action: assist
   pipeline_id: preferred
   start_listening: false
+```
+
+### Paired-logo pill
+
+```yaml
+type: custom:harborline-card
+variant: pill
+title: Matchup
+icon: mdi:hockey-puck
+pill_entity: sensor.harborline_example_matchup_pill
+tap_action:
+  action: more-info
+  entity: sensor.harborline_example_matchup_pill
 ```
 
 ### Accent calendar
@@ -264,7 +283,7 @@ All fields below are derived from the native editor schema. Dot paths indicate n
 | `drawer.card`                | object                                            | Not set                       | Nested card configuration. Paste the configuration for one supported native or installed custom card.                                                                         |
 | `drawer.unavailable_text`    | string                                            | Not set                       | Message shown when the optional child cannot load.                                                                                                                            |
 
-### Assist pill
+### Assist pill / Paired-logo pill
 
 | YAML key                     | Type / accepted values                            | Editor default or requirement | What it does                                                                                                                                                                  |
 | ---------------------------- | ------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

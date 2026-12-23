@@ -300,6 +300,23 @@ export async function checkNativeComposition(
       0,
     );
   }
+  const pairedIcon = generic.nth(2).locator(".card-header__icon");
+  await pairedIcon.waitFor({ state: "visible" });
+  assert.equal(await pairedIcon.getAttribute("icon"), "mdi:hockey-puck");
+  assert(
+    await pairedIcon.evaluate((icon) => {
+      const bounds = icon.getBoundingClientRect();
+      const title = icon
+        .parentElement!.querySelector(".card-header__title")!
+        .getBoundingClientRect();
+      return (
+        bounds.width === 18 &&
+        bounds.height === 18 &&
+        bounds.right <= title.left
+      );
+    }),
+    "Generic paired pills keep the leading icon visible before the title",
+  );
   const pairedTitle = generic.nth(2).locator(".card-header__title");
   await pairedTitle
     .locator(".embedded-pill-logo")
