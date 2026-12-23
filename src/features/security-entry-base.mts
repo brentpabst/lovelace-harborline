@@ -445,28 +445,6 @@ class NavySecurityEntryPoints extends SecurityBase {
       windows: windows.sort(compare),
     };
   }
-  canControl(kind, id) {
-    if (
-      this.cfg?.read_only === true ||
-      !["lock", "close"].includes(kind) ||
-      !super.canControl(kind, id)
-    )
-      return false;
-    if (kind === "lock") {
-      // An explicitly paired open, unknown, or faulty contact is not a safe place to drive a bolt.
-      const pair = configured(this.cfg, "doors").filter(
-        (item) => item?.lock === id && valid(item.entity, "binary_sensor"),
-      );
-      if (
-        pair.some(
-          (item) =>
-            !contactState(this, item.entity).closed || health(this, item),
-        )
-      )
-        return false;
-    }
-    return !health(this, this.controlConfig(kind, id));
-  }
   get attentionTitle() {
     return this.cfg?.title || "Exterior entry points";
   }

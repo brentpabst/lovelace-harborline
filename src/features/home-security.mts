@@ -309,7 +309,7 @@ export function createHomeSecurityCard({
           button.disabled ||
           !(
             key === "security-alarm" ||
-            /^security-(?:lock:|close(?::|-submit$))/.test(key)
+            /^security-(?:lock|close)(?::.+$|-submit$)/.test(key)
           )
         )
           return;
@@ -630,6 +630,16 @@ export function createHomeSecurityCard({
         (item) => (typeof item === "string" ? item : item?.entity) === id,
       );
     }
+    controlHealthClear(item) {
+      if (item?.health == null) return true;
+      return (
+        Array.isArray(item.health) &&
+        item.health.every(
+          (sensor) =>
+            entityId(sensor, "binary_sensor") && this.state(sensor) === "off",
+        )
+      );
+    }
     canControl(kind, id) {
       const item = this.controlConfig(kind, id),
         e = this.entity(id);
@@ -649,36 +659,31 @@ export function createHomeSecurityCard({
         !raw.some((row) => explicitSecurityTarget(id, row, this.hass))
       )
         return false;
+      if (!this.controlHealthClear(item)) return false;
       if (kind === "lock") {
-        // Do not lose the explicit contact guard merely because its new device
-        // selection could not resolve or points at an old entity override.
+        // Use raw bindings so unresolved device overrides cannot drop a guard.
+        // A lock with no configured contact retains its explicit legacy control.
         const doors = (this.securityConfig ?? this.cfg)?.groups?.doors;
-        const devicePairs = (Array.isArray(doors) ? doors : []).filter(
-          (row) => row?.device && row.lock === id,
+        const pairs = (Array.isArray(doors) ? doors : []).filter(
+          (row) => row?.lock === id,
         );
-        return devicePairs.every(
-          (row) =>
-            entityId(row.entity, "binary_sensor") &&
-            explicitSecurityTarget(row.entity, row, this.hass) &&
-            this.state(row.entity) === "off" &&
-            (Array.isArray(row.health) ? row.health : []).every(
-              (sensor) =>
-                entityId(sensor, "binary_sensor") &&
-                this.state(sensor) === "off",
-            ),
+        if (pairs.length === 0) return true;
+        if (pairs.length !== 1) return false;
+        const row = pairs[0];
+        return (
+          entityId(row.entity, "binary_sensor") &&
+          explicitSecurityTarget(row.entity, row, this.hass) &&
+          this.state(row.entity) === "off" &&
+          this.controlHealthClear(row)
         );
       }
-      const health = (Array.isArray(item.health) ? item.health : []).filter(
-        (x) => entityId(x, "binary_sensor"),
-      );
       return (
         e.attributes?.device_class === "garage" &&
         Boolean(e.attributes.supported_features & coverClose) &&
         entityId(item.obstruction, "binary_sensor") &&
         (!item.device ||
           deviceForEntity(this.hass, item.obstruction) === item.device) &&
-        this.state(item.obstruction) === "off" &&
-        health.every((x) => this.state(x) === "off")
+        this.state(item.obstruction) === "off"
       );
     }
     async submitControl(kind) {

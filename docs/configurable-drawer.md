@@ -24,7 +24,7 @@ drawer:
 
 A link to this view ending in `#example-details` opens the same drawer. Set
 `trigger_label` for a visible button if you aren't using a native action.
-Omitting it creates no separate visible card or extra heading item. A
+The visible trigger uses the shared theme control styling and, when set, the same optional MDI `icon` as the drawer heading. Omitting the label creates no separate visible card or extra heading item. Closing before nested content finishes loading cancels that request and clears the matching URL fragment. A
 Harborline Card can also set `tap_action: { action: navigate, navigation_path:
 "#example-details" }` to make its normal header trigger open the drawer.
 

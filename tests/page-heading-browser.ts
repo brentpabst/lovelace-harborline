@@ -32,6 +32,7 @@ const fixture = `<!doctype html>
   class FixtureTile extends FixtureCard {}
   class FixtureButton extends FixtureCard {}
   class FixtureCustom extends FixtureCard {}
+  class FixtureMarkdown extends FixtureCard {}
   for (const [type, definition] of [
     ["hui-tile-card", FixtureTile],
     ["hui-button-card", FixtureButton],
@@ -86,6 +87,10 @@ const fixture = `<!doctype html>
         actions: { card: { type: "button", name: "Native action fallback" } },
       },
     });
+  }
+  if (location.pathname === "/delayed-drawer") {
+    header({ title: "Delayed heading", drawer: { id: "delayed", title: "Delayed details", trigger_label: "Read details", icon: "mdi:white-balance-sunny", card: { type: "markdown", name: "Delayed Markdown" } } });
+    window.finishMarkdown = () => customElements.define("hui-markdown-card", FixtureMarkdown);
   }
   if (location.pathname === "/configured-drawer") {
     header({
@@ -334,6 +339,43 @@ try {
       assert.equal(new URL(page.url()).hash, "#fictional-drawer");
       await page.keyboard.press("Escape");
       await page.waitForURL((url) => !url.hash);
+
+      await page.goto(`http://127.0.0.1:${address.port}/delayed-drawer`);
+      const delayedTrigger = page.getByRole("button", { name: "Read details" });
+      await delayedTrigger.waitFor();
+      assert.equal(
+        await delayedTrigger.locator("ha-icon").getAttribute("icon"),
+        "mdi:white-balance-sunny",
+      );
+      assert.equal(
+        await delayedTrigger.locator("ha-icon").getAttribute("aria-hidden"),
+        "true",
+      );
+      await delayedTrigger.click();
+      const delayed = page.getByRole("dialog", { name: "Delayed details" });
+      await delayed.waitFor({ state: "visible" });
+      assert.equal(await delayed.locator("hui-markdown-card").count(), 0);
+      await delayed
+        .getByRole("button", { name: "Close details" })
+        .evaluate(async (button) => {
+          (button as HTMLButtonElement).click();
+          // Reproduce HA/ResizeObserver synchronization and lazy-child resolution
+          // before the browser dispatches the queued native close event.
+          (window as unknown as { finishMarkdown(): void }).finishMarkdown();
+          for (let step = 0; step < 20; step++) await Promise.resolve();
+          window.dispatchEvent(new CustomEvent("location-changed"));
+        });
+      await page.waitForURL((url) => !url.hash);
+      await delayed.waitFor({ state: "hidden" });
+      assert(
+        await delayedTrigger.evaluate((button) => button.matches(":focus")),
+      );
+      assert.equal(await page.locator("hui-markdown-card").count(), 0);
+      await delayedTrigger.click();
+      await delayed.getByRole("button", { name: "Delayed Markdown" }).waitFor();
+      await delayed.getByRole("button", { name: "Close details" }).click();
+      await page.waitForURL((url) => !url.hash);
+      await delayed.waitFor({ state: "hidden" });
 
       assert.deepEqual(failed, []);
       await page.close();
