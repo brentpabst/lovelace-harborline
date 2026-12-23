@@ -84,6 +84,18 @@ export async function captureWikiGallery(
     '700 20px "Harborline Lato"',
     '900 20px "Harborline Lato"',
   ];
+  if (native)
+    assert.equal(
+      execFileSync(
+        "git",
+        ["status", "--porcelain", "--untracked-files=all", "--", "src"],
+        {
+          encoding: "utf8",
+        },
+      ).trim(),
+      "",
+      "Native Wiki captures require exact committed runtime source",
+    );
   const cardsRevision = execFileSync("git", ["rev-parse", "HEAD"], {
     encoding: "utf8",
   }).trim();

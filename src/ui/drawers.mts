@@ -289,7 +289,7 @@ export function preserveDrawerPosition(
 /* Reusable header for every Harborline detail drawer. */
 export const makeDrawerHeader = (
   header: Element,
-  icon: Node,
+  icon: Node | null,
   title: Node,
   label: Node,
   close: Node,
@@ -297,18 +297,27 @@ export const makeDrawerHeader = (
   const copy = document.createElement("div");
   copy.append(title, label);
   header.classList.add("sheet-head");
-  header.replaceChildren(icon, copy, close);
+  header.toggleAttribute("data-drawer-no-icon", !icon);
+  header.replaceChildren(...(icon ? [icon] : []), copy, close);
   return header;
 };
-const detailDrawerKinds: Record<string, readonly [string, string]> = {
+/** Only mount chrome for a requested or meaningful default HA icon. */
+export function optionalDrawerIcon(value: unknown): HTMLElement | null {
+  const name = typeof value === "string" ? value.trim() : "";
+  if (!/^[a-z][a-z0-9_-]*:[a-z0-9][a-z0-9_-]*$/i.test(name)) return null;
+  const icon = document.createElement("ha-icon");
+  icon.className = "sheet-device";
+  icon.setAttribute("icon", name);
+  icon.setAttribute("aria-hidden", "true");
+  return icon;
+}
+
+const detailDrawerKinds: Record<string, readonly [string | null, string]> = {
   "harborline-weather": ["mdi:weather-partly-cloudy", "Current conditions"],
   "harborline-weather-alerts": ["mdi:weather-lightning", "Weather alerts"],
   "harborline-security-summary": ["mdi:shield-home-outline", "Entry points"],
   "harborline-team-scoreboard": ["mdi:hockey-sticks", "Hockey"],
-  "harborline-security-timeline": [
-    "mdi:shield-search-outline",
-    "Security activity",
-  ],
+  "harborline-security-timeline": [null, "Security activity"],
 };
 export const decorateDetailDrawer = (dialog: HTMLDialogElement): void => {
   if (!dialog.classList.contains("harborline-detail-drawer")) return;
@@ -322,10 +331,7 @@ export const decorateDetailDrawer = (dialog: HTMLDialogElement): void => {
   const label = subtitle ?? document.createElement("p");
   label.classList.remove("micro");
   if (!subtitle) label.textContent = kind[1];
-  const icon = document.createElement("ha-icon");
-  icon.setAttribute("icon", kind[0]);
-  icon.setAttribute("aria-hidden", "true");
-  icon.className = "sheet-device";
+  const icon = optionalDrawerIcon(kind[0]);
   close.classList.add("close-sheet");
   close.setAttribute("aria-label", "Close details");
   top.classList.add("harborline-shared-drawer-head");

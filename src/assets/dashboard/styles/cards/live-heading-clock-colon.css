@@ -107,49 +107,51 @@ header[data-heading-clock] > h1 {
 
 /* Preserve the old solar layout; explicitly configured child controls get their own row. */
 @media (min-width: 701px) {
-  header[data-heading-clock]:has(
-      :is(.sun-times, .page-heading-slot, .page-heading-status-items):not(
-        [hidden]
+  @container (width > 650px) {
+    header[data-heading-clock]:has(
+        :is(.sun-times, .page-heading-slot, .page-heading-status-items):not(
+          [hidden]
+        )
+      ) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 24px;
+      align-content: start;
+      align-items: start;
+    }
+    header[data-heading-clock]:has(
+        :is(.sun-times, .page-heading-slot, .page-heading-status-items):not(
+          [hidden]
+        )
       )
-    ) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 24px;
-    align-content: start;
-    align-items: start;
-  }
-  header[data-heading-clock]:has(
-      :is(.sun-times, .page-heading-slot, .page-heading-status-items):not(
-        [hidden]
+      > :is(.eyebrow, h1, .page-heading-subtitle, blockquote) {
+      grid-column: 1;
+    }
+    header[data-heading-clock]:has(
+        :is(.sun-times, .page-heading-slot, .page-heading-status-items):not(
+          [hidden]
+        )
       )
-    )
-    > :is(.eyebrow, h1, .page-heading-subtitle, blockquote) {
-    grid-column: 1;
-  }
-  header[data-heading-clock]:has(
-      :is(.sun-times, .page-heading-slot, .page-heading-status-items):not(
-        [hidden]
+      > h1 {
+      max-inline-size: none;
+    }
+    header[data-heading-clock]:has(
+        :is(.sun-times, .page-heading-slot, .page-heading-status-items):not(
+          [hidden]
+        )
       )
-    )
-    > h1 {
-    max-inline-size: none;
-  }
-  header[data-heading-clock]:has(
-      :is(.sun-times, .page-heading-slot, .page-heading-status-items):not(
-        [hidden]
-      )
-    )
-    > .clock {
-    position: static;
-    grid-column: 2;
-    grid-row: 1 / span 3;
-  }
-  header[data-heading-clock]:has(.page-heading-subtitle:not([hidden]))
-    > .clock:not([hidden]) {
-    grid-row-end: span 4;
-  }
-  [data-heading-clock] .page-heading-slot:not([hidden]) {
-    grid-column: 1 / -1;
+      > .clock {
+      position: static;
+      grid-column: 2;
+      grid-row: 1 / span 3;
+    }
+    header[data-heading-clock]:has(.page-heading-subtitle:not([hidden]))
+      > .clock:not([hidden]) {
+      grid-row-end: span 4;
+    }
+    [data-heading-clock] .page-heading-slot:not([hidden]) {
+      grid-column: 1 / -1;
+    }
   }
 }
 [data-heading-clock] .sun-times {
@@ -180,12 +182,12 @@ header[data-heading-clock] > h1 {
   flex: none;
 }
 
-/* A sub-column heading must not reserve a desktop-width clock. */
+/* Rails reflow by their actual width, regardless of the desktop viewport. */
 :host {
   container-type: inline-size;
 }
 @media (min-width: 701px) {
-  @container (max-width: 340px) {
+  @container (width <= 650px) {
     header[data-heading-clock] {
       display: block;
       padding-inline: 14px;
@@ -204,6 +206,19 @@ header[data-heading-clock] > h1 {
     [data-heading-clock] .clock-row {
       justify-content: flex-start;
       font-size: clamp(28px, 9cqi, 48px);
+    }
+    [data-heading-clock] :is(.sun-times, .page-heading-status-items) {
+      justify-content: flex-start;
+    }
+  }
+}
+
+/* An unusually narrow mobile section keeps the existing hidden clock behavior. */
+@media (max-width: 700px) {
+  @container (width <= 340px) {
+    header[data-heading-clock] > h1 {
+      font-size: clamp(30px, 11cqi, 37px);
+      line-height: 1.08;
     }
   }
 }

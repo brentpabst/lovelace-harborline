@@ -47,8 +47,20 @@ export function calendarChild(cfg: Config, agenda = false): JsonObject {
     today_indicator: false,
     day_separator_width: "1px",
     day_separator_color: "var(--divider-color)",
-    weekday_font_size: "12px",
-    day_font_size: "12px",
+    // Embedded Home preview: the outer accent shell already has its own padding.
+    // CCP's documented spacing option accepts CSS lengths; in pinned v7.1.0
+    // -12px reduces its built-in 16px vertical padding to 4px. Keep the date
+    // column legible and spend that recovered space on the visible event rows.
+    weekday_font_size: agenda ? "12px" : "13px",
+    day_font_size: agenda ? "12px" : "16px",
+    ...(agenda
+      ? {}
+      : {
+          today_date_font_weight: "bold",
+          additional_card_spacing: "-12px",
+          event_spacing: "7px",
+          day_spacing: "8px",
+        }),
     month_font_size: "12px",
     event_font_size: "19px",
     show_time: cfg.show_time !== false,

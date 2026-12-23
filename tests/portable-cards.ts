@@ -423,6 +423,9 @@ try {
           const activity = {
             type: "custom:harborline-security-timeline",
             sources: [{ entity: contact, role: "door", label: contactLabel }],
+            ...(palette === "harborline"
+              ? { icon: "mdi:shield-check-outline" }
+              : {}),
           };
           const cards: [string, Record<string, unknown>][] = [
             [
@@ -441,6 +444,9 @@ try {
                   id: "fixture-calendar",
                   title: "Calendar",
                   trigger_label: "View calendar",
+                  ...(palette === "harborline"
+                    ? { icon: "mdi:calendar-blank-outline" }
+                    : {}),
                   unavailable_text: "Calendar Card Pro unavailable",
                   card: {
                     type: "custom:calendar-card-pro",
@@ -687,6 +693,45 @@ try {
         const closeBox = await close.boundingBox();
         if (closeBox && width > 700) {
           assert.equal(Math.round(closeBox.width), 44, label + " close target");
+        }
+        if (
+          surface === "Calendar / Home" ||
+          surface === "Activity / Security"
+        ) {
+          const chrome = await dialog.evaluate((el) => {
+            const head = el.querySelector(".harborline-shared-drawer-head")!;
+            const icon = head.querySelector(".sheet-device");
+            return {
+              icon: icon?.getAttribute("icon") ?? null,
+              width: icon?.getBoundingClientRect().width ?? 0,
+              titleInset:
+                head.querySelector("h2")!.getBoundingClientRect().left -
+                head.getBoundingClientRect().left,
+              close: head
+                .querySelector("button.close-sheet")!
+                .getBoundingClientRect().width,
+            };
+          });
+          const hasIcon = palette === "harborline";
+          assert.equal(
+            chrome.icon,
+            hasIcon
+              ? surface === "Calendar / Home"
+                ? "mdi:calendar-blank-outline"
+                : "mdi:shield-check-outline"
+              : null,
+            label + " exact configured drawer icon",
+          );
+          assert.equal(
+            Math.round(chrome.width),
+            hasIcon ? 44 : 0,
+            label + " actual icon chrome width",
+          );
+          assert(
+            hasIcon ? chrome.titleInset >= 55 : chrome.titleInset <= 1,
+            label + " title uses reclaimed inset when icon absent",
+          );
+          assert.equal(Math.round(chrome.close), 44, label + " close target");
         }
         assert(inline.overflow <= 2, `${label}: horizontal overflow`);
         assert(

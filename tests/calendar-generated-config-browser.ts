@@ -113,6 +113,41 @@ try {
           .getByText("Fictional reservation 1", { exact: true })
           .waitFor();
         assert.equal(await card.count(), 1);
+        // Visual contract for the pinned release's documented configuration.
+        // These selectors are test-only, never used to style the external card.
+        const sizing = await card.evaluate((element) => {
+          const root = element.shadowRoot!;
+          const surface = root.querySelector("ha-card")!;
+          const date = root.querySelector(".day")!;
+          const weekday = root.querySelector(".weekday")!;
+          const headline = element.getRootNode() as ShadowRoot;
+          const title = headline.querySelector(".embedded-card-headline")!;
+          const event = root.querySelector(".event-title")!;
+          const childBox = element.getBoundingClientRect();
+          const eventBox = event.getBoundingClientRect();
+          return {
+            paddingTop: getComputedStyle(surface).paddingTop,
+            paddingBottom: getComputedStyle(surface).paddingBottom,
+            dateSize: getComputedStyle(date).fontSize,
+            weekdaySize: getComputedStyle(weekday).fontSize,
+            gap: eventBox.top - title.getBoundingClientRect().bottom,
+            fits:
+              eventBox.left >= childBox.left &&
+              eventBox.right <= childBox.right + 1,
+          };
+        });
+        assert.equal(sizing.paddingTop, "4px");
+        assert.equal(sizing.paddingBottom, "4px");
+        assert.equal(sizing.dateSize, "16px");
+        assert.equal(sizing.weekdaySize, "13px");
+        assert(
+          sizing.gap <= 34,
+          "The embedded preview should not duplicate vertical padding",
+        );
+        assert(
+          sizing.fits,
+          "The event title fits within the child at each viewport",
+        );
         await card
           .getByText("Fictional reservation 3", { exact: true })
           .waitFor();
@@ -135,6 +170,18 @@ try {
           .getByText("Fictional reservation 1", { exact: true })
           .waitFor();
         assert.equal(await drawer.locator("calendar-card-pro").count(), 1);
+        const agendaSizing = await drawer
+          .locator("calendar-card-pro")
+          .evaluate((element) => {
+            const root = element.shadowRoot!;
+            return {
+              paddingTop: getComputedStyle(root.querySelector("ha-card")!)
+                .paddingTop,
+              dateSize: getComputedStyle(root.querySelector(".day")!).fontSize,
+            };
+          });
+        assert.equal(agendaSizing.paddingTop, "16px");
+        assert.equal(agendaSizing.dateSize, "12px");
         await drawer
           .locator("calendar-card-pro")
           .getByText("Fictional reservation 4", { exact: true })

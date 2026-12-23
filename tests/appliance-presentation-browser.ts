@@ -18,6 +18,7 @@ const fixtures = [
   ["washer", "running", "on", "washing", false],
   ["washer", "running", "on", "washing"], // Non-staged course
   ["washer", "running", "on", "washing"], // Long current course/settings
+  ["washer", "idle", "on", "-", false], // Remote-ready, cycle selection and start available
 ] as const;
 
 type Palette = Record<string, string>;
@@ -136,6 +137,11 @@ export async function checkAppliancePresentation(
             const end = "sensor.harborline_example_dishwasher_end";
             const elapsed = "sensor.harborline_example_dishwasher_elapsed";
             const water = "sensor.harborline_example_dishwasher_water";
+            const controls = {
+              course: "select.harborline_example_course",
+              start: "button.harborline_example_start",
+              pause: "button.harborline_example_pause",
+            };
             const card = document.createElement(tag) as LovelaceCard;
             card.setAttribute("data-appliance-fixture", String(index));
             card.setConfig({
@@ -150,6 +156,7 @@ export async function checkAppliancePresentation(
               end_entity: end,
               elapsed_entity: elapsed,
               water_entity: water,
+              controls,
               time_zone: "UTC",
             });
             let writeCalls = 0;
@@ -160,6 +167,7 @@ export async function checkAppliancePresentation(
                   last_changed: time(-4),
                   last_updated: time(0),
                   attributes: {
+                    remote_start: "on",
                     current_course:
                       mode === "delayed" || index === 10
                         ? "DelicatesLongWithoutSpacesInTheReportedProgramName"
@@ -193,6 +201,12 @@ export async function checkAppliancePresentation(
                   state: "20",
                   attributes: { unit_of_measurement: "min" },
                 },
+                [controls.course]: {
+                  state: "Normal",
+                  attributes: { options: ["Normal", "Delicates"] },
+                },
+                [controls.start]: { state: "unknown", attributes: {} },
+                [controls.pause]: { state: "unknown", attributes: {} },
                 [water]: {
                   state: "3.2",
                   attributes: { unit_of_measurement: "gal" },
@@ -428,7 +442,7 @@ export async function checkAppliancePresentation(
       }
       // The two style users must actually receive the same native progress contract.
       // Cycle details only: no controls or history buttons are invoked.
-      for (const index of [count % 3, 3 + (count % 5)]) {
+      for (const index of [count % 3, 3 + (count % 5), 11]) {
         const card = page.locator(`[data-appliance-fixture="${index}"]`);
         const trigger = card.locator(".card-surface__trigger");
         await trigger.click();
@@ -439,6 +453,16 @@ export async function checkAppliancePresentation(
             dialog.querySelector<HTMLProgressElement>("progress");
           const summary = dialog.querySelector(".sheet-summary")!;
           const body = dialog.querySelector<HTMLElement>(".sheet-layout")!;
+          const controls = dialog.querySelector(".sheet-controls")!;
+          const controlSection = controls.parentElement!;
+          const progressSection =
+            dialog.querySelector(".sheet-timeline")?.parentElement;
+          const controlAboveProgress = progressSection
+            ? Boolean(
+                controlSection.compareDocumentPosition(progressSection) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+              )
+            : null;
           return {
             width: progress?.getBoundingClientRect().width ?? 0,
             innerWidth:
@@ -451,8 +475,34 @@ export async function checkAppliancePresentation(
               (dd) => getComputedStyle(dd).marginInlineStart,
             ),
             noOverflow: body.scrollWidth <= body.clientWidth + 1,
+            controlAboveProgress,
+            action:
+              controls.querySelector(".sheet-action")?.textContent ?? null,
+            cycleOptions: controls.querySelector("select")?.options.length ?? 0,
+            note:
+              controls.querySelector(".sheet-unavailable")?.textContent ?? null,
+            controlsFit: controls.scrollWidth <= controls.clientWidth + 1,
           };
         });
+        if (
+          !proof.controlsFit ||
+          (index < 2 &&
+            (proof.action !== "Pause cycle" ||
+              proof.controlAboveProgress !== true)) ||
+          (index === 2 &&
+            (proof.action !== null ||
+              proof.note !== "Read-only in Home Assistant" ||
+              proof.controlAboveProgress !== false)) ||
+          (index === 11 &&
+            (proof.action !== "Start cycle" || proof.cycleOptions !== 2)) ||
+          (index === 3 && proof.action !== "Resume cycle") ||
+          (index === 4 &&
+            (proof.action !== null ||
+              proof.note !== "Controls locked during delayed start"))
+        )
+          failures.push(
+            `${profile} fixture ${index} controls ordering/safety: ${JSON.stringify(proof)}`,
+          );
         if (
           !proof.noOverflow ||
           proof.values.some((margin) => margin !== "0px") ||

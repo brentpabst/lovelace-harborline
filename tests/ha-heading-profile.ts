@@ -61,6 +61,22 @@ export const headerProfile = {
           forecast_type: "daily",
         },
       ]),
+      {
+        type: "panel",
+        path: "clock-width",
+        title: "Clock width",
+        cards: [
+          {
+            type: "custom:harborline-header",
+            title: "Clock fixture",
+            clock: { greeting: true, eyebrow: "Fictional overview" },
+            status_items: [
+              { entity: sensor, presentation: "value", label: "Temperature" },
+            ],
+            slots: { status: status("Native clock status") },
+          },
+        ],
+      },
       view("Native only", "native-only", [
         { type: "heading", heading: "No custom heading" },
       ]),

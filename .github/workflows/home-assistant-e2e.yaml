@@ -9,6 +9,9 @@ on:
       - examples/native-layout-comparison.yaml
       - tests/wiki-gallery.ts
       - scripts/wiki-catalog.ts
+      - scripts/wiki.ts
+      - scripts/wiki-provenance.ts
+      - docs/wiki/**
       - tests/ha-disposable.ts
       - tests/browser.ts
       - tests/ha-fixtures.ts
@@ -16,11 +19,8 @@ on:
       - dashboards/**
       - scripts/make-demo.ts
       - scripts/package-release.ts
-      - src/styles/**
-      - src/assets/dashboard/styles/**
+      - src/**
       - tests/ha-*-editor*.ts
-      - src/features/**
-      - src/ui/**
   push:
     branches:
       - feat/3-disposable-ha-e2e
@@ -62,7 +62,7 @@ jobs:
           HARBORLINE_NATIVE_LAYOUT: "1"
           HARBORLINE_VERIFY_THEME: "1"
           HARBORLINE_WIKI_THEME_ROOT: .local/proof-theme
-          HARBORLINE_WIKI_ARTIFACTS: ${{ (startsWith(github.head_ref, 'docs/') || github.head_ref == 'feat/151-canonical-cards') && '.local/wiki-native-artifacts/images' || '' }}
+          HARBORLINE_WIKI_ARTIFACTS: .local/wiki-native-artifacts/images
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

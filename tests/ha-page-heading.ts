@@ -1,8 +1,9 @@
 /** Disposable HA's real Lovelace factory and no optional custom resources. */
 import assert from "node:assert/strict";
-import { realpath } from "node:fs/promises";
+import { mkdir, realpath } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { chromium } from "playwright";
+import { verifyClockContainer } from "./header-container-proof.ts";
 
 const origin = new URL(process.env.HARBORLINE_TEST_ORIGIN ?? "");
 assert.equal(origin.hostname, "127.0.0.1");
@@ -83,6 +84,44 @@ try {
         Boolean(customElements.get("mushroom-entity-card")),
       );
     }
+
+    // Exercise the rendered native Lovelace host at different actual widths, not just viewport widths.
+    await page.goto(new URL(`/${dashboard}/clock-width`, origin).href);
+    const clockCard = page.locator("harborline-header");
+    await clockCard.locator("header").waitFor({ state: "visible" });
+    await clockCard.getByText("Native clock status", { exact: true }).waitFor();
+    for (const mode of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: mode });
+      for (const cardWidth of width > 700
+        ? [320, 340, 360, 1065]
+        : [320, 390]) {
+        await clockCard.evaluate((el, cardWidth) => {
+          (el as HTMLElement).style.inlineSize = cardWidth + "px";
+          (el as HTMLElement).style.maxInlineSize = "100%";
+        }, cardWidth);
+        await verifyClockContainer(clockCard, {
+          rail: cardWidth <= 390,
+          clockVisible: width > 700,
+          label: `native ${width}/${cardWidth} ${mode}`,
+        });
+        const proofRoot = resolve(".local/render-proof");
+        await mkdir(proofRoot, { recursive: true });
+        if (cardWidth === 340 || cardWidth === 1065 || cardWidth === 320)
+          await clockCard.screenshot({
+            path: resolve(
+              proofRoot,
+              `native-clock-container-${width}-${cardWidth}-${mode}.png`,
+            ),
+            animations: "disabled",
+          });
+      }
+    }
+    await page.emulateMedia({ colorScheme });
+    await page.goto(new URL(`/${dashboard}/native-only`, origin).href);
+    await page
+      .locator("hui-heading-card")
+      .getByText("No custom heading", { exact: true })
+      .waitFor();
 
     for (const [view, name] of [
       ["north-room", "North Room"],

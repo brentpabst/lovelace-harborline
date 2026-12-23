@@ -1,11 +1,12 @@
 /** Clock parity through the default resource and standalone artifact. Fictional inputs only. */
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
 import { unzipSync } from "fflate";
 import { chromium } from "playwright";
 import type { Locator, Page, Route } from "playwright";
+import { verifyClockContainer } from "./header-container-proof.ts";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 
 const archive = unzipSync(
@@ -68,10 +69,10 @@ const server = createServer(async (request, response) => {
     .writeHead(200, { "Content-Type": "text/html" })
     .end(
       '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">' +
-        "<style>body{margin:0;font-family:system-ui;--ha-font-family-body:system-ui,sans-serif;" +
+        "<style>body{margin:0;background:#fffdfa;font-family:system-ui;--ha-font-family-body:system-ui,sans-serif;" +
         "--primary-text-color:#181818;--secondary-text-color:#444444;--primary-color:#20436a;--divider-color:#dddddd;" +
         token +
-        "}@media(prefers-color-scheme:dark){body{--primary-text-color:#eee;--secondary-text-color:#bbb;--primary-color:#9bc4f0;--divider-color:#555}}</style>" +
+        "}@media(prefers-color-scheme:dark){body{background:#1b283a;--primary-text-color:#eee;--secondary-text-color:#bbb;--primary-color:#9bc4f0;--divider-color:#555}}</style>" +
         '<main></main><script type="module" src="/' +
         mode +
         "/files/" +
@@ -345,6 +346,65 @@ try {
           : "standalone and suite parity",
       );
     }
+
+    for (const mode of ["heading", "suite"])
+      for (const colorScheme of ["light", "dark"] as const)
+        for (const [viewportWidth, cardWidth] of [
+          [1366, 320],
+          [1366, 340],
+          [1366, 360],
+          [1366, 1065],
+          [390, 320],
+          [390, 390],
+        ] as const)
+          for (const solar of [false, true]) {
+            const page = await browser.newPage({
+              viewport: { width: viewportWidth, height: 900 },
+              colorScheme,
+            });
+            const errors: string[] = [];
+            page.on("pageerror", (e) => errors.push(e.message));
+            await page.clock.setFixedTime(now);
+            await page.goto(origin + "/" + mode + "/rails?tokens=harborline");
+            const card = await mount(page, canonical);
+            await card.evaluate(
+              (element, { cardWidth, solar, fixture, options }) => {
+                const card = element as LovelaceCard;
+                (element as HTMLElement).style.width = cardWidth + "px";
+                card.setConfig({
+                  title: "Home fallback",
+                  clock: solar
+                    ? options
+                    : { greeting: true, eyebrow: "Fictional overview" },
+                });
+                card.hass = { ...fixture, user: { name: "Example" } };
+              },
+              { cardWidth, solar, fixture, options },
+            );
+            await verifyClockContainer(card, {
+              rail: cardWidth <= 390,
+              clockVisible: viewportWidth > 700,
+              label: `${mode} ${colorScheme} ${viewportWidth}/${cardWidth} solar=${solar}`,
+            });
+            const proofRoot = process.env.HARBORLINE_VISUAL_ARTIFACTS;
+            if (
+              proofRoot &&
+              mode === "heading" &&
+              solar &&
+              (cardWidth === 340 || cardWidth === 1065)
+            ) {
+              await mkdir(proofRoot, { recursive: true });
+              await card.screenshot({
+                path: resolve(
+                  proofRoot,
+                  `heading-container-${viewportWidth}-${cardWidth}-${colorScheme}.png`,
+                ),
+                animations: "disabled",
+              });
+            }
+            assert.deepEqual(errors, []);
+            await page.close();
+          }
 
     // A slow stylesheet must not expose the masthead before readiness and cannot hide it forever.
     const phone = await browser.newPage({

@@ -1,7 +1,7 @@
 /** Generate wiki-ready pages from the actual public card/editor registry. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { assertWikiRuntimeTree } from "./wiki-provenance.ts";
 import {
   mkdir,
   readFile,
@@ -614,14 +614,7 @@ if (values.check || values.stage) {
   assert.match(manifest.themeRevision, /^[a-f0-9]{40,64}$/);
   assert.match(manifest.cardsRevision, /^[a-f0-9]{40,64}$/);
   assert.match(manifest.runtimeTree, /^[a-f0-9]{40,64}$/);
-  if (values.stage)
-    assert.equal(
-      execFileSync("git", ["rev-parse", "HEAD:src"], {
-        encoding: "utf8",
-      }).trim(),
-      manifest.runtimeTree,
-      "Re-capture the current card runtime before publishing the Wiki",
-    );
+  assertWikiRuntimeTree(manifest.runtimeTree);
   assert.equal(
     manifest.captureEnvironment,
     "disposable-home-assistant",

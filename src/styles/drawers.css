@@ -230,6 +230,13 @@ dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]:has(
     .harborline-appliance-sheet,
     dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]
   )
+  .sheet-head[data-drawer-no-icon] {
+  grid-template-columns: minmax(0, 1fr) 44px;
+}
+:is(
+    .harborline-appliance-sheet,
+    dialog.harborline-detail-drawer[data-harborline-shared-drawer][open]
+  )
   .sheet-head
   h2 {
   font-size: var(--sheet-heading-size);

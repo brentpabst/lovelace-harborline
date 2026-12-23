@@ -352,6 +352,16 @@ try {
             .getBoundingClientRect();
           return {
             top: rect.top,
+            icon: el
+              .querySelector(".harborline-shared-drawer-head .sheet-device")
+              ?.getAttribute("icon"),
+            iconWidth: el
+              .querySelector(".harborline-shared-drawer-head .sheet-device")
+              ?.getBoundingClientRect().width,
+            titleInset:
+              el
+                .querySelector(".harborline-shared-drawer-head h2")!
+                .getBoundingClientRect().left - head.left,
             gap: body.top - head.bottom,
             expectedGap: parseFloat(getComputedStyle(el).rowGap),
             bottom: innerHeight - body.bottom,
@@ -361,6 +371,12 @@ try {
             close: close.height,
           };
         });
+        assert.equal(geometry.icon, "mdi:white-balance-sunny");
+        assert.equal(Math.round(geometry.iconWidth ?? 0), 44);
+        assert(
+          geometry.titleInset >= 55,
+          "Configured icon retains title alignment",
+        );
         assert(
           Math.abs(geometry.gap - geometry.expectedGap) <= 1,
           "Managed drawer uses one shared gap",

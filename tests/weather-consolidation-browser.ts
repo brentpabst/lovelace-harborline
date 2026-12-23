@@ -130,11 +130,13 @@ export async function checkWeatherConsolidation(
           const text = root.querySelector(".wx-outlook strong");
           return {
             outlook: Boolean(label?.textContent?.includes("What Changes Next")),
-            inline: Boolean(
+            stacked: Boolean(
               label &&
               text &&
-              getComputedStyle(label).display === "inline" &&
-              getComputedStyle(text).display === "inline",
+              getComputedStyle(label).display === "block" &&
+              getComputedStyle(text).display === "block" &&
+              label.getBoundingClientRect().bottom <=
+                text.getBoundingClientRect().top + 1,
             ),
             attributes: Boolean(root.querySelector(".wx-condition-data")),
             rain: Boolean(
@@ -151,7 +153,7 @@ export async function checkWeatherConsolidation(
           row,
           {
             outlook: Boolean(i & 1),
-            inline: Boolean(i & 1),
+            stacked: Boolean(i & 1),
             attributes: Boolean(i & 2),
             rain: Boolean(i & 4),
             conditionCount: 1,
@@ -204,6 +206,284 @@ export async function checkWeatherConsolidation(
       assert.deepEqual(errors, []);
     } finally {
       await page.close();
+    }
+  }
+}
+
+/** Real card allocations: a desktop strip fits all slots; narrow phones can scroll. */
+export async function checkWeatherParityLayout(
+  browser: Browser,
+  url: URL,
+  artifactDirectory?: string,
+) {
+  for (const colorScheme of ["light", "dark"] as const) {
+    for (const viewport of [1366, 390, 320]) {
+      const page = await browser.newPage({
+        viewport: { width: viewport, height: 900 },
+        colorScheme,
+        hasTouch: viewport < 400,
+      });
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      page.on("response", (response) => {
+        if (response.status() >= 400) errors.push(response.url());
+      });
+      await page.route("**/*", (route) =>
+        new URL(route.request().url()).origin === url.origin
+          ? route.continue()
+          : route.abort(),
+      );
+      try {
+        await page.goto(url.href);
+        await page.waitForFunction(
+          () =>
+            customElements.get("harborline-weather") &&
+            customElements.get("harborline-weather-forecast"),
+        );
+        await page.evaluate(
+          ({ viewport, dark }) => {
+            const host = document.querySelector("main")!;
+            Object.assign(host.style, {
+              display: "grid",
+              gap: "12px",
+              justifyItems: "start",
+            });
+            document.body.style.margin = "0";
+            const weather = "weather.harborline_example_conditions";
+            const summary = "sensor.harborline_example_outlook";
+            const day = new Date().toISOString().slice(0, 10);
+            const daily = Array.from({ length: 7 }, (_, i) => ({
+              datetime: new Date(
+                Date.parse(day + "T12:00:00Z") + i * 86400000,
+              ).toISOString(),
+              condition: "sunny",
+              temperature: 54 + i,
+              templow: 35 + i,
+              precipitation_probability: 10 * i,
+            }));
+            const hour = Math.ceil(Date.now() / 3600000) * 3600000;
+            const hourly = Array.from({ length: 24 }, (_, i) => ({
+              datetime: new Date(hour + i * 3600000).toISOString(),
+              condition: "partlycloudy",
+              temperature: 45 + i,
+              precipitation_probability: (i * 10) % 100,
+            }));
+            const hass = {
+              states: {
+                [weather]: {
+                  state: "sunny",
+                  attributes: {
+                    temperature: 43.21,
+                    apparent_temperature: 43.24,
+                    temperature_unit: "°F",
+                    wind_speed: 9.4,
+                    wind_speed_unit: "mph",
+                    wind_bearing: 270,
+                  },
+                },
+                [summary]: {
+                  state: "Clear this afternoon",
+                  attributes: {
+                    updated_at: new Date().toISOString(),
+                    forecast_entity: weather,
+                    source: "ai_task",
+                    long_outlook:
+                      "Clear this afternoon, with a steady breeze. Tomorrow will be a little cooler.",
+                  },
+                },
+                "sun.sun": { state: "above_horizon", attributes: {} },
+              },
+              themes: { darkMode: dark },
+              config: { time_zone: "UTC", unit_system: { temperature: "°F" } },
+              callApi: async (
+                _method: string,
+                _path: string,
+                data: { type: string },
+              ) => ({
+                service_response: {
+                  [weather]: {
+                    forecast: data.type === "daily" ? daily : hourly,
+                  },
+                },
+              }),
+              callWS: async () => ({}),
+              callService: async () => {
+                throw Error("Read-only parity fixture");
+              },
+            } as unknown as HomeAssistant;
+            const mount = (
+              id: string,
+              tag: string,
+              width: number,
+              flags: object,
+            ) => {
+              const card = document.createElement(tag) as LovelaceCard;
+              card.id = id;
+              card.style.width = width + "px";
+              card.setConfig({
+                entity: weather,
+                summary_entity: summary,
+                ambient_motion: false,
+                ...flags,
+              });
+              card.hass = hass;
+              host.append(card);
+            };
+            for (const width of viewport === 1366
+              ? [284, 344, 464]
+              : [viewport]) {
+              mount("weather-" + width, "harborline-weather", width, {});
+            }
+            mount(
+              "weather-no-range",
+              "harborline-weather",
+              viewport === 1366 ? 284 : viewport,
+              { hide_forecast: true },
+            );
+            mount(
+              "hourly",
+              "harborline-weather-forecast",
+              viewport === 1366 ? 464 : viewport,
+              { period: "hourly" },
+            );
+            mount(
+              "daily",
+              "harborline-weather-forecast",
+              viewport === 1366 ? 585 : viewport,
+              { period: "daily" },
+            );
+          },
+          { viewport, dark: colorScheme === "dark" },
+        );
+        await page.locator("#hourly li").nth(11).waitFor();
+        await page.locator("#daily li").nth(6).waitFor();
+        await page.waitForFunction(() =>
+          [
+            ...document.querySelectorAll(
+              "harborline-weather,harborline-weather-forecast",
+            ),
+          ].every((card) =>
+            [
+              ...(card.shadowRoot?.querySelectorAll<HTMLLinkElement>("link") ??
+                []),
+            ].every((link) => Boolean(link.sheet)),
+          ),
+        );
+        const layout = await page.evaluate(() => {
+          const weather = [
+            ...document.querySelectorAll("harborline-weather"),
+          ].map((card) => {
+            const root = card.shadowRoot!;
+            const range = root.querySelector(".wx-condition-range"),
+              wind = root.querySelector(".wx-condition-wind")!;
+            const group = range?.parentElement;
+            const text = wind.getBoundingClientRect();
+            const shell = root.querySelector("ha-card")!;
+            return {
+              id: card.id,
+              range: Boolean(range),
+              grouping: Boolean(
+                group?.classList.contains("wx-condition-summary") &&
+                group.contains(wind),
+              ),
+              windMetric: Boolean(wind.closest(".wx-condition-data")),
+              windCount: root.querySelectorAll(".wx-condition-wind").length,
+              bounds:
+                text.right <= shell.getBoundingClientRect().right &&
+                wind.scrollWidth <= wind.clientWidth + 1,
+              feelsLike: root.textContent?.includes("Feels like"),
+            };
+          });
+          const forecasts = ["hourly", "daily"].map((id) => {
+            const card = document.getElementById(id)!;
+            const list = card.shadowRoot!.querySelector("ul.wx-forecast")!;
+            const bounds = list.getBoundingClientRect();
+            const rows = [...list.querySelectorAll("li")];
+            return {
+              id,
+              count: rows.length,
+              overflow: list.scrollWidth > list.clientWidth + 1,
+              visible: rows.filter(
+                (row) =>
+                  row.getBoundingClientRect().left >= bounds.left - 1 &&
+                  row.getBoundingClientRect().right <= bounds.right + 1,
+              ).length,
+              fits: rows.every((row) => row.scrollWidth <= row.clientWidth + 1),
+              scrollable: ["auto", "scroll"].includes(
+                getComputedStyle(list).overflowX,
+              ),
+              labeled: rows.every((row) =>
+                Boolean(row.querySelector("[aria-label]")),
+              ),
+            };
+          });
+          return {
+            weather,
+            forecasts,
+            pageOverflow: document.documentElement.scrollWidth > innerWidth + 1,
+          };
+        });
+        for (const row of layout.weather) {
+          assert.equal(
+            row.windCount,
+            1,
+            colorScheme + " " + viewport + " " + row.id,
+          );
+          assert.equal(
+            row.feelsLike,
+            false,
+            "Identical displayed apparent values must be hidden",
+          );
+          assert(row.bounds, "Wind must not clip");
+          if (row.id === "weather-no-range")
+            assert(
+              row.windMetric,
+              "No range: wind moves into the metric group",
+            );
+          else
+            assert(
+              row.range && row.grouping,
+              "High/low and wind belong to one metric row",
+            );
+        }
+        for (const forecast of layout.forecasts) {
+          assert.equal(forecast.count, forecast.id === "hourly" ? 12 : 7);
+          assert(
+            forecast.fits,
+            "No forecast cell clips: " + JSON.stringify(forecast),
+          );
+          assert(forecast.labeled);
+          if (viewport === 1366) {
+            assert.equal(
+              forecast.visible,
+              forecast.count,
+              "Desktop strip must fit: " + JSON.stringify(forecast),
+            );
+            assert.equal(forecast.overflow, false);
+          } else {
+            assert(forecast.scrollable);
+            assert(
+              forecast.overflow && forecast.visible < forecast.count,
+              "Phone forecasts remain scrollable",
+            );
+          }
+        }
+        assert.equal(layout.pageOverflow, false);
+        assert.deepEqual(errors, []);
+        if (artifactDirectory)
+          await page.screenshot({
+            path:
+              artifactDirectory +
+              "/weather-parity-" +
+              viewport +
+              "-" +
+              colorScheme +
+              ".png",
+            fullPage: true,
+          });
+      } finally {
+        await page.close();
+      }
     }
   }
 }

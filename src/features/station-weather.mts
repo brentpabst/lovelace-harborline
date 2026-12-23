@@ -1066,6 +1066,7 @@ export function registerStationCards(
       const tempUnit = w.temp.unit;
       const temperature =
         offline || w.temp.value === null ? "—" : this.format(w.temp.value);
+      const showApparent = this.hasDistinctApparentTemperature(w);
       const realized =
         this.state(this.binaryId("is_raining")) === "on"
           ? "Raining"
@@ -1087,7 +1088,7 @@ export function registerStationCards(
           .join(" ");
       const outlook =
         !dialog && this.cfg.show_outlook !== false && extended
-          ? '<aside class="wx-outlook wx-extended" aria-label="What Changes Next"><div><span class="eyebrow">What Changes Next:</span> <strong>' +
+          ? '<aside class="wx-outlook wx-extended" aria-label="What Changes Next"><div><span class="eyebrow">What Changes Next</span><strong>' +
             html(extended) +
             "</strong></div></aside>"
           : "";
@@ -1112,6 +1113,27 @@ export function registerStationCards(
       ]
         .filter(Boolean)
         .join(" · ");
+      const hasAttributes = this.cfg.show_attributes !== false;
+      // Move, never duplicate, wind into the metric grid when no forecast range is available.
+      const windInMetrics = !extrema && hasAttributes;
+      const windMarkup =
+        '<p class="wx-condition-wind" aria-label="' +
+        html(calm ? "Wind: calm" : "Wind " + wind) +
+        '">' +
+        (windInMetrics
+          ? "<span>Wind</span><strong>" + html(wind) + "</strong>"
+          : html("Wind · " + wind)) +
+        "</p>";
+      const summary = windInMetrics
+        ? ""
+        : '<div class="wx-condition-summary">' +
+          (extrema
+            ? '<p class="wx-condition-range" aria-label="Forecast high and low">' +
+              html(extrema) +
+              "</p>"
+            : "") +
+          windMarkup +
+          "</div>";
       const title = this.cfg.title ?? "Current Weather";
       const header = this.cardHeader({
         title: this.cfg.show_heading === false && !dialog ? null : title,
@@ -1154,7 +1176,7 @@ export function registerStationCards(
                 ? "Station offline"
                 : "Station status unavailable") +
               "</p>"
-            : w.apparent.value === null
+            : !showApparent
               ? ""
               : '<p class="micro">' +
                 html(
@@ -1166,16 +1188,6 @@ export function registerStationCards(
           (this.cfg.show_rain_indicator === true && realized && !offline
             ? '<p class="wx-chip">' + html(realized) + "</p>"
             : "") +
-          (extrema
-            ? '<p class="wx-condition-range" aria-label="Forecast high and low">' +
-              html(extrema) +
-              "</p>"
-            : "") +
-          '<p class="wx-condition-wind" aria-label="' +
-          html(calm ? "Wind: calm" : "Wind " + wind) +
-          '">' +
-          html("Wind · " + wind) +
-          "</p>" +
           (w.todayRain.value >= 0.005
             ? '<p class="micro">' +
               html(
@@ -1201,8 +1213,13 @@ export function registerStationCards(
           (ambient
             ? '<div class="wx-hero-visual">' + ambient.backdrop + "</div>"
             : "") +
-          (this.cfg.show_attributes !== false
-            ? '<div class="wx-condition-data">' +
+          '<div class="wx-condition-readings">' +
+          summary +
+          (hasAttributes
+            ? '<div class="wx-condition-data' +
+              (windInMetrics ? " wx-condition-data-with-wind" : "") +
+              '">' +
+              (windInMetrics ? windMarkup : "") +
               decorate(
                 "Humidity",
                 offline ? "—" : measure(this, "humidity", 0),
@@ -1227,7 +1244,7 @@ export function registerStationCards(
               ) +
               "</div>"
             : "") +
-          "</div>" +
+          "</div></div>" +
           outlook,
       );
     }
@@ -1333,7 +1350,7 @@ export function registerStationCards(
             header +
             weatherIcon(f.condition) +
             chance +
-            '<span aria-label="' +
+            '<span class="wx-forecast-values" aria-label="' +
             html(
               daily
                 ? "Low " +

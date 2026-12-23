@@ -5,11 +5,14 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
+import { parse } from "yaml";
+import { assertWikiRuntimeTree } from "../scripts/wiki-provenance.ts";
 
 test("Wiki sync updates managed files, preserves other pages, and is idempotent", () => {
   const root = mkdtempSync(join(tmpdir(), "harborline-wiki-test-"));
@@ -63,4 +66,140 @@ test("Wiki sync updates managed files, preserves other pages, and is idempotent"
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("Wiki check and stage provenance targets the checked-out commit's src tree, not worktree or PR branch", () => {
+  const root = mkdtempSync(join(tmpdir(), "harborline-wiki-tree-"));
+  const git = (...args: string[]) =>
+    execFileSync("git", ["-C", root, ...args], { encoding: "utf8" }).trim();
+  const commit = () =>
+    git(
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=fixture@example.invalid",
+      "commit",
+      "-qm",
+      "fixture",
+    );
+  try {
+    git("init", "-q", "-b", "main");
+    mkdirSync(join(root, "src"));
+    writeFileSync(join(root, "src", "runtime.ts"), "initial");
+    git("add", "src");
+    commit();
+    const initial = git("rev-parse", "HEAD:src");
+    git("switch", "-qc", "feature");
+    writeFileSync(join(root, "src", "feature.ts"), "feature");
+    git("add", "src");
+    commit();
+    const feature = git("rev-parse", "HEAD:src");
+    git("switch", "-q", "main");
+    writeFileSync(join(root, "src", "main.ts"), "base");
+    git("add", "src");
+    commit();
+    git(
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=fixture@example.invalid",
+      "merge",
+      "--no-ff",
+      "-q",
+      "feature",
+    );
+    const mergeTree = git("rev-parse", "HEAD:src");
+    assert.notEqual(mergeTree, feature);
+    assertWikiRuntimeTree(mergeTree, root);
+    assert.throws(
+      () => assertWikiRuntimeTree(initial, root),
+      /Re-capture the current card runtime/,
+    );
+    assert.throws(
+      () => assertWikiRuntimeTree(feature, root),
+      /Re-capture the current card runtime/,
+    );
+    writeFileSync(join(root, "src", "runtime.ts"), "dirty");
+    git("add", "src");
+    assertWikiRuntimeTree(mergeTree, root);
+    assert.throws(
+      () => assertWikiRuntimeTree(git("write-tree"), root),
+      /Re-capture the current card runtime/,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("Both Wiki CLI check and staging reject a stale committed runtime before publishing", () => {
+  const root = mkdtempSync(join(tmpdir(), "harborline-wiki-cli-"));
+  const script = resolve("scripts/wiki.ts");
+  const git = (...args: string[]) => execFileSync("git", ["-C", root, ...args]);
+  try {
+    git("init", "-q");
+    mkdirSync(join(root, "src"));
+    writeFileSync(
+      join(root, "src", "fixture.ts"),
+      "different committed runtime",
+    );
+    git("add", "src");
+    git(
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=fixture@example.invalid",
+      "commit",
+      "-qm",
+      "fixture",
+    );
+    symlinkSync(resolve("docs"), join(root, "docs"), "dir");
+    for (const args of [
+      ["--check"],
+      ["--check", "--stage", join(root, "staged")],
+    ]) {
+      assert.throws(
+        () =>
+          execFileSync(process.execPath, [script, ...args], {
+            cwd: root,
+            stdio: "pipe",
+          }),
+        (error: unknown) => {
+          assert(error instanceof Error);
+          assert.match(
+            String((error as Error & { stderr: Buffer }).stderr),
+            /Re-capture the current card runtime before checking or publishing the Wiki/,
+          );
+          return true;
+        },
+      );
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("Native capture is independent of branch naming and the stale Wiki reference check", () => {
+  const workflow = parse(
+    readFileSync(".github/workflows/home-assistant-e2e.yaml", "utf8"),
+  );
+  assert(workflow.on.pull_request.paths.includes("src/**"));
+  assert("workflow_dispatch" in workflow.on);
+  const job = workflow.jobs["home-assistant"];
+  assert.equal(job.needs, undefined);
+  const capture = job.steps.find(
+    (step: { run?: string }) => step.run === "npm run test:ha:disposable",
+  );
+  assert.equal(
+    capture.env.HARBORLINE_WIKI_ARTIFACTS,
+    ".local/wiki-native-artifacts/images",
+  );
+  assert.equal(capture.env.HARBORLINE_VERIFY_THEME, "1");
+  const artifact = job.steps.find((step: { uses?: string }) =>
+    step.uses?.startsWith("actions/upload-artifact@"),
+  );
+  assert.equal(artifact.if, "always()");
+  assert.match(
+    artifact.with.path,
+    /wiki-native-artifacts\/illustration-manifest.json/,
+  );
 });
