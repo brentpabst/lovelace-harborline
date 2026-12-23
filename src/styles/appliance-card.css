@@ -145,6 +145,11 @@ ha-card.cycle-card[data-mode="running"] .foot {
 ha-card.cycle-card[data-mode="delayed"] .body {
   min-height: 70px;
 }
+/* Delayed metric rows retain an even line box across browser/theme fonts.
+   Native normal line-height can vary by several pixels per compact row. */
+.cycle-card[data-mode="delayed"] .cycle-facts > div > :is(dt, dd) {
+  line-height: 1.45;
+}
 .cycle-card[data-mode="delayed"] .cycle-facts-settings {
   display: flex;
   flex-wrap: wrap;

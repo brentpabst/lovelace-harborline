@@ -482,6 +482,68 @@ export async function checkAppliancePresentation(
         if (expected && !record.copy.includes(expected))
           failure("lost state copy: " + expected);
       }
+      if (viewport === 1366 && [340, 344].includes(width)) {
+        // Font metrics differ between Chromium hosts and installed HA themes.
+        // Exercise both system and tighter native font stacks at the reference width.
+        const delayed = page.locator('[data-appliance-fixture="12"]');
+        const fontProof = await delayed.evaluate((host) => {
+          const element = host as HTMLElement;
+          const original = element.style.getPropertyValue(
+            "--harborline-font-body",
+          );
+          const root = element.shadowRoot!;
+          const card = root.querySelector("ha-card")!;
+          try {
+            return [
+              "system-ui, sans-serif",
+              "Arial, sans-serif",
+              '"Liberation Sans", sans-serif',
+              '"DejaVu Sans", sans-serif',
+              "Lato, sans-serif",
+              "sans-serif",
+            ].map((font) => {
+              element.style.setProperty("--harborline-font-body", font);
+              const groups = Array.from(card.querySelectorAll(".cycle-facts"));
+              return {
+                font,
+                cardHeight: card.getBoundingClientRect().height,
+                rowHeights: groups.map(
+                  (group) => group.getBoundingClientRect().height,
+                ),
+                singleRows: groups.every((group) => {
+                  const pairs = Array.from(group.children);
+                  const top = pairs[0].getBoundingClientRect().top;
+                  return pairs.every(
+                    (pair) =>
+                      Math.abs(pair.getBoundingClientRect().top - top) < 1,
+                  );
+                }),
+                metricsFit: groups.every((group) =>
+                  Array.from(group.querySelectorAll("dt, dd")).every(
+                    (cell) => cell.scrollWidth <= cell.clientWidth + 1,
+                  ),
+                ),
+              };
+            });
+          } finally {
+            if (original)
+              element.style.setProperty("--harborline-font-body", original);
+            else element.style.removeProperty("--harborline-font-body");
+          }
+        });
+        for (const proof of fontProof) {
+          if (
+            Math.abs(proof.cardHeight - 207) > 6 ||
+            !proof.singleRows ||
+            !proof.metricsFit ||
+            proof.rowHeights.length !== 2 ||
+            proof.rowHeights.some((height) => height < 18 || height > 20)
+          )
+            failures.push(
+              profile + " delayed font layout: " + JSON.stringify(proof),
+            );
+        }
+      }
       if (width === 760) {
         // Check the painted fill as well as the CSS contract to catch a native
         // green browser value even if the size and outer track look correct.
