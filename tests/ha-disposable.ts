@@ -403,6 +403,23 @@ try {
                           },
                         ]
                       : []),
+                    ...(standalone.tag === "harborline-weather-alerts"
+                      ? [
+                          {
+                            type: "vertical-stack",
+                            cards: [
+                              {
+                                type: "custom:harborline-weather-alerts",
+                                nws: "sensor.harborline_example_alert_feed",
+                              },
+                              {
+                                type: "markdown",
+                                content: "Fixture alert sibling stays visible",
+                              },
+                            ],
+                          },
+                        ]
+                      : []),
                     ...(standalone.tag === "harborline-weather-details"
                       ? [
                           {
