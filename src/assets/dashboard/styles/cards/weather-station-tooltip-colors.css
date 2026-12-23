@@ -609,6 +609,12 @@
   max-inline-size: clamp(136px, calc(208px - 12cqw), 160px);
   aspect-ratio: 4 / 3;
 }
+/* Dedicated weather keeps its illustration independent of optional rain
+   copy. A proportional, bounded minimum restores its original optical scale
+   without reserving a fictional reading or inflating the home rail. */
+.wx-hero-visual[data-harborline-weather-dedicated]::before {
+  min-block-size: clamp(106px, calc(83.5px + 7.9cqw), 131px);
+}
 .wx-conditions .wx-hero-visual .atmosphere {
   /* Narrow station readings retain the existing six-pixel breathing room.
      As the card grows, taper to the full allocated column, not a stretched SVG. */

@@ -1192,7 +1192,13 @@ export function registerStationCards(
           (freezing ? '<p class="micro">Freezing at station</p>' : "") +
           "</div>" +
           (ambient
-            ? '<div class="wx-hero-visual">' + ambient.backdrop + "</div>"
+            ? '<div class="wx-hero-visual"' +
+              (this.cfg.show_details === false
+                ? " data-harborline-weather-dedicated"
+                : "") +
+              ">" +
+              ambient.backdrop +
+              "</div>"
             : "") +
           '<div class="wx-condition-readings">' +
           (rainContext
