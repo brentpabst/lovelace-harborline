@@ -278,8 +278,26 @@ export async function checkNativeComposition(
 
   await visit("fixture-appliances-grid");
   const appliances = page.locator("harborline-appliances");
-  await appliances.first().waitFor();
+  // Mobile first-paint deliberately holds each card's content while its
+  // stylesheet/font requests settle; the custom host already has a box.
+  // Await the actual, uniquely named launchers in all three authored cards
+  // before measuring their real rendered geometry or counting actions.
+  for (const [index, kind] of ["washer", "dryer", "dishwasher"].entries())
+    await appliances
+      .nth(index)
+      .getByRole("button", {
+        name: "Open Demo " + kind + " details",
+        exact: true,
+      })
+      .waitFor({ state: "visible" });
   assert.equal(await appliances.count(), 3);
+  assert.deepEqual(
+    await appliances.evaluateAll((cards) =>
+      cards.map((card) => card.hasAttribute("data-harborline-layout-pending")),
+    ),
+    [false, false, false],
+    "All three real appliance shells have finished first paint",
+  );
   const applianceBoxes = await Promise.all(
     [0, 1, 2].map((n) => box(appliances.nth(n))),
   );
