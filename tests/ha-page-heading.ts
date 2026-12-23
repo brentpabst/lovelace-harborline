@@ -4,6 +4,7 @@ import { mkdir, realpath } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { chromium } from "playwright";
 import { verifyClockContainer } from "./header-container-proof.ts";
+import { verifyHeaderStatusAlignment } from "./header-status-alignment-proof.ts";
 
 const origin = new URL(process.env.HARBORLINE_TEST_ORIGIN ?? "");
 assert.equal(origin.hostname, "127.0.0.1");
@@ -114,6 +115,37 @@ try {
             ),
             animations: "disabled",
           });
+      }
+    }
+    await page.goto(new URL(`/${dashboard}/status-alignment`, origin).href);
+    const aligned = page.locator("harborline-header");
+    for (const child of [aligned.nth(0), aligned.nth(1)]) {
+      await child
+        .getByText("Native aligned status", { exact: true })
+        .waitFor({ timeout: 45000 });
+      await child.getByText("Inspect", { exact: true }).waitFor();
+    }
+    for (const mode of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: mode });
+      for (const cardWidth of width > 700 ? [340, 1065] : [320, 390]) {
+        for (const child of await aligned.all())
+          await child.evaluate((el, cardWidth) => {
+            (el as HTMLElement).style.inlineSize = cardWidth + "px";
+            (el as HTMLElement).style.maxInlineSize = "100%";
+          }, cardWidth);
+        await verifyHeaderStatusAlignment(aligned.nth(0), aligned.nth(1), {
+          wide: cardWidth > 650,
+          label: `native ${width}/${cardWidth} ${mode}`,
+        });
+        const proofRoot = resolve(".local/render-proof");
+        await mkdir(proofRoot, { recursive: true });
+        await aligned.nth(1).screenshot({
+          path: resolve(
+            proofRoot,
+            `native-header-baseline-${width}-${cardWidth}-${mode}.png`,
+          ),
+          animations: "disabled",
+        });
       }
     }
     await page.emulateMedia({ colorScheme });

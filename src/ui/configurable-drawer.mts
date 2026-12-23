@@ -13,6 +13,7 @@ import { choice, field, section, text } from "./editor-schema.mjs";
 type Config = {
   id: string;
   title: string;
+  subtitle?: string;
   trigger_label?: string;
   trigger_style?: "pill" | "inline";
   icon?: string;
@@ -32,6 +33,7 @@ export function drawerFields() {
   return section("drawer", "Optional drawer", [
     text("id"),
     text("title"),
+    text("subtitle"),
     text("trigger_label"),
     choice("trigger_style", [
       { value: "pill", label: "Filled pill" },
@@ -146,6 +148,7 @@ export class ConfiguredDrawer {
     this.#config = {
       id,
       title,
+      subtitle: string(raw.subtitle),
       card,
       trigger_label: string(raw.trigger_label),
       trigger_style: raw.trigger_style === "inline" ? "inline" : "pill",
@@ -294,6 +297,12 @@ export class ConfiguredDrawer {
       title.id = "harborline-configured-drawer-title";
       title.textContent = config.title;
       this.#dialog.setAttribute("aria-labelledby", title.id);
+      const subtitle = document.createElement("p");
+      subtitle.id = "harborline-configured-drawer-subtitle";
+      subtitle.textContent = config.subtitle ?? "";
+      if (config.subtitle)
+        this.#dialog.setAttribute("aria-describedby", subtitle.id);
+      else this.#dialog.removeAttribute("aria-describedby");
       this.#dialog.dataset.harborlineSharedDrawer = "";
       head.classList.add("harborline-shared-drawer-head");
       close.classList.add("close-sheet");
@@ -301,7 +310,7 @@ export class ConfiguredDrawer {
         head,
         icon,
         title,
-        document.createDocumentFragment(),
+        config.subtitle ? subtitle : document.createDocumentFragment(),
         close,
       );
       this.#fallback.textContent =

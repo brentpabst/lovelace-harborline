@@ -77,6 +77,43 @@ export const headerProfile = {
           },
         ],
       },
+      {
+        type: "panel",
+        path: "status-alignment",
+        title: "Status alignment",
+        cards: [
+          {
+            type: "vertical-stack",
+            cards: ["center", "baseline"].map((status_alignment) => ({
+              type: "custom:harborline-header",
+              title: "Weather",
+              status_alignment,
+              status_items: [
+                {
+                  entity: "binary_sensor.harborline_example_sample_contact",
+                  presentation: "binary",
+                  label: "Contact",
+                },
+                {
+                  entity: sensor,
+                  precision: 0,
+                  suffix: "temperature",
+                  icon: "mdi:thermometer",
+                },
+              ],
+              slots: {
+                status: status("Native aligned status"),
+                actions: {
+                  type: "button",
+                  entity: sensor,
+                  name: "Inspect",
+                  tap_action: readOnlyAction,
+                },
+              },
+            })),
+          },
+        ],
+      },
       view("Native only", "native-only", [
         { type: "heading", heading: "No custom heading" },
       ]),

@@ -17,6 +17,7 @@ slots:
 drawer:
   id: example-details
   title: Example details
+  subtitle: Optional secondary text
   card:
     type: markdown
     content: This is fictional content.
@@ -24,6 +25,7 @@ drawer:
 
 A link to this view ending in `#example-details` opens the same drawer. Set
 `trigger_label` for a visible button if you aren't using a native action.
+Set `subtitle` for optional plain-text context below the drawer title. The shared drawer uses it as the accessible description; omitting it leaves the original layout unchanged.
 The visible trigger uses the shared theme control styling and, when set, the same optional MDI `icon` as the drawer heading. Set `trigger_style: inline` to opt into a transparent icon/label/chevron launcher; the original filled pill remains the default. Both have a minimum 44px hit target. Omitting the label creates no separate visible card or extra heading item. Closing before nested content finishes loading cancels that request and clears the matching URL fragment. A
 Harborline Card can also set `tap_action: { action: navigate, navigation_path:
 "#example-details" }` to make its normal header trigger open the drawer. Set `whole_card_action: true` to activate the configured drawer from noninteractive outer surface; nested controls keep their own interactions. An external child such as Calendar Card Pro needs its separately installed resource.

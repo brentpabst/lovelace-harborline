@@ -2,6 +2,12 @@
  * It is not a Harborline resource and is never bundled or registered here. */
 import type { JsonObject } from "./release-model.ts";
 type Config = Record<string, unknown>;
+const agendaBackground =
+  "var(--harborline-hero-background, var(--harborline-ui-hero-background, #203a60))";
+const agendaInk =
+  "var(--harborline-hero-text, var(--harborline-ui-hero-text, #fffdf8))";
+const agendaMuted = "var(--harborline-ui-hero-muted, #c4d4eb)";
+const agendaLine = "var(--harborline-ui-hero-line, #29466d)";
 const clampInt = (
   input: unknown,
   fallback: number,
@@ -42,11 +48,11 @@ export function calendarChild(cfg: Config, agenda = false): JsonObject {
     entities,
     view: "list",
     days_to_show: agenda ? days : previewDays,
-    background_color: "transparent",
+    background_color: agenda ? agendaBackground : "transparent",
     vertical_line_width: "0px",
     today_indicator: false,
     day_separator_width: "1px",
-    day_separator_color: "var(--divider-color)",
+    day_separator_color: agenda ? agendaLine : "var(--divider-color)",
     // Embedded Home preview: the outer accent shell already has its own padding.
     // CCP's documented spacing option accepts CSS lengths; in pinned v7.1.0
     // -12px reduces its built-in 16px vertical padding to 4px. Keep the date
@@ -54,7 +60,15 @@ export function calendarChild(cfg: Config, agenda = false): JsonObject {
     weekday_font_size: agenda ? "12px" : "13px",
     day_font_size: agenda ? "12px" : "16px",
     ...(agenda
-      ? {}
+      ? {
+          event_color: agendaInk,
+          weekday_color: agendaMuted,
+          day_color: agendaMuted,
+          month_color: agendaMuted,
+          time_color: agendaMuted,
+          location_color: agendaMuted,
+          today_date_font_weight: "bold",
+        }
       : {
           today_date_font_weight: "bold",
           additional_card_spacing: "-12px",
@@ -87,5 +101,25 @@ export function calendarChild(cfg: Config, agenda = false): JsonObject {
       date_vertical_alignment: "top",
       ...(agenda ? {} : { compact_events_to_show: 3 }),
     },
+  };
+}
+
+/** Compose a read-only external agenda in the same generic drawer as other features. */
+export function calendarDrawer(
+  cfg: Config,
+  id: string,
+  title: unknown,
+  unavailableText: string,
+): JsonObject {
+  const card = calendarChild(cfg, true);
+  const days = card.days_to_show;
+  return {
+    id,
+    title: typeof title === "string" && title.trim() ? title : "Calendar",
+    subtitle: `Next ${days} ${days === 1 ? "day" : "days"}`,
+    icon: "mdi:calendar-outline",
+    trigger_label: "View calendar",
+    unavailable_text: unavailableText,
+    card,
   };
 }

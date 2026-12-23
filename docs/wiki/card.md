@@ -148,20 +148,30 @@ card:
 drawer:
   id: wiki-calendar
   title: Calendar
+  subtitle: Next 7 days
+  icon: mdi:calendar-outline
   trigger_label: View calendar
+  unavailable_text: Calendar Card Pro unavailable
   card:
     type: custom:calendar-card-pro
     entities:
       - entity: calendar.harborline_example_events
     view: list
     days_to_show: 7
-    background_color: transparent
+    background_color: "var(--harborline-hero-background, var(--harborline-ui-hero-background, #203a60))"
     vertical_line_width: 0px
     today_indicator: false
     day_separator_width: 1px
-    day_separator_color: var(--divider-color)
+    day_separator_color: "var(--harborline-ui-hero-line, #29466d)"
     weekday_font_size: 12px
     day_font_size: 12px
+    event_color: "var(--harborline-hero-text, var(--harborline-ui-hero-text, #fffdf8))"
+    weekday_color: "var(--harborline-ui-hero-muted, #c4d4eb)"
+    day_color: "var(--harborline-ui-hero-muted, #c4d4eb)"
+    month_color: "var(--harborline-ui-hero-muted, #c4d4eb)"
+    time_color: "var(--harborline-ui-hero-muted, #c4d4eb)"
+    location_color: "var(--harborline-ui-hero-muted, #c4d4eb)"
+    today_date_font_weight: bold
     month_font_size: 12px
     event_font_size: 19px
     show_time: true
@@ -191,7 +201,6 @@ drawer:
     title_max_lines: 0
     list:
       date_vertical_alignment: top
-  unavailable_text: Calendar Card Pro unavailable
 ```
 
 ### Native camera
@@ -245,6 +254,7 @@ All fields below are derived from the native editor schema. Dot paths indicate n
 | `unavailable_text`           | string                                            | Not set                       | Message shown when the optional child cannot load.                                                                                                                            |
 | `drawer.id`                  | string                                            | Not set                       | Id.                                                                                                                                                                           |
 | `drawer.title`               | string                                            | Not set                       | Display title for the card or heading.                                                                                                                                        |
+| `drawer.subtitle`            | string                                            | Not set                       | Optional secondary heading text.                                                                                                                                              |
 | `drawer.trigger_label`       | string                                            | Not set                       | Trigger label.                                                                                                                                                                |
 | `drawer.trigger_style`       | choice: `pill`, `inline`                          | Not set                       | Trigger style.                                                                                                                                                                |
 | `drawer.icon`                | icon ID                                           | Not set                       | Optional Material Design icon ID.                                                                                                                                             |

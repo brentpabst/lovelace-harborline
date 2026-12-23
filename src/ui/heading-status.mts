@@ -8,10 +8,21 @@ export type HeadingStatusItem = {
   icon?: string;
   on_label?: string;
   off_label?: string;
+  precision?: number;
+  suffix?: string;
+  color_state?: boolean;
 };
 
 const text = (value: unknown) =>
   typeof value === "string" ? value.trim() : "";
+const precision = (value: unknown) =>
+  typeof value === "number" &&
+  Number.isInteger(value) &&
+  value >= 0 &&
+  value <= 6
+    ? value
+    : undefined;
+const numericState = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
 
 /** This read-only presentation has no inferred entity bindings or commands. */
 export function statusItems(input: unknown): HeadingStatusItem[] {
@@ -29,6 +40,9 @@ export function statusItems(input: unknown): HeadingStatusItem[] {
         icon: text(raw.icon),
         on_label: text(raw.on_label),
         off_label: text(raw.off_label),
+        precision: precision(raw.precision),
+        suffix: text(raw.suffix),
+        color_state: raw.color_state === true,
       },
     ];
   });
@@ -41,8 +55,15 @@ export function headingStatus(item: HeadingStatusItem, hass?: HomeAssistant) {
   const unavailable = !value || value === "unavailable" || value === "unknown";
   const binary = item.presentation === "binary";
   const prefix = label ? label + " " : "";
-  if (unavailable || (binary && value !== "on" && value !== "off"))
-    return { text: prefix + "unavailable", tone: "unknown", binary };
+  const descriptor = binary ? "" : text(item.suffix);
+  if (unavailable || (binary && value !== "on" && value !== "off")) {
+    const unavailableLabel = label || descriptor;
+    return {
+      text: (unavailableLabel ? unavailableLabel + " " : "") + "unavailable",
+      tone: "unknown",
+      binary,
+    };
+  }
   if (binary)
     return {
       text:
@@ -54,9 +75,24 @@ export function headingStatus(item: HeadingStatusItem, hass?: HomeAssistant) {
       binary,
     };
   const unit = text(state?.attributes?.unit_of_measurement);
-  const suffix =
-    unit && !value.endsWith(unit) ? (unit === "%" ? "" : " ") + unit : "";
-  return { text: prefix + value + suffix, tone: "value", binary };
+  const places = precision(item.precision);
+  let display = value;
+  if (places !== undefined) {
+    const raw =
+      unit && value.endsWith(unit)
+        ? value.slice(0, -unit.length).trim()
+        : value;
+    const numeric = Number(raw);
+    if (numericState.test(raw) && Number.isFinite(numeric))
+      display = numeric.toFixed(places);
+  }
+  const unitSuffix =
+    unit && !display.endsWith(unit) ? (unit === "%" ? "" : " ") + unit : "";
+  return {
+    text: prefix + display + unitSuffix + (descriptor ? " " + descriptor : ""),
+    tone: "value",
+    binary,
+  };
 }
 
 export class HeadingStatusContent {
@@ -77,6 +113,10 @@ export class HeadingStatusContent {
     for (const item of this.#items) {
       const row = document.createElement("span");
       row.className = "page-heading-status-item";
+      row.toggleAttribute(
+        "data-color-state",
+        item.presentation === "binary" && item.color_state === true,
+      );
       if (item.presentation === "binary") {
         const dot = document.createElement("span");
         dot.className = "page-heading-status-dot";
@@ -108,5 +148,133 @@ export class HeadingStatusContent {
       row.dataset.tone = tone;
       if (caption.textContent !== text) caption.textContent = text;
     });
+  }
+}
+
+/** Keep native flex geometry while aligning only a status group's rendered text.
+ * Native cards can be much taller than the title, so making both items flex
+ * baseline participants would move the title to the top of that row. */
+export class PlainHeadingStatusAlignment {
+  #observer?: ResizeObserver;
+  #active = false;
+  #raf?: number;
+  #offset = 0;
+  readonly #media =
+    typeof matchMedia === "function"
+      ? matchMedia("(min-width:701px)")
+      : undefined;
+
+  readonly #frame: HTMLElement;
+  readonly #title: HTMLElement;
+  readonly #status: HTMLElement;
+  constructor(frame: HTMLElement, title: HTMLElement, status: HTMLElement) {
+    this.#frame = frame;
+    this.#title = title;
+    this.#status = status;
+  }
+
+  configure(enabled: boolean): void {
+    this.disconnect();
+    if (!enabled || !this.#frame.isConnected) return;
+    this.#active = true;
+    if (typeof ResizeObserver === "function") {
+      this.#observer = new ResizeObserver(this.#schedule);
+      for (const element of new Set([
+        this.#frame,
+        this.#title,
+        this.#status,
+        ...Array.from(this.#frame.children),
+      ]))
+        this.#observer.observe(element);
+    }
+    window.addEventListener("resize", this.#schedule);
+    this.#media?.addEventListener("change", this.#schedule);
+    document.fonts?.addEventListener("loadingdone", this.#schedule);
+    void document.fonts?.ready.then(this.#schedule);
+    this.#schedule();
+  }
+
+  disconnect(): void {
+    this.#active = false;
+    this.#observer?.disconnect();
+    this.#observer = undefined;
+    if (this.#raf !== undefined) cancelAnimationFrame(this.#raf);
+    this.#raf = undefined;
+    window.removeEventListener("resize", this.#schedule);
+    this.#media?.removeEventListener("change", this.#schedule);
+    document.fonts?.removeEventListener("loadingdone", this.#schedule);
+    this.#apply(0);
+  }
+
+  #schedule = (): void => {
+    if (!this.#active || this.#raf !== undefined) return;
+    this.#raf = requestAnimationFrame(() => {
+      this.#raf = undefined;
+      this.#measure();
+    });
+  };
+
+  #apply(offset: number): void {
+    if (Math.abs(offset) < 0.1) offset = 0;
+    if (Math.abs(offset - this.#offset) < 0.1) return;
+    this.#offset = offset;
+    if (offset)
+      this.#status.style.setProperty(
+        "--heading-status-baseline-shift",
+        offset + "px",
+      );
+    else this.#status.style.removeProperty("--heading-status-baseline-shift");
+  }
+
+  #measure(): void {
+    const caption = this.#status.querySelector(
+      ".page-heading-status-item > span:last-child",
+    );
+    if (
+      !this.#active ||
+      !this.#media?.matches ||
+      this.#frame.hasAttribute("data-heading-clock") ||
+      this.#status.hidden ||
+      !caption
+    )
+      return this.#apply(0);
+    const title = this.#title.parentElement?.getBoundingClientRect();
+    const shifted = this.#status.getBoundingClientRect();
+    const naturalTop = shifted.top - this.#offset;
+    const naturalBottom = shifted.bottom - this.#offset;
+    if (
+      !title?.height ||
+      !shifted.height ||
+      naturalTop >= title.bottom - 1 ||
+      naturalBottom <= title.top + 1
+    )
+      return this.#apply(0); // A wrapped status row must stay in its own line.
+
+    // Zero-size inline probes share the real browser font baseline. Prepending
+    // gets the first line of wrapped text; never compute an offset from font size.
+    const probe = (parent: Element) => {
+      const el = document.createElement("span");
+      el.setAttribute("aria-hidden", "true");
+      el.style.cssText =
+        "display:inline-block;inline-size:0;block-size:0;vertical-align:baseline;visibility:hidden";
+      parent.prepend(el);
+      return el;
+    };
+    const headingProbe = probe(this.#title);
+    const statusProbe = probe(caption);
+    let offset =
+      this.#offset +
+      headingProbe.getBoundingClientRect().top -
+      statusProbe.getBoundingClientRect().top;
+    headingProbe.remove();
+    statusProbe.remove();
+    // Do not translate content into another flex line when a status group is
+    // unusually tall or wraps. Preserve the original layout envelope.
+    if (
+      naturalTop + offset < Math.min(naturalTop, title.top) - 1 ||
+      naturalBottom + offset > Math.max(naturalBottom, title.bottom) + 1
+    )
+      offset = 0;
+    this.#apply(offset);
   }
 }

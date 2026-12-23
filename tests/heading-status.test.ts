@@ -39,3 +39,55 @@ test("inline status and value readouts are explicit, read-only and distinguish u
   assert.equal(headingStatus(battery).text, "Battery unavailable");
   assert.equal(statusItems([{ entity: "not an entity" }]).length, 0);
 });
+
+test("explicit precision and suffix preserve raw default, unit and unavailable values", () => {
+  const [raw, compact, decimal, invalid, binary] = statusItems([
+    { entity: "sensor.fixture_battery", label: "Battery" },
+    { entity: "sensor.fixture_battery", precision: 0, suffix: "battery" },
+    { entity: "sensor.fixture_battery", precision: 2, suffix: "remaining" },
+    { entity: "sensor.fixture_battery", precision: -1 },
+    {
+      entity: "binary_sensor.fixture_station",
+      presentation: "binary",
+      label: "Station",
+      color_state: true,
+      precision: 0,
+      suffix: "ignored",
+    },
+  ]);
+  const hass = {
+    states: {
+      "sensor.fixture_battery": {
+        state: "57.0",
+        attributes: { unit_of_measurement: "%" },
+      },
+      "binary_sensor.fixture_station": { state: "on", attributes: {} },
+    },
+  };
+  assert.equal(headingStatus(raw, hass).text, "Battery 57.0%");
+  assert.equal(headingStatus(compact, hass).text, "57% battery");
+  assert.equal(headingStatus(decimal, hass).text, "57.00% remaining");
+  assert.equal(headingStatus(invalid, hass).text, "57.0%");
+  assert.equal(binary.color_state, true);
+  assert.equal(headingStatus(binary, hass).text, "Station on");
+  hass.states["sensor.fixture_battery"].state = "57.0%";
+  assert.equal(
+    headingStatus(compact, hass).text,
+    "57% battery",
+    "Already unit-bearing value does not duplicate unit",
+  );
+  hass.states["sensor.fixture_battery"].state = "0";
+  assert.equal(headingStatus(compact, hass).text, "0% battery");
+  hass.states["sensor.fixture_battery"].state = "unknown";
+  assert.deepEqual(headingStatus(compact, hass), {
+    text: "battery unavailable",
+    tone: "unknown",
+    binary: false,
+  });
+  hass.states["sensor.fixture_battery"].state = "not measured";
+  assert.equal(
+    headingStatus(compact, hass).text,
+    "not measured% battery",
+    "Precision leaves nonnumeric values untouched",
+  );
+});

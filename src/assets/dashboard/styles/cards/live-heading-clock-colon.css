@@ -225,3 +225,15 @@ header[data-heading-clock] > h1 {
     }
   }
 }
+
+/* An inline launcher is supporting content, not part of the quotation.
+   Reuse the heading's existing 10px supporting-row rhythm only when present. */
+header[data-heading-clock]
+  > .page-heading-drawer-trigger:not([hidden]):has(
+    > .configurable-drawer-trigger[data-harborline-trigger-style="inline"]:not(
+        [hidden]
+      )
+  ) {
+  grid-column: 1 / -1;
+  margin-block-start: 10px;
+}

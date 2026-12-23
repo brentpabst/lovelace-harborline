@@ -188,3 +188,22 @@
     flex-basis: 100%;
   }
 }
+
+/* The existing success/warning role may optionally color the binary label. */
+.page-heading-status-item[data-color-state][data-tone="on"] {
+  color: var(--success-color, var(--harborline-ui-success, currentColor));
+}
+.page-heading-status-item[data-color-state][data-tone="off"] {
+  color: var(--warning-color, var(--harborline-ui-warning, currentColor));
+}
+
+/* Move only the optional same-row status text, never the flex layout of
+   the heading and its native slots. The offset comes from real text baselines. */
+@media (min-width: 701px) {
+  .harborline-page-heading:not(
+      [data-heading-clock]
+    )[data-heading-status-baseline]
+    > .page-heading-status-items {
+    translate: 0 var(--heading-status-baseline-shift, 0px);
+  }
+}

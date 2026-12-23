@@ -867,6 +867,24 @@ try {
         );
         if (nativeNavigation)
           await checkNativeDrawerScroll(dialog, proof + " " + name);
+        if (
+          name === "View calendar" &&
+          process.env.HARBORLINE_DISPOSABLE_HA === "1"
+        ) {
+          await dialog.getByText("Next 7 days", { exact: true }).waitFor();
+          const icon = dialog.locator(
+            ".sheet-device[icon='mdi:calendar-outline']",
+          );
+          await icon.waitFor();
+          // Real HA supplies the icon's SVG; unlike the synthetic renderer proof,
+          // require the actual native glyph to be painted.
+          await icon.locator("svg").first().waitFor({ state: "visible" });
+          const glyph = await icon.locator("svg").first().boundingBox();
+          assert(
+            glyph && glyph.width > 0 && glyph.height > 0,
+            "Native calendar drawer icon is painted",
+          );
+        }
         if (nativeNavigation && name === "Open Demo dishwasher details") {
           await dialog.getByText("Rinse aid", { exact: true }).waitFor();
           await dialog.getByText("PowerDisk", { exact: true }).waitFor();

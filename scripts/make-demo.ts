@@ -1,4 +1,4 @@
-import { calendarChild } from "./calendar-child.ts";
+import { calendarChild, calendarDrawer } from "./calendar-child.ts";
 /** Author the self-contained fictional example without any Home Assistant export. */
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -135,16 +135,12 @@ export function makeDemo(): Demo {
             whole_card_action: true,
             unavailable_text: "Calendar Card Pro unavailable",
             card: calendarChild({ entities: [eid("calendar", "events")] }),
-            drawer: {
-              id: "demo-calendar",
-              title: "Demo calendar",
-              trigger_label: "View calendar",
-              unavailable_text: "Calendar Card Pro unavailable",
-              card: calendarChild(
-                { entities: [eid("calendar", "events")] },
-                true,
-              ),
-            },
+            drawer: calendarDrawer(
+              { entities: [eid("calendar", "events")] },
+              "demo-calendar",
+              "Demo calendar",
+              "Calendar Card Pro unavailable",
+            ),
           }),
         ),
         wide(

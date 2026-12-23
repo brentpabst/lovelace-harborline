@@ -1,4 +1,4 @@
-import { calendarChild } from "./calendar-child.ts";
+import { calendarChild, calendarDrawer } from "./calendar-child.ts";
 /** Public documentation metadata. Examples are deliberately fictional. */
 type Config = Record<string, unknown>;
 type DocCard = {
@@ -178,13 +178,12 @@ export const wikiCards: DocCard[] = [
         whole_card_action: true,
         unavailable_text: "Calendar Card Pro unavailable",
         card: calendarChild({ entity: id("calendar", "events") }),
-        drawer: {
-          id: "wiki-calendar",
-          title: "Calendar",
-          trigger_label: "View calendar",
-          card: calendarChild({ entity: id("calendar", "events") }, true),
-          unavailable_text: "Calendar Card Pro unavailable",
-        },
+        drawer: calendarDrawer(
+          { entity: id("calendar", "events") },
+          "wiki-calendar",
+          "Calendar",
+          "Calendar Card Pro unavailable",
+        ),
       }),
       shape("Native camera", {
         title: "Station camera",
@@ -216,8 +215,8 @@ export const wikiCards: DocCard[] = [
     "Reusable view heading with optional clock, greeting, and native status/action slots.",
     [
       "Use the same heading on different views. Omit clock for a title-only heading; add clock.greeting to enable the clock and greeting. Title and subtitle are plain text.",
-      "Optional status_items renders read-only binary status and entity value readouts inline; unavailable or unknown values remain unavailable. Optional slots.status accepts a native Tile or Mushroom Entity Card. slots.actions accepts a native Button or Harborline Security Timeline. More-info, navigation and none are supported native actions; choose a fallback native child or a subdued fallback label if an optional resource is unavailable.",
-      "Use an optional drawer, its themed filled or inline trigger, a native action, or a direct URL fragment to open more content without another grid card. See the [drawer guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/configurable-drawer.md).",
+      "Optional status_items renders read-only binary status and entity value readouts inline; unavailable or unknown values remain unavailable. For a value item, precision is optional (0–6 decimal places); omit it to preserve the raw state. A suffix adds a descriptor after the value and unit: precision: 0 and suffix: battery displays 57.0% as 57% battery. The descriptor names an unavailable value if no label is supplied. For binary status, color_state: true opts into the same semantic on/off colors as the status dot; omit to keep the muted label. Plain desktop headings can set status_alignment: baseline to align their status text with the title baseline; center is the existing default, and rich clock headings and mobile reflow are unchanged. Optional slots.status accepts a native Tile or Mushroom Entity Card. slots.actions accepts a native Button or Harborline Security Timeline. More-info, navigation and none are supported native actions; choose a fallback native child or a subdued fallback label if an optional resource is unavailable.",
+      "Use an optional drawer, its themed filled or inline trigger, a native action, or a direct URL fragment to open more content without another grid card. A rich clock heading spaces a visible inline trigger as supporting content. See the [drawer guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/configurable-drawer.md).",
       "Mushroom is optional; install only the chosen external card. Do not install a second Harborline resource for an already registered timeline.",
     ],
     [

@@ -8,6 +8,9 @@
 }
 .desk-climate-zone {
   container: climate-zone / inline-size;
+  /* Query units on the zone itself resolve against climate-card, before the
+     zone establishes the inner container used by the controls. */
+  font-size: clamp(26px, 5cqi, 40px);
   display: grid;
   grid-template-rows: auto 1fr auto 14px;
   min-width: 0;
@@ -68,8 +71,9 @@ button.desk-climate-name {
 }
 .desk-climate-reading strong {
   line-height: 1;
-  font: 400 clamp(26px, 5cqw, 40px)/1
-    var(--harborline-font-display, Georgia, serif);
+  font-family: var(--harborline-font-display, Georgia, serif);
+  font-size: inherit;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 .desk-climate-reading strong small {
