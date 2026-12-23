@@ -331,3 +331,87 @@ test("an installed custom child without HA helpers uses its public element contr
     "Do not ignore an HA helper error",
   );
 });
+
+test("only the opt-in wide slot can mount registered Harborline leaf cards, never recursive wrappers", async () => {
+  const { container, children } = fixture();
+  const constructed: string[] = [];
+  const platform = {
+    customElements: {
+      get: (tag: string) =>
+        tag === "harborline-missing"
+          ? undefined
+          : (class {} as CustomElementConstructor),
+    },
+    loadCardHelpers: async () =>
+      asHelpers((config) => {
+        constructed.push(String(config.type));
+        return card(String(config.type).slice(7));
+      }),
+  };
+  const regular = new ChildCardHost(container, ["tile"], platform, {
+    allowInstalledCustom: true,
+  });
+  const wide = new ChildCardHost(container, ["tile"], platform, {
+    allowInstalledCustom: true,
+    allowHarborlineLeaf: true,
+  });
+  const leaf = {
+    type: "custom:harborline-team-scoreboard",
+    presentation: "card",
+  };
+  assert.equal(await regular.setConfig(leaf), "unavailable");
+  for (const type of [
+    "custom:harborline-card",
+    "custom:harborline-header",
+    "custom:harborline-missing",
+  ])
+    assert.equal(await wide.setConfig({ type }), "unavailable");
+  assert.deepEqual(constructed, []);
+  assert.equal(await wide.setConfig(leaf), "mounted");
+  assert.equal(children.length, 1);
+  assert.deepEqual(constructed, [leaf.type]);
+  wide.clear();
+  assert.equal(children.length, 0);
+});
+
+test("wide slot waits for asynchronous Harborline leaf registration and ignores a superseded mount", async () => {
+  const { container, children } = fixture();
+  const constructed: string[] = [];
+  let registered = false;
+  let resolveDefinition!: (constructor: CustomElementConstructor) => void;
+  const definition = new Promise<CustomElementConstructor>((resolve) => {
+    resolveDefinition = resolve;
+  });
+  const Constructor = class {} as CustomElementConstructor;
+  const platform = {
+    customElements: {
+      get: () => (registered ? Constructor : undefined),
+      whenDefined: () => definition,
+    },
+    loadCardHelpers: async () =>
+      asHelpers((config) => {
+        constructed.push(String(config.type));
+        return card(String(config.type).slice(7));
+      }),
+  };
+  const wide = new ChildCardHost(container, ["tile"], platform, {
+    allowInstalledCustom: true,
+    allowHarborlineLeaf: true,
+  });
+  const first = wide.setConfig({
+    type: "custom:harborline-weather",
+    compact: false,
+  });
+  wide.clear();
+  const second = wide.setConfig({
+    type: "custom:harborline-weather",
+    compact: false,
+  });
+  assert.deepEqual(constructed, []);
+  registered = true;
+  resolveDefinition(Constructor);
+  assert.equal(await first, "superseded");
+  assert.equal(await second, "mounted");
+  assert.deepEqual(constructed, ["custom:harborline-weather"]);
+  assert.equal(children.length, 1);
+});

@@ -239,6 +239,7 @@ export const standaloneArtifacts = [
     files: [
       "LICENSE",
       "ui/embedded-card.mjs",
+      "ui/responsive-presentation.mjs",
       "ui/configurable-drawer.mjs",
       "ui/drawers.mjs",
       "styles/drawers.css",

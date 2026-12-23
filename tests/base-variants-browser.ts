@@ -48,6 +48,10 @@ const fixture = `
   mount({variant:"accent",title:"Coming up",details:"Family Calendar",card:{type:"custom:calendar-card-pro",entities:["calendar.fixture"]},unavailable_text:"Calendar Card Pro unavailable"});
   mount({variant:"accent",title:"Whole-card drawer",whole_card_action:true,drawer:{id:"fixture-drawer",title:"Fixture drawer",trigger_label:"View details",card:{type:"picture-entity",entity:"camera.drawer"}},card:{type:"picture-entity",entity:"camera.nested"}});
   mount({variant:"pill",title:"Jarvis",details:"Open Home Assistant Assist",icon:"mdi:microphone",show_chevron:false,tap_action:{action:"assist",pipeline_id:"last_used",start_listening:true}});
+  const adaptive = mount({variant:"pill",title:"Generic status",pill_entity:"sensor.fixture_pill",icon:"mdi:information",wide_card:{type:"picture-entity",entity:"camera.wide"}});
+  adaptive.style.width="175px";
+  adaptive.hass={states:{"sensor.fixture_pill":{state:"All ready",attributes:{tone:"success",title:"Generic status",badge:"Now"}}}};
+
 </script>`;
 const server = createServer(async (request, response) => {
   const path = request.url ?? "/";
@@ -206,6 +210,46 @@ try {
         await drawer.waitFor({ state: "visible" });
         await page.keyboard.press("Escape");
         await drawer.waitFor({ state: "hidden" });
+        const adaptive = base.nth(4);
+        const adaptivePill = adaptive.locator(
+          'ha-card[data-harborline-surface="pill"]',
+        );
+        await adaptivePill.waitFor({ state: "visible" });
+        await adaptive.getByText("All ready", { exact: false }).waitFor();
+        assert.equal(
+          await adaptive.locator("hui-picture-entity-card").count(),
+          0,
+        );
+        await adaptive.evaluate((el) => {
+          el.style.width = "320px";
+        });
+        await adaptive
+          .locator("hui-picture-entity-card")
+          .waitFor({ state: "visible" });
+        await adaptivePill.waitFor({ state: "hidden" });
+        assert.equal(
+          await adaptive.locator("hui-picture-entity-card").count(),
+          1,
+        );
+        await adaptive.evaluate((el) => {
+          el.style.width = "175px";
+        });
+        await adaptivePill.waitFor({ state: "visible" });
+        assert.equal(
+          await adaptive.locator("hui-picture-entity-card").count(),
+          0,
+        );
+        await adaptive.evaluate((el) => {
+          (el as unknown as { hass: unknown }).hass = {
+            states: {
+              "sensor.fixture_pill": {
+                state: "unavailable",
+                attributes: { tone: "success" },
+              },
+            },
+          };
+        });
+        await adaptive.getByText("Unavailable", { exact: true }).waitFor();
         const pill = base.nth(3).locator("ha-card");
         assert.equal(
           await pill.getAttribute("data-harborline-surface"),
