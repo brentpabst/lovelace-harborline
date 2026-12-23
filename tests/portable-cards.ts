@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { unzipSync } from "fflate";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import type { Browser } from "playwright";
 import { verifyApplianceDeviceFixtures } from "./appliance-device-browser.ts";
 import { verifySecurityDeviceFixtures } from "./security-device-browser.ts";
@@ -1078,6 +1078,22 @@ try {
     new URL("/ordinary-dashboard/adaptive-climate", origin),
     visualProof,
   );
+  if (process.env.HARBORLINE_CLIMATE_WEBKIT === "1") {
+    const engine = await webkit.launch();
+    try {
+      const artifacts = visualProof
+        ? resolve(visualProof, "webkit")
+        : undefined;
+      if (artifacts) await mkdir(artifacts, { recursive: true });
+      await checkAdaptiveClimate(
+        engine,
+        new URL("/ordinary-dashboard/adaptive-climate", origin),
+        artifacts,
+      );
+    } finally {
+      await engine.close();
+    }
+  }
   const coverage = new Set<string>();
   for (const { width, dark, themed } of sizes) {
     for (const viewConfig of example.views) {

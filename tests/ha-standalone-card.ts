@@ -28,7 +28,9 @@ const browser = await chromium.launch({
 });
 try {
   const viewports =
-    artifact.tag === "harborline-card" || artifact.tag === "harborline-header"
+    artifact.tag === "harborline-card" ||
+    artifact.tag === "harborline-header" ||
+    artifact.tag === "harborline-climate"
       ? ([
           [390, "dark"],
           [390, "light"],
@@ -611,6 +613,28 @@ try {
       const reading = card.locator(".desk-climate-reading");
       await reading.waitFor();
       assert.match(await reading.innerText(), /66/);
+      const stepper = card.locator(".desk-climate-stepper");
+      const select = card.getByRole("combobox");
+      await stepper.waitFor();
+      await select.waitFor();
+      assert.equal(await select.evaluate((el) => el.localName), "select");
+      const heights = await card.evaluate((el) => {
+        const zone = el.shadowRoot!.querySelector(".desk-climate-zone")!;
+        const a = zone.querySelector(".desk-climate-stepper")!;
+        const b = zone.querySelector("select")!;
+        const ra = a.getBoundingClientRect();
+        const rb = b.getBoundingClientRect();
+        return {
+          stepper: ra.height,
+          mode: rb.height,
+          topDelta: Math.abs(ra.top - rb.top),
+          appearance: getComputedStyle(b).appearance,
+        };
+      });
+      assert(Math.abs(heights.stepper - heights.mode) < 1);
+      assert(heights.mode >= (width === 390 ? 44 : 34));
+      assert(heights.topDelta < 1);
+      assert.equal(heights.appearance, "none");
     } else if (artifact.tag === "harborline-security-alarm") {
       await card
         .getByText("Alarm controls are read-only.", { exact: true })

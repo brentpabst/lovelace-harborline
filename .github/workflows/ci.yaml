@@ -37,6 +37,7 @@ jobs:
           test -z "$(git ls-files -- dist/ release/)"
           git diff --exit-code -- dashboards/
       - run: npm run setup:chromium
+      - run: npx playwright install --with-deps webkit
       - name: Download exact optional Calendar Card Pro fixture
         run: |
           mkdir -p .local
@@ -46,11 +47,12 @@ jobs:
         env:
           HARBORLINE_TEST_CALENDAR_PRO_MODULE: .local/calendar-card-pro-v7.1.0.js
           HARBORLINE_VISUAL_ARTIFACTS: .local/visual-regression
+          HARBORLINE_CLIMATE_WEBKIT: "1"
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: portable-visual-gallery
-          path: .local/visual-regression/*.png
+          path: .local/visual-regression/**/*.png
           if-no-files-found: ignore
           include-hidden-files: true
           retention-days: 7
