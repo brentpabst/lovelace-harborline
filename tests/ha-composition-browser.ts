@@ -1,0 +1,298 @@
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import type { Locator, Page } from "playwright";
+
+type Box = { x: number; y: number; width: number; height: number };
+async function one(page: Page, selector: string) {
+  const card = page.locator(selector);
+  await card.first().waitFor({ state: "visible" });
+  assert.equal(await card.count(), 1, selector + " mounted once");
+  return card;
+}
+async function box(card: Locator): Promise<Box> {
+  const rect = await card.boundingBox();
+  assert(rect && rect.width > 0 && rect.height > 0);
+  return rect;
+}
+const sameRow = (a: Box, b: Box) => Math.abs(a.y - b.y) <= 2;
+const before = (a: Box, b: Box) =>
+  (sameRow(a, b) && a.x < b.x) || a.y + 1 < b.y;
+
+async function assertPresentation(card: Locator, full: string) {
+  const width = await card.evaluate((element) => {
+    const rendered =
+      element.shadowRoot?.querySelector(
+        "harborline-ui-home-weather, harborline-ui-home-team-scoreboard",
+      ) ?? element;
+    return rendered.clientWidth;
+  });
+  const expected = width <= 280 ? ".home-status-pill" : full;
+  await card.locator(expected).waitFor({ state: "visible" });
+  assert.equal(
+    await card.locator(width <= 280 ? full : ".home-status-pill").count(),
+    0,
+  );
+}
+
+async function checkGeometry(page: Page, viewport: number, proof: string) {
+  await one(page, "hui-sections-view");
+  const errors = await page
+    .locator("hui-error-card:visible")
+    .evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const ancestry: string[] = [];
+        let parent: Element | null = node;
+        while (parent) {
+          ancestry.push(parent.localName);
+          const root = parent.getRootNode();
+          parent =
+            parent.parentElement ??
+            (root instanceof ShadowRoot ? root.host : null);
+        }
+        return {
+          message: node.shadowRoot?.textContent ?? node.textContent,
+          ancestry,
+        };
+      }),
+    );
+  assert.equal(
+    errors.length,
+    0,
+    proof + ": native card errors " + JSON.stringify(errors),
+  );
+  const measured = await page.locator("ha-card:visible").evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const rect = node.getBoundingClientRect();
+      return {
+        x: rect.x,
+        right: rect.right,
+        width: rect.width,
+        height: rect.height,
+      };
+    }),
+  );
+  assert(measured.length > 0);
+  for (const item of measured) {
+    assert(item.width > 0 && item.height > 0, proof + ": empty card");
+    assert(item.x >= -2 && item.right <= viewport + 2, proof + ": overflow");
+  }
+  const titles = await page
+    .locator(
+      "[data-harborline-card] h1:visible, [data-harborline-card] h2:visible, [data-harborline-card] h3:visible",
+    )
+    .evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        width: node.scrollWidth,
+        client: node.clientWidth,
+      })),
+    );
+  for (const title of titles)
+    assert(title.width <= title.client + 2, proof + ": clipped card heading");
+  const scrollWidth = await page.evaluate(
+    () => document.documentElement.scrollWidth,
+  );
+  assert(scrollWidth <= viewport + 2, proof + ": document overflow");
+}
+
+/** Exercise the real native Sections frontend, not a mock CSS grid. The
+ * fixtures deliberately show both rail and paired placements in distinct
+ * synthetic views; neither is a breakpoint duplicate within one dashboard view. */
+export async function checkNativeComposition(
+  page: Page,
+  origin: URL,
+  route: string,
+  width: number,
+  palette: "light" | "dark",
+  artifactRoot: string,
+  themed: boolean,
+) {
+  const proof = width + "-" + palette;
+  const visit = async (path: string) => {
+    await page.goto(new URL(`/${route}/${path}`, origin).href);
+    await page.locator("hui-sections-view").waitFor({ state: "visible" });
+    if (themed) {
+      const preference = { theme: "Harborline", dark: palette === "dark" };
+      await page.waitForFunction(() => {
+        const app = document.querySelector("home-assistant") as unknown as {
+          hass?: { connection?: unknown; themes?: unknown };
+        } | null;
+        return Boolean(app?.hass?.connection && app.hass.themes);
+      });
+      await page.evaluate(async (value) => {
+        const app = document.querySelector("home-assistant") as unknown as {
+          hass: {
+            connection: {
+              sendMessagePromise: (
+                message: Record<string, unknown>,
+              ) => Promise<unknown>;
+            };
+          };
+        };
+        await app.hass.connection.sendMessagePromise({
+          type: "frontend/set_user_data",
+          key: "theme",
+          value,
+        });
+      }, preference);
+      await page.waitForFunction((expected) => {
+        const app = document.querySelector("home-assistant") as unknown as {
+          hass?: {
+            selectedTheme?: { theme?: string; dark?: boolean };
+            themes?: { darkMode?: boolean };
+          };
+        } | null;
+        return (
+          app?.hass?.selectedTheme?.theme === expected.theme &&
+          app.hass.selectedTheme.dark === expected.dark &&
+          app.hass.themes?.darkMode === expected.dark
+        );
+      }, preference);
+    }
+    await one(page, "harborline-page-heading");
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
+  };
+  const capture = async (name: string) => {
+    await page.screenshot({
+      path: resolve(artifactRoot, `composed-${name}-${proof}.png`),
+      animations: "disabled",
+      fullPage: true,
+    });
+    await checkGeometry(page, width, name + "-" + proof);
+  };
+
+  await visit("fixture-home-rail");
+  const calendar = await one(page, "harborline-ui-home-calendar");
+  const climate = await one(page, "harborline-ui-home-desktop-climate");
+  const current = await one(page, "harborline-weather-feature");
+  const security = await one(page, "harborline-ui-home-security");
+  const hockey = await one(page, "harborline-hockey-feature");
+  await assertPresentation(current, ".card.weather");
+  await assertPresentation(security, ".card.security");
+  await assertPresentation(hockey, ".card.scoreboard");
+  await climate.getByText("Unavailable zone", { exact: true }).waitFor();
+  assert.equal(
+    await climate
+      .locator(".desk-climate-zone.is-offline :is(button, select)")
+      .count(),
+    0,
+  );
+  const [calBox, climateBox, weatherBox, securityBox, hockeyBox] =
+    await Promise.all([calendar, climate, current, security, hockey].map(box));
+  assert(before(calBox, climateBox));
+  assert(before(weatherBox, securityBox) && before(securityBox, hockeyBox));
+  if (width >= 1366) {
+    assert(calBox.width > weatherBox.width * 1.7, "Primary/right rail ratio");
+    assert(calBox.x < weatherBox.x && sameRow(calBox, weatherBox));
+    assert.equal(Math.round(calBox.x), Math.round(climateBox.x));
+    assert.equal(Math.round(weatherBox.x), Math.round(hockeyBox.x));
+    assert(weatherBox.width > 280, "Desktop rail keeps full presentation");
+    await current.locator(".card.weather").waitFor();
+  }
+  await calendar.getByRole("button", { name: "View calendar" }).waitFor();
+  await capture("home-rail");
+
+  await visit("fixture-home-paired");
+  const paired = await Promise.all([
+    one(page, "harborline-ui-home-security"),
+    one(page, "harborline-weather-feature"),
+    one(page, "harborline-hockey-feature"),
+    one(page, "harborline-ui-home-assist"),
+  ]);
+  for (const card of paired.slice(0, 3))
+    await card.locator(".home-status-pill").waitFor();
+  const pairBoxes = await Promise.all(paired.map(box));
+  assert(sameRow(pairBoxes[0], pairBoxes[1]));
+  assert(sameRow(pairBoxes[2], pairBoxes[3]));
+  assert(
+    before(pairBoxes[0], pairBoxes[1]) && before(pairBoxes[1], pairBoxes[2]),
+  );
+  assert(before(pairBoxes[2], pairBoxes[3]));
+  assert(
+    Math.abs(pairBoxes[0].width - pairBoxes[1].width) <= 2 &&
+      Math.abs(pairBoxes[2].width - pairBoxes[3].width) <= 2,
+    "Two equal-width cards per row",
+  );
+  const game = paired[2].getByRole("button").first();
+  await game.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Game details" });
+  await dialog.waitFor();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await game.and(page.locator(":focus")).waitFor();
+  await capture("home-paired");
+
+  await visit("fixture-weather-grid");
+  const station = await one(page, "harborline-weather-feature");
+  const radar = await one(page, "hui-markdown-card");
+  const camera = await one(page, "harborline-ui-station-camera");
+  const forecasts = page.locator("harborline-ui-station-forecast");
+  await forecasts.first().waitFor();
+  assert.equal(await forecasts.count(), 2, "One hourly and one daily forecast");
+  const trends = page.locator("harborline-weather-trend");
+  await trends.first().waitFor();
+  assert.equal(await trends.count(), 2, "One wind and one sky dataset");
+  const rain = await one(page, "harborline-ui-station-rain");
+  const history = await one(page, "harborline-ui-station-history");
+  const weatherBoxes = await Promise.all(
+    [
+      station,
+      radar,
+      camera,
+      forecasts.nth(0),
+      forecasts.nth(1),
+      trends.nth(0),
+      rain,
+      trends.nth(1),
+      history,
+    ].map(box),
+  );
+  for (let i = 1; i < weatherBoxes.length; i++)
+    assert(
+      before(weatherBoxes[i - 1], weatherBoxes[i]),
+      "Weather card order " + i,
+    );
+  if (width >= 1366) {
+    const [station, radar, camera, hourly, daily, wind, rain, sky] =
+      weatherBoxes;
+    assert(sameRow(station, radar) && sameRow(radar, camera));
+    assert(
+      radar.width > station.width && Math.abs(radar.width - camera.width) <= 2,
+    );
+    assert(sameRow(hourly, daily) && daily.width > hourly.width);
+    assert(sameRow(wind, rain) && sameRow(rain, sky));
+    assert(
+      Math.abs(wind.width - rain.width) <= 2 &&
+        Math.abs(rain.width - sky.width) <= 2,
+    );
+  }
+  await capture("weather");
+
+  await visit("fixture-appliances-grid");
+  const appliances = page.locator("harborline-appliance-cycle-card");
+  await appliances.first().waitFor();
+  assert.equal(await appliances.count(), 3);
+  const applianceBoxes = await Promise.all(
+    [0, 1, 2].map((n) => box(appliances.nth(n))),
+  );
+  assert(
+    before(applianceBoxes[0], applianceBoxes[1]) &&
+      before(applianceBoxes[1], applianceBoxes[2]),
+  );
+  if (width >= 1366)
+    assert(
+      sameRow(applianceBoxes[0], applianceBoxes[1]) &&
+        sameRow(applianceBoxes[1], applianceBoxes[2]),
+    );
+  assert.equal(
+    await appliances
+      .getByRole("button", { name: /Open Demo .* details/ })
+      .count(),
+    3,
+  );
+  await one(page, "hui-history-graph-card");
+  await capture("appliances");
+  console.log("PASS composed native Sections", proof);
+}

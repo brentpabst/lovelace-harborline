@@ -432,8 +432,15 @@ try {
   const wikiNativeViews = process.env.HARBORLINE_WIKI_ARTIFACTS
     ? (await import("../scripts/wiki-catalog.ts")).nativeWikiViews()
     : [];
+  const nativeCompositionViews =
+    nativeLayout && !standalone && !headerProof && !profile
+      ? (await import("./composition-fixtures.ts")).compositionViews(
+          exportedDashboard,
+        )
+      : [];
   const views = [
     ...exportedDashboard.views,
+    ...nativeCompositionViews,
     ...wikiNativeViews,
     ...(embeddedGraphModule && !standalone ? [shellParityView()] : []),
   ];
@@ -1071,6 +1078,7 @@ try {
     HARBORLINE_TEST_ORIGIN: origin,
     HARBORLINE_TEST_ROUTE: route,
     HARBORLINE_NATIVE_NAVIGATION: "1",
+    HARBORLINE_NATIVE_COMPOSITION: nativeCompositionViews.length ? "1" : "0",
     HARBORLINE_DISPOSABLE_HA: "1",
   };
   if (profile) {

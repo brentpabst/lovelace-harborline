@@ -8,6 +8,7 @@ import type { Locator, Page } from "playwright";
 import { parse } from "yaml";
 import { demoCalendar } from "./ha-fixtures.ts";
 import { checkSharedShellStyles } from "./shared-shell-browser.ts";
+import { checkNativeComposition } from "./ha-composition-browser.ts";
 import {
   shellParityPath,
   verifyCardShellParity,
@@ -34,6 +35,7 @@ assert(
 const route = process.env.HARBORLINE_TEST_ROUTE ?? "lovelace-harborline";
 assert.match(route, /^[a-z0-9-]+$/);
 const nativeLayout = process.env.HARBORLINE_NATIVE_LAYOUT === "1";
+const nativeComposition = process.env.HARBORLINE_NATIVE_COMPOSITION === "1";
 const nativePath = "/" + route + "/native-layout-comparison";
 const proofRoot = resolve(".local/render-proof");
 await mkdir(proofRoot, { recursive: true });
@@ -480,14 +482,16 @@ const views = {
   },
 } as const;
 try {
-  for (const [width, colorScheme] of [
-    [390, "dark"],
-    [390, "light"],
-    [768, "dark"],
-    [768, "light"],
-    [1366, "dark"],
-    [1366, "light"],
-  ] as const) {
+  const profiles = [
+    390,
+    768,
+    1366,
+    ...(nativeComposition ? [1024, 1920] : []),
+  ].flatMap((width) =>
+    (["dark", "light"] as const).map((palette) => [width, palette] as const),
+  );
+  for (const [width, colorScheme] of profiles) {
+    const compositionOnly = ![390, 768, 1366].includes(width);
     const context = await browser.newContext({
       storageState: state,
       viewport: { width, height: 900 },
@@ -569,9 +573,9 @@ try {
     });
     if (proofTheme)
       await page.clock.setFixedTime(new Date("2026-12-01T15:14:13Z"));
-    if (nativeNavigation)
+    if (nativeNavigation && !compositionOnly)
       await page.goto(new URL(`/${route}/home`, origin).href);
-    for (const [view, check] of Object.entries(views)) {
+    for (const [view, check] of compositionOnly ? [] : Object.entries(views)) {
       // Freeze the clock only for the Home masthead screenshot. Recorder
       // fixtures are seeded at real wall-clock time; Activity ranges must use
       // that same clock or the themed test filters out every recorded event.
@@ -690,7 +694,7 @@ try {
               return inner?.clientWidth ?? 0;
             }, tag);
             assert(cardWidth > 0, proof + " measured " + tag);
-            const presentation = cardWidth <= 380 ? ".home-status-pill" : full;
+            const presentation = cardWidth <= 280 ? ".home-status-pill" : full;
             await card.locator(presentation).waitFor({ state: "visible" });
           }
         } else {
@@ -847,7 +851,7 @@ try {
       }
       console.log("PASS", proof);
     }
-    if (process.env.HARBORLINE_TEST_MINI_GRAPH_MODULE)
+    if (!compositionOnly && process.env.HARBORLINE_TEST_MINI_GRAPH_MODULE)
       await verifyCardShellParity(
         page,
         new URL("/" + route + "/" + shellParityPath, origin),
@@ -855,7 +859,7 @@ try {
         Boolean(proofTheme),
         colorScheme,
       );
-    if (nativeLayout) {
+    if (nativeLayout && !compositionOnly) {
       await page.goto(new URL(nativePath, origin).href);
       const studio = page
         .locator("hui-tile-card")
@@ -943,6 +947,18 @@ try {
         "PASS",
         proof,
         "two intercepted native commands, no live services",
+      );
+    }
+    if (nativeComposition) {
+      checkingNativeControls = false;
+      await checkNativeComposition(
+        page,
+        origin,
+        route,
+        width,
+        colorScheme,
+        proofRoot,
+        Boolean(proofTheme),
       );
     }
     assert.deepEqual(errors, []);

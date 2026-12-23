@@ -9,6 +9,10 @@ import {
   text,
 } from "../ui/editor-schema.mjs";
 import { renderCardShell } from "../ui/chrome.mjs";
+import {
+  compactWidthField,
+  compactWidthHelper,
+} from "../ui/responsive-presentation.mjs";
 import type { HomeAssistant, EntityState } from "../types.js";
 import { asset } from "../ui/assets.mjs";
 import { isCalmWind, weatherNumber as numeric } from "../weather-reading.mjs";
@@ -71,6 +75,7 @@ export function weatherEditorFields(extraStation: string[] = []) {
       [
         flag("compact"),
         flag("responsive"),
+        compactWidthField(),
         flag("hide_forecast"),
         flag("ambient_motion", true),
         flag("show_heading", true),
@@ -83,15 +88,20 @@ export function weatherEditorFields(extraStation: string[] = []) {
   ];
 }
 export function weatherEditorForm(extraStation: string[] = []) {
-  return form(weatherEditorFields(extraStation), {
-    station_device: "Weather station device",
-    station_status_device: "Separate station status device (optional)",
-    station_entity: "Legacy station anchor (optional)",
-    entity: "Current conditions source",
-    forecast_entity: "Separate forecast source",
-    summary_entity: "AI outlook",
-    nws: "Weather alert entity",
-  });
+  return form(
+    weatherEditorFields(extraStation),
+    {
+      station_device: "Weather station device",
+      station_status_device: "Separate station status device (optional)",
+      station_entity: "Legacy station anchor (optional)",
+      entity: "Current conditions source",
+      forecast_entity: "Separate forecast source",
+      summary_entity: "AI outlook",
+      nws: "Weather alert entity",
+      compact_max_width: "Compact maximum width (px)",
+    },
+    { compact_max_width: compactWidthHelper },
+  );
 }
 const conditions = {
   "clear-night": ["Clear night", "moon"],

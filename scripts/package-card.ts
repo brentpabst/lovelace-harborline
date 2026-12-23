@@ -31,6 +31,7 @@ export const currentWeatherArtifact = {
     "ui/chrome.mjs",
     "ui/drawers.mjs",
     "ui/lovelace-card.mjs",
+    "ui/responsive-presentation.mjs",
     "ui/markup.mjs",
   ],
 } as const;
@@ -119,6 +120,7 @@ const sharedDeviceAssets = [
   ...sharedSecurityAssets,
   "entity-id.mjs",
   "ui/lovelace-card.mjs",
+  "ui/responsive-presentation.mjs",
   "assets/dashboard/styles/cards/card-surface-v3.css",
   "assets/dashboard/styles/theme/sections-gutters.css",
 ] as const;

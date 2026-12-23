@@ -78,6 +78,18 @@ export function fixtures(now = Date.now()): Record<string, State> {
         supported_features: 1,
       },
     },
+    "climate.harborline_example_loft": {
+      state: "cool",
+      attributes: {
+        friendly_name: "Demo loft",
+        temperature: 72,
+        current_temperature: 74,
+        min_temp: 60,
+        max_temp: 80,
+        hvac_modes: ["off", "cool"],
+        supported_features: 1,
+      },
+    },
     "sun.harborline_example_daylight": {
       state: "above_horizon",
       attributes: {
