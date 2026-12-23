@@ -7,7 +7,7 @@ export async function verifySecurityDeviceFixtures(
   browser: Browser,
   origin: URL,
 ) {
-  for (const width of [390, 1366]) {
+  for (const width of [390, 800, 1366]) {
     for (const dark of [false, true]) {
       for (const harborline of [false, true]) {
         const page = await browser.newPage({
@@ -275,6 +275,116 @@ export async function verifySecurityDeviceFixtures(
             ),
             [],
           );
+          // Exercise actual DOM controls on all three presentations, not internal
+          // submit methods. Every service is recorded in a fictional object.
+          for (const [fixture, tag, compact] of [
+            ["lock-home", "harborline-ui-home-security", false],
+            ["lock-compact", "harborline-ui-home-security", true],
+            ["lock-entry", "harborline-ui-security-entry-points", false],
+          ] as const) {
+            await page.evaluate(
+              ({ fixture, tag, compact }) => {
+                const hass = (
+                  globalThis as typeof globalThis & {
+                    securityFixtureHass: HomeAssistant;
+                  }
+                ).securityFixtureHass;
+                document.querySelector("main")!.replaceChildren();
+                hass.states["binary_sensor.harborline_example_contact"]!.state =
+                  "off";
+                const element = document.createElement(tag) as LovelaceCard;
+                element.dataset.securityDeviceFixture = fixture;
+                element.setConfig({
+                  compact,
+                  groups: {
+                    locks: [{ entity: "lock.harborline_example_first" }],
+                    doors: [
+                      {
+                        entity: "binary_sensor.harborline_example_contact",
+                        lock: "lock.harborline_example_first",
+                      },
+                    ],
+                  },
+                });
+                element.hass = hass;
+                document.querySelector("main")!.append(element);
+              },
+              { fixture, tag, compact },
+            );
+            const host = card(fixture);
+            const open = async () => {
+              if (compact)
+                await host.locator("[data-action='security-overview']").click();
+              await host
+                .locator(
+                  "[data-action='security-lock:lock.harborline_example_first']",
+                )
+                .click();
+              await host
+                .getByRole("button", { name: "Confirm lock", exact: true })
+                .waitFor();
+            };
+            const count = () =>
+              page.evaluate(
+                () =>
+                  (
+                    globalThis as typeof globalThis & {
+                      securityFixtureCommands: object[];
+                    }
+                  ).securityFixtureCommands.length,
+              );
+            const before = await count();
+            await open();
+            await page.keyboard.press("Escape");
+            await host.getByRole("dialog").waitFor({ state: "hidden" });
+            assert.equal(await count(), before);
+            await open();
+            await host
+              .getByRole("button", { name: "Confirm lock", exact: true })
+              .click();
+            await host
+              .getByText("Lock request sent.", { exact: false })
+              .waitFor();
+            assert.equal(await count(), before + 1);
+            assert.equal(
+              await host
+                .getByRole("button", { name: "Confirm lock", exact: true })
+                .count(),
+              0,
+            );
+            await page.keyboard.press("Escape");
+            await host.getByRole("dialog").waitFor({ state: "hidden" });
+            await page.evaluate((fixture) => {
+              const hass = (
+                globalThis as typeof globalThis & {
+                  securityFixtureHass: HomeAssistant;
+                }
+              ).securityFixtureHass;
+              hass.states["binary_sensor.harborline_example_contact"]!.state =
+                "on";
+              (
+                document.querySelector(
+                  "[data-security-device-fixture='" + fixture + "']",
+                ) as LovelaceCard
+              ).hass = hass;
+            }, fixture);
+            if (compact)
+              await host.locator("[data-action='security-overview']").click();
+            await host
+              .getByText("Fictional contact", { exact: true })
+              .first()
+              .waitFor();
+            assert.equal(
+              await host
+                .locator(
+                  "[data-action='security-lock:lock.harborline_example_first']",
+                )
+                .count(),
+              0,
+            );
+            assert.equal(await count(), before + 1);
+            if (compact) await page.keyboard.press("Escape");
+          }
           assert.deepEqual(errors, []);
           console.log(
             "PASS device-first Security runtime",
