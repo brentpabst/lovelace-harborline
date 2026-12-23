@@ -437,7 +437,7 @@ export class HarborlineCard extends HTMLElement {
     if (result === "unavailable") this.#showUnavailable();
   }
 
-  static getConfigForm() {
+  static getConfigForm(config: { variant?: unknown } = {}) {
     return form(
       [
         choice("variant", [
@@ -449,9 +449,13 @@ export class HarborlineCard extends HTMLElement {
         text("details"),
         field("icon", { icon: {} }),
         entity("details_entity"),
-        entity("pill_entity"),
-        compactWidthField(),
-        field("wide_card", { object: {} }),
+        ...(config.variant === "pill"
+          ? [
+              entity("pill_entity"),
+              compactWidthField(),
+              field("wide_card", { object: {} }),
+            ]
+          : []),
         flag("show_chevron", true),
         flag("whole_card_action", false),
         section("tap_action", "Card action", [
@@ -497,7 +501,7 @@ export class HarborlineCard extends HTMLElement {
   }
 
   static getConfigElement() {
-    return normalizedEditor(this.getConfigForm(), []);
+    return normalizedEditor((config) => this.getConfigForm(config), []);
   }
 
   static getStubConfig() {

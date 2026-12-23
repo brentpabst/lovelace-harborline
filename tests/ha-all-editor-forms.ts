@@ -75,6 +75,8 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
       ...(variant === "pill"
         ? {
             icon: "mdi:microphone",
+            pill_entity: "sensor.harborline_example_weather_pill",
+            wide_card: { type: "markdown", content: "Original wide card" },
             tap_action: {
               action: "assist",
               pipeline_id: "preferred",
@@ -163,6 +165,49 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
     const title = schema.find((field) => field.name === "title");
 
     const fixtureTitle = "Editor round trip " + index;
+    const genericPill =
+      card.type === "custom:harborline-card" && card.variant === "pill";
+    if (card.type === "custom:harborline-card")
+      for (const name of ["pill_entity", "wide_card", "compact_max_width"])
+        assert.equal(
+          schema.some((field) => field.name === name),
+          genericPill,
+          "Pill-only editor field " + name,
+        );
+    const genericWideConfig = {
+      type: "markdown",
+      content: "Saved wide presentation",
+    };
+    async function wideObject() {
+      assert(
+        await native.evaluate((element) => {
+          const form = element as HTMLElement & {
+            schema?: Array<{ name: string }>;
+          };
+          if (!form.schema?.some((field) => field.name === "wide_card"))
+            return false;
+          const controls = [
+            ...(form.shadowRoot?.querySelector(".root")?.children ?? []),
+          ];
+          const control = controls.find((child) => {
+            const field = child as HTMLElement & {
+              schema?: { name: string };
+              name?: string;
+            };
+            return (
+              field.schema?.name === "wide_card" || field.name === "wide_card"
+            );
+          });
+          if (!control) return false;
+          control.setAttribute("data-fixture-wide-card-field", "");
+          return true;
+        }),
+        "Native wide_card editor missing",
+      );
+      return native.locator(
+        "[data-fixture-wide-card-field] ha-selector-object",
+      );
+    }
     const stationMetrics = card.type === "custom:harborline-weather";
     if (stationMetrics)
       assert(
@@ -202,10 +247,23 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
         );
         await metricSwitch.getByRole("switch").press("Space");
       }
+      if (genericPill)
+        await (
+          await wideObject()
+        ).evaluate((selector, config) => {
+          selector.dispatchEvent(
+            new CustomEvent("value-changed", {
+              detail: { value: config },
+              bubbles: true,
+              composed: true,
+            }),
+          );
+        }, genericWideConfig);
       await editor.getByRole("button", { name: "Save", exact: true }).click();
       await dialog.waitFor({ state: "hidden" });
       const expected = structuredClone(card);
       expected.title = fixtureTitle;
+      if (genericPill) expected.wide_card = genericWideConfig;
       if (stationMetrics) expected.show_metric_icons = true;
       const saved = await page.evaluate(
         async ({ route, index }) => {
@@ -241,6 +299,14 @@ export async function verifyAllEditorForms(page: Page, origin: URL) {
         fixtureTitle,
         "Saved text did not reopen: " + card.type,
       );
+      if (genericPill)
+        assert.deepEqual(
+          await (
+            await wideObject()
+          ).evaluate((el) => (el as HTMLElement & { value: unknown }).value),
+          genericWideConfig,
+          "Wide configuration must reopen",
+        );
       if (stationMetrics)
         assert.equal(
           await metricSwitch.evaluate(
