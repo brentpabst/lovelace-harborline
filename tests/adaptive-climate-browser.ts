@@ -36,6 +36,7 @@ export async function checkAdaptiveClimate(
         const zoneOne = "climate.harborline_example_one";
         const zoneTwo = "climate.harborline_example_two";
         const zoneOffline = "climate.harborline_example_offline";
+        const zoneRange = "climate.harborline_example_range";
         const config = Object.freeze({
           title: "Adaptive climate",
           zones: Object.freeze([
@@ -45,6 +46,7 @@ export async function checkAdaptiveClimate(
             }),
             Object.freeze({ entity: zoneTwo, label: "Studio zone" }),
             Object.freeze({ entity: zoneOffline, label: "Unavailable zone" }),
+            Object.freeze({ entity: zoneRange, label: "Range zone" }),
           ]),
         });
         const state = Object.freeze({
@@ -66,6 +68,17 @@ export async function checkAdaptiveClimate(
               attributes: { ...state.attributes, temperature: 70.5 },
             },
             [zoneOffline]: { state: "unavailable", attributes: {} },
+            [zoneRange]: {
+              ...state,
+              state: "heat_cool",
+              attributes: {
+                ...state.attributes,
+                supported_features: 2,
+                target_temp_low: 65,
+                target_temp_high: 75,
+                hvac_modes: ["off", "heat_cool"],
+              },
+            },
           },
           themes: { darkMode: dark },
           config: { unit_system: { temperature: "°F" } },
@@ -137,6 +150,22 @@ export async function checkAdaptiveClimate(
                   Math.abs(child.getBoundingClientRect().top - top) < 1,
               ).length;
             }),
+            controls: zones.map((zone) =>
+              Array.from(
+                zone.querySelectorAll(
+                  ".desk-climate-stepper, .desk-climate-range, .desk-climate-blank, select",
+                ),
+              ).map((el) => {
+                const rect = el.getBoundingClientRect();
+                const css = getComputedStyle(el);
+                return {
+                  top: rect.top,
+                  height: rect.height,
+                  appearance: css.appearance,
+                  tag: el.localName,
+                };
+              }),
+            ),
             minimumButtonWidth: Math.min(
               ...Array.from(grid.querySelectorAll(".desk-climate-step")).map(
                 (el) => el.getBoundingClientRect().width,
@@ -169,6 +198,7 @@ export async function checkAdaptiveClimate(
           "Long demonstration thermostat label",
           "Studio zone",
           "Unavailable zone",
+          "Range zone",
         ]);
         assert(geometry.minWidth >= 180, `${allocated}px cramped climate zone`);
         // The readout scales with the overall climate card content, not its nested zone.
@@ -191,7 +221,7 @@ export async function checkAdaptiveClimate(
         }
         assert.deepEqual(
           geometry.controlColumns,
-          [controlColumns, controlColumns, controlColumns],
+          Array(4).fill(controlColumns),
           `${allocated}px setpoint/mode rows`,
         );
         assert(
@@ -202,13 +232,27 @@ export async function checkAdaptiveClimate(
           geometry.minimumButtonHeight >= (touch ? 42 : 30),
           `${allocated}px setpoint touch height ${geometry.minimumButtonHeight}`,
         );
+        for (const controls of geometry.controls) {
+          assert.equal(controls.length, 2);
+          const [setpoint, mode] = controls;
+          assert(Math.abs(setpoint.height - mode.height) < 1);
+          assert(mode.height >= (touch ? 44 : 34));
+          if (controlColumns === 2)
+            assert(Math.abs(setpoint.top - mode.top) < 1);
+          if (mode.tag === "select")
+            assert.equal(
+              mode.appearance,
+              "none",
+              "Use styled native select chrome, not platform-specific inset painting",
+            );
+        }
         assert.equal(geometry.overflows, 0, `${allocated}px overflow`);
         assert.equal(
           geometry.offline,
           0,
           "Unavailable zones must be read-only",
         );
-        assert.equal(await card.getByRole("combobox").count(), 2);
+        assert.equal(await card.getByRole("combobox").count(), 3);
         assert.equal(
           await card.getByRole("button", { name: /Raise setpoint/ }).count(),
           2,
