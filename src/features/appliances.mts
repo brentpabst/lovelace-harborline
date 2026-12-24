@@ -3,6 +3,7 @@ import {
   device,
   entity,
   field,
+  flag,
   form,
   normalizedEditor,
   section,
@@ -27,6 +28,12 @@ import {
   mountCardShell,
   sharedStylesheet,
 } from "../ui/chrome.mjs";
+import { ChildCardHost } from "../ui/child-card-host.mjs";
+import {
+  vacuumControls,
+  pressVacuumDock,
+  type DockAction,
+} from "./vacuum-controls.mjs";
 import type { HomeAssistant } from "../types.js";
 import {
   deviceForEntity,
@@ -373,10 +380,15 @@ export function applianceEditorCommit({
   original: Record<string, unknown>;
   next: Record<string, unknown>;
 }): Record<string, unknown> {
-  if (original.device !== next.device || original.kind !== next.kind) {
+  if (
+    original.device !== next.device ||
+    original.kind !== next.kind ||
+    (original.kind === "vacuum" && original.entity !== next.entity)
+  ) {
     // Device/kind selection is not consent to move existing command bindings.
     const safe = { ...next };
     delete safe.controls;
+    delete safe.vacuum_controls;
     if (original.kind === "vacuum" || next.kind === "vacuum") {
       for (const key of Object.keys(vacuumRoles)) {
         if (safe[key] === original[key]) delete safe[key];
@@ -1171,6 +1183,9 @@ class HarborlineApplianceCycleCard extends HTMLElement {
   declare cssLink: HTMLLinkElement;
   declare config: ApplianceConfig;
   private authoredConfig?: ApplianceConfig;
+  private vacuumTile?: ChildCardHost;
+  private dockConfirm?: DockAction;
+  private dockLockUntil = 0;
   declare _hass: ApplianceHass;
   declare ticker: ReturnType<typeof setInterval>;
   declare sheet: HTMLDialogElement | null;
@@ -1261,6 +1276,12 @@ class HarborlineApplianceCycleCard extends HTMLElement {
                   .map(([key, role]) => entity(key, [...role.domains])),
                 true,
               ),
+              section("vacuum_controls", "Optional vacuum controls", [
+                flag("cleaning"),
+                entity("empty_dustbin", ["button"]),
+                entity("wash_mop", ["button"]),
+                entity("dry_mop", ["button"]),
+              ]),
             ]
           : [
               section(
@@ -1308,6 +1329,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
           : deviceFirst
             ? "Status entity override (optional)"
             : "Status entity (or choose a device)",
+        cleaning: "Enable native cleaning controls",
         course: "Cycle selector",
         start: "Start or resume button",
         pause: "Pause button",
@@ -1321,6 +1343,14 @@ class HarborlineApplianceCycleCard extends HTMLElement {
         start:
           "Optional explicit remote command. Existing availability, capability and confirmation checks still apply. With a device selected, all command bindings must belong to it.",
         pause: "Optional explicit remote command. No button is inferred.",
+        cleaning:
+          "Opt in to native supported vacuum controls. A verified device is required.",
+        empty_dustbin:
+          "Explicit same-device station button; docked and idle only, with confirmation.",
+        wash_mop:
+          "Explicit same-device station button; docked and idle only, with confirmation.",
+        dry_mop:
+          "Explicit same-device station button; docked and idle only, with confirmation.",
         ...(vacuum
           ? {
               battery_entity:
@@ -1442,6 +1472,9 @@ class HarborlineApplianceCycleCard extends HTMLElement {
         this.sheet = null;
         this.sheetSig = null;
         this.sheetToast = "";
+        this.vacuumTile?.clear();
+        this.vacuumTile = undefined;
+        this.dockConfirm = undefined;
         return this.root.querySelector("button");
       },
     });
@@ -1897,6 +1930,47 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     });
     if (focus) open?.focus({ preventScroll: true });
   }
+  private async confirmDockAction(action: DockAction) {
+    if (
+      !this.sheet?.open ||
+      this.sheetBusy ||
+      Date.now() < this.dockLockUntil ||
+      this.dockConfirm?.entity !== action.entity
+    )
+      return;
+    this.sheetBusy = true;
+    this.updateVacuumSheet();
+    const dlg = this.sheet;
+    const sent = await pressVacuumDock(
+      () => {
+        if (
+          this.sheet !== dlg ||
+          !dlg.open ||
+          this.dockConfirm?.entity !== action.entity ||
+          !this._hass ||
+          !this.authoredConfig
+        )
+          return;
+        const hass = this._hass as unknown as HomeAssistant;
+        return {
+          config: resolveApplianceConfig(this.authoredConfig, hass),
+          hass,
+        };
+      },
+      action,
+      true,
+    );
+    this.sheetBusy = false;
+    if (sent) {
+      this.dockLockUntil = Date.now() + 10000;
+      setTimeout(() => this.updateVacuumSheet(), 10025);
+    }
+    this.dockConfirm = undefined;
+    this.sheetToast = sent
+      ? "Request sent. Waiting for the station to update."
+      : "Station state could not be confirmed or request failed.";
+    this.updateVacuumSheet();
+  }
   private updateVacuumSheet() {
     if (!this.sheet || !this._hass || this.config.kind !== "vacuum") return;
     const c = this.config,
@@ -1910,8 +1984,25 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     if (typeof dark === "boolean")
       dlg.dataset.palette = dark ? "dark" : "light";
     dlg.dataset.kind = c.kind;
-    const sig = JSON.stringify(v);
+    const hass = this._hass as unknown as HomeAssistant;
+    const controls = vacuumControls(c, hass);
+    if (
+      this.dockConfirm &&
+      !controls.dock.some((a) => a.entity === this.dockConfirm?.entity)
+    )
+      this.dockConfirm = undefined;
+    if (this.vacuumTile) this.vacuumTile.hass = hass;
+    const sig = JSON.stringify([
+      v,
+      controls,
+      this.dockConfirm,
+      this.sheetBusy,
+      Date.now() < this.dockLockUntil,
+      this.sheetToast,
+    ]);
     if (this.sheetSig === sig) return;
+    this.vacuumTile?.clear();
+    this.vacuumTile = undefined;
     this.sheetSig = sig;
     const content = el("div", "sheet-layout");
     content.dataset.harborlineDrawerBody = "";
@@ -1931,6 +2022,71 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     const summary = el("section", "sheet-summary");
     summary.append(el("div", "sheet-countdown", v.status));
     content.append(summary);
+    if (controls.features.length) {
+      const group = el("section", "sheet-section");
+      const tile = el("div");
+      group.append(el("h3", null, "Cleaning controls"), tile);
+      content.append(group);
+      this.vacuumTile = new ChildCardHost(tile, ["tile"]);
+      this.vacuumTile.hass = hass;
+      void this.vacuumTile
+        .setConfig({
+          type: "tile",
+          entity: c.entity,
+          name: "Vacuum",
+          features: controls.features,
+          tap_action: { action: "none" },
+          icon_tap_action: { action: "none" },
+        })
+        .then((result) => {
+          if (result === "unavailable" && tile.isConnected)
+            tile.append(
+              el(
+                "p",
+                "sheet-note",
+                "Open in Home Assistant to access native controls.",
+              ),
+            );
+        });
+    }
+    if (controls.dock.length) {
+      const group = el("section", "sheet-section");
+      const row = el("div", "sheet-controls");
+      group.append(el("h3", null, "Dock maintenance"), row);
+      for (const action of controls.dock) {
+        const button = dialogButton(
+          "sheet-action",
+          this.dockConfirm?.entity === action.entity
+            ? "Confirm " + action.label.toLowerCase()
+            : action.label,
+        );
+        button.dataset.focusKey = action.key;
+        button.disabled = !!this.sheetBusy || Date.now() < this.dockLockUntil;
+        button.onclick = () => {
+          if (this.dockConfirm?.entity !== action.entity) {
+            this.dockConfirm = action;
+            this.updateVacuumSheet();
+            return;
+          }
+          void this.confirmDockAction(action);
+        };
+        row.append(button);
+      }
+      if (this.dockConfirm) {
+        const cancel = dialogButton("sheet-history", "Cancel");
+        cancel.onclick = () => {
+          this.dockConfirm = undefined;
+          this.updateVacuumSheet();
+        };
+        group.append(cancel);
+      }
+      content.append(group);
+    } else this.dockConfirm = undefined;
+    if (this.sheetToast) {
+      const message = el("p", "sheet-note", this.sheetToast);
+      message.setAttribute("role", "status");
+      content.append(message);
+    }
     if (v.details.length) {
       const section = el("section", "sheet-section");
       section.append(
@@ -1939,20 +2095,20 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       );
       content.append(section);
     }
-    // Use the selected vacuum's native HA more-info presentation for supported
-    // controls. This card never issues a vacuum command and makes no assumption
-    // that a feature bit authorizes movement.
+    // Native more-info remains available independently of the opt-in controls.
     const history = dialogButton("sheet-history", "View in Home Assistant");
     history.append(el("span", null, "›"));
     history.onclick = () => this.openHistory();
     content.append(history);
     const focused = this.shadowRoot.activeElement;
     const restore =
-      focused === dlg.querySelector(".close-sheet")
-        ? ".close-sheet"
-        : focused === dlg.querySelector(".sheet-history")
-          ? ".sheet-history"
-          : "";
+      focused instanceof HTMLElement && focused.dataset.focusKey
+        ? '[data-focus-key="' + focused.dataset.focusKey + '"]'
+        : focused === dlg.querySelector(".close-sheet")
+          ? ".close-sheet"
+          : focused === dlg.querySelector(".sheet-history")
+            ? ".sheet-history"
+            : "";
     preserveDrawerPosition(dlg, () => {
       dlg.replaceChildren(header, content);
       layoutDrawerBody(dlg);

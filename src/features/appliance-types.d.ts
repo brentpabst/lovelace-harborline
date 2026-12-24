@@ -26,6 +26,12 @@ export interface ApplianceConfig {
   energy_entity?: string;
   time_zone?: string;
   controls?: Controls;
+  vacuum_controls?: {
+    cleaning?: boolean;
+    empty_dustbin?: string;
+    wash_mop?: string;
+    dry_mop?: string;
+  };
   supplies?: { rinse_aid?: string; powerdisk?: string };
   battery_entity?: string;
   cleaning_duration_entity?: string;

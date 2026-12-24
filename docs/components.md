@@ -8,7 +8,7 @@ This is the source map, not a recommendation to install every listed library. Na
 | Home       | Native layout, generic card wrapping optional external Calendar Card Pro preview/agenda, `harborline-climate`, `harborline-weather`, `harborline-security-summary`, and `harborline-team-scoreboard`. Assist is a generic pill with native action.                     |
 | Security   | `harborline-security-alarm`, `harborline-security-entry`, `harborline-security-cameras`, and `harborline-security-timeline`. Timeline can be nested in header action drawer. Existing device safeguards remain.                                                        |
 | Weather    | `harborline-weather`, `harborline-weather-details` (wind or sky), `harborline-weather-forecast`, `harborline-weather-rain`, `harborline-weather-history`, and `harborline-weather-alerts`. Generic card wraps native picture-entity for single camera.                 |
-| Appliances | `harborline-appliances` per washer, dryer, dishwasher or vacuum; explicit appliance controls for laundry and native more-info for vacuum. Native heading and entities remain appropriate for refrigeration settings.                                                   |
+| Appliances | `harborline-appliances` per washer, dryer, dishwasher or vacuum; explicit appliance controls for laundry and optional native cleaning controls and guarded station buttons for vacuum. Native heading and entities remain appropriate for refrigeration settings.      |
 
 The public inventory is 16 canonical types; presentations are configurations, not additional public types. Calendar Card Pro is external, optional and not a requirement.
 
