@@ -6,6 +6,8 @@ import { chromium } from "playwright";
 import { verifyApplianceEditor } from "./ha-appliance-editor.ts";
 import { verifyReadOnlyEditors } from "./ha-read-only-editors.ts";
 import { verifyAllEditorForms } from "./ha-all-editor-forms.ts";
+import { editorFormWorkers } from "./editor-form-cases.ts";
+import { verifyParallelEditorForms } from "./ha-parallel-editor-forms.ts";
 import { verifyNativePicker } from "./ha-picker-previews.ts";
 
 const origin = new URL(process.env.HARBORLINE_TEST_ORIGIN ?? "");
@@ -180,7 +182,10 @@ try {
   );
   await verifyApplianceEditor(page, dashboardUrl);
   await verifyReadOnlyEditors(page, dashboardUrl, route);
-  await verifyAllEditorForms(page, origin);
+  if (editorFormWorkers(process.env.HARBORLINE_EDITOR_FORM_WORKERS) === 2)
+    await verifyParallelEditorForms(browser, storage, origin);
+  else await verifyAllEditorForms(page, origin);
+  // Picker theme switching remains sequential and isolated from form workers.
   await verifyNativePicker(page, dashboardUrl);
   await page.goto(dashboardUrl + "?edit=1");
   const section = page.locator("hui-grid-section").first();

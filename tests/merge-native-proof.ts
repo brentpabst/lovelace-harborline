@@ -8,6 +8,7 @@ import { wikiCards, wikiImageKey } from "../scripts/wiki-catalog.ts";
 import { assertPngDimensions } from "../scripts/png-dimensions.ts";
 import { nativeProfiles, nativeShards, isDeviceShard } from "./native-suite.ts";
 import { verifyDeviceProof } from "./device-editor-proof.ts";
+import { verifyEditorFormProof } from "./editor-form-cases.ts";
 
 type Metric = { view: string; width: number; palette: string };
 const metricKey = ({ view, width, palette }: Metric) =>
@@ -47,6 +48,14 @@ export async function mergeNativeProof(
       );
     } else if (shard !== "gallery")
       assert(pngs.length, "Missing native render proof: " + shard);
+    if (shard === "editors")
+      verifyEditorFormProof(
+        2,
+        JSON.parse(
+          await readFile(resolve(folder, "editor-form-results.json"), "utf8"),
+        ),
+        names,
+      );
     for (const name of pngs) {
       assert(!seen.has(name), "Duplicate native render: " + name);
       seen.add(name);

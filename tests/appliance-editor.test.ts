@@ -161,6 +161,18 @@ test("vacuum editor selects vacuum devices and telemetry, not laundry commands",
     { entity: { filter: [{ domain: "vacuum" }] } },
   );
   assert(form.schema.some(({ name }) => name === "vacuum_telemetry"));
+  assert.deepEqual(
+    form.schema
+      .find(({ name }) => name === "vacuum_controls")
+      ?.schema?.map(({ name, selector }) => [name, selector]),
+    [
+      ["cleaning", { boolean: {} }],
+      ...["empty_dustbin", "wash_mop", "dry_mop"].map((name) => [
+        name,
+        { entity: { filter: [{ domain: "button" }] } },
+      ]),
+    ],
+  );
   assert(
     !form.schema.some(({ name }) =>
       ["controls", "cycle_mapping", "supplies"].includes(name),

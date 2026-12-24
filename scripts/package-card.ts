@@ -163,6 +163,8 @@ export const applianceArtifact = {
     ...sharedSecurityAssets,
     ...deviceDiscoveryFiles,
     "features/appliances.mjs",
+    "features/vacuum-controls.mjs",
+    "ui/child-card-host.mjs",
     "recorder-history.mjs",
     "styles/appliance-card.css",
     "styles/appliance-drawer.css",
