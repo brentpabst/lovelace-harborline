@@ -67,6 +67,10 @@ export class ConfiguredDrawer {
     globalThis,
     {
       allowInstalledCustom: true,
+      // The optional drawer may reuse an installed leaf summary without
+      // reviving a feature-specific pill. ChildCardHost still rejects the
+      // generic Card and Header wrappers, preventing recursive composition.
+      allowHarborlineLeaf: true,
       onUnavailable: () => {
         this.#fallback.hidden = false;
       },

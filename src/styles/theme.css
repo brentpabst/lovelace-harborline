@@ -623,11 +623,18 @@ ha-card[data-harborline-card][data-harborline-surface="pill"]:has(
   > [data-pill-paired][data-harborline-pattern="card-header"] {
   gap: 0;
 }
-[data-harborline-surface="pill"] [data-pill-paired] .card-header__identity {
-  gap: 2px;
-}
 [data-harborline-surface="pill"] [data-pill-paired] .card-header__title {
   font-size: 12px;
+  /* Keep logo/label pairs intact at very narrow allocations rather than
+     sacrificing the shared icon gap or clipping the final abbreviation. */
+  white-space: normal;
+  overflow-wrap: normal;
+  max-block-size: 34px;
+}
+[data-harborline-surface="pill"] [data-pill-paired] .card-header__subtitle {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 ha-card[data-harborline-card][data-harborline-surface="pill"]
   .card-surface__trigger {
@@ -639,6 +646,18 @@ ha-card[data-harborline-card][data-harborline-surface="pill"]
   transform: translateY(-13px);
   padding: 0;
   place-items: center end;
+}
+ha-card[data-harborline-card][data-harborline-surface="pill"]
+  > [data-pill-paired]
+  .card-surface__trigger {
+  align-self: center;
+  margin-block: -22px;
+  transform: none;
+}
+ha-card[data-harborline-card][data-harborline-surface="pill"]
+  > [data-pill-paired]:has(.card-header__subtitle:not(:empty))
+  .card-surface__trigger {
+  transform: translateY(-7.5px);
 }
 [data-harborline-surface="pill"] .card-surface__trigger svg {
   inline-size: 12px;
@@ -667,7 +686,8 @@ ha-card[data-harborline-card][data-harborline-surface="pill"]
 .embedded-pill-logo-group {
   display: inline-flex;
   align-items: center;
-  gap: 1px;
+  gap: 3px;
+  white-space: nowrap;
   vertical-align: middle;
 }
 .embedded-pill-logo-group .embedded-pill-logo {
@@ -679,6 +699,6 @@ ha-card[data-harborline-card][data-harborline-surface="pill"]
 .embedded-pill-logo-separator {
   display: inline-block;
   white-space: normal;
-  margin-inline: 1px;
+  margin-inline: 2px;
   vertical-align: middle;
 }
