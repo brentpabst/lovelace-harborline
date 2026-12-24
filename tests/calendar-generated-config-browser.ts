@@ -46,6 +46,18 @@ const day=(delta)=>new Date(Date.now()+delta*86400000).toISOString().slice(0,10)
 const timed=(delta,hour)=>day(delta)+"T"+hour+":00:00Z";
 const hass={states:{"calendar.fixture":{state:"off",attributes:{friendly_name:"Fictional calendar"}},"calendar.other":{state:"off",attributes:{friendly_name:"Fictional second calendar"}}},config:{time_zone:"UTC"},locale:{language:"en"},themes:{darkMode:new URLSearchParams(location.search).has("dark")},
 callApi: async(method,path)=> {
+  if(method==="GET" && path.startsWith("calendars/") && new URLSearchParams(location.search).has("sparse")) {
+    const query=new URL(path,"http://127.0.0.1/").searchParams;
+    const end=Date.parse(query.get("end"));
+    if (!Number.isFinite(end)) throw Error("Calendar fixture expected a real end date");
+    const late=[
+      {summary:"Sparse late event one",start:{dateTime:timed(4,"10")},end:{dateTime:timed(4,"11")}},
+      {summary:"Sparse late event two",start:{dateTime:timed(5,"10")},end:{dateTime:timed(5,"11")}},
+      {summary:"Sparse late event three",start:{dateTime:timed(6,"10")},end:{dateTime:timed(6,"11")}},
+      {summary:"Sparse late event four",start:{dateTime:timed(6,"13")},end:{dateTime:timed(6,"14")}}
+    ];
+    return path.includes("calendar.fixture") ? late.filter(e=>Date.parse(e.start.dateTime)<end) : [];
+  }
   if(method==="GET" && path.startsWith("calendars/")) return path.includes("calendar.fixture") ? [
     {summary:"Fictional reservation 1",start:{date:day(0)},end:{date:day(2)}},
     {summary:"Fictional reservation 2",start:{dateTime:timed(0,"17")},end:{dateTime:timed(0,"18")}},
@@ -283,6 +295,52 @@ try {
             dark ? "dark" : "light",
           );
         }
+    // One focused actual-component case: no events for the first four days.
+    // The HA fixture enforces the requested date range; a three-day query fails.
+    const sparsePage = await browser.newPage({
+      viewport: { width: 390, height: 900 },
+      colorScheme: "dark",
+    });
+    const sparseErrors: string[] = [];
+    sparsePage.on("pageerror", (error) => sparseErrors.push(error.message));
+    await sparsePage.route("**/*", (route) =>
+      new URL(route.request().url()).hostname === "127.0.0.1"
+        ? route.continue()
+        : route.abort(),
+    );
+    await sparsePage.clock.setFixedTime(new Date("2026-12-22T12:00:00Z"));
+    await sparsePage.goto("http://127.0.0.1:" + address.port + "/?sparse&dark");
+    const sparseBase = sparsePage.locator("harborline-card");
+    const sparsePreview = sparseBase.locator(
+      ".embedded-card-content calendar-card-pro",
+    );
+    for (const suffix of ["one", "two", "three"]) {
+      await sparsePreview
+        .getByText("Sparse late event " + suffix, { exact: true })
+        .waitFor();
+    }
+    assert.equal(
+      await sparsePreview
+        .getByText("Sparse late event four", { exact: true })
+        .count(),
+      0,
+      "Still cap the compact preview at three events",
+    );
+    await sparseBase.getByRole("button", { name: "View calendar" }).click();
+    const sparseAgenda = sparseBase.getByRole("dialog", {
+      name: "Upcoming events",
+    });
+    for (const suffix of ["one", "two", "three", "four"]) {
+      await sparseAgenda
+        .locator("calendar-card-pro")
+        .getByText("Sparse late event " + suffix, { exact: true })
+        .waitFor();
+    }
+    assert.deepEqual(sparseErrors, []);
+    await sparsePage.close();
+    console.log(
+      "PASS seven-day compact calendar with late events and unchanged three-event cap",
+    );
   } finally {
     await browser.close();
   }
