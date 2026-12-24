@@ -508,8 +508,8 @@ try {
         );
         assert(calmLayout.elements[0]!.y < calmLayout.direction.y);
         for (const [state, cardinal, bearing, speedText, label] of [
-          ["3.46", "W", "270", "3.5 mph", "270° · From W"],
-          ["9.2", "WNW", "293", "9.2 mph", "293° · From WNW"],
+          ["3.46", "W", "270", "3.5 mph", "From W · 270°"],
+          ["9.2", "WNW", "293", "9.2 mph", "From WNW · 293°"],
           ["4", "unknown", "unavailable", "4.0 mph", "Direction unavailable"],
           ["3.45", "WNW", "293", "Calm", ""],
         ] as const) {

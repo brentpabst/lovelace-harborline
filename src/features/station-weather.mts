@@ -687,9 +687,9 @@ export function registerStationCards(
       '</g><text x="57" y="12">N</text><text x="57" y="110">S</text><text x="7" y="61">W</text><text x="107" y="61">E</text>' +
       (bearing === null
         ? ""
-        : '<path class="wx-needle" d="M57 24 64 63 57 58 50 63Z" transform="rotate(' +
+        : '<path class="wx-needle" d="M57 28 62 57 57 54 52 57Z" transform="rotate(' +
           bearing +
-          ' 57 57)"/><circle class="wx-compasshub" cx="57" cy="57" r="3"/>') +
+          ' 57 57)"/>') +
       "</svg>"
     );
   };
@@ -802,10 +802,39 @@ export function registerStationCards(
   }
   function renderWindStation() {
     const calm = windIsCalm(this, "wind_speed");
-    const b = calm ? null : number(this, "wind_direction"),
-      dir = calm
+    const speed = number(this, "wind_speed");
+    const rawBearing = number(this, "wind_direction");
+    // Meteorological bearing is the direction the wind comes FROM.
+    const b =
+      calm ||
+      speed === null ||
+      speed < 0 ||
+      rawBearing === null ||
+      rawBearing < 0 ||
+      rawBearing > 360
+        ? null
+        : rawBearing % 360;
+    const dir =
+      b === null
         ? ""
-        : words(value(this, "wind_cardinal")?.state).toUpperCase();
+        : [
+            "N",
+            "NNE",
+            "NE",
+            "ENE",
+            "E",
+            "ESE",
+            "SE",
+            "SSE",
+            "S",
+            "SSW",
+            "SW",
+            "WSW",
+            "W",
+            "WNW",
+            "NW",
+            "NNW",
+          ][Math.round(b / 22.5) % 16];
     const e = value(this, "wind_gust"),
       rows = this.gust?.rawById?.[e?.entity_id],
       f = new Intl.DateTimeFormat("sv-SE", {
@@ -840,7 +869,7 @@ export function registerStationCards(
           ? ""
           : b === null
             ? "Direction unavailable"
-            : html(Math.round(b) + "°" + (dir ? " · From " + dir : ""))) +
+            : html("From " + dir + " · " + (Math.round(b) % 360) + "°")) +
         "</p></div><div>" +
         '<strong class="wx-mid">' +
         html(windMeasure(this, "wind_speed")) +
