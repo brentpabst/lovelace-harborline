@@ -20,6 +20,10 @@ export interface TeamMark {
   abbr: string;
   name?: string;
   logo?: string;
+  role?: "Away" | "Home";
+  score?: unknown;
+  shots?: unknown;
+  palette?: unknown;
 }
 export interface TeamGame {
   title: string;
@@ -171,24 +175,51 @@ export class HarborlineTeamPresentation extends HarborlineCard {
     if (!["PRE", "IN", "POST"].includes(id))
       return fallback("Scores unavailable");
 
-    const separator = a.team_homeaway === "away" ? "@" : "vs";
-    const teams =
+    const role = (value: unknown) =>
+      value === "home" ? "Home" : value === "away" ? "Away" : undefined;
+    const opposite = (value?: "Home" | "Away") =>
+      value === "Home" ? "Away" : value === "Away" ? "Home" : undefined;
+    const trackedRole = role(a.team_homeaway);
+    const opponentRole = role(a.opponent_homeaway);
+    // Never invent venue roles when both feeds are absent or contradict each other.
+    const consistent = !(
+      trackedRole &&
+      opponentRole &&
+      trackedRole === opponentRole
+    );
+    const tracked = consistent
+      ? (trackedRole ?? opposite(opponentRole))
+      : undefined;
+    const opponent = consistent
+      ? (opponentRole ?? opposite(trackedRole))
+      : undefined;
+    const separator = tracked && opponent ? "@" : "vs";
+    const teams: TeamMark[] =
       a.team_abbr && a.opponent_abbr
         ? [
             {
               abbr: a.team_abbr,
               name: a.team_long_name || a.team_name,
               logo: a.team_logo,
+              role: tracked,
+              score: a.team_score,
+              shots: a.team_shots_on_target,
+              palette: a.team_colors,
             },
             {
               abbr: a.opponent_abbr,
               name: a.opponent_long_name || a.opponent_name,
               logo: a.opponent_logo,
+              role: opponent,
+              score: a.opponent_score,
+              shots: a.opponent_shots_on_target,
+              palette: a.opponent_colors,
             },
           ]
         : [];
+    if (tracked === "Home") teams.reverse();
     const matchup = teams.length
-      ? a.team_abbr + " " + separator + " " + a.opponent_abbr
+      ? teams.map((team) => team.abbr).join(" " + separator + " ")
       : a.event_name || title;
     const date = a.date ? new Date(a.date) : null;
     const validDate = date && Number.isFinite(date.getTime());
@@ -224,9 +255,9 @@ export class HarborlineTeamPresentation extends HarborlineCard {
       Number.isFinite(Number(value));
     const score =
       (id === "IN" || id === "POST") &&
-      hasScore(a.team_score) &&
-      hasScore(a.opponent_score)
-        ? a.team_score + "–" + a.opponent_score
+      teams.length === 2 &&
+      teams.every((team) => hasScore(team.score))
+        ? teams.map((team) => team.score).join("–")
         : "";
     const clockText =
       id === "IN" && typeof a.clock === "string" ? a.clock.trim() : "";
