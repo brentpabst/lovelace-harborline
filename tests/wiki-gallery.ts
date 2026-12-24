@@ -363,6 +363,23 @@ export async function captureWikiGallery(
                   last_updated: stamp,
                 };
               };
+              state("sensor", "outdoor_aqi", "42", {
+                device_class: "aqi",
+                time: times(-60),
+                attribution: "Fixture regional AirNow",
+              });
+              state("sensor", "outdoor_pm25", "7.5", {
+                device_class: "pm25",
+                unit_of_measurement: "µg/m³",
+              });
+              state("sensor", "outdoor_pm10", "14", {
+                device_class: "pm10",
+                unit_of_measurement: "µg/m³",
+              });
+              state("sensor", "outdoor_ozone", "0.032", {
+                device_class: "ozone",
+                unit_of_measurement: "ppm",
+              });
               state("sensor", "matchup_pill", "Sat 7 PM", {
                 title: "OWL vs FOX",
                 logos: [
@@ -667,9 +684,11 @@ export async function captureWikiGallery(
                       : 17 + 5 * Math.sin(i / 6)
                     : entity.endsWith("_wind_speed")
                       ? 10 + 3 * Math.sin(i / 8)
-                      : entity.endsWith("_solar")
-                        ? Math.max(0, 420 * Math.sin((i - 15) / 12))
-                        : 13 + 4 * Math.sin(i / 8) + (i % 3) * 0.6;
+                      : entity.endsWith("_pressure")
+                        ? 1010 + i * (5 / 48)
+                        : entity.endsWith("_solar")
+                          ? Math.max(0, 420 * Math.sin((i - 15) / 12))
+                          : 13 + 4 * Math.sin(i / 8) + (i % 3) * 0.6;
                   return {
                     entity_id: entity,
                     state: entity.startsWith("binary_sensor.")
@@ -976,6 +995,20 @@ export async function captureWikiGallery(
           });
           await bar.waitFor({ state: "visible" });
           assert.equal(await bar.getAttribute("aria-valuenow"), "80.00");
+        }
+        if (
+          card.tag === "harborline-weather-history" &&
+          example.label === "Pressure"
+        ) {
+          await surface
+            .getByRole("button", { name: "Pressure", exact: true })
+            .click();
+          await surface
+            .getByText("Rising", { exact: true })
+            .waitFor({ state: "visible" });
+          await surface
+            .getByRole("img", { name: "Pressure · last 24 hours" })
+            .waitFor({ state: "visible" });
         }
         if (card.tag === "harborline-weather-forecast")
           await surface

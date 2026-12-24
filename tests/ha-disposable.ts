@@ -124,6 +124,13 @@ const nativeStandaloneConfig: Record<string, object> = {
   "harborline-weather-history": {
     entities: { temperature: "sensor.harborline_example_station_temperature" },
   },
+  "harborline-air-quality": {
+    aqi_standard: "us",
+    aqi_entity: "sensor.harborline_example_outdoor_aqi",
+    pm25_entity: "sensor.harborline_example_outdoor_pm25",
+    pm10_entity: "sensor.harborline_example_outdoor_pm10",
+    ozone_entity: "sensor.harborline_example_outdoor_ozone",
+  },
   "harborline-weather-details": {
     presentation: "wind",
     entities: { wind_speed: "sensor.harborline_example_station_wind_speed" },
@@ -134,6 +141,7 @@ const nativeStandaloneConfig: Record<string, object> = {
         "sensor.harborline_example_station_precipitation_today",
     },
   },
+  "harborline-moon": { title: "Moon" },
   "harborline-weather-forecast": {
     entity: "weather.harborline_example_forecast",
     period: "hourly",
@@ -806,6 +814,13 @@ try {
   );
   const fixtureStates = {
     ...fixtures(fixtureClock),
+    ...(standalone
+      ? Object.fromEntries(
+          Object.entries(fixtures()).filter(([id]) =>
+            id.includes("harborline_example_outdoor_"),
+          ),
+        )
+      : {}),
     "sensor.harborline_example_sky_light": {
       state: "125",
       attributes: { unit_of_measurement: "lx" },

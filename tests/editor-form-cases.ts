@@ -92,6 +92,14 @@ export function editorFormCases() {
       },
     ],
   });
+  add({
+    type: "custom:harborline-air-quality",
+    aqi_standard: "us",
+    aqi_entity: "sensor.harborline_example_outdoor_aqi",
+    pm25_entity: "sensor.harborline_example_outdoor_pm25",
+    pm10_entity: "sensor.harborline_example_outdoor_pm10",
+    ozone_entity: "sensor.harborline_example_outdoor_ozone",
+  });
   for (const { tag } of standaloneArtifacts) {
     assert(
       [...cases.values()].some((config) => config.type === "custom:" + tag),

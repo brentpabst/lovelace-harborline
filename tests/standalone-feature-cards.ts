@@ -11,6 +11,7 @@ import {
   applianceArtifact,
   cameraArtifact,
   climateArtifact,
+  moonArtifact,
   hockeyArtifacts,
   homeArtifacts,
   securityDeviceArtifacts,
@@ -22,6 +23,7 @@ for (const artifact of [
   cameraArtifact,
   activityArtifact,
   climateArtifact,
+  moonArtifact,
   ...securityDeviceArtifacts,
   ...hockeyArtifacts,
   ...homeArtifacts,
@@ -116,6 +118,7 @@ for (const artifact of [
             string,
             { title: string; [key: string]: unknown }
           > = {
+            "harborline-moon": { title: "Moon" },
             "harborline-security-summary": { title: "Fixture security" },
             "harborline-weather-alerts": {
               title: "NWS alert active",
@@ -276,7 +279,17 @@ for (const artifact of [
           )
           .first()
           .waitFor({ state: "visible" });
-      if (hockeyArtifacts.some(({ tag }) => tag === artifact.tag)) {
+      if (artifact === moonArtifact) {
+        const moon = page.locator(artifact.tag);
+        await moon.getByText(/^[0-9]+% illuminated$/).waitFor();
+        assert.equal(await moon.locator(".moon-disk").count(), 1);
+        assert.equal(
+          await moon.locator(".moon-disk").getAttribute("aria-hidden"),
+          "true",
+        );
+        const dimensions = await moon.locator(".moon-body").boundingBox();
+        assert(dimensions && dimensions.height < 90, "Compact Moon layout");
+      } else if (hockeyArtifacts.some(({ tag }) => tag === artifact.tag)) {
         const trigger = page.getByRole("button", {
           name: /open game details|EXA vs EXB/i,
         });

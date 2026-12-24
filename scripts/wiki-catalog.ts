@@ -398,6 +398,24 @@ export const wikiCards: DocCard[] = [
     ],
   ),
   card(
+    "air-quality",
+    "Harborline Air Quality",
+    "Weather",
+    "Outdoor US AQI and optional pollutant concentration readings.",
+    [
+      "Choose US EPA outdoor AQI explicitly and select a compatible AQI sensor. AirNow is one example; local or other regional sources may work if they provide the same standard. Do not use indoor relative indexes. The AQI timestamp is read from the sensor’s time attribute or an explicit timestamp sensor; absent, future or more than three-hour-old observations are unavailable. Optional pollutant sensors show only fresh observations in supported native concentration units.",
+    ],
+    [
+      shape("Outdoor air quality", {
+        aqi_standard: "us",
+        aqi_entity: id("sensor", "outdoor_aqi"),
+        pm25_entity: id("sensor", "outdoor_pm25"),
+        pm10_entity: id("sensor", "outdoor_pm10"),
+        ozone_entity: id("sensor", "outdoor_ozone"),
+      }),
+    ],
+  ),
+  card(
     "weather-forecast",
     "Harborline Weather Forecast",
     "Weather",
@@ -422,15 +440,26 @@ export const wikiCards: DocCard[] = [
     [shape("Rain and lightning", station)],
   ),
   card(
+    "moon",
+    "Harborline Moon",
+    "Weather",
+    "Compact lunar phase and approximate illumination, calculated locally.",
+    [
+      "No entity or network service is required. Phase and illumination are approximate geocentric values, calculated from the current date using the SunCalc 1.9.0 equations (BSD-2-Clause). The icon uses conventional hemisphere orientation using HA latitude, defaulting north when unavailable. Moonrise, moonset and horizon angle are deliberately not inferred.",
+    ],
+    [shape("Moon", {})],
+  ),
+  card(
     "weather-history",
     "Harborline Weather History",
     "Weather",
     "Station metric history and chart interaction.",
     [
       ...stations,
+      "Selecting Pressure shows the current station reading and the measured first-to-last Recorder change within the selected view. Missing or insufficient readings leave the trend unavailable.",
       "History is retrieved through Home Assistant Recorder; disabled logging, permissions or unavailable readings can result in an empty graph.",
     ],
-    [shape("History", station)],
+    [shape("History", station), shape("Pressure", station)],
   ),
   card(
     "weather-alerts",

@@ -74,10 +74,12 @@ try {
     const affected =
       artifact === stationWeatherArtifact ||
       artifact.tag === "harborline-weather-details" ||
+      artifact.tag === "harborline-air-quality" ||
       artifact.tag === "harborline-weather-history";
     const caseMatrix = (["light", "dark"] as const).flatMap((colorScheme) =>
       affected
         ? (artifact.tag === "harborline-weather-details" ||
+          artifact.tag === "harborline-air-quality" ||
           artifact.tag === "harborline-weather"
             ? [
                 { width: 320 },
@@ -187,6 +189,9 @@ try {
             wind_lull: lull,
             wind_direction: bearing,
             wind_cardinal: cardinal,
+            ...(tag === "harborline-weather-history"
+              ? { sea_level_pressure: pressure }
+              : {}),
           };
           card.setConfig(
             Object.freeze({
@@ -263,15 +268,17 @@ try {
                     ?.split(",") ?? [];
                 const today = Date.parse(new Date().toISOString().slice(0, 10));
                 return ids.map((entity_id) =>
-                  [1, 2].map((reading, index) => ({
-                    entity_id,
-                    state: String(reading),
-                    last_changed: new Date(
-                      index
-                        ? Date.now() - 1000
-                        : Math.min(today, Date.now() - 2000),
-                    ).toISOString(),
-                  })),
+                  (entity_id === pressure ? [30.09, 30.12] : [1, 2]).map(
+                    (reading, index) => ({
+                      entity_id,
+                      state: String(reading),
+                      last_changed: new Date(
+                        index
+                          ? Date.now() - 1000
+                          : Math.min(today, Date.now() - 2000),
+                      ).toISOString(),
+                    }),
+                  ),
                 ) as T;
               }
               return {} as T;
@@ -596,6 +603,66 @@ try {
             .locator(".wx-daylight")
             .evaluate((el) => el.scrollWidth <= el.clientWidth),
         );
+      } else if (artifact.tag === "harborline-air-quality") {
+        // Exercise the independent packaged AQI presentation without Recorder
+        // or a real provider; missing/stale observations may not look Good.
+        await page.evaluate(() => {
+          const card = document.querySelector(
+            "harborline-air-quality",
+          ) as LovelaceCard;
+          const hass = card.hass!;
+          const key = "sensor.harborline_example_outdoor_aqi";
+          const stamp = new Date().toISOString();
+          card.setConfig({
+            type: "custom:harborline-air-quality",
+            aqi_standard: "us",
+            aqi_entity: key,
+          });
+          card.hass = {
+            ...hass,
+            states: {
+              ...hass.states,
+              [key]: {
+                entity_id: key,
+                state: "42",
+                attributes: { device_class: "aqi", time: stamp },
+                last_changed: stamp,
+                last_updated: stamp,
+              },
+            },
+          };
+        });
+        await page.getByRole("img", { name: "US AQI 42, Good" }).waitFor();
+        assert(
+          await page
+            .locator(".wx-aq")
+            .evaluate((el) => el.scrollWidth <= el.clientWidth),
+        );
+        await page.evaluate(() => {
+          const card = document.querySelector(
+            "harborline-air-quality",
+          ) as LovelaceCard;
+          const hass = card.hass!;
+          const key = "sensor.harborline_example_outdoor_aqi";
+          const entry = hass.states[key]!;
+          card.hass = {
+            ...hass,
+            states: {
+              ...hass.states,
+              [key]: {
+                ...entry,
+                attributes: {
+                  ...entry.attributes,
+                  time: "2020-01-01T00:00:00Z",
+                },
+              },
+            },
+          };
+        });
+        await page
+          .getByText("No recent verified US AQI observation", { exact: true })
+          .waitFor();
+        assert.equal(await page.locator(".wx-aq-scale").count(), 0);
       } else if (artifact.tag === "harborline-weather-history") {
         await page
           .getByRole("button", { name: "Wind & gusts", exact: true })
@@ -620,6 +687,29 @@ try {
             .count(),
           2,
         );
+        await page
+          .getByRole("button", { name: "Pressure", exact: true })
+          .click();
+        const pressureSummary = page.locator(".wx-pressure-summary");
+        await pressureSummary
+          .getByText("30.13 inHg", { exact: true })
+          .waitFor();
+        await pressureSummary.getByText("Rising", { exact: true }).waitFor();
+        await pressureSummary
+          .getByText("+0.03 inHg · 24-hour recorded change", { exact: true })
+          .waitFor();
+        await page
+          .getByRole("img", { name: "Pressure · last 24 hours" })
+          .waitFor();
+        assert(
+          await pressureSummary.evaluate(
+            (el) => el.scrollWidth <= el.clientWidth,
+          ),
+        );
+        await page
+          .getByRole("button", { name: "Wind & gusts", exact: true })
+          .click();
+        assert.equal(await pressureSummary.count(), 0);
       }
       const proof = [
         artifact.tag,
