@@ -24,7 +24,7 @@ import {
   runningAsScript,
 } from "./release-model.ts";
 
-type BuildManifest = {
+export type BuildManifest = {
   version: string;
   entry: string;
   sha256: Record<string, string>;

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { buildRelease } from "./build.ts";
+import { buildRelease, type BuildManifest } from "./build.ts";
 import { createVersionedRuntimeArchive } from "./package-release.ts";
 import { root, runningAsScript } from "./release-model.ts";
 
@@ -258,8 +258,10 @@ export const standaloneArtifacts = [
   },
 ] as const;
 
-export async function packageStandaloneArtifacts(directory = root) {
-  const manifest = await buildRelease(directory);
+export function packageStandaloneFromBuild(
+  directory: string,
+  manifest: BuildManifest,
+) {
   return standaloneArtifacts.map((card) => {
     const expected: Record<string, string> = {};
     const sharedReading = "weather-reading.mjs";
@@ -282,6 +284,10 @@ export async function packageStandaloneArtifacts(directory = root) {
     writeFileSync(output, bytes);
     return { output, count: Object.keys(expected).length + 1 };
   });
+}
+
+export async function packageStandaloneArtifacts(directory = root) {
+  return packageStandaloneFromBuild(directory, await buildRelease(directory));
 }
 
 if (runningAsScript(import.meta.url)) {

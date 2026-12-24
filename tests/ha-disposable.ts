@@ -28,6 +28,12 @@ import {
   demoCalendar,
 } from "./ha-fixtures.ts";
 import { readCalendarProFixture } from "./calendar-pro-fixture.ts";
+import {
+  nativeSuite,
+  runsBrowser,
+  runsEditors,
+  runsGallery,
+} from "./native-suite.ts";
 import { headerProfile } from "./ha-heading-profile.ts";
 import { shellParityView } from "./ha-card-shell-parity.ts";
 import { fixtureDeviceStates } from "./ha-device-fixture.ts";
@@ -198,6 +204,15 @@ const nativeStandaloneConfig: Record<string, object> = {
 const profileName = process.env.HARBORLINE_DISPOSABLE_PROFILE;
 assert(!profileName || profileName === "header", "Unknown disposable profile");
 const profile = profileName === "header" ? headerProfile : undefined;
+const suite = nativeSuite(process.env.HARBORLINE_NATIVE_SUITE);
+assert(
+  suite === "all" || (!profile && !headerProof && !standalone),
+  "Native shards require the full suite package",
+);
+assert(
+  suite !== "gallery" || process.env.HARBORLINE_WIKI_ARTIFACTS,
+  "Gallery shard requires output",
+);
 const mushroomModule = process.env.HARBORLINE_TEST_MUSHROOM_MODULE;
 assert(
   !mushroomModule || profile,
@@ -457,9 +472,10 @@ try {
     !JSON.stringify(exportedDashboard).includes('"$binding"'),
     "Unresolved fixture card binding",
   );
-  const wikiNativeViews = process.env.HARBORLINE_WIKI_ARTIFACTS
-    ? (await import("../scripts/wiki-catalog.ts")).nativeWikiViews()
-    : [];
+  const wikiNativeViews =
+    runsGallery(suite) && process.env.HARBORLINE_WIKI_ARTIFACTS
+      ? (await import("../scripts/wiki-catalog.ts")).nativeWikiViews()
+      : [];
   const nativeCompositionViews =
     nativeLayout && !standalone && !headerProof && !profile
       ? (await import("./composition-fixtures.ts")).compositionViews(
@@ -1130,20 +1146,23 @@ try {
   } else if (standalone) {
     await runCheck("tests/ha-standalone-card.ts", browserEnv);
   } else {
-    await runCheck("tests/browser.ts", browserEnv);
-    await runCheck("tests/ha-camera-editor.ts", browserEnv);
-    // Keep registry fixture devices out of the legacy entity-only editor tests.
-    for (const [entity, state] of Object.entries(fixtureDeviceStates)) {
-      const response = await request(
-        "/api/states/" + entity,
-        json(state, authorization),
-      );
-      assert(
-        response.ok,
-        "Fictional device state failed: HTTP " + response.status,
-      );
+    if (runsBrowser(suite)) await runCheck("tests/browser.ts", browserEnv);
+    if (runsEditors(suite)) {
+      await mkdir(resolve(root, ".local/render-proof"), { recursive: true });
+      await runCheck("tests/ha-camera-editor.ts", browserEnv);
+      // Keep registry fixture devices out of the legacy entity-only editor tests.
+      for (const [entity, state] of Object.entries(fixtureDeviceStates)) {
+        const response = await request(
+          "/api/states/" + entity,
+          json(state, authorization),
+        );
+        assert(
+          response.ok,
+          "Fictional device state failed: HTTP " + response.status,
+        );
+      }
+      await runCheck("tests/ha-device-editor.ts", browserEnv);
     }
-    await runCheck("tests/ha-device-editor.ts", browserEnv);
   }
 } finally {
   cleanup();
