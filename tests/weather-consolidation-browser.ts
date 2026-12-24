@@ -728,6 +728,18 @@ export async function checkWeatherParityLayout(
                   "Chance of precipitation unavailable",
               ).length,
               height: card.getBoundingClientRect().height,
+              plotLabelsFit: rows.every((row) => {
+                const plot = row.querySelector(".wx-forecast-plot")!;
+                const box = plot.getBoundingClientRect();
+                return [
+                  ...plot.querySelectorAll(".wx-forecast-plot-value"),
+                ].every((label) => {
+                  const rect = label.getBoundingClientRect();
+                  return (
+                    rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1
+                  );
+                });
+              }),
               keyboard: list.getAttribute("tabindex") === "0",
               overflow: list.scrollWidth > list.clientWidth + 1,
               visible: rows.filter(
@@ -801,6 +813,10 @@ export async function checkWeatherParityLayout(
             "No forecast cell clips: " + JSON.stringify(forecast),
           );
           assert(forecast.labeled);
+          assert(
+            forecast.plotLabelsFit,
+            "Temperature labels fit within trend: " + JSON.stringify(forecast),
+          );
           assert(forecast.chart, "Each slot has its aligned trend segment");
           assert(
             forecast.trend >= forecast.count - 1,
@@ -812,6 +828,8 @@ export async function checkWeatherParityLayout(
             assert(forecast.height <= 180, JSON.stringify(forecast));
             assert.equal(forecast.missing, 1);
             assert.equal(forecast.unavailableChance, 1);
+          } else {
+            assert(forecast.height <= 205, JSON.stringify(forecast));
           }
           if (
             viewport === 1366 ||

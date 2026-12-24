@@ -58,3 +58,11 @@ test("forecast timestamp gaps do not bridge series or daily band", () => {
     assert.equal(point.bandPath, "");
   }
 });
+
+test("compact hourly plot leaves room above extreme labels", () => {
+  const plot = forecastPlot(
+    [{ temperature: 35 }, { temperature: 54 }, { temperature: 73 }],
+    false,
+  );
+  assert.deepEqual([plot[0].high, plot[1].high, plot[2].high], [78, 55, 32]);
+});

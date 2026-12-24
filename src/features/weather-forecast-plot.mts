@@ -22,7 +22,7 @@ export function forecastPlot(rows: ForecastReading[], daily: boolean) {
       ? null
       : min === max
         ? 50
-        : 75 - ((value - min) / (max - min)) * 50;
+        : (daily ? 75 : 78) - ((value - min) / (max - min)) * (daily ? 50 : 46);
   const high = temps.map(y),
     low = lows.map(y);
   const half = (a: PlotPoint, b: PlotPoint | undefined) =>

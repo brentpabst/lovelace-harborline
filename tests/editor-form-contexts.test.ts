@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { parse } from "yaml";
+import { fixtures } from "./ha-fixtures.ts";
 import { standaloneArtifacts } from "../scripts/package-card.ts";
 import {
   editorFormCases,
@@ -65,6 +66,20 @@ test("two context batches cover the exact 33 cases with stable route/global-inde
       images,
     ),
   );
+});
+
+test("AQI edits an observation entity and Moon edits its title without adding or reordering matrix cases", () => {
+  const cases = editorFormCases();
+  const aqi = cases[20];
+  const moon = cases[21];
+  assert.equal(aqi.card.type, "custom:harborline-air-quality");
+  assert.equal(aqi.card.aq_observation_entity, undefined);
+  assert.equal(moon.card.type, "custom:harborline-moon");
+  const timestamp =
+    fixtures()["sensor.harborline_example_outdoor_aqi_observed"];
+  assert.equal(timestamp.attributes.device_class, "timestamp");
+  assert.equal(timestamp.attributes.friendly_name, "Demo AQI observation time");
+  assert(Number.isFinite(Date.parse(timestamp.state)));
 });
 
 test("concurrent contexts cannot save another dashboard, create routes after setup, change a registry or call a service", () => {

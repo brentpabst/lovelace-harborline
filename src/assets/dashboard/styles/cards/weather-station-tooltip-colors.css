@@ -393,7 +393,7 @@
   min-width: 0;
   max-width: 100%;
   overflow: auto;
-  padding: 0 0 4px;
+  padding: 0 0 2px;
   margin: 0;
   scrollbar-width: thin;
   --wx-fcast-high-color: var(
@@ -410,11 +410,12 @@
   min-width: 44px;
   flex: 1 0 44px;
   display: grid;
-  grid-template-rows: auto 22px auto auto;
+  grid-template-rows: auto 18px auto auto;
   justify-items: center;
-  gap: 2px;
-  padding: 2px 0;
+  gap: 1px;
+  padding: 0;
   font-size: 11px;
+  line-height: 1.15;
   font-weight: 650;
   text-align: center;
   white-space: nowrap;
@@ -425,7 +426,7 @@
 }
 .wx-forecast ha-icon {
   color: var(--harborline-ui-accent);
-  --mdc-icon-size: 19px;
+  --mdc-icon-size: 18px;
 }
 .wx-forecast small {
   color: var(--harborline-ui-muted);
@@ -433,12 +434,12 @@
 .wx-forecast-plot {
   width: 100%;
   position: relative;
-  height: 53px;
+  height: 48px;
   min-width: 0;
   font-variant-numeric: tabular-nums;
 }
 .wx-fcast-daily .wx-forecast-plot {
-  height: 88px;
+  height: 68px;
 }
 .wx-forecast-plot svg {
   display: block;
@@ -474,10 +475,10 @@
   line-height: 1.05;
   font-weight: 700;
   color: var(--harborline-ui-ink);
-  transform: translate(-50%, calc(-100% - 4px));
+  transform: translate(-50%, calc(-100% - 3px));
 }
 .wx-forecast-plot-value.wx-fcast-low {
-  transform: translate(-50%, 4px);
+  transform: translate(-50%, 3px);
 }
 .wx-forecast-dot {
   box-sizing: border-box;
@@ -492,11 +493,11 @@
   width: 100%;
   display: grid;
   justify-items: center;
-  gap: 3px;
+  gap: 2px;
   line-height: 1.15;
 }
 .wx-forecast-pop-track {
-  height: 21px;
+  height: 12px;
   width: 42%;
   display: flex;
   align-items: end;
@@ -573,10 +574,13 @@
   width: 23px;
   height: 23px;
 }
-.wx-condition-name .wx-line-icon,
-.wx-forecast .wx-line-icon {
+.wx-condition-name .wx-line-icon {
   width: 22px;
   height: 22px;
+}
+.wx-forecast .wx-line-icon {
+  width: 18px;
+  height: 18px;
 }
 .wx-sky-grid .wx-reading:has(.wx-line-icon) {
   grid-template-columns: auto minmax(0, 1fr);

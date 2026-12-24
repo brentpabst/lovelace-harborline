@@ -25,6 +25,13 @@ export function fixtures(now = Date.now()): Record<string, State> {
         attribution: "Fixture regional observation",
       },
     },
+    [sensor + "outdoor_aqi_observed"]: {
+      state: new Date(now - 3600000).toISOString(),
+      attributes: {
+        device_class: "timestamp",
+        friendly_name: "Demo AQI observation time",
+      },
+    },
     [sensor + "outdoor_pm25"]: {
       state: "7.5",
       attributes: {

@@ -1470,7 +1470,7 @@ export function registerStationCards(
             '<span class="wx-forecast-plot-value wx-fcast-' +
             role +
             '" style="--wx-point:' +
-            (position ?? (role === "low" ? 75 : 25)) +
+            (position ?? (daily ? (role === "low" ? 75 : 25) : 50)) +
             '%">' +
             html(value) +
             "</span>" +
