@@ -97,6 +97,68 @@ test("release workflow preserves both earlier triggers and gates the exact artif
     paths: [".github/release-request.json"],
   });
   const validation = wf.jobs.validate_package.steps;
+  const native = wf.jobs.validate_native.steps;
+  assert.deepEqual(wf.jobs.publish.needs, [
+    "validate_package",
+    "validate_native",
+  ]);
+  assert.equal(wf.jobs.validate_package.needs, undefined);
+  assert.equal(wf.jobs.validate_native.needs, undefined);
+  assert.equal(wf.jobs.validate_package.if, undefined);
+  assert.equal(wf.jobs.validate_native.if, undefined);
+  assert.equal(wf.jobs.publish.if, undefined);
+  assert.equal(wf.jobs.validate_native["continue-on-error"], undefined);
+  assert.equal(wf.jobs.validate_package["continue-on-error"], undefined);
+  assert.equal(
+    wf.jobs.validate_package.outputs.zip_sha256,
+    "${{ steps.package.outputs.sha256 }}",
+  );
+  assert.equal(
+    wf.jobs.validate_native.outputs.zip_sha256,
+    "${{ steps.native_package.outputs.sha256 }}",
+  );
+  for (const steps of [validation, native]) {
+    assert.equal(steps[0].with.ref, "${{ github.sha }}");
+    assert.equal(steps[0].with["fetch-depth"], 0);
+    assert.equal(steps[0].with["persist-credentials"], false);
+    assert(steps.some((step: { run?: string }) => step.run === "npm ci"));
+    assert(
+      steps.some(
+        (step: { run?: string }) => step.run === "npm run setup:chromium",
+      ),
+    );
+    assert(
+      steps.some((step: { run?: string }) =>
+        step.run?.includes('git rev-parse "$GITHUB_SHA^{commit}"'),
+      ),
+    );
+    assert(
+      steps.some((step: { run?: string }) =>
+        step.run?.includes("git merge-base --is-ancestor"),
+      ),
+    );
+  }
+  assert.equal(
+    wf.jobs.validate_package.steps.find(
+      (step: { id?: string }) => step.id === "package",
+    ).if,
+    undefined,
+  );
+  const nativeGate = native.find(
+    (step: { run?: string }) => step.run === "npm run test:ha:disposable",
+  );
+  assert.equal(nativeGate.if, undefined);
+  assert.equal(nativeGate["continue-on-error"], undefined);
+  assert.deepEqual(nativeGate.env, {
+    HARBORLINE_NATIVE_LAYOUT: "1",
+    HARBORLINE_TEST_CALENDAR_PRO_MODULE: ".local/calendar-card-pro-v7.1.0.js",
+  });
+  const nativeChecksum = native.find(
+    (step: { id?: string }) => step.id === "native_package",
+  );
+  assert(native.indexOf(nativeChecksum) > native.indexOf(nativeGate));
+  assert.match(nativeChecksum.run, /sha256sum release\/harborline.zip/);
+  assert.equal(nativeChecksum.if, undefined);
   const source = validation.find(
     (step: { id?: string }) => step.id === "version",
   ).run;
@@ -107,14 +169,16 @@ test("release workflow preserves both earlier triggers and gates the exact artif
     step.name?.startsWith("Verify current Wiki"),
   );
   assert.match(wikiCheck.run, /wiki.ts --check --stage/);
-  const ccp = validation.find((step: { name?: string }) =>
-    step.name?.startsWith("Download exact optional"),
-  );
-  assert.match(
-    ccp.run,
-    /2fb1bc91489fe9f770688cceb2579a18988c512cb05de2971560ff8aff884c6b/,
-  );
-  for (const step of validation.filter(
+  for (const steps of [validation, native]) {
+    const ccp = steps.find((step: { name?: string }) =>
+      step.name?.startsWith("Download exact optional"),
+    );
+    assert.match(
+      ccp.run,
+      /2fb1bc91489fe9f770688cceb2579a18988c512cb05de2971560ff8aff884c6b/,
+    );
+  }
+  for (const step of [...validation, ...native].filter(
     (step: { name?: string }) =>
       step.name?.startsWith("Gate release") ||
       step.name?.startsWith("Build and test"),
@@ -123,9 +187,30 @@ test("release workflow preserves both earlier triggers and gates the exact artif
       step.env.HARBORLINE_TEST_CALENDAR_PRO_MODULE,
       ".local/calendar-card-pro-v7.1.0.js",
     );
-  const publication = wf.jobs.publish.steps.find((step: { name?: string }) =>
+  const publish = wf.jobs.publish.steps.find((step: { name?: string }) =>
     step.name?.startsWith("Publish only"),
-  ).run;
+  );
+  assert.equal(
+    publish.env.NATIVE_COMMIT,
+    "${{ needs.validate_native.outputs.commit }}",
+  );
+  assert.equal(
+    publish.env.RELEASE_COMMIT,
+    "${{ needs.validate_package.outputs.commit }}",
+  );
+  assert.equal(
+    publish.env.NATIVE_ZIP_SHA256,
+    "${{ needs.validate_native.outputs.zip_sha256 }}",
+  );
+  assert.equal(
+    publish.env.PACKAGE_RESULT,
+    "${{ needs.validate_package.result }}",
+  );
+  assert.equal(
+    publish.env.NATIVE_RESULT,
+    "${{ needs.validate_native.result }}",
+  );
+  const publication = publish.run;
   assert.match(publication, /sha256sum --check/);
   assert.match(publication, /--paginate/);
   assert.match(publication, /matching or newer stable release/);
@@ -180,7 +265,15 @@ fi
 `,
       { mode: 0o755 },
     );
-    const run = (published: string, existing: string, sha = hash) =>
+    const run = (
+      published: string,
+      existing: string,
+      sha = hash,
+      nativeCommit = "exact",
+      nativeHash = hash,
+      nativeResult = "success",
+      packageResult = "success",
+    ) =>
       execFileSync("bash", ["-c", script], {
         cwd: root,
         stdio: "pipe",
@@ -193,6 +286,10 @@ fi
           GH_REPO: "fixture/fixture",
           RELEASE_TAG: "v0.0.11",
           RELEASE_COMMIT: "exact",
+          NATIVE_COMMIT: nativeCommit,
+          NATIVE_ZIP_SHA256: nativeHash,
+          PACKAGE_RESULT: packageResult,
+          NATIVE_RESULT: nativeResult,
           ZIP_SHA256: sha,
           GITHUB_REF: "refs/heads/main",
         },
@@ -207,12 +304,112 @@ fi
       assert.throws(() => run(published, existing, sha));
       assert(!readFileSync(log, "utf8").includes("release create"));
     }
+    for (const nativeCommit of ["", "different"]) {
+      writeFileSync(log, "");
+      assert.throws(() => run("v0.0.10", "exact", hash, nativeCommit));
+      assert.equal(readFileSync(log, "utf8"), "");
+    }
+    for (const nativeHash of ["", "0".repeat(64)]) {
+      writeFileSync(log, "");
+      assert.throws(() => run("v0.0.10", "exact", hash, "exact", nativeHash));
+      assert.equal(readFileSync(log, "utf8"), "");
+    }
+    for (const result of ["failure", "cancelled", "skipped", ""]) {
+      writeFileSync(log, "");
+      assert.throws(() => run("v0.0.10", "exact", hash, "exact", hash, result));
+      assert.throws(() =>
+        run("v0.0.10", "exact", hash, "exact", hash, "success", result),
+      );
+      assert.equal(readFileSync(log, "utf8"), "");
+    }
     writeFileSync(log, "");
     run("v0.0.10", "exact");
     assert.match(
       readFileSync(log, "utf8"),
       /release create v0.0.11 release\/harborline.zip --verify-tag --generate-notes/,
     );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("both release source scripts reject a mismatched checkout or unapproved branch before emitting proof", () => {
+  const root = mkdtempSync(join(tmpdir(), "harborline-release-source-"));
+  const wf = parse(readFileSync(".github/workflows/release.yaml", "utf8"));
+  const packageSource = wf.jobs.validate_package.steps.find(
+    (step: { id?: string }) => step.id === "version",
+  ).run;
+  const nativeSource = wf.jobs.validate_native.steps.find(
+    (step: { id?: string }) => step.id === "source",
+  ).run;
+  const git = (...args: string[]) =>
+    execFileSync("git", ["-C", root, ...args], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    }).trim();
+  const output = join(root, "output");
+  function run(
+    script: string,
+    sha: string,
+    ref = "refs/heads/main",
+    version = "v0.0.11",
+  ) {
+    writeFileSync(output, "");
+    execFileSync("bash", ["-c", script], {
+      cwd: root,
+      stdio: "pipe",
+      env: {
+        ...process.env,
+        GITHUB_SHA: sha,
+        GITHUB_REF: ref,
+        GITHUB_EVENT_NAME: "workflow_dispatch",
+        REQUESTED_VERSION: version,
+        GITHUB_OUTPUT: output,
+      },
+    });
+    return readFileSync(output, "utf8");
+  }
+  try {
+    git("init", "-q", "-b", "main");
+    writeFileSync(join(root, "fixture"), "first");
+    git("add", "fixture");
+    git(
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=fixture@example.invalid",
+      "commit",
+      "-qm",
+      "fixture",
+    );
+    const first = git("rev-parse", "HEAD");
+    git("update-ref", "refs/remotes/origin/main", first);
+    assert.match(run(packageSource, first), new RegExp("commit=" + first));
+    assert.match(run(nativeSource, first), new RegExp("commit=" + first));
+    assert.throws(() => run(packageSource, first, "refs/heads/not-main"));
+    assert.equal(readFileSync(output, "utf8"), "");
+    assert.throws(() =>
+      run(packageSource, first, "refs/heads/main", "v0.0.11-rc"),
+    );
+    assert.equal(readFileSync(output, "utf8"), "");
+    writeFileSync(join(root, "fixture"), "different");
+    git("add", "fixture");
+    git(
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=fixture@example.invalid",
+      "commit",
+      "-qm",
+      "different",
+    );
+    const second = git("rev-parse", "HEAD");
+    for (const script of [packageSource, nativeSource]) {
+      assert.throws(() => run(script, first)); // GitHub expected first, HEAD second.
+      assert.equal(readFileSync(output, "utf8"), "");
+      assert.throws(() => run(script, second)); // HEAD second, not on remote main.
+      assert.equal(readFileSync(output, "utf8"), "");
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

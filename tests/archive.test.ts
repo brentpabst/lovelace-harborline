@@ -180,7 +180,11 @@ test("release publication is limited to validated tags, manual main runs and exp
       isObject(document.jobs.validate_package) &&
       isObject(document.jobs.publish),
   );
-  assert.equal(document.jobs.publish.needs, "validate_package");
+  assert(isObject(document.jobs.validate_native));
+  assert.deepEqual(document.jobs.publish.needs, [
+    "validate_package",
+    "validate_native",
+  ]);
   assert.deepEqual(document.jobs.publish.permissions, { contents: "write" });
   assert(isObject(document.jobs.publish_wiki));
   assert.deepEqual(document.jobs.publish_wiki.needs, [
@@ -203,13 +207,19 @@ test("release publication is limited to validated tags, manual main runs and exp
   const validation = document.jobs.validate_package.steps
     .filter(isObject)
     .map((step) => step.run ?? "");
-  // Disposable HA invokes the build, which replaces the release directory.
-  // The final validated ZIP must therefore be created after the last rebuild.
+  // Native tests rebuild in their independent runner; the package lane itself
+  // must finish all of its builds before checking and uploading the exact ZIP.
   const steps = document.jobs.validate_package.steps.filter(isObject);
   const checkIndex = steps.findIndex((step) => step.run === "npm run check");
-  const haIndex = steps.findIndex(
+  assert(Array.isArray(document.jobs.validate_native.steps));
+  const nativeSteps = document.jobs.validate_native.steps.filter(isObject);
+  const haIndex = nativeSteps.findIndex(
     (step) => step.run === "npm run test:ha:disposable",
   );
+  assert(haIndex >= 0);
+  assert(!steps.some((step) => step.run === "npm run test:ha:disposable"));
+  assert.equal(document.jobs.validate_package.needs, undefined);
+  assert.equal(document.jobs.validate_native.needs, undefined);
   const packageIndex = steps.findIndex((step) => step.id === "package");
   const verifyIndex = steps.findIndex(
     (step) => step.name === "Verify the validated archive is unchanged",
@@ -221,11 +231,10 @@ test("release publication is limited to validated tags, manual main runs and exp
   );
   assert(
     checkIndex >= 0 &&
-      haIndex > checkIndex &&
-      packageIndex > haIndex &&
+      packageIndex > checkIndex &&
       verifyIndex === packageIndex + 1 &&
       uploadIndex === verifyIndex + 1,
-    "Build and disposable HA gates must precede final ZIP validation, checksum and upload",
+    "Package build must precede exact ZIP validation, checksum and upload; the native gate runs independently",
   );
   assert(isObject(steps[uploadIndex].with));
   assert.equal(steps[uploadIndex].with.path, "release/harborline.zip");
