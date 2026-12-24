@@ -259,7 +259,7 @@ try {
   proof = page;
   page.setDefaultTimeout(22_000);
   const serviceCalls: string[] = [];
-  // Only two exact, intentionally requested fixture commands may receive
+  // Only exact, intentionally requested fixture commands may receive
   // a mocked response; no service request ever reaches the HA server.
   type MockCommand = { domain: string; service: string; entity: string };
   let expectedCommand: MockCommand | undefined;
@@ -316,7 +316,13 @@ try {
                 },
               }),
             );
-          } else serviceCalls.push(String(req.domain));
+          } else {
+            serviceCalls.push(String(req.domain));
+            console.error(
+              "Unexpected intercepted native fixture command",
+              JSON.stringify(command),
+            );
+          }
           return;
         }
         if (
@@ -699,6 +705,36 @@ try {
       "hui-vacuum-commands-card-feature ha-control-button",
     );
     await commands.first().waitFor({ state: "visible" });
+    const actualFixture = await page.evaluate((id) => {
+      const app = document.querySelector("home-assistant") as HTMLElement & {
+        hass?: {
+          states?: Record<
+            string,
+            {
+              state: string;
+              attributes: {
+                supported_features?: number;
+                fan_speed_list?: string[];
+              };
+            }
+          >;
+        };
+      };
+      const source = app.hass?.states?.[id];
+      return (
+        source && {
+          state: source.state,
+          supported_features: source.attributes.supported_features,
+          fan_speed_list: source.attributes.fan_speed_list,
+        }
+      );
+    }, fixtureVacuum);
+    console.log("Native vacuum fixture state:", JSON.stringify(actualFixture));
+    assert.deepEqual(actualFixture, {
+      state: "docked",
+      supported_features: 29500,
+      fan_speed_list: ["quiet", "normal", "high"],
+    });
     assert.deepEqual(
       await commands.evaluateAll((nodes) =>
         nodes.map(
@@ -709,14 +745,17 @@ try {
       ),
       ["start", "return_to_base"],
     );
+    // HA 2026.12.3 pins frontend 20261125.7. Its canReturnHome()
+    // permits docked, and disables only returning or unavailable.
+    // https://github.com/home-assistant/frontend/blob/20261125.7/src/data/vacuum.ts
     assert.equal(
       await commands
         .last()
         .evaluate(
           (node) => (node as HTMLElement & { disabled?: boolean }).disabled,
         ),
-      true,
-      "Docked native return command disabled",
+      false,
+      "Native HA return command remains enabled while docked",
     );
     const suction = tile.locator(
       "hui-vacuum-fan-speed-card-feature ha-control-select-menu",
@@ -749,13 +788,24 @@ try {
       1,
       "Native vacuum Start dispatch is intercepted for the selected device",
     );
+    expectedCommand = {
+      domain: "vacuum",
+      service: "return_to_base",
+      entity: fixtureVacuum,
+    };
+    await commands.last().click();
+    await waitUntil(
+      async () => mockedCommands.length,
+      2,
+      "Native vacuum Return to dock dispatch is intercepted for the selected device",
+    );
     await drawer.getByRole("button", { name: "Wash mop", exact: true }).click();
     await drawer
       .getByRole("button", { name: "Confirm wash mop", exact: true })
       .waitFor({ state: "visible" });
     assert.equal(
       mockedCommands.length,
-      1,
+      2,
       "First dock click must not dispatch",
     );
     expectedCommand = {
@@ -773,6 +823,7 @@ try {
       .waitFor({ state: "visible" });
     assert.deepEqual(mockedCommands, [
       { domain: "vacuum", service: "start", entity: fixtureVacuum },
+      { domain: "vacuum", service: "return_to_base", entity: fixtureVacuum },
       { domain: "button", service: "press", entity: fixtureWash },
     ]);
     await drawer
