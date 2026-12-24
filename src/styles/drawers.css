@@ -854,8 +854,10 @@ button.configurable-drawer-trigger ha-icon {
   flex: none;
   color: var(--primary-color, currentColor);
 }
-button.configurable-drawer-trigger:hover:not(:disabled) {
-  border-color: var(--primary-color, currentColor);
+@media (hover: hover) {
+  button.configurable-drawer-trigger:hover:not(:disabled) {
+    border-color: var(--primary-color, currentColor);
+  }
 }
 button.configurable-drawer-trigger:focus-visible {
   outline: 2px solid var(--primary-color, currentColor);
@@ -874,12 +876,14 @@ button.configurable-drawer-trigger[data-harborline-trigger-style="inline"] {
   border-radius: var(--harborline-radius-control, 8px);
   color: var(--secondary-text-color, currentColor);
 }
-button.configurable-drawer-trigger[data-harborline-trigger-style="inline"]:hover:not(
-    :disabled
-  ) {
-  color: var(--primary-text-color, currentColor);
-  background: transparent;
-  border-color: transparent;
+@media (hover: hover) {
+  button.configurable-drawer-trigger[data-harborline-trigger-style="inline"]:hover:not(
+      :disabled
+    ) {
+    color: var(--primary-text-color, currentColor);
+    background: transparent;
+    border-color: transparent;
+  }
 }
 .configurable-drawer-chevron {
   display: inline-grid;

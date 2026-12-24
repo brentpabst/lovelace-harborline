@@ -141,8 +141,10 @@ svg {
   font-size: 14px;
   font-weight: 700;
 }
-.link:not(:disabled):hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .link:not(:disabled):hover {
+    text-decoration: underline;
+  }
 }
 .link svg {
   width: 15px;

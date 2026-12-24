@@ -209,8 +209,10 @@
   text-align: end;
   justify-self: end;
 }
-.entry-text-button:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .entry-text-button:hover {
+    text-decoration: underline;
+  }
 }
 .entry-empty {
   padding: 11px 0;

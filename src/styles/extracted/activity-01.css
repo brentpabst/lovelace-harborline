@@ -126,9 +126,11 @@ button {
 .rangeline select {
   border-color: var(--timeline-range-border);
 }
-button:hover:not([disabled]),
-select:hover {
-  color: var(--timeline-selected-ink);
+@media (hover: hover) {
+  button:hover:not([disabled]),
+  select:hover {
+    color: var(--timeline-selected-ink);
+  }
 }
 button[aria-pressed="true"] {
   background: var(--timeline-selected);
