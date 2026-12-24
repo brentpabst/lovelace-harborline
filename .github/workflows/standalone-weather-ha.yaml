@@ -1,4 +1,4 @@
-name: Standalone cards in Home Assistant
+name: "CI: Individual card installation"
 
 on:
   pull_request:
@@ -23,20 +23,25 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   build-artifacts:
+    name: "Compile standalone card packages"
     if: github.event_name == 'workflow_dispatch' || github.base_ref == 'main' || (github.base_ref == 'feat/119-embedded-card' && github.head_ref == 'feat/120-unified-card-shell') || (github.head_ref == 'feat/34-station-artifact' || github.head_ref == 'feat/34-native-artifact-matrix' || github.head_ref == 'feat/34-native-weather-security' || github.head_ref == 'feat/34-native-station-profiles' || github.head_ref == 'feat/34-native-home-profile-completion' || github.head_ref == 'feat/34-native-sky-trend')
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: "Check out the exact source revision"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+      - name: "Set up the pinned Node runtime"
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
           node-version-file: .node-version
           cache: npm
-      - run: npm ci
+      - name: "Install locked project dependencies"
+        run: npm ci
       - name: Package the exact suite and standalone archives
         run: bash .github/scripts/build-test-artifacts.sh
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - name: "Save the verified full and standalone packages"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: harborline-test-artifacts
           path: ci-artifacts/
@@ -45,7 +50,7 @@ jobs:
   card:
     needs: build-artifacts
     if: github.event_name == 'workflow_dispatch' || github.base_ref == 'main' || (github.base_ref == 'feat/119-embedded-card' && github.head_ref == 'feat/120-unified-card-shell') || (github.head_ref == 'feat/34-station-artifact' || github.head_ref == 'feat/34-native-artifact-matrix' || github.head_ref == 'feat/34-native-weather-security' || github.head_ref == 'feat/34-native-station-profiles' || github.head_ref == 'feat/34-native-home-profile-completion' || github.head_ref == 'feat/34-native-sky-trend')
-    name: "Native HA: ${{ matrix.card }}${{ matrix.embedded_graph && ' with graph and theme' || (matrix.heading_theme) && ' with Harborline theme' || '' }}"
+    name: "Individual card: ${{ matrix.card }}${{ matrix.embedded_graph && ' (Mini Graph and Harborline theme)' || matrix.heading_theme && ' (Harborline theme)' || '' }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 22
     strategy:
@@ -76,10 +81,12 @@ jobs:
           - card: harborline-card
             embedded_graph: true
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: "Check out the exact source revision"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - if: matrix.embedded_graph || matrix.heading_theme
+      - name: "Check out the pinned Harborline theme"
+        if: matrix.embedded_graph || matrix.heading_theme
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: brentpabst/lovelace-harborline-theme
@@ -94,33 +101,41 @@ jobs:
             https://github.com/kalkih/mini-graph-card/releases/download/v0.13.0/mini-graph-card-bundle.js -o "$file"
           printf '%s  %s\n' 4d8b986f3cd693c0f7771d2f5574008bc39c45ecb450aec067906150be2dfabd "$file" | sha256sum --check
           echo "HARBORLINE_TEST_MINI_GRAPH_MODULE=$file" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+      - name: "Set up the pinned Node runtime"
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
           node-version-file: .node-version
           cache: npm
-      - run: npm ci
-      - run: npm run setup:chromium
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: "Install locked project dependencies"
+        run: npm ci
+      - name: "Install and verify Chromium"
+        run: npm run setup:chromium
+      - name: "Download the verified card packages"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: harborline-test-artifacts
           path: ci-artifacts
       - name: Verify source and every artifact file
         run: bash .github/scripts/verify-test-artifacts.sh
-      - env:
+      - name: "Install and test only this standalone card"
+        env:
           HARBORLINE_STANDALONE: ${{ matrix.card }}
           HARBORLINE_VERIFY_THEME: ${{ (matrix.embedded_graph || matrix.heading_theme) && '1' || '0' }}
         run: node tests/ha-disposable.ts
-      - if: always() && matrix.card == 'harborline-card'
+      - name: "Save embedded card screenshots"
+        if: always() && matrix.card == 'harborline-card'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: embedded-card-${{ matrix.embedded_graph && 'graph-harborline' || 'absent-stock' }}
           path: .local/render-proof/embedded-card-*.png
-      - if: always() && matrix.card == 'harborline-card'
+      - name: "Save unavailable camera screenshots"
+        if: always() && matrix.card == 'harborline-card'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: station-camera-placeholder-${{ matrix.embedded_graph && 'harborline' || 'stock' }}
           path: .local/render-proof/station-camera-*.png
-      - if: always() && (matrix.card == 'harborline-header' || matrix.card == 'harborline-card')
+      - name: "Save configurable drawer screenshots"
+        if: always() && (matrix.card == 'harborline-header' || matrix.card == 'harborline-card')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: configurable-drawer-${{ matrix.card }}-${{ (matrix.embedded_graph || matrix.heading_theme) && 'harborline' || 'stock' }}

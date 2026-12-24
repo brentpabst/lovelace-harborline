@@ -1,4 +1,4 @@
-name: Actual Harborline header theme proof
+name: "Reference: Header visual comparisons"
 
 on:
   pull_request:
@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   proof:
+    name: "Header comparison: ${{ matrix.label }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -30,34 +31,42 @@ jobs:
       HARBORLINE_HEADER_REVISION: ${{ matrix.revision }}
       HARBORLINE_HEADER_THEME_REVISION: e2f13f6efe33196dba3fa448073d24bd0afc3d540d1ba12bae84a00a812696db
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: "Check out the exact source revision"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: "Check out the exact reference card revision"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ matrix.revision }}
           path: .local/proof-cards
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: "Check out the pinned Harborline theme"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: brentpabst/lovelace-harborline-theme
           ref: e2f13f6efe33196dba3fa448073d24bd0afc3d540d1ba12bae84a00a812696db
           path: .local/proof-theme
           persist-credentials: false
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+      - name: "Set up the pinned Node runtime"
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
           node-version-file: .node-version
           cache: npm
-      - run: npm ci
+      - name: "Install locked project dependencies"
+        run: npm ci
       - name: Build the exact reference checkout
         run: |
           test "$(git -C .local/proof-cards rev-parse HEAD)" = "$HARBORLINE_HEADER_REVISION"
           test "$(git -C .local/proof-theme rev-parse HEAD)" = "$HARBORLINE_HEADER_THEME_REVISION"
           npm --prefix .local/proof-cards ci
           npm --prefix .local/proof-cards run build
-      - run: npm run setup:chromium
-      - run: node tests/ha-disposable.ts
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: "Install and verify Chromium"
+        run: npm run setup:chromium
+      - name: "Capture exact native header reference"
+        run: node tests/ha-disposable.ts
+      - name: "Save header reference screenshots"
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: actual-harborline-${{ matrix.label }}

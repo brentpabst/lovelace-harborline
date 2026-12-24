@@ -7,7 +7,12 @@ import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 import type { Locator, Page } from "playwright";
 import { parse } from "yaml";
 import { demoCalendar } from "./ha-fixtures.ts";
-import { nativeProfiles, nativeSuite, runsGallery } from "./native-suite.ts";
+import {
+  nativeProfiles,
+  nativeSuite,
+  runsBrowser,
+  runsGallery,
+} from "./native-suite.ts";
 import { checkSharedShellStyles } from "./shared-shell-browser.ts";
 import { checkNativeComposition } from "./ha-composition-browser.ts";
 import {
@@ -41,7 +46,7 @@ const nativePath = "/" + route + "/native-layout-comparison";
 const suite = nativeSuite(process.env.HARBORLINE_NATIVE_SUITE);
 const profiles = nativeProfiles(suite, nativeComposition);
 assert(
-  suite !== "editors",
+  runsBrowser(suite),
   "Editor shard must run through the disposable verifier",
 );
 assert(

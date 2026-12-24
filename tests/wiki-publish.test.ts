@@ -191,6 +191,8 @@ test("Native capture is independent of branch naming and the stale Wiki referenc
     "desktop",
     "gallery",
     "editors",
+    "device-even",
+    "device-odd",
   ]);
   assert.equal(job.strategy["fail-fast"], false);
   const capture = job.steps.find(
@@ -203,7 +205,7 @@ test("Native capture is independent of branch naming and the stale Wiki referenc
   assert.equal(capture.env.HARBORLINE_NATIVE_SUITE, "${{ matrix.suite }}");
   assert.equal(capture.env.HARBORLINE_VERIFY_THEME, "1");
   const gate = workflow.jobs["home-assistant"];
-  assert.equal(gate.name, "home-assistant (24)");
+  assert.equal(gate.name, "Merge gate: native dashboard and gallery");
   assert.equal(gate.needs, "native-shard");
   assert.equal(gate.if, "always()");
   assert.match(gate.steps[0].run, /test "\$NATIVE_RESULT" = success/);

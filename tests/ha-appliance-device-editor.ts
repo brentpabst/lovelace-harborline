@@ -1,4 +1,4 @@
-import type { DeviceEditorCase } from "./ha-device-editor.ts";
+import type { DeviceEditorCase } from "./device-editor-cases.ts";
 
 /** Device-first add/switch/reopen coverage executed by the native HA editor runner. */
 export const applianceDeviceEditorCases: DeviceEditorCase[] = [

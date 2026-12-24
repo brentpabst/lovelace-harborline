@@ -6,7 +6,8 @@ import { cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { wikiCards, wikiImageKey } from "../scripts/wiki-catalog.ts";
 import { assertPngDimensions } from "../scripts/png-dimensions.ts";
-import { nativeProfiles, nativeShards } from "./native-suite.ts";
+import { nativeProfiles, nativeShards, isDeviceShard } from "./native-suite.ts";
+import { verifyDeviceProof } from "./device-editor-proof.ts";
 
 type Metric = { view: string; width: number; palette: string };
 const metricKey = ({ view, width, palette }: Metric) =>
@@ -37,7 +38,14 @@ export async function mergeNativeProof(
     const folder = resolve(input, "native-proof-" + shard, "render-proof");
     const names = await readdir(folder);
     const pngs = names.filter((name) => name.endsWith(".png"));
-    if (shard !== "gallery")
+    if (isDeviceShard(shard)) {
+      verifyDeviceProof(
+        shard,
+        JSON.parse(
+          await readFile(resolve(folder, "device-editor-results.json"), "utf8"),
+        ),
+      );
+    } else if (shard !== "gallery")
       assert(pngs.length, "Missing native render proof: " + shard);
     for (const name of pngs) {
       assert(!seen.has(name), "Duplicate native render: " + name);

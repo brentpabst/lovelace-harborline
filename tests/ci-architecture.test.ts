@@ -25,7 +25,7 @@ test("all browser lanes run independently of the Wiki and pass the original requ
   ]);
   assert.equal(workflow.jobs.browser.strategy["fail-fast"], false);
   assert.equal(workflow.jobs.browser.needs, "build-artifacts");
-  assert.equal(gate.name, "build-and-tests (24)");
+  assert.equal(gate.name, "Merge gate: code and component tests");
   assert.equal(gate.if, "always()");
   assert.deepEqual(gate.needs, [
     "static-unit-wiki",
@@ -150,5 +150,36 @@ test("standalone native cards consume one verified artifact producer without los
     !native.jobs.card.steps.some(
       (step: { run?: string }) => step.run === "node scripts/package-card.ts",
     ),
+  );
+});
+
+test("demo matrix preserves both themes, all editor/check groups, original gate and artifact", () => {
+  const demo = parse(
+    readFileSync(".github/workflows/demo-headings-ha.yaml", "utf8"),
+  );
+  const shard = demo.jobs["demo-shard"];
+  const gate = demo.jobs.disposable;
+  assert.deepEqual(shard.strategy.matrix, {
+    theme: ["stock", "harborline"],
+    suite: ["dashboard", "editors", "device-even", "device-odd"],
+  });
+  assert.equal(shard.strategy["fail-fast"], false);
+  assert.equal(
+    shard.steps.find(
+      (s: { run?: string }) => s.run === "npm run test:ha:disposable",
+    ).env.HARBORLINE_NATIVE_SUITE,
+    "${{ matrix.suite }}",
+  );
+  assert.equal(gate.needs, "demo-shard");
+  assert.equal(gate.if, "always()");
+  assert.match(gate.steps[0].run, /test "\$DEMO_RESULT" = success/);
+  assert.deepEqual(gate.strategy.matrix.theme, shard.strategy.matrix.theme);
+  assert.equal(
+    gate.steps.at(-1).with.name,
+    "fictional-demo-heading-screenshots-${{ matrix.theme }}",
+  );
+  assert.equal(gate.steps.at(-1).with["if-no-files-found"], "error");
+  assert(
+    !shard.steps.some((s: Record<string, unknown>) => s["continue-on-error"]),
   );
 });
