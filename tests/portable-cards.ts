@@ -22,8 +22,19 @@ import { checkAppliancePresentation } from "./appliance-presentation-browser.ts"
 import { checkTeamScoreboard } from "./team-scoreboard-browser.ts";
 import { checkAdaptiveClimate } from "./adaptive-climate-browser.ts";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
+import {
+  resolvePortableEngineSuite,
+  runPortableWebKitCases,
+} from "./portable-suite.ts";
 
-const { values } = parseArgs({ options: { zip: { type: "string" } } });
+const { values } = parseArgs({
+  options: { zip: { type: "string" }, "engine-suite": { type: "string" } },
+});
+const engines = resolvePortableEngineSuite(
+  values["engine-suite"],
+  process.env.HARBORLINE_CLIMATE_WEBKIT,
+  process.env.HARBORLINE_WIKI_ARTIFACTS,
+);
 const archive = values.zip ? unzipSync(await readFile(values.zip)) : undefined;
 const dist = resolve("dist");
 const hacs = "/hacsfiles/lovelace-harborline/";
@@ -156,11 +167,42 @@ function nestedHarborlineCards(value: unknown): Record<string, unknown>[] {
   ];
 }
 
-let browser: Browser | undefined;
-try {
-  browser = await chromium.launch({
-    executablePath: process.env.HARBORLINE_CHROMIUM || undefined,
-  });
+const visualProof = process.env.HARBORLINE_VISUAL_ARTIFACTS;
+async function runWebKitSuite() {
+  const engine = await webkit.launch();
+  try {
+    const artifacts = visualProof ? resolve(visualProof, "webkit") : undefined;
+    if (artifacts) await mkdir(artifacts, { recursive: true });
+    await runPortableWebKitCases({
+      scoreboard: () =>
+        checkTeamScoreboard(
+          engine,
+          new URL("/ordinary-dashboard/team-scoreboard", origin),
+        ),
+      climate: () =>
+        checkAdaptiveClimate(
+          engine,
+          new URL("/ordinary-dashboard/adaptive-climate", origin),
+          artifacts,
+        ),
+      rain: () =>
+        checkWeatherRainTransitions(
+          engine,
+          new URL("/ordinary-dashboard/rain", origin),
+          artifacts,
+        ),
+      vacuum: () =>
+        checkVacuumAppliance(
+          engine,
+          new URL("/ordinary-dashboard/vacuum-appliance", origin),
+          artifacts,
+        ),
+    });
+  } finally {
+    await engine.close();
+  }
+}
+async function runChromiumSuite(browser: Browser) {
   if (archive) {
     const page = await browser.newPage();
     await page.goto(new URL("/cache-proof-old", origin).href);
@@ -1059,7 +1101,6 @@ try {
         : []),
     ]),
   );
-  const visualProof = process.env.HARBORLINE_VISUAL_ARTIFACTS;
   if (visualProof) await mkdir(visualProof, { recursive: true });
   await checkWeatherAmbientFixtures(
     browser,
@@ -1085,36 +1126,8 @@ try {
     new URL("/ordinary-dashboard/adaptive-climate", origin),
     visualProof,
   );
-  if (process.env.HARBORLINE_CLIMATE_WEBKIT === "1") {
-    const engine = await webkit.launch();
-    try {
-      const artifacts = visualProof
-        ? resolve(visualProof, "webkit")
-        : undefined;
-      if (artifacts) await mkdir(artifacts, { recursive: true });
-      await checkTeamScoreboard(
-        engine,
-        new URL("/ordinary-dashboard/team-scoreboard", origin),
-      );
-      await checkAdaptiveClimate(
-        engine,
-        new URL("/ordinary-dashboard/adaptive-climate", origin),
-        artifacts,
-      );
-      await checkWeatherRainTransitions(
-        engine,
-        new URL("/ordinary-dashboard/rain", origin),
-        artifacts,
-      );
-      await checkVacuumAppliance(
-        engine,
-        new URL("/ordinary-dashboard/vacuum-appliance", origin),
-        artifacts,
-      );
-    } finally {
-      await engine.close();
-    }
-  }
+  // Local/legacy all-engine mode retains its previous ordering.
+  if (engines.webkit) await runWebKitSuite();
   const coverage = new Set<string>();
   for (const { width, dark, themed } of sizes) {
     for (const viewConfig of example.views) {
@@ -1830,6 +1843,18 @@ try {
       origin,
       process.env.HARBORLINE_WIKI_ARTIFACTS,
     );
+  }
+}
+let browser: Browser | undefined;
+try {
+  if (engines.chromium) {
+    browser = await chromium.launch({
+      executablePath: process.env.HARBORLINE_CHROMIUM || undefined,
+    });
+    await runChromiumSuite(browser);
+  } else {
+    assert(engines.webkit);
+    await runWebKitSuite();
   }
 } finally {
   await browser?.close();
