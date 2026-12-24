@@ -275,6 +275,12 @@ export async function checkNativeComposition(
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="7" fill="blue"/></svg>',
     }),
   );
+  await page.route("https://a.espncdn.com/i/teamlogos/fixture/*.png", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><circle cx="20" cy="20" r="18" fill="blue"/></svg>',
+    }),
+  );
   await visit("fixture-home-generic");
   const generic = page.locator("harborline-card");
   assert.equal(await generic.count(), 4);
@@ -346,17 +352,45 @@ export async function checkNativeComposition(
   await page.keyboard.press("Enter");
   const genericDialog = page.getByRole("dialog", { name: "Game details" });
   await genericDialog.waitFor();
+  const gameDetails = genericDialog.locator("harborline-team-scoreboard");
+  await gameDetails.locator(".scoreboard-modal").waitFor();
+  assert.equal(await gameDetails.locator(".scoreboard-side").count(), 2);
+  assert.deepEqual(
+    await gameDetails.locator(".scoreboard-score").allTextContents(),
+    ["3", "2"],
+  );
+  const logos = gameDetails.locator(".scoreboard-team-logo img");
+  assert.equal(await logos.count(), 2);
+  for (const logo of await logos.all()) {
+    await logo.evaluate(async (el) => (el as HTMLImageElement).decode());
+  }
   for (const value of [
-    "OWL vs FOX",
-    "Score: 3–2",
-    "Shots on goal: 12–10",
-    "Clock: 2nd · 04:21",
-    "Start: Saturday 7 PM",
-    "Venue: Fixture Arena",
-    "Watch: ESPN",
-    "Latest play: OWL shot blocked <fixture>",
+    "Owl club",
+    "Fox club",
+    "Fixture Arena",
+    "OWL shot blocked <fixture>",
   ])
-    await genericDialog.getByText(value, { exact: true }).waitFor();
+    await gameDetails.getByText(value, { exact: true }).waitFor();
+  await gameDetails
+    .getByRole("group", { name: "Shots on goal: OWL 12, FOX 10" })
+    .waitFor();
+  await gameDetails.getByRole("link", { name: /ESPN\+/ }).waitFor();
+  await gameDetails.getByRole("link", { name: /Game page on ESPN/ }).waitFor();
+  assert.match(
+    await gameDetails.locator(".scoreboard-status").innerText(),
+    /2nd 04:21/,
+  );
+  assert.equal(
+    await genericDialog
+      .getByRole("button", { name: "Open game details" })
+      .count(),
+    0,
+    "First drawer must include all details without another disclosure",
+  );
+  await page.screenshot({
+    path: resolve(artifactRoot, `composed-home-game-drawer-${proof}.png`),
+    animations: "disabled",
+  });
   await page.keyboard.press("Escape");
   await genericDialog.waitFor({ state: "hidden" });
   await genericGame.and(page.locator(":focus")).waitFor();

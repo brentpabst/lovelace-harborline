@@ -299,6 +299,7 @@ export class HarborlineTeamPresentation extends HarborlineCard {
   activate(action) {
     if (
       action === "team-tracker" &&
+      this.cfg.presentation !== "details" &&
       this.cfg.show_details !== false &&
       entityId(this.cfg?.entity, "sensor") &&
       this.game().teams?.length === 2

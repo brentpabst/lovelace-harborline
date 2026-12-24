@@ -44,7 +44,26 @@ cards may be used. The generic Harborline Card and Header wrappers are still
 rejected as children, to avoid recursive composition. Configure feature
 children in their full presentation (for example, a generic Security pill can
 show Harborline Security Summary with `compact: false`, using the same bindings
-and safeguards as the full card). If a configured card cannot load,
+and safeguards as the full card). For a generic sports pill, use the existing
+scoreboard's **embedded game details** presentation instead of a nested
+scoreboard card with its own disclosure:
+
+```yaml
+drawer:
+  id: game-details
+  title: Game details
+  subtitle: Hockey
+  icon: mdi:hockey-sticks
+  trigger_label: Open game details
+  card:
+    type: custom:harborline-team-scoreboard
+    entity: sensor.harborline_example_scoreboard
+    presentation: details
+```
+
+The first drawer shows the full matchup, any live/final score and shots, and
+available schedule, venue and safe watch/game links. No second tap is required.
+If a configured card cannot load,
 the drawer stays available and shows `unavailable_text` or its default notice.
 Actions inside the child retain their own native behavior and confirmation
 rules. The optional fields appear in the native editor; its nested-card

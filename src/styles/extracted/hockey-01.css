@@ -131,6 +131,22 @@
   gap: 7px;
   margin: 14px 0 16px;
 }
+/* Also used across the shadow boundary in a configured generic drawer.
+   The enclosing shared drawer supplies its semantic sheet variables. */
+#content .scoreboard-modal :is(.scoreboard-info, .scoreboard-latest) {
+  color: var(--sheet-text, var(--primary-text-color));
+  background-color: var(--sheet-tile, var(--secondary-background-color));
+  border-color: var(--sheet-line, var(--divider-color));
+  border-radius: var(--harborline-radius-control, 14px);
+  background-clip: padding-box;
+  padding: 8px 10px;
+}
+#content .scoreboard-modal .scoreboard-watch-link {
+  color: var(
+    --sheet-accent,
+    var(--harborline-ui-accent, var(--primary-text-color))
+  );
+}
 .scoreboard-info > div {
   display: grid;
   grid-template-columns: 45px minmax(0, 1fr);
@@ -346,4 +362,30 @@
   font-size: 13px;
   line-height: 1.4;
   overflow-wrap: anywhere;
+}
+
+/* Generic drawer content crosses a shadow boundary; inherit the same
+   semantic typography used by the original shared drawer. */
+@media (max-width: 600px) {
+  #content .scoreboard-modal :is(p, dd, .scoreboard-team-name) {
+    font: 400 var(--sheet-body-size, 14px)/1.35
+      var(--sheet-font, var(--ha-font-family-body, system-ui));
+  }
+  #content .scoreboard-modal :is(dd, .scoreboard-team-name) {
+    font-weight: 700;
+  }
+  #content .scoreboard-modal :is(small, dt, h3) {
+    font: 400 var(--sheet-label-size, 11px)/1.35
+      var(--sheet-font, var(--ha-font-family-body, system-ui));
+    color: var(--sheet-muted, var(--secondary-text-color));
+  }
+  #content .scoreboard-modal h3 {
+    font-weight: var(--sheet-label-weight, 750);
+    letter-spacing: 0.055em;
+    text-transform: uppercase;
+  }
+  #content .scoreboard-modal .scoreboard-score {
+    font-family: var(--sheet-font, var(--ha-font-family-body, system-ui));
+    font-variant-numeric: tabular-nums;
+  }
 }

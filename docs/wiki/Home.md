@@ -43,7 +43,7 @@ This guide follows the per-card reference format of [Mushroom](https://github.co
 
 ### Sports
 
-- [Harborline Team Scoreboard](team-scoreboard.md) — Responsive Team Tracker scoreboard with card, pill or auto presentation and game details.
+- [Harborline Team Scoreboard](team-scoreboard.md) — Responsive Team Tracker scoreboard with card, pill, auto or embedded details presentation.
 
 ### Appliances
 

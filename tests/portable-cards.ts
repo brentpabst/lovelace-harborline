@@ -1092,6 +1092,10 @@ try {
         ? resolve(visualProof, "webkit")
         : undefined;
       if (artifacts) await mkdir(artifacts, { recursive: true });
+      await checkTeamScoreboard(
+        engine,
+        new URL("/ordinary-dashboard/team-scoreboard", origin),
+      );
       await checkAdaptiveClimate(
         engine,
         new URL("/ordinary-dashboard/adaptive-climate", origin),

@@ -452,10 +452,10 @@ export const wikiCards: DocCard[] = [
     "team-scoreboard",
     "Harborline Team Scoreboard",
     "Sports",
-    "Responsive Team Tracker scoreboard with card, pill or auto presentation and game details.",
+    "Responsive Team Tracker scoreboard with card, pill, auto or embedded details presentation.",
     [
       "Requires a compatible Team Tracker sensor. The card does not install the feed. Artwork and watch links depend on the configured feed and supported origins.",
-      "show_details toggles the supplemental display; team_colors and color_overrides adjust accent colors. The visual editor presents map entries as rows.",
+      "presentation: details renders the complete game details without a second header or disclosure, suitable for an existing generic pill drawer. See the configurable drawer guide. show_details toggles the supplemental action in card, pill and auto; team_colors and color_overrides adjust accent colors. The visual editor presents map entries as rows.",
     ],
     [
       shape("Scoreboard", {
@@ -466,6 +466,7 @@ export const wikiCards: DocCard[] = [
       }),
       shape("Compact team", { ...team, presentation: "pill" }),
       shape("Auto", { ...team, presentation: "auto" }),
+      shape("Embedded details", { ...team, presentation: "details" }),
     ],
   ),
   card(

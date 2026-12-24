@@ -116,7 +116,9 @@ export async function captureWikiGallery(
           example.config.compact === true ||
           example.config.variant === "pill" ||
           (card.tag === "harborline-team-scoreboard" &&
-            example.config.presentation === "pill") ||
+            ["pill", "details"].includes(
+              String(example.config.presentation),
+            )) ||
           card.tag === "harborline-weather-alerts";
         const width = compact ? 390 : 1366;
         const actualNativeScene =
@@ -498,6 +500,17 @@ export async function captureWikiGallery(
                 clock: "04:32",
                 quarter: 3,
                 venue: "Demo arena",
+                ...(tag === "harborline-team-scoreboard" &&
+                config.presentation === "details"
+                  ? {
+                      sport: "hockey",
+                      team_shots_on_target: 12,
+                      opponent_shots_on_target: 10,
+                      tv_network: "ESPN+",
+                      last_play: "Demo shot blocked",
+                      event_url: "https://www.espn.com/nhl/game/_/gameId/123",
+                    }
+                  : {}),
                 team_colors: ["#2d5074", "#f5e7bb"],
                 opponent_colors: ["#8d4731", "#f4c7af"],
               });

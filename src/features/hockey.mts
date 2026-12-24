@@ -20,6 +20,7 @@ import {
   board,
   channels,
   hockeyStylesheet,
+  hockeyDetails,
   liveStatus,
 } from "./hockey-presentation.mjs";
 class HarborlineTeamScoreboard extends TeamPresentation {
@@ -53,6 +54,7 @@ class HarborlineTeamScoreboard extends TeamPresentation {
           { value: "card", label: "Full scoreboard" },
           { value: "pill", label: "Pill" },
           { value: "auto", label: "Auto (allocated width)" },
+          { value: "details", label: "Embedded game details" },
         ]),
         flag("show_details", true),
         flag("start_row"),
@@ -62,6 +64,7 @@ class HarborlineTeamScoreboard extends TeamPresentation {
       {
         entity: "Team Tracker sensor",
         compact_max_width: "Compact maximum width (px)",
+        show_details: "Show details action (card, pill and auto)",
       },
       { compact_max_width: compactWidthHelper },
     );
@@ -80,6 +83,19 @@ class HarborlineTeamScoreboard extends TeamPresentation {
       return super.render();
     const g = this.game(),
       title = this.cfg.title || "Team Tracker";
+    // A configured generic drawer owns the outer title and close action.
+    // Reuse the original details body verbatim, rather than rendering a second
+    // card with its own disclosure or duplicating sport-specific markup.
+    if (this.cfg.presentation === "details") {
+      const details = hockeyDetails(this, g);
+      if (details) return details.body;
+      liveStatus(this, g, {});
+      return (
+        '<p class="scoreboard-empty" role="status">' +
+        html([g.matchup, g.subtitle].filter(Boolean).join(" · ")) +
+        "</p>"
+      );
+    }
     const active = g.teams?.length === 2;
     const clickable = active && this.cfg.show_details !== false;
     const hdr = this.cardHeader({
@@ -130,7 +146,7 @@ if (!window.customCards.some((c) => c.type === tag))
     type: tag,
     name: "Harborline Team Scoreboard",
     description:
-      "Game score, schedule, and team accents in full, pill, or responsive mode.",
+      "Game score, schedule, team accents, and embeddable game details.",
     preview: true,
   });
 export type { HarborlineTeamScoreboard };
