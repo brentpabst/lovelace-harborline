@@ -398,6 +398,24 @@ export const wikiCards: DocCard[] = [
     ],
   ),
   card(
+    "air-quality",
+    "Harborline Air Quality",
+    "Weather",
+    "Outdoor US AQI and optional pollutant concentration readings.",
+    [
+      "Choose US EPA outdoor AQI explicitly and select a compatible AQI sensor. AirNow is one example; local or other regional sources may work if they provide the same standard. Do not use indoor relative indexes. The AQI timestamp is read from the sensor’s time attribute or an explicit timestamp sensor; absent, future or more than three-hour-old observations are unavailable. Optional pollutant sensors show only fresh observations in supported native concentration units.",
+    ],
+    [
+      shape("Outdoor air quality", {
+        aqi_standard: "us",
+        aqi_entity: id("sensor", "outdoor_aqi"),
+        pm25_entity: id("sensor", "outdoor_pm25"),
+        pm10_entity: id("sensor", "outdoor_pm10"),
+        ozone_entity: id("sensor", "outdoor_ozone"),
+      }),
+    ],
+  ),
+  card(
     "weather-forecast",
     "Harborline Weather Forecast",
     "Weather",

@@ -29,7 +29,7 @@ test("every registered Harborline card and compatibility presentation has a visu
   });
   await import(new URL("../dist/harborline.js", import.meta.url).href);
   const expected = new Set(standaloneArtifacts.map((artifact) => artifact.tag));
-  assert.equal(expected.size, 16);
+  assert.equal(expected.size, 17);
   assert.deepEqual(
     [...new Set(cards.map((entry) => entry.type))].sort(),
     [...expected].sort(),
@@ -39,7 +39,7 @@ test("every registered Harborline card and compatibility presentation has a visu
     Object.fromEntries(cards.map((card) => [card.type, card.name])),
     expectedPickerNames,
   );
-  assert.equal(new Set(cards.map((card) => card.name)).size, 16);
+  assert.equal(new Set(cards.map((card) => card.name)).size, 17);
   assert.deepEqual(
     [...elements.keys()]
       .filter(

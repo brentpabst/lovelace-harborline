@@ -363,6 +363,23 @@ export async function captureWikiGallery(
                   last_updated: stamp,
                 };
               };
+              state("sensor", "outdoor_aqi", "42", {
+                device_class: "aqi",
+                time: times(-60),
+                attribution: "Fixture regional AirNow",
+              });
+              state("sensor", "outdoor_pm25", "7.5", {
+                device_class: "pm25",
+                unit_of_measurement: "µg/m³",
+              });
+              state("sensor", "outdoor_pm10", "14", {
+                device_class: "pm10",
+                unit_of_measurement: "µg/m³",
+              });
+              state("sensor", "outdoor_ozone", "0.032", {
+                device_class: "ozone",
+                unit_of_measurement: "ppm",
+              });
               state("sensor", "matchup_pill", "Sat 7 PM", {
                 title: "OWL vs FOX",
                 logos: [

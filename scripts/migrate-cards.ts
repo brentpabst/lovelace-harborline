@@ -43,6 +43,7 @@ const canonical = new Set([
   "harborline-appliances",
   "harborline-weather",
   "harborline-weather-details",
+  "harborline-air-quality",
   "harborline-weather-forecast",
   "harborline-weather-rain",
   "harborline-weather-history",

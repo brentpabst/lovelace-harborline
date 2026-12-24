@@ -18,6 +18,7 @@
 
 - [Harborline Weather](weather.md)
 - [Harborline Weather Details](weather-details.md)
+- [Harborline Air Quality](air-quality.md)
 - [Harborline Weather Forecast](weather-forecast.md)
 - [Harborline Weather Rain & Lightning](weather-rain.md)
 - [Harborline Weather History](weather-history.md)

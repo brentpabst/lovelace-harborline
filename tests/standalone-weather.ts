@@ -74,10 +74,12 @@ try {
     const affected =
       artifact === stationWeatherArtifact ||
       artifact.tag === "harborline-weather-details" ||
+      artifact.tag === "harborline-air-quality" ||
       artifact.tag === "harborline-weather-history";
     const caseMatrix = (["light", "dark"] as const).flatMap((colorScheme) =>
       affected
         ? (artifact.tag === "harborline-weather-details" ||
+          artifact.tag === "harborline-air-quality" ||
           artifact.tag === "harborline-weather"
             ? [
                 { width: 320 },
@@ -533,6 +535,66 @@ try {
             label && bearing !== "unavailable" ? 1 : 0,
           );
         }
+      } else if (artifact.tag === "harborline-air-quality") {
+        // Exercise the independent packaged AQI presentation without Recorder
+        // or a real provider; missing/stale observations may not look Good.
+        await page.evaluate(() => {
+          const card = document.querySelector(
+            "harborline-air-quality",
+          ) as LovelaceCard;
+          const hass = card.hass!;
+          const key = "sensor.harborline_example_outdoor_aqi";
+          const stamp = new Date().toISOString();
+          card.setConfig({
+            type: "custom:harborline-air-quality",
+            aqi_standard: "us",
+            aqi_entity: key,
+          });
+          card.hass = {
+            ...hass,
+            states: {
+              ...hass.states,
+              [key]: {
+                entity_id: key,
+                state: "42",
+                attributes: { device_class: "aqi", time: stamp },
+                last_changed: stamp,
+                last_updated: stamp,
+              },
+            },
+          };
+        });
+        await page.getByRole("img", { name: "US AQI 42, Good" }).waitFor();
+        assert(
+          await page
+            .locator(".wx-aq")
+            .evaluate((el) => el.scrollWidth <= el.clientWidth),
+        );
+        await page.evaluate(() => {
+          const card = document.querySelector(
+            "harborline-air-quality",
+          ) as LovelaceCard;
+          const hass = card.hass!;
+          const key = "sensor.harborline_example_outdoor_aqi";
+          const entry = hass.states[key]!;
+          card.hass = {
+            ...hass,
+            states: {
+              ...hass.states,
+              [key]: {
+                ...entry,
+                attributes: {
+                  ...entry.attributes,
+                  time: "2020-01-01T00:00:00Z",
+                },
+              },
+            },
+          };
+        });
+        await page
+          .getByText("No recent verified US AQI observation", { exact: true })
+          .waitFor();
+        assert.equal(await page.locator(".wx-aq-scale").count(), 0);
       } else if (artifact.tag === "harborline-weather-history") {
         await page
           .getByRole("button", { name: "Wind & gusts", exact: true })

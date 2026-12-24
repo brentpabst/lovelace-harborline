@@ -1,6 +1,6 @@
 # Standalone Harborline cards
 
-The all-cards Marketplace item remains supported. Each of the 16 independent ZIPs is a separately built **manual resource**. No other Harborline card, suite wrapper or optional theme is needed to register it. A deliberately configured custom child must be installed separately when using a standalone parent. Native children use Home Assistant itself.
+The all-cards Marketplace item remains supported. Each of the 17 independent ZIPs is a separately built **manual resource**. No other Harborline card, suite wrapper or optional theme is needed to register it. A deliberately configured custom child must be installed separately when using a standalone parent. Native children use Home Assistant itself.
 
 ## Install an individual card
 
@@ -18,6 +18,7 @@ The all-cards Marketplace item remains supported. Each of the 16 independent ZIP
 | `harborline-weather-rain.zip`      | `card-entries/station-rain.mjs`     | `custom:harborline-weather-rain`      | Rain and optional lightning data; Recorder for historical data.             |
 | `harborline-weather-forecast.zip`  | `card-entries/station-forecast.mjs` | `custom:harborline-weather-forecast`  | HA weather provider with supported hourly/daily forecast.                   |
 | `harborline-weather-history.zip`   | `card-entries/station-history.mjs`  | `custom:harborline-weather-history`   | Station entities and Recorder.                                              |
+| `harborline-air-quality.zip`       | `card-entries/air-quality.mjs`      | `custom:harborline-air-quality`       | Explicit outdoor US AQI and optional pollutant sensors.                     |
 | `harborline-weather-details.zip`   | `card-entries/weather-trend.mjs`    | `custom:harborline-weather-details`   | Station readings for selected wind or sky presentation.                     |
 | `harborline-weather-alerts.zip`    | `card-entries/weather-alerts.mjs`   | `custom:harborline-weather-alerts`    | Configured alert entity; no mandatory NWS provider.                         |
 | `harborline-security-cameras.zip`  | `features/security-cameras.mjs`     | `custom:harborline-security-cameras`  | Explicit camera; optional motion/detection/doorbell entities.               |

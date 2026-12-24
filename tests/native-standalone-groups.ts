@@ -42,6 +42,7 @@ export const standaloneGroups = [
   [
     card("harborline-weather-forecast"),
     card("harborline-weather-details"),
+    card("harborline-air-quality"),
     card("harborline-weather-alerts"),
   ],
 ] as const;

@@ -53,7 +53,20 @@ const stationCatalog = [
   ["station-history", "harborline-weather-history"],
   ["weather-trend", "harborline-weather-details"],
 ] as const;
+export const airQualityArtifact = {
+  entry: "card-entries/air-quality.mjs",
+  file: "harborline-air-quality.zip",
+  tag: "harborline-air-quality",
+  files: [
+    ...weatherCommonFiles,
+    "card-entries/air-quality.mjs",
+    "features/air-quality-card.mjs",
+    "features/outdoor-air-quality.mjs",
+    "assets/dashboard/styles/cards/air-quality.css",
+  ],
+} as const;
 export const weatherBrowserArtifacts = [
+  airQualityArtifact,
   ...weatherArtifacts,
   ...stationCatalog.map(([name, tag]) => {
     const entry = `card-entries/${name}.mjs`;

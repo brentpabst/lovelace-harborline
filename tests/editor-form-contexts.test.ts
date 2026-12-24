@@ -23,16 +23,16 @@ test("editor worker setting retains the local serial default and rejects any unk
     assert.throws(() => editorFormWorkers(value));
 });
 
-test("two context batches cover the exact original 31 cases with stable route/global-index screenshots", () => {
+test("two context batches cover the exact 32 cases with stable route/global-index screenshots", () => {
   const one = editorFormBatches(1);
   const two = editorFormBatches(2);
   const cases = editorFormCases();
-  assert.equal(cases.length, 31);
+  assert.equal(cases.length, 32);
   assert.deepEqual(one[0].cases, cases);
   assert.equal(new Set(two.map((item) => item.route)).size, 2);
   assert.deepEqual(
     two.map((item) => item.cases.length),
-    [16, 15],
+    [16, 16],
   );
   assert.deepEqual(
     two.flatMap((batch) => batch.cases).sort((a, b) => a.index - b.index),

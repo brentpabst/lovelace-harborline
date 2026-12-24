@@ -207,6 +207,10 @@ try {
       assert.equal(await cards.count(), 2);
       const sky = cards.nth(1).locator(".wx-sky-grid");
       await sky.getByText("125 lx", { exact: true }).waitFor();
+    } else if (artifact.tag === "harborline-air-quality") {
+      await card.getByRole("img", { name: "US AQI 42, Good" }).waitFor();
+      await card.getByText("7.5 µg/m³", { exact: true }).waitFor();
+      await card.getByText("0.032 ppm", { exact: true }).waitFor();
     } else if (artifact.tag === "harborline-weather-rain") {
       const today = card.locator(".wx-rain-pair").getByText(/0\.31/);
       await today.waitFor();

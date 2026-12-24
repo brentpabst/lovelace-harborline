@@ -37,13 +37,14 @@ test("Weather can declare its canonical elements without Home registration or re
     "harborline-weather",
     "harborline-weather-alerts",
     "harborline-weather-details",
+    "harborline-air-quality",
     "harborline-weather-forecast",
     "harborline-weather-rain",
     "harborline-weather-history",
   ])
     assert(registry.has(name), "Missing Weather tag: " + name);
 
-  assert.equal(registry.size, 6);
+  assert.equal(registry.size, 7);
   assert(!registry.has("harborline-ui-home-team-tracker"));
   assert(!registry.has("harborline-ui-home-calendar"));
   const entries = [...registry];
