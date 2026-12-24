@@ -143,9 +143,15 @@ export function compositionViews(dashboard: unknown): JsonObject[] {
       "mdi:hockey-puck",
     ),
   ];
-  generic[0]!.tap_action = {
-    action: "navigate",
-    navigation_path: "/lovelace-harborline/security",
+  generic[0]!.tap_action = { action: "none" };
+  generic[0]!.whole_card_action = true;
+  generic[0]!.drawer = {
+    id: "fixture-generic-security",
+    title: "Security details",
+    subtitle: "Entry points",
+    trigger_label: "Open security details",
+    icon: "mdi:shield-home-outline",
+    card: { ...security, compact: false, responsive: false },
   };
   generic[1]!.tap_action = {
     action: "navigate",

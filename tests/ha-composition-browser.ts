@@ -312,10 +312,10 @@ export async function checkNativeComposition(
       return (
         bounds.width === 18 &&
         bounds.height === 18 &&
-        bounds.right <= title.left
+        Math.abs(title.left - bounds.right - 8) <= 0.5
       );
     }),
-    "Generic paired pills keep the leading icon visible before the title",
+    "Generic paired pills retain the standard eight-pixel leading icon gap",
   );
   const pairedTitle = generic.nth(2).locator(".card-header__title");
   await pairedTitle
@@ -331,12 +331,13 @@ export async function checkNativeComposition(
         label: group.textContent,
         visible: group.getBoundingClientRect().right <= bounds.right + 1,
         image: !!group.querySelector("img"),
+        gap: getComputedStyle(group).columnGap,
       }),
     );
   });
   assert.deepEqual(pairedGeometry, [
-    { label: "OWL", visible: true, image: true },
-    { label: "FOX", visible: true, image: true },
+    { label: "OWL", visible: true, image: true, gap: "3px" },
+    { label: "FOX", visible: true, image: true, gap: "3px" },
   ]);
   const genericGame = generic
     .nth(2)
@@ -360,9 +361,29 @@ export async function checkNativeComposition(
   await genericDialog.waitFor({ state: "hidden" });
   await genericGame.and(page.locator(":focus")).waitFor();
   await capture("home-generic");
-  await generic.nth(0).locator("button[data-harborline-action]").click();
-  await page.waitForURL((url) => url.pathname.endsWith("/security"));
-  await visit("fixture-home-generic");
+  const securityPill = generic
+    .nth(0)
+    .getByRole("button", { name: "Open security details" });
+  await securityPill.click();
+  const securityDrawer = page.getByRole("dialog", {
+    name: "Security details",
+  });
+  const summary = securityDrawer.locator("harborline-security-summary");
+  await summary.waitFor({ state: "visible" });
+  await summary.getByText("Disarmed", { exact: true }).waitFor();
+  await summary.getByText("All closed", { exact: true }).waitFor();
+  assert.equal(
+    await summary.locator("ha-card[data-harborline-card]").count(),
+    1,
+  );
+  await page.screenshot({
+    path: resolve(artifactRoot, `composed-home-security-drawer-${proof}.png`),
+    animations: "disabled",
+  });
+  await page.keyboard.press("Escape");
+  await securityDrawer.waitFor({ state: "hidden" });
+  await securityPill.and(page.locator(":focus")).waitFor();
+  await page.waitForURL((url) => !url.hash);
   await generic.nth(1).locator("button[data-harborline-action]").click();
   await page.waitForURL((url) => url.pathname.endsWith("/weather"));
 

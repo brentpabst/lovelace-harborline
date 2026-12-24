@@ -989,3 +989,15 @@
   font-weight: 600;
   line-height: 1.35;
 }
+
+/* On narrow cards the rain reading follows the preceding condition copy.
+   Keep the full-width local measurement and the art's existing footprint;
+   only the vertical alignment and inter-row spacing need to change. */
+@container (max-width:480px) {
+  .wx-conditions:has(.wx-rain-context) {
+    row-gap: 4px;
+  }
+  .wx-conditions:has(.wx-rain-context) > .wx-conditions-main {
+    align-self: end;
+  }
+}

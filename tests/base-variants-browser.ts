@@ -348,6 +348,14 @@ try {
               const bounds = title.getBoundingClientRect();
               const icon = root.querySelector(".card-header__icon")!;
               const iconRect = icon.getBoundingClientRect();
+              const copy = root.querySelector(".card-header__copy")!;
+              const copyRect = copy.getBoundingClientRect();
+              const standard = document
+                .querySelectorAll("harborline-card")[4]
+                .shadowRoot!.querySelector(".card-header__identity")!;
+              const standardGap = parseFloat(
+                getComputedStyle(standard).columnGap,
+              );
               const surface = root
                 .querySelector("ha-card")!
                 .getBoundingClientRect();
@@ -364,6 +372,11 @@ try {
                     iconRect.top >= surface.top &&
                     iconRect.bottom <= surface.bottom,
                 },
+                identityGap: copyRect.left - iconRect.right,
+                standardGap,
+                logoGaps: groups.map((group) =>
+                  parseFloat(getComputedStyle(group).columnGap),
+                ),
                 iconRect: [
                   iconRect.x,
                   iconRect.y,
@@ -374,6 +387,15 @@ try {
                 groupRects: groups.map((group) => {
                   const r = group.getBoundingClientRect();
                   return [r.x, r.y, r.width, r.height];
+                }),
+                separation: groups.map((group) => {
+                  const image = group.querySelector("img")!;
+                  const range = document.createRange();
+                  range.selectNode(group.lastChild!);
+                  return (
+                    range.getBoundingClientRect().left -
+                    image.getBoundingClientRect().right
+                  );
                 }),
                 groups: groups.map((group) => ({
                   label: group.textContent,
@@ -403,10 +425,24 @@ try {
               { name: "mdi:hockey-puck", visible: true },
               JSON.stringify(geometry),
             );
-            assert.deepEqual(geometry.groups, [
-              { label: "OWL", visible: true, image: true },
-              { label: "FOX", visible: true, image: true },
-            ]);
+            assert.equal(
+              geometry.identityGap,
+              geometry.standardGap,
+              "Paired icon uses ordinary pill spacing",
+            );
+            assert(
+              geometry.logoGaps.every((gap) => gap >= 3) &&
+                geometry.separation.every((gap) => gap >= 2.9),
+              "Each logo and abbreviation is visibly separated",
+            );
+            assert.deepEqual(
+              geometry.groups,
+              [
+                { label: "OWL", visible: true, image: true },
+                { label: "FOX", visible: true, image: true },
+              ],
+              JSON.stringify({ font, allocation, geometry }),
+            );
             assert(
               geometry.offset <= 2,
               "Chevron aligned to title: " + geometry.offset,

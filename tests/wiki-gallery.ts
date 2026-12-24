@@ -908,7 +908,7 @@ export async function captureWikiGallery(
               .querySelector(".card-header__icon")!
               .getBoundingClientRect();
             return {
-              iconBeforeTitle: bounds.right <= title.left,
+              iconBeforeTitle: Math.abs(title.left - bounds.right - 8) <= 0.5,
               pairs: [
                 ...root.querySelectorAll(".embedded-pill-logo-group"),
               ].map((group) => ({
@@ -916,6 +916,7 @@ export async function captureWikiGallery(
                 visible:
                   group.getBoundingClientRect().right <= title.right + 1 &&
                   group.getBoundingClientRect().left >= title.left - 1,
+                gap: getComputedStyle(group).columnGap,
                 loaded:
                   (group.querySelector("img") as HTMLImageElement)
                     .naturalWidth > 0,
@@ -924,8 +925,8 @@ export async function captureWikiGallery(
           });
           assert(paired.iconBeforeTitle);
           assert.deepEqual(paired.pairs, [
-            { label: "OWL", visible: true, loaded: true },
-            { label: "FOX", visible: true, loaded: true },
+            { label: "OWL", visible: true, loaded: true, gap: "3px" },
+            { label: "FOX", visible: true, loaded: true, gap: "3px" },
           ]);
         }
         if (!compact && card.tag === "harborline-weather")

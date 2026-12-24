@@ -118,7 +118,46 @@ export async function verifySecurityDeviceFixtures(
                 type: "custom:harborline-security-timeline",
                 sources: [{ device: "entry-a", role: "lock" }],
               };
+              const summary = {
+                type: "custom:harborline-security-summary",
+                title: "Security",
+                compact: false,
+                responsive: false,
+                alarm: "alarm_control_panel.harborline_example_one",
+                groups: {
+                  locks: [{ entity: "lock.harborline_example_first" }],
+                  doors: [
+                    {
+                      entity: "binary_sensor.harborline_example_contact",
+                      lock: "lock.harborline_example_first",
+                    },
+                  ],
+                },
+              };
+              add("sensor.harborline_example_pill", "pill-a", "1 to check", {
+                tone: "danger",
+              });
               const defs = [
+                [
+                  "generic-pill",
+                  "harborline-card",
+                  {
+                    variant: "pill",
+                    title: "Security",
+                    icon: "mdi:shield-home-outline",
+                    pill_entity: "sensor.harborline_example_pill",
+                    whole_card_action: true,
+                    wide_card: summary,
+                    drawer: {
+                      id: "fixture-security-quick-summary",
+                      title: "Security details",
+                      subtitle: "Entry points",
+                      trigger_label: "Open security details",
+                      icon: "mdi:shield-home-outline",
+                      card: summary,
+                    },
+                  },
+                ],
                 [
                   "alarm",
                   "harborline-security-alarm",
@@ -153,6 +192,7 @@ export async function verifySecurityDeviceFixtures(
                 await customElements.whenDefined(tag);
                 const card = document.createElement(tag) as LovelaceCard;
                 card.dataset.securityDeviceFixture = fixture;
+                if (fixture === "generic-pill") card.style.width = "156.5px";
                 card.setConfig(config);
                 card.hass = hass;
                 mount.append(card);
@@ -260,6 +300,99 @@ export async function verifySecurityDeviceFixtures(
             .waitFor({ state: "hidden" });
           assert.equal(
             await activity.evaluate(
+              (el) => el === (el.getRootNode() as ShadowRoot).activeElement,
+            ),
+            true,
+          );
+          assert.deepEqual(
+            await page.evaluate(
+              () =>
+                (
+                  globalThis as typeof globalThis & {
+                    securityFixtureCommands: object[];
+                  }
+                ).securityFixtureCommands,
+            ),
+            [],
+          );
+          // A generic entity-driven pill must embed the same configured
+          // canonical full security summary without substituting static text.
+          const generic = card("generic-pill");
+          const openDetails = generic.getByRole("button", {
+            name: "Open security details",
+            exact: true,
+          });
+          await generic.getByText("1 to check", { exact: true }).waitFor();
+          assert.equal(
+            await generic
+              .locator(".card-header__subtitle")
+              .getAttribute("data-pill-tone"),
+            "danger",
+          );
+          await generic.evaluate((el) => {
+            const hass = (
+              globalThis as typeof globalThis & {
+                securityFixtureHass: HomeAssistant;
+              }
+            ).securityFixtureHass;
+            hass.states["binary_sensor.harborline_example_contact"]!.state =
+              "off";
+            (el as LovelaceCard).hass = hass;
+          });
+          await openDetails.click();
+          const configured = generic.locator(
+            "dialog#harborline-configured-drawer",
+          );
+          const nested = configured.locator("harborline-security-summary");
+          await configured.waitFor({ state: "visible" });
+          await nested.waitFor({ state: "visible", timeout: 8000 });
+          await nested
+            .getByText("Fictional entry A", { exact: true })
+            .waitFor();
+          await nested.getByText("Disarmed", { exact: true }).first().waitFor();
+          const lock = nested.getByRole("button", {
+            name: "Lock Fictional entry A",
+            exact: true,
+          });
+          await lock.click();
+          const confirm = nested.getByRole("button", {
+            name: "Confirm lock",
+            exact: true,
+          });
+          await confirm.waitFor();
+          await page.keyboard.press("Escape");
+          await confirm.waitFor({ state: "hidden" });
+          assert.equal(await configured.getAttribute("open"), "");
+          assert.match(
+            new URL(page.url()).hash,
+            /fixture-security-quick-summary/,
+          );
+          await lock.click();
+          await confirm.waitFor();
+          // The paired contact may change while confirmation is open. The
+          // existing feature guard must still prevent a real command.
+          await generic.evaluate((el) => {
+            const hass = (
+              globalThis as typeof globalThis & {
+                securityFixtureHass: HomeAssistant;
+              }
+            ).securityFixtureHass;
+            hass.states["binary_sensor.harborline_example_contact"]!.state =
+              "on";
+            (el as LovelaceCard).hass = hass;
+          });
+          await confirm.waitFor({ state: "hidden" });
+          await nested
+            .getByText("Fictional contact", { exact: true })
+            .waitFor();
+          await page.keyboard.press("Escape");
+          await configured
+            .getByRole("button", { name: "Close details" })
+            .click();
+          await configured.waitFor({ state: "hidden" });
+          await page.waitForFunction(() => !location.hash);
+          assert.equal(
+            await openDetails.evaluate(
               (el) => el === (el.getRootNode() as ShadowRoot).activeElement,
             ),
             true,

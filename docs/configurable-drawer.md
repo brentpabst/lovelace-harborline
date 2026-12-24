@@ -39,8 +39,12 @@ matching URL fragment. Changing views or disconnecting cleans up the modal.
 
 Use the ordinary child card schema in `drawer.card`. Supported native leaf
 types are Tile, Button, Markdown, Entities, Entity, History Graph, Statistic,
-Sensor, Gauge and Picture Entity. Already installed custom cards can be used except Harborline
-cards, to avoid recursive composition. If a configured card cannot load,
+Sensor, Gauge and Picture Entity. Already installed custom cards and independently registered Harborline leaf
+cards may be used. The generic Harborline Card and Header wrappers are still
+rejected as children, to avoid recursive composition. Configure feature
+children in their full presentation (for example, a generic Security pill can
+show Harborline Security Summary with `compact: false`, using the same bindings
+and safeguards as the full card). If a configured card cannot load,
 the drawer stays available and shows `unavailable_text` or its default notice.
 Actions inside the child retain their own native behavior and confirmation
 rules. The optional fields appear in the native editor; its nested-card

@@ -218,7 +218,12 @@ export async function checkWeatherRainTransitions(
   artifactDirectory?: string,
 ) {
   for (const colorScheme of ["light", "dark"] as const) {
-    for (const viewport of [1366, 390, 320]) {
+    for (const [viewport, allocation] of [
+      [1366, 650],
+      [1366, 344],
+      [390, 358],
+      [320, 288],
+    ]) {
       const page = await browser.newPage({
         viewport: { width: viewport, height: 900 },
         colorScheme,
@@ -240,6 +245,7 @@ export async function checkWeatherRainTransitions(
           ({ dark, width }) => {
             const weather = "weather.harborline_example_conditions";
             const temp = "sensor.harborline_example_temperature";
+            const apparent = "sensor.harborline_example_apparent";
             const rate = "sensor.harborline_example_rain_rate";
             const today = "sensor.harborline_example_rain_today";
             const raining = "binary_sensor.harborline_example_raining";
@@ -261,6 +267,7 @@ export async function checkWeatherRainTransitions(
             card.setConfig({
               entity: weather,
               temperature: temp,
+              apparent_temperature: apparent,
               rain: rate,
               rain_today: today,
               binary_entities: { is_raining: raining, data_available: online },
@@ -272,6 +279,10 @@ export async function checkWeatherRainTransitions(
               states: {
                 [weather]: { state: "rainy", attributes: {} },
                 [temp]: {
+                  state: "49.1",
+                  attributes: { unit_of_measurement: "°F" },
+                },
+                [apparent]: {
                   state: "49.1",
                   attributes: { unit_of_measurement: "°F" },
                 },
@@ -299,7 +310,7 @@ export async function checkWeatherRainTransitions(
           },
           {
             dark: colorScheme === "dark",
-            width: viewport > 400 ? 344 : viewport - 32,
+            width: allocation,
           },
         );
         const card = page.locator("#context-rain");
@@ -312,7 +323,15 @@ export async function checkWeatherRainTransitions(
             )
           );
         });
-        for (const [condition, raining, rate, today, online, expected] of [
+        for (const [
+          condition,
+          raining,
+          rate,
+          today,
+          online,
+          expected,
+          apparent = "49.1",
+        ] of [
           [
             "rainy",
             "on",
@@ -340,6 +359,15 @@ export async function checkWeatherRainTransitions(
             "No rain detected",
           ],
           ["rainy", "on", "unavailable", "unavailable", "on", "Raining"],
+          [
+            "rainy",
+            "on",
+            "0.04",
+            "0.12",
+            "on",
+            "Raining · 0.04 in/h · 0.12 in today",
+            "43.7",
+          ],
           ["rainy", "off", "0.04", "0.12", "off", ""],
           ["sunny", "off", "0", "0", "on", ""],
         ]) {
@@ -347,10 +375,12 @@ export async function checkWeatherRainTransitions(
             (element, values) => {
               const widget = element as LovelaceCard;
               const hass = widget.hass!;
-              const [condition, raining, rate, today, online] = values;
+              const [condition, raining, rate, today, online, apparent] =
+                values;
               const states = { ...hass.states };
               for (const [id, state] of Object.entries({
                 "weather.harborline_example_conditions": condition,
+                "sensor.harborline_example_apparent": apparent,
                 "sensor.harborline_example_rain_rate": rate,
                 "sensor.harborline_example_rain_today": today,
                 "binary_sensor.harborline_example_raining": raining,
@@ -359,7 +389,7 @@ export async function checkWeatherRainTransitions(
                 states[id] = { attributes: {}, ...states[id], state };
               widget.hass = { ...hass, states };
             },
-            [condition, raining, rate, today, online],
+            [condition, raining, rate, today, online, apparent],
           );
           const row = card.locator(".wx-rain-context");
           if (expected) {
@@ -378,17 +408,34 @@ export async function checkWeatherRainTransitions(
             const geometry = await row.evaluate((el) => {
               const card = el.closest(".wx-panel")!.getBoundingClientRect();
               const row = el.getBoundingClientRect();
+              const main = el.getRootNode() as ShadowRoot;
+              const condition = main.querySelector(".wx-condition-name")!;
+              const lastReading = condition.parentElement!.lastElementChild!;
               return {
+                spacing: row.top - lastReading.getBoundingClientRect().bottom,
                 visible: row.height > 0 && row.width > 0,
                 contained: row.left >= card.left && row.right <= card.right,
                 fits: el.scrollWidth <= el.clientWidth + 1,
               };
             });
-            assert.deepEqual(geometry, {
-              visible: true,
-              contained: true,
-              fits: true,
-            });
+            assert.deepEqual(
+              {
+                visible: geometry.visible,
+                contained: geometry.contained,
+                fits: geometry.fits,
+              },
+              { visible: true, contained: true, fits: true },
+            );
+            assert.equal(
+              await card.getByText("Feels like", { exact: false }).count(),
+              apparent !== "49.1" ? 1 : 0,
+            );
+            if (allocation < 480)
+              assert(
+                geometry.spacing >= 0 && geometry.spacing <= 8,
+                "Phone rain status should follow the preceding condition reading, gap: " +
+                  geometry.spacing,
+              );
             if (
               artifactDirectory &&
               ["Raining ·", "No rain detected ·", "0.12 in today"].some(
@@ -400,6 +447,10 @@ export async function checkWeatherRainTransitions(
                   artifactDirectory +
                   "/rain-context-" +
                   viewport +
+                  "-" +
+                  allocation +
+                  "-" +
+                  apparent +
                   "-" +
                   colorScheme +
                   "-" +

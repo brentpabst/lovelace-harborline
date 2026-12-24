@@ -332,7 +332,7 @@ test("an installed custom child without HA helpers uses its public element contr
   );
 });
 
-test("only the opt-in wide slot can mount registered Harborline leaf cards, never recursive wrappers", async () => {
+test("only opt-in composition slots can mount registered Harborline leaf cards, never recursive wrappers", async () => {
   const { container, children } = fixture();
   const constructed: string[] = [];
   const platform = {
