@@ -10,7 +10,10 @@ import {
   expectedEditorFormProof,
   verifyEditorFormProof,
 } from "./editor-form-cases.ts";
-import { permitsEditorWorkerMessage } from "./ha-parallel-editor-forms.ts";
+import {
+  permitsEditorWorkerMessage,
+  permitsEditorWorkerRequest,
+} from "./ha-parallel-editor-forms.ts";
 
 test("editor worker setting retains the local serial default and rejects any unknown count", () => {
   assert.equal(editorFormWorkers(), 1);
@@ -102,6 +105,57 @@ test("concurrent contexts cannot save another dashboard, create routes after set
     "frontend/get_user_data",
   ])
     assert(allowed(type), type);
+});
+
+test("editor HTTP guard permits only the exact loopback weather fixture's response-only forecast reads", () => {
+  const origin = "http://127.0.0.1:8123";
+  const path = "/api/services/weather/get_forecasts?return_response";
+  const data = {
+    entity_id: "weather.harborline_example_forecast",
+    type: "daily",
+  };
+  const allowed = (method: string, route: string, body: string | null = null) =>
+    permitsEditorWorkerRequest(method, new URL(route, origin), body);
+  for (const type of ["daily", "hourly"])
+    assert(allowed("POST", path, JSON.stringify({ ...data, type })));
+  assert(allowed("GET", "/api/states"));
+  assert(allowed("HEAD", "/frontend_latest/index.js"));
+  assert(allowed("POST", "/auth/token", "grant_type=refresh_token"));
+  for (const method of ["GET", "HEAD", "DELETE", "PUT", "PATCH", "OPTIONS"])
+    assert(!allowed(method, path, JSON.stringify(data)), method);
+  for (const route of [
+    "/api/services/weather/get_forecasts",
+    "/api/services/weather/get_forecasts?return_response=false",
+    "/api/services/weather/get_forecasts?return_response&other=1",
+    "/api/services/weather/get_forecasts?return_response&return_response",
+    "/api/services/weather/get_forecasts/",
+    "/api/services/light/turn_on",
+    "/api/services/alarm_control_panel/alarm_disarm",
+    "/api/states/weather.harborline_example_forecast",
+    "/api/config/config_entries/entry",
+    "/api/config/lovelace",
+    "/auth/revoke",
+  ])
+    assert(!allowed("POST", route, JSON.stringify(data)), route);
+  for (const body of [
+    null,
+    "",
+    "not JSON",
+    "null",
+    "[]",
+    "{}",
+    JSON.stringify({ type: "daily" }),
+    JSON.stringify({ ...data, entity_id: "weather.other" }),
+    JSON.stringify({ ...data, entity_id: [data.entity_id] }),
+    JSON.stringify({ ...data, type: "twice_daily" }),
+    JSON.stringify({ ...data, type: "unknown" }),
+    JSON.stringify({ ...data, device_id: "fixture" }),
+    JSON.stringify({ ...data, area_id: "all" }),
+    JSON.stringify({ ...data, target: { entity_id: "weather.other" } }),
+  ])
+    assert(!allowed("POST", path, body));
+  assert(!allowed("DELETE", "/auth/token"));
+  assert(!allowed("GET", "/api/services/light/turn_on"));
 });
 
 test("only CI editor jobs select two workers, native proof stages their receipt, and the aggregate gate remains mandatory", () => {

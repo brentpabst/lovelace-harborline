@@ -37,6 +37,40 @@ export function permitsEditorWorkerMessage(
   );
 }
 
+/** A forecast read is a response-only HA service transported via POST.
+ * The pinned Core weather service returns forecast rows, not a device action.
+ * Only the disposable fixture's exact daily/hourly requests are permitted.
+ * https://github.com/home-assistant/core/blob/2026.12.3/homeassistant/components/weather/services.py
+ */
+export function permitsEditorWorkerRequest(
+  method: string,
+  url: URL,
+  body: string | null,
+) {
+  if (url.pathname === "/api/services/weather/get_forecasts") {
+    if (method !== "POST" || url.search !== "?return_response" || !body)
+      return false;
+    try {
+      const data: unknown = JSON.parse(body);
+      if (typeof data !== "object" || data === null || Array.isArray(data))
+        return false;
+      const fields = data as Record<string, unknown>;
+      return (
+        Object.keys(fields).length === 2 &&
+        Object.hasOwn(fields, "entity_id") &&
+        Object.hasOwn(fields, "type") &&
+        fields.entity_id === "weather.harborline_example_forecast" &&
+        (fields.type === "daily" || fields.type === "hourly")
+      );
+    } catch {
+      return false;
+    }
+  }
+  if (url.pathname.startsWith("/api/services/")) return false;
+  if (method === "POST" && url.pathname === "/auth/token") return true;
+  return method === "GET" || method === "HEAD";
+}
+
 export async function verifyParallelEditorForms(
   browser: Browser,
   storage: string,
@@ -65,12 +99,9 @@ export async function verifyParallelEditorForms(
         const req = request.request();
         const url = new URL(req.url());
         if (url.origin !== origin.origin) return request.abort();
-        if (
-          url.pathname.startsWith("/api/services/") ||
-          (!["GET", "HEAD"].includes(req.method()) &&
-            url.pathname !== "/auth/token")
-        ) {
-          denied.push("HTTP mutation");
+        if (!permitsEditorWorkerRequest(req.method(), url, req.postData())) {
+          // Never put request queries, credentials, headers, or bodies in artifacts/logs.
+          denied.push("HTTP mutation " + req.method() + " " + url.pathname);
           return request.abort();
         }
         return request.continue();
