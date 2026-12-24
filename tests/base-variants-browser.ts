@@ -183,7 +183,21 @@ try {
           0,
           "One drawer affordance",
         );
-        await whole.getByRole("button", { name: "camera.nested" }).click();
+        const childAction = whole.getByRole("button", {
+          name: "camera.nested",
+        });
+        const priorChildActions = await page.evaluate(
+          () => (window as unknown as { childActions: number }).childActions,
+        );
+        if (width === 390) await childAction.tap();
+        else await childAction.click();
+        assert.equal(
+          await page.evaluate(
+            () => (window as unknown as { childActions: number }).childActions,
+          ),
+          priorChildActions + 1,
+          "A nested native control fires exactly once",
+        );
         assert.equal(
           await page.getByRole("dialog").count(),
           0,

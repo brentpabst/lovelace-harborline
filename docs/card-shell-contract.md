@@ -34,4 +34,4 @@ The standard card shell uses a compact 20px visual title row for feature cards; 
 
 ## Pointer and keyboard focus
 
-Harborline-owned buttons and links retain semantic focus after pointer activation and drawer dismissal without leaving a keyboard-style ring. Keyboard and assistive technology activation restore the normal focus-visible indication; native text fields, select controls and third-party child widgets retain their browser behavior. Hover styling is limited to hover-capable devices.
+Harborline-owned buttons and links retain semantic focus after pointer activation and drawer dismissal without leaving a keyboard-style ring. Keyboard and assistive technology activation restore the normal focus-visible indication; native text fields, select controls and third-party child widgets retain their browser behavior. Hover styling is limited to hover-capable devices. Whole-card and header pointer delegation is bound once to each actual owned surface, so touch WebKit emits a real click; nested native controls remain independent and no second keyboard action is created.

@@ -319,7 +319,8 @@ const clickRoots = new WeakSet<ShadowRoot>();
 export function registerCardShellInteraction(root: ShadowRoot): void {
   if (clickRoots.has(root)) return;
   clickRoots.add(root);
-  root.addEventListener("click", (event) => {
+  const bound = new WeakSet<HTMLElement>();
+  const onSurfaceClick = (event: Event) => {
     if (
       !(event instanceof MouseEvent) ||
       event.defaultPrevented ||
@@ -333,6 +334,7 @@ export function registerCardShellInteraction(root: ShadowRoot): void {
     if (index < 0) return;
     const shell = path[index] as HTMLElement;
     if (
+      shell !== event.currentTarget ||
       !shell.hasAttribute("data-harborline-card") ||
       shell.getRootNode() !== root
     )
@@ -353,7 +355,27 @@ export function registerCardShellInteraction(root: ShadowRoot): void {
       "button[data-harborline-action]:enabled",
     );
     trigger?.click();
+  };
+  // A listener on the shadow root alone does not make a non-interactive
+  // surface tappable in touch WebKit; it can emit pointer/touch events but
+  // never a click. Bind to each actual owned surface instead. Keep the
+  // real button as the single keyboard/AT action and all nested guards.
+  const bind = () => {
+    for (const shell of root.querySelectorAll<HTMLElement>(
+      'ha-card[data-harborline-card][data-harborline-activation="card"], ha-card[data-harborline-card][data-harborline-activation="header"]',
+    )) {
+      if (bound.has(shell)) continue;
+      bound.add(shell);
+      shell.addEventListener("click", onSurfaceClick);
+    }
+  };
+  new MutationObserver(bind).observe(root, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["data-harborline-activation"],
   });
+  bind();
 }
 
 const observed = new WeakSet<ShadowRoot>();
