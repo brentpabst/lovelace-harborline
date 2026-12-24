@@ -40,60 +40,37 @@ jobs:
         run: npm ci
       - name: Package the exact suite and standalone archives
         run: bash .github/scripts/build-test-artifacts.sh
-      - name: "Save the verified full and standalone packages"
+      - name: "Save harborline test artifacts"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: harborline-test-artifacts
           path: ci-artifacts/
           if-no-files-found: error
           retention-days: 7
-  card:
+  grouped-cards:
     needs: build-artifacts
     if: github.event_name == 'workflow_dispatch' || github.base_ref == 'main' || (github.base_ref == 'feat/119-embedded-card' && github.head_ref == 'feat/120-unified-card-shell') || (github.head_ref == 'feat/34-station-artifact' || github.head_ref == 'feat/34-native-artifact-matrix' || github.head_ref == 'feat/34-native-weather-security' || github.head_ref == 'feat/34-native-station-profiles' || github.head_ref == 'feat/34-native-home-profile-completion' || github.head_ref == 'feat/34-native-sky-trend')
-    name: "Individual card: ${{ matrix.card }}${{ matrix.embedded_graph && ' (Mini Graph and Harborline theme)' || matrix.heading_theme && ' (Harborline theme)' || '' }}"
+    name: "Individual card installation: batch ${{ matrix.group }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 22
     strategy:
       fail-fast: false
       matrix:
-        card:
-          - harborline-weather
-          - harborline-climate
-          - harborline-security-alarm
-          - harborline-appliances
-          - harborline-weather-rain
-          - harborline-weather-forecast
-          - harborline-security-cameras
-          - harborline-security-timeline
-          - harborline-weather-history
-          - harborline-weather-details
-          - harborline-security-summary
-          - harborline-security-entry
-          - harborline-team-scoreboard
-          - harborline-weather-alerts
-        include:
-          - card: harborline-header
-            heading_theme: false
-          - card: harborline-header
-            heading_theme: true
-          - card: harborline-card
-            embedded_graph: false
-          - card: harborline-card
-            embedded_graph: true
+        group: [0, 1, 2, 3, 4, 5]
     steps:
       - name: "Check out the exact source revision"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: "Check out the pinned Harborline theme"
-        if: matrix.embedded_graph || matrix.heading_theme
+        if: matrix.group == 0 || matrix.group == 2
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: brentpabst/lovelace-harborline-theme
           ref: e2f13f6efe33196dba3fa448073d24bd0afc3d540d1ba12bae84a00a812696db
           path: .local/proof-theme
           persist-credentials: false
-      - if: matrix.embedded_graph
+      - if: matrix.group == 0
         name: Download the pinned Mini Graph test fixture
         run: |
           file="$RUNNER_TEMP/harborline-mini-graph.js"
@@ -110,33 +87,110 @@ jobs:
         run: npm ci
       - name: "Install and verify Chromium"
         run: npm run setup:chromium
-      - name: "Download the verified card packages"
+      - name: "Download verified card packages"
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: harborline-test-artifacts
           path: ci-artifacts
       - name: Verify source and every artifact file
         run: bash .github/scripts/verify-test-artifacts.sh
-      - name: "Install and test only this standalone card"
+      - name: Run three isolated HA card scenarios
+        run: node tests/run-native-standalone-group.ts ${{ matrix.group }}
+      - name: "Save independent card test evidence"
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-standalone-group-${{ matrix.group }}
+          path: .local/native-standalone-group/
+          if-no-files-found: error
+          include-hidden-files: true
+  card:
+    needs: [build-artifacts, grouped-cards]
+    if: always() && (github.event_name == 'workflow_dispatch' || github.base_ref == 'main' || (github.base_ref == 'feat/119-embedded-card' && github.head_ref == 'feat/120-unified-card-shell') || (github.head_ref == 'feat/34-station-artifact' || github.head_ref == 'feat/34-native-artifact-matrix' || github.head_ref == 'feat/34-native-weather-security' || github.head_ref == 'feat/34-native-station-profiles' || github.head_ref == 'feat/34-native-home-profile-completion' || github.head_ref == 'feat/34-native-sky-trend'))
+    name: "Merge gate: individual card installation"
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require successful build and every independent group
         env:
-          HARBORLINE_STANDALONE: ${{ matrix.card }}
-          HARBORLINE_VERIFY_THEME: ${{ (matrix.embedded_graph || matrix.heading_theme) && '1' || '0' }}
-        run: node tests/ha-disposable.ts
-      - name: "Save embedded card screenshots"
-        if: always() && matrix.card == 'harborline-card'
+          BUILD_RESULT: ${{ needs.build-artifacts.result }}
+          GROUP_RESULT: ${{ needs.grouped-cards.result }}
+        run: test "$BUILD_RESULT" = success && test "$GROUP_RESULT" = success
+      - name: "Check out the exact source revision"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: "Set up the pinned Node runtime"
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: "Install locked project dependencies"
+        run: npm ci
+      - name: "Download verified card packages"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: harborline-test-artifacts
+          path: ci-artifacts
+      - name: Verify source and every artifact file
+        run: bash .github/scripts/verify-test-artifacts.sh
+      - name: "Download all independent card test receipts"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: native-standalone-group-*
+          path: standalone-groups
+      - name: Require exact standalone scenario receipts and preserve visual evidence
+        run: node tests/merge-native-standalone-groups.ts standalone-groups .local/native-standalone-merged
+      - name: "Save embedded card graph harborline"
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: embedded-card-${{ matrix.embedded_graph && 'graph-harborline' || 'absent-stock' }}
-          path: .local/render-proof/embedded-card-*.png
-      - name: "Save unavailable camera screenshots"
-        if: always() && matrix.card == 'harborline-card'
+          name: embedded-card-graph-harborline
+          path: .local/native-standalone-merged/embedded-card-graph-harborline/*.png
+          if-no-files-found: error
+      - name: "Save embedded card absent stock"
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: station-camera-placeholder-${{ matrix.embedded_graph && 'harborline' || 'stock' }}
-          path: .local/render-proof/station-camera-*.png
-      - name: "Save configurable drawer screenshots"
-        if: always() && (matrix.card == 'harborline-header' || matrix.card == 'harborline-card')
+          name: embedded-card-absent-stock
+          path: .local/native-standalone-merged/embedded-card-absent-stock/*.png
+          if-no-files-found: error
+      - name: "Save station camera placeholder harborline"
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: configurable-drawer-${{ matrix.card }}-${{ (matrix.embedded_graph || matrix.heading_theme) && 'harborline' || 'stock' }}
-          path: .local/render-proof/configurable-drawer-*.png
+          name: station-camera-placeholder-harborline
+          path: .local/native-standalone-merged/station-camera-placeholder-harborline/*.png
+          if-no-files-found: error
+      - name: "Save station camera placeholder stock"
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: station-camera-placeholder-stock
+          path: .local/native-standalone-merged/station-camera-placeholder-stock/*.png
+          if-no-files-found: error
+      - name: "Save configurable drawer harborline card harborline"
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: configurable-drawer-harborline-card-harborline
+          path: .local/native-standalone-merged/configurable-drawer-harborline-card-harborline/*.png
+          if-no-files-found: error
+      - name: "Save configurable drawer harborline card stock"
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: configurable-drawer-harborline-card-stock
+          path: .local/native-standalone-merged/configurable-drawer-harborline-card-stock/*.png
+          if-no-files-found: error
+      - name: "Save configurable drawer harborline header harborline"
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: configurable-drawer-harborline-header-harborline
+          path: .local/native-standalone-merged/configurable-drawer-harborline-header-harborline/*.png
+          if-no-files-found: error
+      - name: "Save configurable drawer harborline header stock"
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: configurable-drawer-harborline-header-stock
+          path: .local/native-standalone-merged/configurable-drawer-harborline-header-stock/*.png
+          if-no-files-found: error
+      - name: "Save native standalone receipts"
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-standalone-receipts
+          path: .local/native-standalone-merged/receipts.json
+          if-no-files-found: error
