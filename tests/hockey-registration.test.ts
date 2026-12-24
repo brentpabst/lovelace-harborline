@@ -159,3 +159,126 @@ test("The same bound scoreboard renders game states and guarded details in every
   card.compact = false;
   assert.match(card.render(), /scoreboard-matchup/);
 });
+
+test("Confirmed away and home roles order the complete scoreboard consistently", async () => {
+  await import(built("features/hockey.mjs"));
+  const card = Object.create(
+    registry.get("harborline-team-scoreboard")!.prototype,
+  );
+  let attrs: Record<string, unknown> = {
+    sport: "hockey",
+    team_abbr: "EXA",
+    opponent_abbr: "EXB",
+    team_name: "Example A",
+    opponent_name: "Example B",
+    team_score: 1,
+    opponent_score: 4,
+    team_logo: "https://a.espncdn.com/i/teamlogos/example/EXA.png",
+    opponent_logo: "https://a.espncdn.com/i/teamlogos/example/EXB.png",
+    team_colors: ["#a20000"],
+    opponent_colors: ["#0022aa"],
+    team_shots_on_target: 9,
+    opponent_shots_on_target: 23,
+  };
+  let state = "POST";
+  Object.defineProperties(card, {
+    timezone: { value: "UTC" },
+    locale: { value: "en-US" },
+    compact: { value: true, writable: true },
+    scoreboardDetailsStyled: { value: true },
+    failedLogos: { value: new Set() },
+    cfg: {
+      value: { entity: "sensor.harborline_example_game", presentation: "card" },
+      writable: true,
+    },
+    entity: { value: () => ({ state, attributes: attrs }) },
+  });
+  for (const scenario of [
+    {
+      team_homeaway: "home",
+      opponent_homeaway: "away",
+      title: "EXB @ EXA",
+      score: "4–1",
+      left: "EXB 4",
+      right: "EXA 1",
+      shots: "EXB 23, EXA 9",
+      colors: ["#0022aa", "#a20000"],
+    },
+    {
+      team_homeaway: "away",
+      opponent_homeaway: "home",
+      title: "EXA @ EXB",
+      score: "1–4",
+      left: "EXA 1",
+      right: "EXB 4",
+      shots: "EXA 9, EXB 23",
+      colors: ["#a20000", "#0022aa"],
+    },
+    {
+      team_homeaway: undefined,
+      opponent_homeaway: "away",
+      title: "EXB @ EXA",
+      score: "4–1",
+      left: "EXB 4",
+      right: "EXA 1",
+      shots: "EXB 23, EXA 9",
+      colors: ["#0022aa", "#a20000"],
+    },
+    {
+      team_homeaway: "home",
+      opponent_homeaway: "home",
+      title: "EXA vs EXB",
+      score: "1–4",
+      left: "EXA 1",
+      right: "EXB 4",
+      shots: "EXA 9, EXB 23",
+      colors: ["#a20000", "#0022aa"],
+    },
+    {
+      team_homeaway: undefined,
+      opponent_homeaway: undefined,
+      title: "EXA vs EXB",
+      score: "1–4",
+      left: "EXA 1",
+      right: "EXB 4",
+      shots: "EXA 9, EXB 23",
+      colors: ["#a20000", "#0022aa"],
+    },
+  ]) {
+    attrs = {
+      ...attrs,
+      team_homeaway: scenario.team_homeaway,
+      opponent_homeaway: scenario.opponent_homeaway,
+    };
+    for (const phase of ["PRE", "IN", "POST"]) {
+      state = phase;
+      const g = card.game();
+      assert.equal(g.matchup, scenario.title);
+      assert(g.teams[0].logo.endsWith(scenario.left.slice(0, 3) + ".png"));
+      assert(g.teams[1].logo.endsWith(scenario.right.slice(0, 3) + ".png"));
+      assert.equal(g.score, phase === "PRE" ? "" : scenario.score);
+      card.cfg.presentation = "details";
+      const details = card.render() as string;
+      assert(
+        details.indexOf(scenario.colors[0]) <
+          details.indexOf(scenario.colors[1]),
+        "Accents must follow teams",
+      );
+      if (phase !== "PRE") {
+        assert(
+          details.indexOf(scenario.left) < details.indexOf(scenario.right),
+          "Scores must follow their teams",
+        );
+        assert(details.includes("Shots on goal: " + scenario.shots));
+      }
+      if (scenario.title.includes("@")) {
+        assert(details.indexOf(">Away<") < details.indexOf(">Home<"));
+      } else {
+        assert(!details.includes(">Away<") && !details.includes(">Home<"));
+      }
+      card.cfg.presentation = "pill";
+      assert.equal(card.game().title, scenario.title);
+      if (phase !== "PRE") assert(card.render().includes(scenario.score));
+    }
+  }
+});
