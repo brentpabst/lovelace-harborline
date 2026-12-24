@@ -100,7 +100,7 @@ jobs:
         if: matrix.lane != 'webkit'
         run: npm run setup:chromium
       - name: "Install WebKit and its browser dependencies"
-        if: matrix.lane != 'standalone'
+        if: matrix.lane == 'webkit'
         run: npx playwright install --with-deps webkit
       - if: matrix.lane != 'webkit'
         name: Download exact optional Calendar Card Pro fixture
@@ -108,20 +108,19 @@ jobs:
           mkdir -p .local
           curl --fail --location --retry 3 https://github.com/alexpfau/calendar-card-pro/releases/download/v7.1.0/calendar-card-pro.js -o .local/calendar-card-pro-v7.1.0.js
           echo "2fb1bc91489fe9f770688cceb2579a18988c512cb05de2971560ff8aff884c6b  .local/calendar-card-pro-v7.1.0.js" | sha256sum --check
-      - name: "Test the full package across layouts, themes and supported browsers"
+      - name: "Test full package across layouts and themes in Chromium"
         if: matrix.lane == 'portable'
-        run: node tests/portable-cards.ts --zip release/harborline.zip
+        run: node tests/portable-cards.ts --zip release/harborline.zip --engine-suite chromium
         env:
           HARBORLINE_TEST_CALENDAR_PRO_MODULE: .local/calendar-card-pro-v7.1.0.js
           HARBORLINE_VISUAL_ARTIFACTS: .local/visual-regression
-          HARBORLINE_CLIMATE_WEBKIT: "1"
-      - name: "Save browser visual regression screenshots"
+      - name: "Save Chromium visual regression screenshots"
         if: always() && matrix.lane == 'portable'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: portable-visual-gallery
+          name: portable-visual-gallery-chromium
           path: .local/visual-regression/**/*.png
-          if-no-files-found: ignore
+          if-no-files-found: error
           include-hidden-files: true
           retention-days: 7
       - name: "Test individual weather and feature cards, headers, calendars and drawers"
@@ -135,11 +134,25 @@ jobs:
           node tests/standalone-coexistence.ts
           node tests/page-heading-clock-browser.ts release/harborline-header.zip
           node tests/embedded-card-first-paint-browser.ts release/harborline-card.zip
+      - name: "Test scoreboard, climate, rain and vacuum in WebKit"
+        if: matrix.lane == 'webkit'
+        run: node tests/portable-cards.ts --zip release/harborline.zip --engine-suite webkit
+        env:
+          HARBORLINE_VISUAL_ARTIFACTS: .local/visual-regression
       - name: "Test WebKit first paint and touch interactions"
         if: matrix.lane == 'webkit'
         run: |
           HARBORLINE_EMBEDDED_WEBKIT=1 node tests/embedded-card-first-paint-browser.ts release/harborline-card.zip
           HARBORLINE_BASE_WEBKIT=1 node tests/base-variants-browser.ts release/harborline-card.zip
+      - name: "Save WebKit visual regression screenshots"
+        if: always() && matrix.lane == 'webkit'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: portable-visual-gallery-webkit
+          path: .local/visual-regression/webkit/**/*.png
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
   build-and-tests:
     # Keep the aggregate gate and job ID. A skipped, failed or canceled lane
     # is not success; Wiki and tests remain mandatory.
@@ -148,7 +161,33 @@ jobs:
     if: always()
     needs: [static-unit-wiki, build-artifacts, browser]
     steps:
-      - name: "Require every code, build, and browser check to pass"
+      # Same-run artifacts, original gallery name + WebKit subdirectory.
+      - name: "Download Chromium visual regression screenshots"
+        if: needs.browser.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: portable-visual-gallery-chromium
+          path: .local/portable-visual-gallery
+      - name: Refuse overlapping browser gallery paths
+        if: needs.browser.result == 'success'
+        run: test ! -e .local/portable-visual-gallery/webkit
+      - name: "Download WebKit visual regression screenshots"
+        if: needs.browser.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: portable-visual-gallery-webkit
+          path: .local/portable-visual-gallery/webkit
+      - name: "Save combined browser gallery"
+        if: needs.browser.result == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: portable-visual-gallery
+          path: .local/portable-visual-gallery/**/*.png
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
+      - name: Require successful static, build and browser checks
+        if: always()
         env:
           STATIC_RESULT: ${{ needs.static-unit-wiki.result }}
           BUILD_RESULT: ${{ needs.build-artifacts.result }}

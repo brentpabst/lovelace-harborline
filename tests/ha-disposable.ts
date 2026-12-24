@@ -301,7 +301,18 @@ function runCheck(script: string, env: NodeJS.ProcessEnv) {
   });
 }
 try {
-  docker(["pull", image], 600000);
+  const sharedImage = process.env.HARBORLINE_STANDALONE_IMAGE_ID;
+  if (sharedImage) {
+    assert(standalone, "A pre-pulled image is only for standalone groups");
+    assert.match(sharedImage, /^sha256:[a-f0-9]{64}$/);
+    assert.equal(
+      docker(["image", "inspect", "--format", "{{.Id}}", image]),
+      sharedImage,
+      "Pinned local HA image changed before this isolated case",
+    );
+  } else {
+    docker(["pull", image], 600000);
+  }
   await mkdir(resolve(volume, "www"), { recursive: true });
   const target = resolve(volume, "www/harborline");
   if (standalone || (nativeLayout && !headerProof && !profile)) {
@@ -603,7 +614,7 @@ try {
     "PYTHONNOUSERSITE=1",
     "--entrypoint",
     "python3",
-    image,
+    sharedImage ?? image,
     "-P",
     "-m",
     "homeassistant",
