@@ -1,3 +1,4 @@
+import { forecastPlot } from "./weather-forecast-plot.mjs";
 import { weatherEditorForm } from "./current-weather.mjs";
 import {
   choice,
@@ -1283,8 +1284,49 @@ export function registerStationCards(
       const unit = this.weatherData().units || "°";
       const formatTemp = (value, suffix) =>
         n(value) === null ? "—" : this.format(n(value), 0) + suffix;
+      const points = forecastPlot(
+        forecastRows.map((row, index) => {
+          const prior = forecastRows[index - 1];
+          const a = prior ? safeForecastTime(prior.datetime) : null;
+          const b = safeForecastTime(row.datetime);
+          const gapBefore =
+            a !== null &&
+            (daily
+              ? Date.parse(this.dayKey(new Date(b))) -
+                  Date.parse(this.dayKey(new Date(a))) !==
+                86400000
+              : b - a > 2 * 3600000 + 300000);
+          return { ...row, gapBefore };
+        }),
+        daily,
+      );
       const cards = forecastRows
-        .map((f) => {
+        .map((f, index) => {
+          const point = points[index];
+          const marker = (value, position, role) =>
+            '<span class="wx-forecast-plot-value wx-fcast-' +
+            role +
+            '" style="--wx-point:' +
+            (position ?? (role === "low" ? 75 : 25)) +
+            '%">' +
+            html(value) +
+            "</span>" +
+            (position === null
+              ? ""
+              : '<span aria-hidden="true" class="wx-forecast-dot wx-fcast-' +
+                role +
+                '" style="--wx-point:' +
+                position +
+                '%"></span>');
+          const path = (d, role) =>
+            d
+              ? '<path class="wx-forecast-trend-line wx-fcast-' +
+                role +
+                '" d="' +
+                d +
+                '"/>'
+              : "";
+
           const date = new Date(f.datetime),
             name = daily
               ? localDate(
@@ -1301,7 +1343,7 @@ export function registerStationCards(
                 );
           const high = formatTemp(f.temperature, "°"),
             low = formatTemp(f.templow, "°"),
-            precip = n(f.precipitation_probability);
+            precip = point.pop;
           const shortDate = daily
             ? localDate(
                 date,
@@ -1321,28 +1363,39 @@ export function registerStationCards(
               html(shortDate) +
               "</small></span>"
             : "<span>" + html(name) + "</span>";
-          const chance = daily
-            ? '<small class="wx-daily-pop" aria-label="' +
-              html(
-                pop
-                  ? pop + " chance of precipitation"
-                  : "Chance of precipitation unavailable",
-              ) +
-              '">' +
-              html(pop || "—") +
-              "</small>"
-            : "";
+          const chance =
+            '<div class="wx-forecast-chance" aria-label="' +
+            html(
+              pop
+                ? pop + " chance of precipitation"
+                : "Chance of precipitation unavailable",
+            ) +
+            '">' +
+            (daily
+              ? ""
+              : '<span class="wx-forecast-pop-track">' +
+                (precip === null
+                  ? ""
+                  : '<span aria-hidden="true" class="wx-forecast-pop-bar" style="--wx-pop:' +
+                    precip +
+                    '%"></span>') +
+                "</span>") +
+            "<small>" +
+            html(pop || "—") +
+            "</small></div>";
+          const condition = titles[f.condition];
           return (
             '<li title="' +
             html(
-              (titles[f.condition] ?? "") +
+              (condition ?? "Condition unavailable") +
                 (pop ? " · " + pop + " chance of precipitation" : ""),
             ) +
             '">' +
             header +
-            weatherIcon(f.condition) +
-            chance +
-            '<span class="wx-forecast-values" aria-label="' +
+            (condition
+              ? weatherIcon(f.condition)
+              : '<span aria-label="Condition unavailable">—</span>') +
+            '<div class="wx-forecast-plot wx-forecast-values" role="group" aria-label="' +
             html(
               daily
                 ? "Low " +
@@ -1352,11 +1405,17 @@ export function registerStationCards(
                 : formatTemp(f.temperature, unit),
             ) +
             '">' +
-            html(daily ? "H " + high + " / L " + low : high) +
-            "</span>" +
-            (!daily && precip !== null
-              ? "<small>" + html(precip + "%") + "</small>"
+            '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
+            (point.bandPath
+              ? '<path class="wx-forecast-band" d="' + point.bandPath + '"/>'
               : "") +
+            path(point.highPath, "high") +
+            path(point.lowPath, "low") +
+            "</svg>" +
+            marker(high, point.high, "high") +
+            (daily ? marker(low, point.low, "low") : "") +
+            "</div>" +
+            chance +
             "</li>"
           );
         })
@@ -1368,6 +1427,11 @@ export function registerStationCards(
         forecastRows.length
           ? '<ul class="wx-forecast ' +
               (daily ? "wx-fcast-daily" : "wx-fcast-hourly") +
+              '" tabindex="0" aria-label="' +
+              html(
+                title +
+                  ", temperature and precipitation chance; scroll to see more",
+              ) +
               '">' +
               cards +
               "</ul>"

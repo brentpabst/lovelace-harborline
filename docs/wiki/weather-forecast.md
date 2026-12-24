@@ -12,7 +12,7 @@ Dedicated hourly or daily forecast from an HA weather provider.
 
 ## Setup and behavior
 
-- Select a weather source with forecast support. period defaults to daily; choose hourly for short-range conditions. forecast_entity may override the forecast source; no forecast is synthesized if the provider is unavailable.
+- Select a weather source with forecast support. period defaults to daily; choose hourly for short-range conditions. forecast_entity may override the forecast source; no forecast is synthesized if the provider is unavailable. The compact hourly strip shows temperature trends and precipitation chance bars; daily shows separate high and low trend lines on a shared scale. Scroll the strip horizontally at narrow widths with touch or keyboard. Missing readings appear as a dash and are not connected across gaps.
 
 ## Visual examples
 
