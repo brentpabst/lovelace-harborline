@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   validate_package:
-    name: "Validate release package and native dashboard"
+    name: "Validate release package and Wiki"
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.version.outputs.tag }}
@@ -28,6 +28,7 @@ jobs:
       - name: "Check out the exact source revision"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: "Set up the pinned Node runtime"
@@ -73,12 +74,6 @@ jobs:
           mkdir -p .local
           curl --fail --location --retry 3 https://github.com/alexpfau/calendar-card-pro/releases/download/v7.1.0/calendar-card-pro.js -o .local/calendar-card-pro-v7.1.0.js
           echo "2fb1bc91489fe9f770688cceb2579a18988c512cb05de2971560ff8aff884c6b  .local/calendar-card-pro-v7.1.0.js" | sha256sum --check
-      # The disposable HA test rebuilds and replaces release/. Run it before packaging.
-      - name: Gate release on the disposable Home Assistant dashboard
-        run: npm run test:ha:disposable
-        env:
-          HARBORLINE_NATIVE_LAYOUT: "1"
-          HARBORLINE_TEST_CALENDAR_PRO_MODULE: .local/calendar-card-pro-v7.1.0.js
       - name: Build and test the exact Marketplace ZIP
         id: package
         env:
@@ -98,10 +93,56 @@ jobs:
           path: release/harborline.zip
           if-no-files-found: error
           retention-days: 7
+  validate_native:
+    name: "Validate full native Home Assistant dashboard"
+    runs-on: ubuntu-24.04
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+      zip_sha256: ${{ steps.native_package.outputs.sha256 }}
+    steps:
+      - name: "Check out the exact source revision"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: "Set up the pinned Node runtime"
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Verify the exact native source revision
+        id: source
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse "$GITHUB_SHA^{commit}")" == "$(git rev-parse HEAD)" ]]
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main
+          printf 'commit=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: "Install locked project dependencies"
+        run: npm ci
+      - name: "Install and verify Chromium"
+        run: npm run setup:chromium
+      - name: Download exact optional Calendar Card Pro fixture
+        run: |
+          mkdir -p .local
+          curl --fail --location --retry 3 https://github.com/alexpfau/calendar-card-pro/releases/download/v7.1.0/calendar-card-pro.js -o .local/calendar-card-pro-v7.1.0.js
+          echo "2fb1bc91489fe9f770688cceb2579a18988c512cb05de2971560ff8aff884c6b  .local/calendar-card-pro-v7.1.0.js" | sha256sum --check
+      # Keep the full default native suite, on its own runner so its build
+      # cannot overwrite the Marketplace ZIP from the independent package lane.
+      - name: Gate release on the disposable Home Assistant dashboard
+        run: npm run test:ha:disposable
+        env:
+          HARBORLINE_NATIVE_LAYOUT: "1"
+          HARBORLINE_TEST_CALENDAR_PRO_MODULE: .local/calendar-card-pro-v7.1.0.js
+      - name: Record the native-tested package checksum
+        id: native_package
+        run: |
+          set -euo pipefail
+          printf 'sha256=%s\n' "$(sha256sum release/harborline.zip | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
   publish:
     name: "Publish verified Marketplace package"
     runs-on: ubuntu-24.04
-    needs: validate_package
+    needs: [validate_package, validate_native]
     permissions:
       contents: write
     steps:
@@ -116,9 +157,16 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ needs.validate_package.outputs.version }}
           RELEASE_COMMIT: ${{ needs.validate_package.outputs.commit }}
+          NATIVE_COMMIT: ${{ needs.validate_native.outputs.commit }}
+          NATIVE_ZIP_SHA256: ${{ needs.validate_native.outputs.zip_sha256 }}
+          PACKAGE_RESULT: ${{ needs.validate_package.result }}
+          NATIVE_RESULT: ${{ needs.validate_native.result }}
           ZIP_SHA256: ${{ needs.validate_package.outputs.zip_sha256 }}
         run: |
           set -euo pipefail
+          [[ "$PACKAGE_RESULT" == success && "$NATIVE_RESULT" == success ]]
+          [[ -n "$RELEASE_COMMIT" && "$NATIVE_COMMIT" == "$RELEASE_COMMIT" ]]
+          [[ "$ZIP_SHA256" =~ ^[a-f0-9]{64}$ && "$NATIVE_ZIP_SHA256" == "$ZIP_SHA256" ]]
           printf '%s  release/harborline.zip\n' "$ZIP_SHA256" | sha256sum --check -
           # Re-check all stable releases under the shared publication lock.
           published=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name')
