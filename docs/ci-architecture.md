@@ -8,9 +8,9 @@ No release gate or protected branch policy changes.
     static-unit-wiki (format, types, unit, Wiki, source guard) ----+
                                                                   |
     build-artifacts -> browser matrix-----------------------------+-> Merge gate: code and component tests
-                       portable (Chromium + selected WebKit)      |
+                       portable (Chromium)      |
                        standalone (Chromium)                     |
-                       webkit (first paint, generic controls) ---+
+                       webkit (first paint, controls, targeted package checks) ---+
 
 Native HA and demo jobs run independently. The native workflow has six isolated
 disposable HA jobs (phone/tablet, desktop, camera/all-form editors, two device editor shards, gallery). The comprehensive
@@ -30,8 +30,7 @@ all 16 standalone archives. Both packaging entry points retain their existing
 build-and-verify defaults when called outside CI. The primary browser and
 standalone native workflows each share a single per-run producer; consumers
 verify checkout revision and complete file digests and refuse extra or
-missing files. The 18 standalone jobs still load individually isolated
-archives, including the optional theme/graph cases. No cross-run test result
+missing files. Six standalone groups each execute three fresh, isolated HA containers and browser registries, reusing only the verified package files and local immutable HA image. The aggregate gate verifies all 18 exact scenario receipts and all eight original visual artifacts (including optional theme/graph cases). Each independently subscribed browser lane emits its own visual evidence; the aggregate preserves the combined original gallery name and its WebKit subdirectory. No cross-run test result
 reuse is enabled yet.
 
 ## Measured baseline

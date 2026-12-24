@@ -57,8 +57,65 @@ test("all browser lanes run independently of the Wiki and pass the original requ
   );
 });
 
+test("portable Chromium and the four native WebKit checks run in separate mandatory lanes and preserve the combined gallery", () => {
+  const steps = workflow.jobs.browser.steps;
+  const chromium = steps.find((step: { run?: string }) =>
+    step.run?.includes("--engine-suite chromium"),
+  );
+  const webkit = steps.find((step: { run?: string }) =>
+    step.run?.includes("--engine-suite webkit"),
+  );
+  assert.equal(chromium.if, "matrix.lane == 'portable'");
+  assert.equal(webkit.if, "matrix.lane == 'webkit'");
+  assert.equal(chromium.env.HARBORLINE_CLIMATE_WEBKIT, undefined);
+  assert.equal(
+    webkit.env.HARBORLINE_VISUAL_ARTIFACTS,
+    chromium.env.HARBORLINE_VISUAL_ARTIFACTS,
+  );
+  const install = steps.find((step: { run?: string }) =>
+    step.run?.includes("playwright install --with-deps webkit"),
+  );
+  assert.equal(install.if, "matrix.lane == 'webkit'");
+  const uploads = steps.filter((step: { with?: { name?: string } }) =>
+    step.with?.name?.startsWith("portable-visual-gallery"),
+  );
+  assert.deepEqual(
+    uploads.map((step: { with: { name: string } }) => step.with.name),
+    ["portable-visual-gallery-chromium", "portable-visual-gallery-webkit"],
+  );
+  assert.equal(uploads[0].with["if-no-files-found"], "error");
+  assert.equal(uploads[1].with["if-no-files-found"], "error");
+  const downloads = gate.steps.filter((step: { uses?: string }) =>
+    step.uses?.startsWith("actions/download-artifact@"),
+  );
+  assert.deepEqual(
+    downloads.map(
+      (step: { with: { name: string; path: string } }) => step.with,
+    ),
+    [
+      {
+        name: "portable-visual-gallery-chromium",
+        path: ".local/portable-visual-gallery",
+      },
+      {
+        name: "portable-visual-gallery-webkit",
+        path: ".local/portable-visual-gallery/webkit",
+      },
+    ],
+  );
+  const combined = gate.steps.find(
+    (step: { with?: { name?: string } }) =>
+      step.with?.name === "portable-visual-gallery",
+  );
+  assert.equal(combined.with["if-no-files-found"], "error");
+  assert.equal(combined.if, "needs.browser.result == 'success'");
+  assert.equal(gate.steps.at(-1).if, "always()");
+});
+
 test("the aggregate job rejects any failure, cancellation or skipped lane", () => {
-  const run = gate.steps[0].run as string;
+  const run = gate.steps.find(
+    (step: { env?: { STATIC_RESULT?: string } }) => step.env?.STATIC_RESULT,
+  ).run as string;
   const success = {
     STATIC_RESULT: "success",
     BUILD_RESULT: "success",
@@ -121,14 +178,21 @@ test("artifact verification rejects changed or missing bytes, extra files, and t
   }
 });
 
-test("standalone native cards consume one verified artifact producer without losing their isolated matrix", () => {
+test("standalone native card groups consume one verified artifact producer and fail closed", () => {
   const native = parse(
     readFileSync(".github/workflows/standalone-weather-ha.yaml", "utf8"),
   );
-  assert.equal(native.jobs.card.needs, "build-artifacts");
-  assert.equal(native.jobs.card.strategy.matrix.card.length, 14);
-  assert.equal(native.jobs.card.strategy.matrix.include.length, 4);
-  assert.equal(native.jobs.card.strategy["fail-fast"], false);
+  const grouped = native.jobs["grouped-cards"];
+  const gate = native.jobs.card;
+  assert.equal(grouped.needs, "build-artifacts");
+  assert.deepEqual(grouped.strategy.matrix.group, [0, 1, 2, 3, 4, 5]);
+  assert.equal(grouped.strategy["fail-fast"], false);
+  assert.deepEqual(gate.needs, ["build-artifacts", "grouped-cards"]);
+  assert.match(gate.if, /^always\(\)/);
+  assert.match(
+    gate.steps[0].run,
+    /test "\$BUILD_RESULT" = success && test "\$GROUP_RESULT" = success/,
+  );
   assert(
     native.jobs["build-artifacts"].steps.some(
       (step: { run?: string }) =>
@@ -136,20 +200,41 @@ test("standalone native cards consume one verified artifact producer without los
     ),
   );
   assert(
-    native.jobs.card.steps.some(
+    grouped.steps.some(
       (step: { run?: string }) =>
         step.run === "bash .github/scripts/verify-test-artifacts.sh",
     ),
   );
   assert(
-    native.jobs.card.steps.some(
-      (step: { run?: string }) => step.run === "node tests/ha-disposable.ts",
+    grouped.steps.some(
+      (step: { run?: string }) =>
+        step.run ===
+        "node tests/run-native-standalone-group.ts ${{ matrix.group }}",
     ),
   );
   assert(
-    !native.jobs.card.steps.some(
+    !grouped.steps.some(
       (step: { run?: string }) => step.run === "node scripts/package-card.ts",
     ),
+  );
+  const artifacts = gate.steps
+    .filter((step: { uses?: string }) =>
+      step.uses?.startsWith("actions/upload-artifact@"),
+    )
+    .map((step: { with: { name: string } }) => step.with.name);
+  assert.deepEqual(
+    artifacts.sort(),
+    [
+      "embedded-card-graph-harborline",
+      "embedded-card-absent-stock",
+      "station-camera-placeholder-harborline",
+      "station-camera-placeholder-stock",
+      "configurable-drawer-harborline-card-harborline",
+      "configurable-drawer-harborline-card-stock",
+      "configurable-drawer-harborline-header-harborline",
+      "configurable-drawer-harborline-header-stock",
+      "native-standalone-receipts",
+    ].sort(),
   );
 });
 
