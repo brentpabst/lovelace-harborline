@@ -66,6 +66,7 @@ for (const artifact of [
       const page = await browser.newPage({
         viewport: { width, height: 850 },
         colorScheme,
+        hasTouch: width === 390,
       });
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
@@ -279,15 +280,34 @@ for (const artifact of [
         const trigger = page.getByRole("button", {
           name: /open game details|EXA vs EXB/i,
         });
-        await trigger.click();
+        if (width === 390) await trigger.tap();
+        else await trigger.click();
         const dialog = page.getByRole("dialog", { name: "Game details" });
         await dialog.waitFor({ state: "visible" });
         await dialog
           .getByText("EXA", { exact: true })
           .first()
           .waitFor({ state: "visible" });
+        const dismiss = dialog.getByRole("button", { name: "Close details" });
+        if (width === 390) await dismiss.tap();
+        else await dismiss.click();
+        await dialog.waitFor({ state: "hidden" });
+        await trigger.and(page.locator(":focus")).waitFor();
+        assert.equal(
+          await trigger.evaluate((el) => getComputedStyle(el).outlineStyle),
+          "none",
+        );
+        assert(
+          await trigger.evaluate((el) =>
+            el.hasAttribute("data-harborline-pointer-focus"),
+          ),
+        );
+        await trigger.press("Enter");
+        await dialog.waitFor({ state: "visible" });
         await page.keyboard.press("Escape");
         await dialog.waitFor({ state: "hidden" });
+        await trigger.and(page.locator(":focus")).waitFor();
+        assert(await trigger.evaluate((el) => el.matches(":focus-visible")));
         if (artifact.tag === "harborline-team-scoreboard") {
           const scoreboard = page.locator(artifact.tag);
           assert.equal(await scoreboard.count(), 1);

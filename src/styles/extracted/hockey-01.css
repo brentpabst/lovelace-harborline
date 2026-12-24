@@ -266,8 +266,10 @@
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
-.scoreboard-watch-link:hover {
-  text-decoration-thickness: 2px;
+@media (hover: hover) {
+  .scoreboard-watch-link:hover {
+    text-decoration-thickness: 2px;
+  }
 }
 .scoreboard-watch-link:focus-visible {
   outline: 2px solid currentColor;
