@@ -88,7 +88,15 @@ test("Calendar Card Pro config preserves bindings, scoped display and read-only 
     calendarChild({ entity: "calendar.fixture" }, true).days_to_show,
     7,
   );
-  assert.equal(calendarChild({ entity: "calendar.fixture" }).days_to_show, 3);
+  assert.equal(calendarChild({ entity: "calendar.fixture" }).days_to_show, 7);
+  assert.equal(
+    calendarChild({ entity: "calendar.fixture", days_to_show: 9 }).days_to_show,
+    9,
+  );
+  assert.deepEqual(calendarChild({ entity: "calendar.fixture" }).list, {
+    date_vertical_alignment: "top",
+    compact_events_to_show: 3,
+  });
   assert.throws(
     () => calendarChild({ entities: ["sensor.other"] }),
     /Invalid calendar entity/,

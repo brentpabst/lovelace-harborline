@@ -123,7 +123,7 @@ card:
   entities:
     - entity: calendar.harborline_example_events
   view: list
-  days_to_show: 3
+  days_to_show: 7
   background_color: transparent
   vertical_line_width: 0px
   today_indicator: false

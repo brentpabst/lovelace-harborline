@@ -42,7 +42,8 @@ export function calendarChild(cfg: Config, agenda = false): JsonObject {
     ).values(),
   ];
   const days = clampInt(cfg.days_to_show, 7, 1, 31);
-  const previewDays = Math.min(days, clampInt(cfg.preview_days, 3, 1, 31));
+  // The compact event cap, not the query window, controls the preview height.
+  const previewDays = Math.min(days, clampInt(cfg.preview_days, days, 1, 31));
   return {
     type: "custom:calendar-card-pro",
     entities,
