@@ -386,7 +386,7 @@ export const wikiCards: DocCard[] = [
     "Wind/compass or sky and solar trend, selected by presentation.",
     [
       ...stations,
-      "Use presentation: wind for speed and direction, with Lull, Gust and Max Gust (today’s maximum) displayed in that order, or presentation: sky for UV, solar and daylight data. The history mini-chart retains numeric readings even when the current wind display says Calm; it depends on Recorder availability.",
+      "Use presentation: wind for speed and direction, with Lull, Gust and Max Gust (today’s maximum) displayed in that order, or presentation: sky for UV, solar and daylight data. Daylight duration and progress use only verified local-day sunrise/sunset times; after a solar event its scheduled instant is recovered from Home Assistant Recorder history, if available. When no reliable same-day pair exists the card retains its available solar event times without a fabricated progress bar. The history mini-chart retains numeric readings even when the current wind display says Calm; it depends on Recorder availability.",
     ],
     [
       shape("Wind", { presentation: "wind", ...station }),

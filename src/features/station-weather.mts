@@ -1,3 +1,4 @@
+import { daylightWindow } from "./daylight.mjs";
 import { weatherEditorForm } from "./current-weather.mjs";
 import {
   choice,
@@ -411,10 +412,13 @@ export function registerStationCards(
   const safeForecastTime = (val) =>
     typeof val === "string" ? Date.parse(val) : NaN;
   const solar = (card) => {
-    const attrs = card.entity(card.cfg.sun_entity ?? "sun.sun")?.attributes;
+    const sun = card.entity(card.cfg.sun_entity ?? "sun.sun");
+    if (!sun || !["above_horizon", "below_horizon"].includes(sun.state))
+      return "";
+    const attrs = sun.attributes;
     return [
-      ["next_rising", "Sunrise", "weather-sunset-up"],
-      ["next_setting", "Sunset", "weather-sunset-down"],
+      ["next_rising", "Next sunrise", "weather-sunset-up"],
+      ["next_setting", "Next sunset", "weather-sunset-down"],
     ]
       .map(([key, label, g]) => {
         const t = safeForecastTime(attrs?.[key]);
@@ -424,7 +428,14 @@ export function registerStationCards(
               '">' +
               mdi(g) +
               " " +
-              html(period(card, new Date(t))) +
+              html(
+                localDate(
+                  new Date(t),
+                  card.timezone,
+                  { weekday: "short", hour: "numeric", minute: "2-digit" },
+                  card.locale,
+                ),
+              ) +
               "</span>"
           : "";
       })
@@ -694,6 +705,97 @@ export function registerStationCards(
     );
   };
   class MiniTrend extends CursorStation {
+    // Solar event attributes in Recorder are independent of illuminance history.
+    private solarHistory?: ReturnType<typeof recorderHistoryGroups>[number];
+    private solarHistoryKey = "";
+    private solarHistoryUntil = 0;
+    async refreshSolar() {
+      if (
+        !this.isConnected ||
+        this.cfg?.presentation !== "sky" ||
+        !this.hass?.callApi
+      )
+        return;
+      const id = this.cfg.sun_entity ?? "sun.sun";
+      const sun = this.entity(id);
+      const time = Date.now();
+      const day = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: this.timezone,
+        dateStyle: "short",
+      }).format(time);
+      const key = [
+        id,
+        day,
+        sun?.attributes?.next_rising,
+        sun?.attributes?.next_setting,
+      ].join("|");
+      if (key === this.solarHistoryKey && time < this.solarHistoryUntil) return;
+      if (this.solarHistoryKey !== key) this.solarHistory = undefined;
+      this.solarHistoryKey = key;
+      this.solarHistoryUntil = time + 300000;
+      if (!sun || !["above_horizon", "below_horizon"].includes(sun.state))
+        return;
+      if (daylightWindow(time, this.timezone, sun, [])) return;
+      try {
+        // Full attributes are required to recover today's scheduled sunrise
+        // and sunset after those events have passed.
+        const path = recorderHistoryPath(time - 36 * 3600000, [id], {
+          end: time,
+          encodeStart: true,
+        });
+        const groups = recorderHistoryGroups(
+          await this.hass.callApi("GET", path),
+        );
+        if (!this.isConnected || key !== this.solarHistoryKey) return;
+        this.solarHistory =
+          groups.find((group) => group[0]?.entity_id === id) ?? [];
+        this.update();
+      } catch {
+        if (key === this.solarHistoryKey) this.solarHistoryUntil = time + 60000;
+      }
+    }
+    daylightDisplay() {
+      const id = this.cfg.sun_entity ?? "sun.sun";
+      const sun = this.entity(id);
+      const history =
+        this.solarHistory?.[0]?.entity_id === id ? this.solarHistory : [];
+      const window = daylightWindow(Date.now(), this.timezone, sun, history);
+      if (!window)
+        return (
+          '<div class="wx-daylight"><div class="wx-daylight-label"><span>Daylight unavailable</span></div><div class="wx-solar">' +
+          solar(this) +
+          "</div></div>"
+        );
+      const duration = (minutes) =>
+        Math.floor(minutes / 60) + "h " + (minutes % 60) + "m";
+      const status =
+        window.phase === "before"
+          ? "Before sunrise"
+          : window.phase === "after"
+            ? "After sunset"
+            : duration(window.remainingMinutes) + " remaining";
+      const percent = window.progress.toFixed(2);
+      return (
+        '<div class="wx-daylight"><div class="wx-daylight-label"><strong>Daylight · ' +
+        html(duration(window.totalMinutes)) +
+        "</strong><span>" +
+        html(status) +
+        '</span></div><svg class="wx-daylight-bar" viewBox="0 0 100 4" preserveAspectRatio="none" role="progressbar" aria-label="Daylight elapsed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+        percent +
+        '"><rect class="wx-daylight-track" width="100" height="4" rx="1"/><rect class="wx-daylight-fill" width="' +
+        percent +
+        '" height="4" rx="1"/></svg><div class="wx-daylight-label"><span title="Sunrise">' +
+        mdi("weather-sunset-up") +
+        " " +
+        html(period(this, new Date(window.rise))) +
+        '</span><span title="Sunset">' +
+        mdi("weather-sunset-down") +
+        " " +
+        html(period(this, new Date(window.set))) +
+        "</span></div></div>"
+      );
+    }
+
     get profile() {
       return this.cfg?.presentation === "sky"
         ? { miniEntity: "illuminance" as const, miniHours: 24 }
@@ -707,19 +809,24 @@ export function registerStationCards(
       }
       super.setConfig(c);
       void this.refreshMini();
+      void this.refreshSolar();
     }
     connectedCallback() {
       super.connectedCallback();
       void this.refreshMini();
+      void this.refreshSolar();
     }
     disconnectedCallback() {
       clearTimeout(this.miniTimer);
       this.miniTimer = null;
       this.miniKey = "";
+      this.solarHistoryKey = "";
+      this.solarHistory = undefined;
     }
     set hass(h) {
       super.hass = h;
       void this.refreshMini();
+      void this.refreshSolar();
     }
     get hass() {
       return super.hass;
@@ -984,9 +1091,8 @@ export function registerStationCards(
         decorate("Visibility", measure(this, "visibility", 1)) +
         "</div>" +
         this.miniPlot("Illuminance over 24 hours") +
-        '<div class="wx-solar">' +
-        solar(this) +
-        "</div>",
+        (this.daylightDisplay() ||
+          '<div class="wx-solar">' + solar(this) + "</div>"),
     );
   }
   class WeatherDetails extends MiniTrend {

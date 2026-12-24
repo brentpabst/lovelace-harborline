@@ -533,6 +533,69 @@ try {
             label && bearing !== "unavailable" ? 1 : 0,
           );
         }
+        // Exercise the same packaged Weather Details element in its Sky
+        // presentation, using fixed HA sun timestamps crossing midnight.
+        await page.clock.setFixedTime(new Date("2026-12-24T20:45:00Z"));
+        await page.evaluate(() => {
+          const card = document.querySelector(
+            "harborline-weather-details",
+          ) as unknown as LovelaceCard;
+          const sun = "sun.harborline_example_daylight";
+          const illuminance = "sensor.harborline_example_illuminance";
+          card.setConfig({
+            presentation: "sky",
+            sun_entity: sun,
+            entities: { illuminance },
+          });
+          const sunrise = "2026-12-24T12:21:00Z",
+            sunset = "2026-12-24T22:08:00Z";
+          card.hass = {
+            ...card.hass!,
+            config: { ...card.hass!.config, time_zone: "America/New_York" },
+            states: {
+              ...card.hass!.states,
+              [sun]: {
+                state: "above_horizon",
+                attributes: {
+                  next_rising: "2026-12-25T12:22:00Z",
+                  next_setting: sunset,
+                },
+              },
+              [illuminance]: {
+                state: "500",
+                attributes: { unit_of_measurement: "lx" },
+              },
+            },
+            callApi: async <T>(_method: string, path: string) =>
+              (path.includes(encodeURIComponent(sun)) || path.includes(sun)
+                ? [
+                    [
+                      {
+                        entity_id: sun,
+                        state: "below_horizon",
+                        last_updated: "2026-12-24T06:00:00Z",
+                        attributes: {
+                          next_rising: sunrise,
+                          next_setting: sunset,
+                        },
+                      },
+                    ],
+                  ]
+                : []) as T,
+          };
+        });
+        await page.getByText("Daylight · 9h 47m", { exact: true }).waitFor();
+        await page.getByText("1h 23m remaining", { exact: true }).waitFor();
+        const progress = page.getByRole("progressbar", {
+          name: "Daylight elapsed",
+        });
+        const percent = Number(await progress.getAttribute("aria-valuenow"));
+        assert(percent > 85 && percent < 87);
+        assert(
+          await page
+            .locator(".wx-daylight")
+            .evaluate((el) => el.scrollWidth <= el.clientWidth),
+        );
       } else if (artifact.tag === "harborline-weather-history") {
         await page
           .getByRole("button", { name: "Wind & gusts", exact: true })
