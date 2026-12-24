@@ -1,4 +1,4 @@
-name: Demo headings in Home Assistant
+name: "CI: Demo dashboard and theme compatibility"
 
 on:
   pull_request:
@@ -38,7 +38,7 @@ permissions:
 
 jobs:
   demo-shard:
-    name: Demo HA / ${{ matrix.theme }} / ${{ matrix.suite }}
+    name: "Demo dashboard: ${{ matrix.theme == 'stock' && 'Stock theme' || 'Harborline theme' }} / ${{ matrix.suite == 'dashboard' && 'Dashboard rendering' || matrix.suite == 'editors' && 'Card editors and picker' || matrix.suite == 'device-even' && 'Device bindings (batch 1)' || 'Device bindings (batch 2)' }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -50,23 +50,28 @@ jobs:
       HARBORLINE_HEADER_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
       HARBORLINE_HEADER_THEME_REVISION: e2f13f6efe33196dba3fa448073d24bd0afc3d540d1ba12bae84a00a812696db
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: "Check out the exact source revision"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - if: matrix.theme == 'harborline'
+      - name: "Check out the pinned Harborline theme"
+        if: matrix.theme == 'harborline'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: brentpabst/lovelace-harborline-theme
           ref: e2f13f6efe33196dba3fa448073d24bd0afc3d540d1ba12bae84a00a812696db
           path: .local/proof-theme
           persist-credentials: false
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+      - name: "Set up the pinned Node runtime"
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
           node-version-file: .node-version
           cache: npm
-      - run: npm ci
-      - run: npm run setup:chromium
+      - name: "Install locked project dependencies"
+        run: npm ci
+      - name: "Install and verify Chromium"
+        run: npm run setup:chromium
       - name: Validate exact fixture revisions
         run: |
           test "$(git rev-parse HEAD)" = "$HARBORLINE_HEADER_REVISION"
@@ -80,11 +85,13 @@ jobs:
             https://github.com/kalkih/mini-graph-card/releases/download/v0.13.0/mini-graph-card-bundle.js -o "$file"
           printf '%s  %s\n' 4d8b986f3cd693c0f7771d2f5574008bc39c45ecb450aec067906150be2dfabd "$file" | sha256sum --check
           echo "HARBORLINE_TEST_MINI_GRAPH_MODULE=$file" >> "$GITHUB_ENV"
-      - run: npm run test:ha:disposable
+      - name: "Test against a disposable Home Assistant dashboard"
+        run: npm run test:ha:disposable
         env:
           HARBORLINE_VERIFY_THEME: ${{ matrix.theme == 'harborline' && '1' || '0' }}
           HARBORLINE_NATIVE_SUITE: ${{ matrix.suite }}
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - name: "Save demo screenshots and device test receipts"
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: demo-proof-${{ matrix.theme }}-${{ matrix.suite }}
@@ -94,7 +101,8 @@ jobs:
           retention-days: 7
 
   disposable:
-    # Preserve the original check contexts and artifact names.
+    # Preserve the aggregate check contexts and artifact names.
+    name: "Demo dashboard: ${{ matrix.theme == 'stock' && 'Stock Home Assistant theme' || 'Harborline theme' }}"
     runs-on: ubuntu-24.04
     needs: demo-shard
     if: always()
@@ -107,21 +115,26 @@ jobs:
         env:
           DEMO_RESULT: ${{ needs.demo-shard.result }}
         run: test "$DEMO_RESULT" = success
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: "Check out the exact source revision"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+      - name: "Set up the pinned Node runtime"
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
           node-version-file: .node-version
-      - run: npm ci
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: "Install locked project dependencies"
+        run: npm ci
+      - name: "Download all theme-specific render proofs"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: demo-proof-${{ matrix.theme }}-*
           path: demo-proofs
       - name: Validate and collect complete demo proof
         run: node tests/merge-demo-proof.ts demo-proofs .local/demo-merged "${{ matrix.theme }}"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: "Save verified complete demo gallery"
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: fictional-demo-heading-screenshots-${{ matrix.theme }}
           path: .local/demo-merged/*
