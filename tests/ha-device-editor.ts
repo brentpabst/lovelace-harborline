@@ -13,45 +13,22 @@ import {
   representativeEntity,
   type DeviceFixtureGroup,
 } from "./ha-device-fixture.ts";
-import { applianceDeviceEditorCases } from "./ha-appliance-device-editor.ts";
-import { securityDeviceEditorCases } from "./ha-security-device-editor.ts";
-import { weatherDeviceEditorCases } from "./ha-weather-device-editor.ts";
+import {
+  type DeviceEditorCase,
+  deviceEditorCases,
+} from "./device-editor-cases.ts";
+import {
+  nativeSuite,
+  selectDeviceCases,
+  isDeviceShard,
+} from "./native-suite.ts";
+import { writeFile } from "node:fs/promises";
 
 type Config = Record<string, unknown>;
 type Choice = { field: string; label: string; value: string };
-export type DeviceEditorCase = {
-  tag: string;
-  group: DeviceFixtureGroup;
-  deviceField?: string;
-  devicePath?: readonly string[];
-  deviceConfigPath?: readonly string[];
-  rowPath?: readonly string[];
-  roleLabel?: string;
-  choice?: Choice;
-  switchTo?: { choice: Choice; group: DeviceFixtureGroup };
-  config?: Config;
-};
-
 const fieldName = (item: DeviceEditorCase) => item.deviceField ?? "device";
-const cases = [
-  ...weatherDeviceEditorCases,
-  ...applianceDeviceEditorCases,
-  ...securityDeviceEditorCases,
-  {
-    tag: "harborline-weather-details",
-    group: "wind",
-    deviceField: "station_device",
-    choice: { field: "presentation", label: "Wind", value: "wind" },
-    switchTo: {
-      group: "sky",
-      choice: {
-        field: "presentation",
-        label: "Sky & Sunlight",
-        value: "sky",
-      },
-    },
-  },
-] satisfies DeviceEditorCase[];
+const suite = nativeSuite(process.env.HARBORLINE_NATIVE_SUITE);
+const cases = selectDeviceCases(suite, deviceEditorCases);
 
 type FormSchema = { name: string; title?: string; selector?: object };
 type NativeForm = HTMLElement & { schema?: FormSchema[] };
@@ -378,7 +355,7 @@ try {
       ).customCards ?? [];
     return Object.fromEntries(cards.map((card) => [card.type, card.name]));
   });
-  const views = cases.map((item, index) => ({
+  const views = cases.map(({ item, index }) => ({
     type: "sections",
     title: "Fictional device editor " + index,
     path: "device-" + index,
@@ -415,7 +392,8 @@ try {
     { route, views },
   );
 
-  for (const [index, item] of (cases as DeviceEditorCase[]).entries()) {
+  const completed: number[] = [];
+  for (const { index, item } of cases) {
     const testLabel =
       item.tag +
       (item.choice ? " " + item.choice.value : "") +
@@ -611,12 +589,22 @@ try {
       .first()
       .waitFor({ state: "attached" });
     console.log("PASS native Device add/switch/save/reopen:", testLabel);
+    completed.push(index);
   }
   assert.deepEqual(
     serviceCalls,
     [],
     "Device selection/editing must not call services",
   );
+  assert.deepEqual(
+    completed,
+    cases.map(({ index }) => index),
+  );
+  if (isDeviceShard(suite))
+    await writeFile(
+      resolve(".local/render-proof/device-editor-results.json"),
+      JSON.stringify({ suite, completed }) + "\n",
+    );
 } catch (error) {
   await proof
     ?.screenshot({

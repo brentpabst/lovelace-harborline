@@ -191,6 +191,8 @@ test("Native capture is independent of branch naming and the stale Wiki referenc
     "desktop",
     "gallery",
     "editors",
+    "device-even",
+    "device-odd",
   ]);
   assert.equal(job.strategy["fail-fast"], false);
   const capture = job.steps.find(

@@ -42,7 +42,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [phone-tablet, desktop, gallery, editors]
+        suite:
+          [phone-tablet, desktop, gallery, editors, device-even, device-odd]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -79,7 +80,7 @@ jobs:
         run: |
           mkdir -p .local/native-shard-artifact/render-proof
           shopt -s nullglob
-          for file in .local/render-proof/*.png .local/render-proof/header-theme-metrics.json; do
+          for file in .local/render-proof/*.png .local/render-proof/header-theme-metrics.json .local/render-proof/device-editor-results.json; do
             [[ -f "$file" ]] && cp "$file" .local/native-shard-artifact/render-proof/
           done
           if [[ -d .local/wiki-native-artifacts ]]; then
