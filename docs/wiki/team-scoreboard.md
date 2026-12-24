@@ -2,7 +2,7 @@
 
 # Harborline Team Scoreboard
 
-Responsive Team Tracker scoreboard with card, pill or auto presentation and game details.
+Responsive Team Tracker scoreboard with card, pill, auto or embedded details presentation.
 
 **Card type:** `custom:harborline-team-scoreboard`.
 
@@ -13,7 +13,7 @@ Responsive Team Tracker scoreboard with card, pill or auto presentation and game
 ## Setup and behavior
 
 - Requires a compatible Team Tracker sensor. The card does not install the feed. Artwork and watch links depend on the configured feed and supported origins.
-- show_details toggles the supplemental display; team_colors and color_overrides adjust accent colors. The visual editor presents map entries as rows.
+- presentation: details renders the complete game details without a second header or disclosure, suitable for an existing generic pill drawer. See the configurable drawer guide. show_details toggles the supplemental action in card, pill and auto; team_colors and color_overrides adjust accent colors. The visual editor presents map entries as rows.
 
 ## Visual examples
 
@@ -36,6 +36,12 @@ Actual Harborline component renders in a disposable fictional Home Assistant usi
 ![Synthetic Auto light](images/team-scoreboard-auto-light.png)
 
 ![Synthetic Auto dark](images/team-scoreboard-auto-dark.png)
+
+### Embedded details
+
+![Synthetic Embedded details light](images/team-scoreboard-embedded-details-light.png)
+
+![Synthetic Embedded details dark](images/team-scoreboard-embedded-details-dark.png)
 
 ## Examples
 
@@ -67,21 +73,29 @@ entity: sensor.harborline_example_scoreboard
 presentation: auto
 ```
 
+### Embedded details
+
+```yaml
+type: custom:harborline-team-scoreboard
+entity: sensor.harborline_example_scoreboard
+presentation: details
+```
+
 ## Configuration
 
 All fields below are derived from the native editor schema. Dot paths indicate nesting; `[]` denotes each list row. 'Not set' means no explicit editor default is injected; runtime fallbacks are described in Setup. Conditional fields may apply only to a selected presentation. Existing advanced YAML not represented in a form is retained on unrelated editor changes.
 
-| YAML key                         | Type / accepted values         | Editor default or requirement | What it does                                                                                                                                        |
-| -------------------------------- | ------------------------------ | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`                          | string                         | Not set                       | Display title for the card or heading.                                                                                                              |
-| `entity`                         | entity ID (`sensor`)           | Required in editor            | Primary entity whose state or attributes provide this feature’s data.                                                                               |
-| `presentation`                   | choice: `card`, `pill`, `auto` | Not set                       | Choose which shared card presentation applies.                                                                                                      |
-| `show_details`                   | boolean                        | true                          | Show additional game details.                                                                                                                       |
-| `start_row`                      | boolean                        | Not set                       | Request a new row for the compact pill in native Sections.                                                                                          |
-| `compact_max_width`              | number (120–600)               | Not set                       | Compact maximum width (px). Allocated card width (px) at which to use the compact presentation. Defaults to 280; only used in responsive/auto mode. |
-| `team_colors`                    | boolean                        | true                          | Use colors supplied by compatible team data when available.                                                                                         |
-| `color_overrides`                | map (team: color)              | Not set                       | Explicit team abbreviation-to-color map (edited as rows in the visual editor).                                                                      |
-| `color_overrides[].abbreviation` | string                         | Required in editor            | The historic configuration map key (team abbreviation).                                                                                             |
-| `color_overrides[].color`        | color string                   | Required in editor            | Optional display color.                                                                                                                             |
+| YAML key                         | Type / accepted values                    | Editor default or requirement | What it does                                                                                                                                        |
+| -------------------------------- | ----------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`                          | string                                    | Not set                       | Display title for the card or heading.                                                                                                              |
+| `entity`                         | entity ID (`sensor`)                      | Required in editor            | Primary entity whose state or attributes provide this feature’s data.                                                                               |
+| `presentation`                   | choice: `card`, `pill`, `auto`, `details` | Not set                       | Choose which shared card presentation applies.                                                                                                      |
+| `show_details`                   | boolean                                   | true                          | Show additional game details.                                                                                                                       |
+| `start_row`                      | boolean                                   | Not set                       | Request a new row for the compact pill in native Sections.                                                                                          |
+| `compact_max_width`              | number (120–600)                          | Not set                       | Compact maximum width (px). Allocated card width (px) at which to use the compact presentation. Defaults to 280; only used in responsive/auto mode. |
+| `team_colors`                    | boolean                                   | true                          | Use colors supplied by compatible team data when available.                                                                                         |
+| `color_overrides`                | map (team: color)                         | Not set                       | Explicit team abbreviation-to-color map (edited as rows in the visual editor).                                                                      |
+| `color_overrides[].abbreviation` | string                                    | Required in editor            | The historic configuration map key (team abbreviation).                                                                                             |
+| `color_overrides[].color`        | color string                              | Required in editor            | Optional display color.                                                                                                                             |
 
 [All cards and installation](Home.md)

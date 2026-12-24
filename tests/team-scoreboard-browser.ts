@@ -157,6 +157,42 @@ export async function checkTeamScoreboard(browser: Browser, url: URL) {
           assert(await pill.isDisabled());
         }
       }
+      for (const [state, label] of [
+        ["PRE", "Upcoming"],
+        ["IN", "Live"],
+        ["POST", "Final"],
+        ["NOT_FOUND", "No game listed"],
+        ["unavailable", "Scores unavailable"],
+      ]) {
+        await setState(state, state === "IN" ? "Example shot blocked" : "");
+        await presentation("details");
+        const content = card.locator("#content");
+        await content.getByText(label, { exact: false }).first().waitFor();
+        assert.equal(
+          await content
+            .getByRole("button", { name: "Open game details" })
+            .count(),
+          0,
+        );
+        if (["PRE", "IN", "POST"].includes(state)) {
+          await content.locator(".scoreboard-modal").waitFor();
+          assert.equal(await content.locator(".scoreboard-side").count(), 2);
+          assert.match(await content.innerText(), /Example arena/);
+          assert.equal(
+            await content.getByRole("link", { name: /ESPN\+/ }).count(),
+            1,
+          );
+          if (state !== "PRE") {
+            assert.equal(
+              await content.locator(".scoreboard-score").first().innerText(),
+              "0",
+            );
+            assert.match(await content.innerText(), /Shots on goal/i);
+          }
+          if (state === "IN")
+            assert.match(await content.innerText(), /Example shot blocked/);
+        }
+      }
       await setState("PRE");
       await presentation("pill", false);
       assert(await pill.isDisabled());

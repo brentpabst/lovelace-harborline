@@ -159,32 +159,19 @@ export function compositionViews(dashboard: unknown): JsonObject[] {
   };
   generic[2]!.tap_action = { action: "none" };
   generic[2]!.whole_card_action = true;
-  const gameDrawer = (key: string, id: string) => {
-    const entity = "sensor.harborline_example_" + key;
-    return {
-      id,
-      title: "Game details",
-      trigger_label: "Open game details",
-      card: {
-        type: "markdown",
-        content: `{% set entity = '${entity}' %}
-{% if not has_value(entity) %}
-Scores unavailable
-{% elif not state_attr(entity, 'matchup') %}
-{{ states(entity) | e }}
-{% else %}
-<h3>{{ state_attr(entity, 'matchup') | e }}</h3>
-{% for key, label in [('score','Score'),('shots','Shots on goal'),('clock','Clock'),('start','Start'),('venue','Venue'),('watch','Watch'),('latest','Latest play')] %}
-{% set value = state_attr(entity, key) %}
-{% if value is not none %}
-<p><strong>{{ label }}:</strong> {{ value | e }}</p>
-{% endif %}
-{% endfor %}
-{% endif %}`,
-      },
-    };
-  };
-  generic[2]!.drawer = gameDrawer("hockey_pill", "fixture-generic-game");
+  const gameDrawer = (key: string, id: string) => ({
+    id,
+    title: "Game details",
+    subtitle: "Hockey",
+    trigger_label: "Open game details",
+    icon: "mdi:hockey-sticks",
+    card: {
+      type: "custom:harborline-team-scoreboard",
+      entity: "sensor.harborline_example_" + key,
+      presentation: "details",
+    },
+  });
+  generic[2]!.drawer = gameDrawer("hockey_game", "fixture-generic-game");
   const noGame = place(
     {
       type: "custom:harborline-card",
@@ -192,7 +179,7 @@ Scores unavailable
       title: "Hockey",
       pill_entity: "sensor.harborline_example_hockey_no_game_pill",
       whole_card_action: true,
-      drawer: gameDrawer("hockey_no_game_pill", "fixture-generic-no-game"),
+      drawer: gameDrawer("hockey_no_game", "fixture-generic-no-game"),
     },
     6,
   );

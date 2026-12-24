@@ -48,7 +48,7 @@ test("Only the canonical scoreboard is registered and exposes native presentatio
   const field = config.schema.find((item) => item.name === "presentation")!;
   assert.deepEqual(
     field.selector.select!.options.map((item) => item.value),
-    ["card", "pill", "auto"],
+    ["card", "pill", "auto", "details"],
   );
   assert.equal(
     config.schema.filter((item) => item.name === "entity").length,
@@ -113,6 +113,21 @@ test("The same bound scoreboard renders game states and guarded details in every
       assert.match(full, /EXA 0/);
       assert.match(card.details().body, /https:\/\/www\.espn\.com\/watch\//);
     }
+    card.cfg = { entity, presentation: "details" };
+    const details = card.render() as string;
+    if (gameState !== "unavailable") {
+      assert.equal(
+        details,
+        card.details().body,
+        "Embedded details reuse the complete existing drawer body",
+      );
+      assert.match(details, /scoreboard-modal/);
+      assert.match(details, /https:\/\/www\.espn\.com\/watch\//);
+      assert.match(details, /Example arena/);
+      card.activate("team-tracker");
+      assert.equal(opens, 0, "Embedded detail never opens a second drawer");
+    } else assert.match(details, /Scores unavailable/);
+    card.cfg = { entity, presentation: "card" };
     if (gameState === "IN") {
       state = { ...state, attributes: { ...attrs, clock: "Timeout" } };
       full = card.render();
