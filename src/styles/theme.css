@@ -432,14 +432,29 @@ ha-card[data-harborline-card][data-harborline-activation="header"]
     margin-block: -12px;
   }
 }
+/* Only confirmed pointer-originated focus on Harborline-owned buttons/links.
+   The interaction tracker removes this marker on keyboard or AT activation;
+   preserve the focus itself, and never suppress the native input/selector ring. */
+[data-harborline-pointer-focus]:focus {
+  outline: none !important;
+}
 [data-harborline-card] [data-harborline-action]:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 1px;
 }
-[data-harborline-card] .card-surface__trigger:is(:focus-visible, :active) {
+[data-harborline-card]
+  .card-surface__trigger:is(
+    :focus-visible:not([data-harborline-pointer-focus]),
+    :active
+  ) {
   background: color-mix(in srgb, currentColor 12%, transparent);
 }
-[data-harborline-card] .card-surface__trigger:is(:focus-visible, :active) svg {
+[data-harborline-card]
+  .card-surface__trigger:is(
+    :focus-visible:not([data-harborline-pointer-focus]),
+    :active
+  )
+  svg {
   opacity: 1;
 }
 @media (hover: hover) {

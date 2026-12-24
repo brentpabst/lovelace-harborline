@@ -394,6 +394,20 @@ export async function checkNativeComposition(
   await page.keyboard.press("Escape");
   await genericDialog.waitFor({ state: "hidden" });
   await genericGame.and(page.locator(":focus")).waitFor();
+  assert(await genericGame.evaluate((el) => el.matches(":focus-visible")));
+  // Mouse/pointer closure restores semantic focus but does not retain the
+  // keyboard decoration from the earlier keyboard-opened drawer.
+  await genericGame.click();
+  await genericDialog.getByRole("button", { name: "Close details" }).click();
+  await genericDialog.waitFor({ state: "hidden" });
+  await genericGame.and(page.locator(":focus")).waitFor();
+  assert.deepEqual(
+    await genericGame.evaluate((el) => ({
+      marker: el.hasAttribute("data-harborline-pointer-focus"),
+      outline: getComputedStyle(el).outlineStyle,
+    })),
+    { marker: true, outline: "none" },
+  );
   await capture("home-generic");
   const securityPill = generic
     .nth(0)

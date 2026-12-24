@@ -189,7 +189,11 @@ try {
           0,
           "Nested child action does not open drawer",
         );
-        await whole.getByRole("heading", { name: "Whole-card drawer" }).click();
+        const wholeHeading = whole.getByRole("heading", {
+          name: "Whole-card drawer",
+        });
+        if (width === 390) await wholeHeading.tap();
+        else await wholeHeading.click();
         const drawer = page.getByRole("dialog", { name: "Fixture drawer" });
         await drawer.getByRole("button", { name: "camera.drawer" }).waitFor();
         const iconless = await drawer.evaluate((el) => {
@@ -218,14 +222,42 @@ try {
           "Outer drawer cannot scroll: " + JSON.stringify(scrollOwner),
         );
         assert.equal(scrollOwner.body, "auto");
-        await drawer.getByRole("button", { name: "Close details" }).click();
+        const dismiss = drawer.getByRole("button", { name: "Close details" });
+        if (width === 390) await dismiss.tap();
+        else await dismiss.click();
         await drawer.waitFor({ state: "hidden" });
         await page.waitForURL((url) => !url.hash);
-        assert(await trigger.evaluate((el) => el.matches(":focus")));
+        await trigger.and(page.locator(":focus")).waitFor();
+        const pointerFocus = await trigger.evaluate((el) => ({
+          marker: el.hasAttribute("data-harborline-pointer-focus"),
+          focused: el.matches(":focus"),
+          outline: getComputedStyle(el).outlineStyle,
+        }));
+        assert.deepEqual(
+          pointerFocus,
+          { marker: true, focused: true, outline: "none" },
+          "Tap closes drawer without a lingering outline and preserves semantic focus",
+        );
         await trigger.press("Enter");
         await drawer.waitFor({ state: "visible" });
         await page.keyboard.press("Escape");
         await drawer.waitFor({ state: "hidden" });
+        await trigger.and(page.locator(":focus")).waitFor();
+        assert.equal(
+          await trigger.evaluate((el) =>
+            el.hasAttribute("data-harborline-pointer-focus"),
+          ),
+          false,
+        );
+        assert.equal(
+          await trigger.evaluate((el) => el.matches(":focus-visible")),
+          true,
+          "Keyboard focus-visible still works after a touch",
+        );
+        assert.notEqual(
+          await trigger.evaluate((el) => getComputedStyle(el).outlineStyle),
+          "none",
+        );
         const adaptive = base.nth(4);
         const adaptivePill = adaptive.locator(
           'ha-card[data-harborline-surface="pill"]',

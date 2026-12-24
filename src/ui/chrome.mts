@@ -1,8 +1,11 @@
+import { trackHarborlineInput } from "./input-focus.mjs";
 import { escapeHtml as escape } from "./markup.mjs";
 const css = new URL("../styles/theme.css", import.meta.url).href;
 const rootStyles = new WeakMap<ParentNode, HTMLLinkElement>();
 export const styles = (root: ParentNode): HTMLLinkElement | undefined => {
   if (!root || typeof root.append !== "function") return;
+  if (typeof ShadowRoot !== "undefined" && root instanceof ShadowRoot)
+    trackHarborlineInput(root);
   const existing = rootStyles.get(root);
   if (existing?.parentNode === root) return existing;
   const link = Object.assign(document.createElement("link"), {

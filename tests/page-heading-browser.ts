@@ -627,7 +627,8 @@ try {
             .count(),
           1,
         );
-        await inlineTrigger.click();
+        if (viewport.width === 390) await inlineTrigger.tap();
+        else await inlineTrigger.click();
         const inlineDrawer = page.getByRole("dialog", { name: "Readings" });
         await inlineDrawer
           .getByRole("button", { name: "Nested action" })
@@ -688,8 +689,39 @@ try {
           );
           assert.equal(Math.round(geometry.close), 44);
         }
+        const inlineDismiss = inlineDrawer.getByRole("button", {
+          name: "Close details",
+        });
+        if (viewport.width === 390) await inlineDismiss.tap();
+        else await inlineDismiss.click();
+        await inlineDrawer.waitFor({ state: "hidden" });
+        await inlineTrigger.and(page.locator(":focus")).waitFor();
+        assert.equal(
+          await inlineTrigger.evaluate(
+            (el) => getComputedStyle(el).outlineStyle,
+          ),
+          "none",
+        );
+        assert(
+          await inlineTrigger.evaluate((el) =>
+            el.hasAttribute("data-harborline-pointer-focus"),
+          ),
+        );
+        await inlineTrigger.press("Enter");
+        await inlineDrawer.waitFor({ state: "visible" });
         await page.keyboard.press("Escape");
         await inlineDrawer.waitFor({ state: "hidden" });
+        await inlineTrigger.and(page.locator(":focus")).waitFor();
+        assert(
+          await inlineTrigger.evaluate((el) => el.matches(":focus-visible")),
+        );
+        assert.equal(
+          await inlineTrigger.evaluate((el) =>
+            el.hasAttribute("data-harborline-pointer-focus"),
+          ),
+          false,
+        );
+
         await page.waitForURL((url) => !url.hash);
         assert(await inlineTrigger.evaluate((el) => el.matches(":focus")));
         await page.goto(
