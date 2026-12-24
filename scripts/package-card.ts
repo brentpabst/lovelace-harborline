@@ -40,6 +40,8 @@ export const stationWeatherArtifact = {
     "card-entries/station-weather.mjs",
     "card-entries/station-register.mjs",
     "features/station-weather.mjs",
+    "features/daylight.mjs",
+    "features/weather-forecast-plot.mjs",
     "assets/dashboard/styles/cards/weather-station-tooltip-colors.css",
     "recorder-history.mjs",
   ],

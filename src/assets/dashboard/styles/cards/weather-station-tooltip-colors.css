@@ -391,35 +391,123 @@
   list-style: none;
   display: flex;
   min-width: 0;
+  max-width: 100%;
   overflow: auto;
   padding: 0 0 4px;
   margin: 0;
   scrollbar-width: thin;
+  --wx-fcast-high-color: var(
+    --warning-color,
+    var(--harborline-ui-warning, var(--harborline-ui-accent))
+  );
+  --wx-fcast-low-color: var(--harborline-ui-accent);
+}
+.wx-forecast:focus-visible {
+  outline: 2px solid var(--harborline-ui-accent);
+  outline-offset: -2px;
 }
 .wx-forecast li {
-  min-width: 62px;
-  flex: 1 0 auto;
+  min-width: 44px;
+  flex: 1 0 44px;
   display: grid;
+  grid-template-rows: auto 22px auto auto;
   justify-items: center;
-  gap: 5px;
-  padding: 2px 5px;
-  font-size: 12px;
+  gap: 2px;
+  padding: 2px 0;
+  font-size: 11px;
   font-weight: 650;
   text-align: center;
   white-space: nowrap;
 }
 .wx-fcast-hourly li {
-  min-width: 48px;
-}
-.wx-forecast li + li {
-  border-inline-start: 1px solid var(--wx-rule);
+  min-width: 54px;
+  flex-basis: 54px;
 }
 .wx-forecast ha-icon {
   color: var(--harborline-ui-accent);
-  --mdc-icon-size: 22px;
+  --mdc-icon-size: 19px;
 }
 .wx-forecast small {
   color: var(--harborline-ui-muted);
+}
+.wx-forecast-plot {
+  width: 100%;
+  position: relative;
+  height: 53px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.wx-fcast-daily .wx-forecast-plot {
+  height: 88px;
+}
+.wx-forecast-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.wx-forecast-trend-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6px;
+  vector-effect: non-scaling-stroke;
+}
+.wx-forecast-band {
+  fill: var(--wx-fcast-high-color);
+  opacity: 0.12;
+}
+.wx-forecast-plot .wx-fcast-high {
+  color: var(--wx-fcast-high-color);
+}
+.wx-forecast-plot .wx-fcast-low {
+  color: var(--wx-fcast-low-color);
+}
+.wx-fcast-hourly .wx-forecast-plot .wx-fcast-high {
+  color: var(--wx-chart-second);
+}
+.wx-forecast-plot-value,
+.wx-forecast-dot {
+  position: absolute;
+  left: 50%;
+  top: var(--wx-point);
+}
+.wx-forecast-plot-value {
+  line-height: 1.05;
+  font-weight: 700;
+  color: var(--harborline-ui-ink);
+  transform: translate(-50%, calc(-100% - 4px));
+}
+.wx-forecast-plot-value.wx-fcast-low {
+  transform: translate(-50%, 4px);
+}
+.wx-forecast-dot {
+  box-sizing: border-box;
+  width: 6px;
+  height: 6px;
+  border: 1px solid currentColor;
+  background: var(--harborline-ui-surface);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.wx-forecast-chance {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  line-height: 1.15;
+}
+.wx-forecast-pop-track {
+  height: 21px;
+  width: 42%;
+  display: flex;
+  align-items: end;
+}
+.wx-forecast-pop-bar {
+  display: block;
+  width: 100%;
+  height: var(--wx-pop);
+  border-radius: 3px 3px 0 0;
+  background: var(--harborline-ui-accent);
+  opacity: 0.72;
 }
 @container (max-width:440px) {
   .wx-condition-data .wx-reading {
@@ -820,24 +908,17 @@
   min-width: 0;
 }
 
-.wx-fcast-daily li {
-  min-width: max-content;
-  padding-inline: 3px;
-}
 .wx-daily-label {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 3px;
-  white-space: nowrap;
-  font-size: clamp(9.5px, 2.12cqw, 12px);
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  font-size: 10px;
+  line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
 .wx-daily-label small {
   font-size: 1em;
   font-weight: 600;
-}
-.wx-daily-label .wx-daily-pop {
-  color: var(--harborline-ui-accent);
 }
 
 /* Timestamp and readings are separated without taking up in-flow space. */
@@ -874,49 +955,15 @@
 .wx-mini .wx-cursor-readout {
   font-size: 11px;
 }
-.wx-fcast-daily .wx-daily-label {
-  gap: 4px;
-  font-size: 11.5px;
-}
-.wx-fcast-daily .wx-daily-pop {
-  color: var(--harborline-ui-accent);
-  font-weight: 650;
-  margin-block-start: -3px;
-}
-
-/* Allocate complete strips above the phone scroll range. Intrinsic long labels
-   can wrap inside their own cell instead of forcing later slots off-screen. */
+/* Broad allocations display complete strips; narrow ones retain horizontal scrolling. */
 @container (min-width:420px) {
   .wx-fcast-hourly li {
     min-width: 0;
     flex: 1 1 0;
-    padding-inline: 1px;
     font-size: 10.5px;
     white-space: normal;
   }
   .wx-fcast-hourly li > span {
-    min-width: 0;
-    max-width: 100%;
-    overflow-wrap: anywhere;
-  }
-}
-@container (min-width:480px) {
-  .wx-fcast-daily li {
-    min-width: 0;
-    flex: 1 1 0;
-    padding-inline: 1px;
-    white-space: normal;
-    font-size: 11px;
-  }
-  .wx-fcast-daily .wx-daily-label {
-    max-width: 100%;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 2px;
-    font-size: 10px;
-    white-space: normal;
-  }
-  .wx-fcast-daily .wx-forecast-values {
     min-width: 0;
     max-width: 100%;
     overflow-wrap: anywhere;
@@ -1000,4 +1047,37 @@
   .wx-conditions:has(.wx-rain-context) > .wx-conditions-main {
     align-self: end;
   }
+}
+
+.wx-daylight {
+  display: grid;
+  gap: 6px;
+  border-top: 1px solid var(--wx-rule);
+  padding-top: 7px;
+}
+.wx-daylight-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  font-size: 12px;
+  color: var(--harborline-ui-muted);
+}
+.wx-daylight-label strong {
+  color: var(--harborline-ui-ink);
+}
+.wx-daylight-label ha-icon {
+  color: var(--harborline-ui-accent);
+}
+.wx-daylight-bar {
+  width: 100%;
+  height: 6px;
+  display: block;
+}
+.wx-daylight-track {
+  fill: var(--wx-rule);
+}
+.wx-daylight-fill {
+  fill: var(--harborline-ui-accent);
 }

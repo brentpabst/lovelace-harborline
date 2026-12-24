@@ -386,7 +386,7 @@ export const wikiCards: DocCard[] = [
     "Wind/compass or sky and solar trend, selected by presentation.",
     [
       ...stations,
-      "Use presentation: wind for speed and direction, with Lull, Gust and Max Gust (today’s maximum) displayed in that order, or presentation: sky for UV, solar and daylight data. The history mini-chart retains numeric readings even when the current wind display says Calm; it depends on Recorder availability.",
+      "Use presentation: wind for speed and the direction the wind comes from; the compass needle points toward that source with a matching cardinal and degree label. Calm hides the bearing. Lull, Gust and Max Gust (today’s maximum) are displayed in that order. Use presentation: sky for UV, solar and daylight data. Daylight duration and progress use only verified local-day sunrise/sunset times; after a solar event its scheduled instant is recovered from Home Assistant Recorder history, if available. When no reliable same-day pair exists the card retains its available solar event times without a fabricated progress bar. The history mini-chart retains numeric readings even when the current wind display says Calm; it depends on Recorder availability.",
     ],
     [
       shape("Wind", { presentation: "wind", ...station }),
@@ -403,7 +403,7 @@ export const wikiCards: DocCard[] = [
     "Weather",
     "Dedicated hourly or daily forecast from an HA weather provider.",
     [
-      "Select a weather source with forecast support. period defaults to daily; choose hourly for short-range conditions. forecast_entity may override the forecast source; no forecast is synthesized if the provider is unavailable.",
+      "Select a weather source with forecast support. period defaults to daily; choose hourly for short-range conditions. forecast_entity may override the forecast source; no forecast is synthesized if the provider is unavailable. The compact hourly strip shows temperature trends and precipitation chance bars; daily shows separate high and low trend lines on a shared scale. Scroll the strip horizontally at narrow widths with touch or keyboard. Missing readings appear as a dash and are not connected across gaps.",
     ],
     [
       shape("Hourly", { entity: weather, period: "hourly" }),

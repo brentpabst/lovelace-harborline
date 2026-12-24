@@ -387,9 +387,12 @@ export async function captureWikiGallery(
                 ["station_lightning", "off"],
               ])
                 state("binary_sensor", name, value);
+              const skyFixture =
+                tag === "harborline-weather-details" &&
+                config.presentation === "sky";
               state("sun", "daylight", "above_horizon", {
-                next_rising: times(1000),
-                next_setting: times(250),
+                next_rising: times(skyFixture ? 960 : 1000),
+                next_setting: times(skyFixture ? 120 : 250),
               });
               for (const [name, value, unit] of [
                 ["station_temperature", 18.4, "°C"],
@@ -619,6 +622,24 @@ export async function captureWikiGallery(
               ) => {
                 const startMs = start ? Date.parse(start) : -Infinity;
                 const endMs = end ? Date.parse(end) : Infinity;
+                if (skyFixture && entity === id("sun", "daylight")) {
+                  return [
+                    {
+                      entity_id: entity,
+                      state: "below_horizon",
+                      attributes: {
+                        next_rising: times(-480),
+                        next_setting: times(120),
+                      },
+                      last_changed: times(-510),
+                      last_updated: times(-510),
+                    },
+                  ].filter(
+                    (row) =>
+                      Date.parse(row.last_updated) >= startMs &&
+                      Date.parse(row.last_updated) <= endMs,
+                  );
+                }
                 if (
                   entity === id("sensor", "dishwasher") &&
                   scenario === "idle"
@@ -946,6 +967,16 @@ export async function captureWikiGallery(
           await surface
             .getByText(/Tomorrow: sunny/i)
             .waitFor({ state: "visible" });
+        if (
+          card.tag === "harborline-weather-details" &&
+          example.config.presentation === "sky"
+        ) {
+          const bar = surface.getByRole("progressbar", {
+            name: "Daylight elapsed",
+          });
+          await bar.waitFor({ state: "visible" });
+          assert.equal(await bar.getAttribute("aria-valuenow"), "80.00");
+        }
         if (card.tag === "harborline-weather-forecast")
           await surface
             .getByText(example.label === "Hourly" ? /4\s*PM/i : /Tue.*1\/13/i)

@@ -220,6 +220,16 @@ try {
         "The native hourly forecast supplies rows",
       );
       assert.match(await forecast.first().innerText(), /°/);
+      await forecast.first().locator(".wx-forecast-plot svg").waitFor();
+      assert.equal(
+        await forecast.first().locator(".wx-forecast-chance").count(),
+        1,
+      );
+      assert.equal(
+        await card.locator(".wx-fcast-hourly").getAttribute("tabindex"),
+        "0",
+        "Native forecast strip can receive keyboard focus",
+      );
     } else if (artifact.tag === "harborline-security-cameras") {
       await card.getByText("Camera unavailable", { exact: true }).waitFor();
       assert.equal(await card.locator("ha-camera-stream").count(), 0);
