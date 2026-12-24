@@ -648,7 +648,8 @@ ha-card[data-harborline-card][data-harborline-surface="pill"]
   place-items: center end;
 }
 ha-card[data-harborline-card][data-harborline-surface="pill"]
-  > [data-pill-paired] .card-surface__trigger {
+  > [data-pill-paired]
+  .card-surface__trigger {
   align-self: center;
   margin-block: -22px;
   transform: none;
