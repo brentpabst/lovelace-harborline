@@ -170,15 +170,18 @@ function shotsBar(owner, g, a, colors, { modal = false } = {}) {
     (g.label !== "Live" && !(modal && g.label === "Final"))
   )
     return "";
-  const counts = [
-    shotCount(a.team_shots_on_target),
-    shotCount(a.opponent_shots_on_target),
-  ];
+  const counts = g.teams.map((team) => shotCount(team.shots));
   if (counts.some((c) => c === null)) return "";
   const state = snapshots.get(owner) ?? {};
   const total = counts[0] + counts[1];
   const split = total ? (100 * counts[0]) / total : 50;
   const now = Date.now();
+  const shotTeams = g.teams.map((team) => team.abbr).join("|");
+  if (state.shotTeams !== shotTeams) {
+    state.shotTeams = shotTeams;
+    state.shots = undefined;
+    state.from = undefined;
+  }
   if (state.shots !== split) {
     state.from = state.shots;
     state.shots = split;
@@ -244,16 +247,9 @@ export function board(owner, g, { modal = false } = {}) {
     .filter(Boolean)
     .join(" · ");
   const scores = g.score ? g.score.split("–") : [];
-  const palettes = [a.team_colors, a.opponent_colors];
-  const roles =
-    a.team_homeaway === "away"
-      ? ["Away", "Home"]
-      : a.team_homeaway === "home"
-        ? ["Home", "Away"]
-        : [];
-  const colors = g.teams.map((team, i) => colorFor(owner, team, palettes[i]));
+  const colors = g.teams.map((team) => colorFor(owner, team, team.palette));
   const sides = g.teams.map((team, i) =>
-    teamPanel(owner, team, scores[i], colors[i], roles[i]),
+    teamPanel(owner, team, scores[i], colors[i], team.role),
   );
   const status = liveStatus(owner, g, a);
   return (

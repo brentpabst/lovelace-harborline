@@ -13,6 +13,7 @@ Responsive Team Tracker scoreboard with card, pill, auto or embedded details pre
 ## Setup and behavior
 
 - Requires a compatible Team Tracker sensor. The card does not install the feed. Artwork and watch links depend on the configured feed and supported origins.
+- When home/away metadata identifies the venue roles, every presentation displays Away @ Home, with scores, team colors and shots belonging to the matching team. Unknown or contradictory roles retain the feed order with an unlabelled versus matchup.
 - presentation: details renders the complete game details without a second header or disclosure, suitable for an existing generic pill drawer. See the configurable drawer guide. show_details toggles the supplemental action in card, pill and auto; team_colors and color_overrides adjust accent colors. The visual editor presents map entries as rows.
 
 ## Visual examples

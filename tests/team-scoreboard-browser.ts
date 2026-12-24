@@ -40,13 +40,17 @@ export async function checkTeamScoreboard(browser: Browser, url: URL) {
             team_shots_on_target: 8,
             opponent_shots_on_target: 12,
           });
-          const update = (state: string, last_play = "") => {
+          const update = (
+            state: string,
+            last_play = "",
+            team_homeaway?: "home" | "away",
+          ) => {
             card.hass = {
               states: {
                 [entity]: {
                   state,
                   last_updated: new Date().toISOString(),
-                  attributes: { ...attributes, last_play },
+                  attributes: { ...attributes, last_play, team_homeaway },
                 },
               },
               themes: { darkMode: dark },
@@ -92,16 +96,24 @@ export async function checkTeamScoreboard(browser: Browser, url: URL) {
         overflow: node.scrollWidth > node.clientWidth + 2,
       }));
       assert(geometry.width > 320 && !geometry.overflow);
-      const setState = async (state: string, play = "") => {
+      const setState = async (
+        state: string,
+        play = "",
+        role?: "home" | "away",
+      ) => {
         await card.evaluate(
-          (element, { state, play }) => {
+          (element, { state, play, role }) => {
             (
               element as HTMLElement & {
-                updateFixture(state: string, play: string): void;
+                updateFixture(
+                  state: string,
+                  play: string,
+                  role?: "home" | "away",
+                ): void;
               }
-            ).updateFixture(state, play);
+            ).updateFixture(state, play, role);
           },
-          { state, play },
+          { state, play, role },
         );
       };
       const presentation = async (mode: string, details = true) => {
@@ -191,6 +203,53 @@ export async function checkTeamScoreboard(browser: Browser, url: URL) {
           }
           if (state === "IN")
             assert.match(await content.innerText(), /Example shot blocked/);
+        }
+      }
+      // An asymmetric scoreboard must not pair an opponent logo/name with
+      // the tracked team's score or shots when the tracked team is home.
+      for (const role of ["home", "away"] as const) {
+        const abbreviations = role === "home" ? ["EXB", "EXA"] : ["EXA", "EXB"];
+        const scores = role === "home" ? ["2", "0"] : ["0", "2"];
+        const shots = role === "home" ? "EXB 12, EXA 8" : "EXA 8, EXB 12";
+        for (const phase of ["PRE", "IN", "POST"]) {
+          await setState(phase, "", role);
+          for (const mode of ["card", "details"]) {
+            await presentation(mode);
+            const content = card.locator("#content");
+            const sides = content.locator(".scoreboard-side");
+            await sides.first().waitFor();
+            assert.equal(await sides.count(), 2);
+            assert.deepEqual(
+              await sides.locator(".scoreboard-role").allTextContents(),
+              ["Away", "Home"],
+            );
+            assert.deepEqual(
+              await sides
+                .locator(".scoreboard-team-name small")
+                .allTextContents(),
+              abbreviations,
+            );
+            if (phase !== "PRE") {
+              assert.deepEqual(
+                await sides.locator(".scoreboard-score").allTextContents(),
+                scores,
+              );
+              if (phase === "IN" || mode === "details")
+                assert.equal(
+                  await content
+                    .locator(".scoreboard-shots")
+                    .getAttribute("aria-label"),
+                  "Shots on goal: " + shots,
+                );
+            }
+          }
+          await presentation("pill");
+          assert.match(
+            await pill.innerText(),
+            new RegExp(abbreviations.join(" @ ")),
+          );
+          if (phase !== "PRE")
+            assert.match(await pill.innerText(), new RegExp(scores.join("–")));
         }
       }
       await setState("PRE");
