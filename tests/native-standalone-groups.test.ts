@@ -18,7 +18,7 @@ test("six groups preserve every original standalone case and optional fixture ex
   assert.equal(standaloneGroups.length, 6);
   assert.deepEqual(
     standaloneGroups.map((group) => group.length),
-    [3, 3, 3, 3, 3, 3],
+    [3, 3, 3, 3, 4, 3],
   );
   assert.deepEqual(
     all
@@ -38,7 +38,7 @@ test("six groups preserve every original standalone case and optional fixture ex
     all.filter((item) => item.graph).map((item) => item.id),
     ["harborline-card-themed"],
   );
-  assert.equal(new Set(all.map((item) => item.id)).size, 18);
+  assert.equal(new Set(all.map((item) => item.id)).size, 19);
   assert.equal(
     new Set(all.flatMap(legacyArtifacts).map((item) => item.name)).size,
     8,

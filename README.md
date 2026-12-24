@@ -16,7 +16,7 @@ Read the [card guide](docs/wiki/Home.md) for configuration, appearance and ficti
 
 ## Breaking card name migration
 
-The consolidated public catalog has 16 canonical `custom:harborline-…` types. The `custom:` prefix remains required. Older element names are not runtime aliases and must be migrated before installing the new bundle.
+The consolidated public catalog has 17 canonical `custom:harborline-…` types. The `custom:` prefix remains required. Older element names are not runtime aliases and must be migrated before installing the new bundle.
 
 | Previous type (without `custom:`)         | Canonical replacement (without `custom:`)                                                                         |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |

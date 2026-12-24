@@ -114,6 +114,17 @@ const sharedDeviceAssets = [
   "assets/dashboard/styles/theme/sections-gutters.css",
 ] as const;
 
+export const moonArtifact = {
+  entry: "features/moon.mjs",
+  file: "harborline-moon.zip",
+  tag: "harborline-moon",
+  files: [
+    ...sharedDeviceAssets,
+    "features/moon.mjs",
+    "features/moon-reading.mjs",
+  ],
+} as const;
+
 export const climateArtifact = {
   entry: "features/climate.mjs",
   file: "harborline-climate.zip",
@@ -232,6 +243,7 @@ export const standaloneArtifacts = [
   cameraArtifact,
   activityArtifact,
   climateArtifact,
+  moonArtifact,
   ...securityDeviceArtifacts,
   ...hockeyArtifacts,
   applianceArtifact,

@@ -26,7 +26,7 @@ primary lanes must succeed before the aggregate merge check becomes green.
 A skipped, canceled, failed, or missing lane is not success.
 
 One clean compilation in the build job produces the validated Marketplace and
-all 16 standalone archives. Both packaging entry points retain their existing
+all 17 standalone archives. Both packaging entry points retain their existing
 build-and-verify defaults when called outside CI. The primary browser and
 standalone native workflows each share a single per-run producer; consumers
 verify checkout revision and complete file digests and refuse extra or

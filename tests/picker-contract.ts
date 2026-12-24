@@ -12,6 +12,7 @@ export const expectedPickerNames: Record<string, string> = {
   "harborline-weather-details": "Harborline Weather Details",
   "harborline-weather-forecast": "Harborline Weather Forecast",
   "harborline-weather-rain": "Harborline Weather Rain & Lightning",
+  "harborline-moon": "Harborline Moon",
   "harborline-weather-history": "Harborline Weather History",
   "harborline-weather-alerts": "Harborline Weather Alerts",
   "harborline-team-scoreboard": "Harborline Team Scoreboard",

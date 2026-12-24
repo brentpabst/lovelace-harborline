@@ -134,6 +134,7 @@ const nativeStandaloneConfig: Record<string, object> = {
         "sensor.harborline_example_station_precipitation_today",
     },
   },
+  "harborline-moon": { title: "Moon" },
   "harborline-weather-forecast": {
     entity: "weather.harborline_example_forecast",
     period: "hourly",

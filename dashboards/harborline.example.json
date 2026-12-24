@@ -504,6 +504,13 @@
                 }
               },
               {
+                "type": "custom:harborline-moon",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              },
+              {
                 "type": "custom:harborline-weather-history",
                 "entities": {
                   "temperature": "sensor.harborline_example_station_temperature",

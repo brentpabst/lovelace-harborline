@@ -1,0 +1,37 @@
+.moon-body {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding-block: 8px 2px;
+}
+.moon-disk {
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+}
+.moon-shadow {
+  fill: var(--secondary-background-color, #34435b);
+}
+.moon-lit {
+  fill: var(--primary-text-color, currentColor);
+}
+.moon-outline {
+  fill: none;
+  stroke: var(--secondary-text-color, currentColor);
+  stroke-width: 1;
+}
+.moon-copy {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.moon-copy strong {
+  font-size: 1.15rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.moon-copy span {
+  color: var(--secondary-text-color, currentColor);
+  font-size: 0.85rem;
+}

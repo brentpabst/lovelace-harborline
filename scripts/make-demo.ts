@@ -233,6 +233,7 @@ export function makeDemo(): Demo {
             ...station,
           }),
         ),
+        place(card("harborline-moon", {})),
         place(card("harborline-weather-history", station)),
         place(
           card("harborline-card", {

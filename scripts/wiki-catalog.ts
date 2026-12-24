@@ -422,6 +422,16 @@ export const wikiCards: DocCard[] = [
     [shape("Rain and lightning", station)],
   ),
   card(
+    "moon",
+    "Harborline Moon",
+    "Weather",
+    "Compact lunar phase and approximate illumination, calculated locally.",
+    [
+      "No entity or network service is required. Phase and illumination are approximate geocentric values, calculated from the current date using the SunCalc 1.9.0 equations (BSD-2-Clause). The icon uses conventional hemisphere orientation using HA latitude, defaulting north when unavailable. Moonrise, moonset and horizon angle are deliberately not inferred.",
+    ],
+    [shape("Moon", {})],
+  ),
+  card(
     "weather-history",
     "Harborline Weather History",
     "Weather",

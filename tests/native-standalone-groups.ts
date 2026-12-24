@@ -36,6 +36,7 @@ export const standaloneGroups = [
   ],
   [
     card("harborline-weather-history"),
+    card("harborline-moon"),
     card("harborline-security-timeline"),
     card("harborline-climate"),
   ],

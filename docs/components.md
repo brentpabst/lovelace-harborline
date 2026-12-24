@@ -2,15 +2,15 @@
 
 This is the source map, not a recommendation to install every listed library. Native-first; reuse before adding anything.
 
-| Area       | Portable code and existing building blocks                                                                                                                                                                                                                             |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| All tabs   | `harborline-header` provides heading, clock/greeting, status and action slots. `harborline-card` provides standard, accent and pill presentations. `src/ui/chrome.mts` owns [shared CardShell](card-shell-contract.md); `drawers.mts` owns drawer behavior and header. |
-| Home       | Native layout, generic card wrapping optional external Calendar Card Pro preview/agenda, `harborline-climate`, `harborline-weather`, `harborline-security-summary`, and `harborline-team-scoreboard`. Assist is a generic pill with native action.                     |
-| Security   | `harborline-security-alarm`, `harborline-security-entry`, `harborline-security-cameras`, and `harborline-security-timeline`. Timeline can be nested in header action drawer. Existing device safeguards remain.                                                        |
-| Weather    | `harborline-weather`, `harborline-weather-details` (wind or sky), `harborline-weather-forecast`, `harborline-weather-rain`, `harborline-weather-history`, and `harborline-weather-alerts`. Generic card wraps native picture-entity for single camera.                 |
-| Appliances | `harborline-appliances` per washer, dryer, dishwasher or vacuum; explicit appliance controls for laundry and optional native cleaning controls and guarded station buttons for vacuum. Native heading and entities remain appropriate for refrigeration settings.      |
+| Area       | Portable code and existing building blocks                                                                                                                                                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| All tabs   | `harborline-header` provides heading, clock/greeting, status and action slots. `harborline-card` provides standard, accent and pill presentations. `src/ui/chrome.mts` owns [shared CardShell](card-shell-contract.md); `drawers.mts` owns drawer behavior and header.    |
+| Home       | Native layout, generic card wrapping optional external Calendar Card Pro preview/agenda, `harborline-climate`, `harborline-weather`, `harborline-security-summary`, and `harborline-team-scoreboard`. Assist is a generic pill with native action.                        |
+| Security   | `harborline-security-alarm`, `harborline-security-entry`, `harborline-security-cameras`, and `harborline-security-timeline`. Timeline can be nested in header action drawer. Existing device safeguards remain.                                                           |
+| Weather    | `harborline-weather`, `harborline-weather-details` (wind or sky), `harborline-weather-forecast`, `harborline-weather-rain`, `harborline-weather-history`, `harborline-weather-alerts`, and `harborline-moon`. Generic card wraps native picture-entity for single camera. |
+| Appliances | `harborline-appliances` per washer, dryer, dishwasher or vacuum; explicit appliance controls for laundry and optional native cleaning controls and guarded station buttons for vacuum. Native heading and entities remain appropriate for refrigeration settings.         |
 
-The public inventory is 16 canonical types; presentations are configurations, not additional public types. Calendar Card Pro is external, optional and not a requirement.
+The public inventory is 17 canonical types; presentations are configurations, not additional public types. Calendar Card Pro is external, optional and not a requirement.
 
 ## Runtime dependencies
 

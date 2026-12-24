@@ -211,6 +211,9 @@ try {
       const today = card.locator(".wx-rain-pair").getByText(/0\.31/);
       await today.waitFor();
       await card.getByText("No last-strike reading available").waitFor();
+    } else if (artifact.tag === "harborline-moon") {
+      await card.getByText(/^[0-9]+% illuminated$/).waitFor();
+      assert.equal(await card.locator(".moon-disk").count(), 1);
     } else if (artifact.tag === "harborline-weather-forecast") {
       await card.getByText("Next 24 hours", { exact: true }).waitFor();
       const forecast = card.locator(".wx-fcast-hourly li");

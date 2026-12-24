@@ -1,6 +1,6 @@
 # Native Home Assistant card picker
 
-Harborline supplies a name and description for every public suite card, with 16 canonical types and no retired aliases. Cards with a safe, useful unconfigured state render that state in Home Assistant's native preview. The representative forecast uses the existing default forecast period; Weather Details starts with Wind, which can be changed in the editor. The preview never writes an entity binding. No component inspects Home Assistant's private DOM to infer the picker.
+Harborline supplies a name and description for every public suite card, with 17 canonical types and no retired aliases. Cards with a safe, useful unconfigured state render that state in Home Assistant's native preview. The representative forecast uses the existing default forecast period; Weather Details starts with Wind, which can be changed in the editor. The preview never writes an entity binding. No component inspects Home Assistant's private DOM to infer the picker.
 
 [Home Assistant's documented picker API](https://contributors.home-assistant.io/frontend/custom-ui/card-editor/#show-up-in-the-card-picker) shows either the native preview or the description, not both. It has no separate thumbnail image or preview-configuration field. The same stub used for the native preview seeds the real card. Harborline does not use fictional stub entities or feed the host mock states.
 
