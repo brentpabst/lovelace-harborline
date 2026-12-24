@@ -1,0 +1,62 @@
+# CI feedback architecture
+
+Issue #209: benchmark before optimizing. The primary PR check separates quality and browser lanes. Native HA is partitioned across four isolated jobs; standalone native cards share one verified build. Optional dependency and historical proof coverage remains intact while overlapping demo tests are evaluated.
+No release gate or protected branch policy changes.
+
+## Current graph
+
+    static-unit-wiki (format, types, unit, Wiki, source guard) ----+
+                                                                  |
+    build-artifacts -> browser matrix-----------------------------+-> build-and-tests (24)
+                       portable (Chromium + selected WebKit)      |
+                       standalone (Chromium)                     |
+                       webkit (first paint, generic controls) ---+
+
+Native HA and demo jobs run independently. The native workflow has four isolated
+disposable HA jobs (phone/tablet, desktop, editors, gallery). The comprehensive
+width/palette matrix is partitioned exactly once; the local/release default
+still runs all checks sequentially. The original native gate depends on all
+four shards and merges their verified PNGs and complete 18 measurement rows.
+The full gallery manifest must identify the precise source, runtime and theme;
+all expected images, hashes, dimensions and loaded font roles are checked.
+
+On a source change requiring new Wiki images, the Wiki check can fail while
+browser jobs give functional feedback on the same exact commit. All three
+primary lanes must succeed before the existing required check becomes green.
+A skipped, canceled, failed, or missing lane is not success.
+
+One clean compilation in the build job produces the validated Marketplace and
+all 16 standalone archives. Both packaging entry points retain their existing
+build-and-verify defaults when called outside CI. The primary browser and
+standalone native workflows each share a single per-run producer; consumers
+verify checkout revision and complete file digests and refuse extra or
+missing files. The 18 standalone jobs still load individually isolated
+archives, including the optional theme/graph cases. No cross-run test result
+reuse is enabled yet.
+
+## Measured baseline
+
+Source pass on PR #217 (corrected source and stale Wiki): 22 jobs, 10m22s
+critical runner path, 51.0 summed runner minutes. Its docs-only gallery
+commit, unchanged runtime, repeated 22 jobs for 10m10s critical runner path
+and approximately 56.1 runner minutes. The real WebKit regression surfaced
+only in the second pass because the Wiki check stopped the first package
+job. These are log timestamp durations, excluding queues and billing
+rounding. See #209 for exact runs and the complete workflow inventory.
+
+## Follow-up
+
+- Measure each lane and critical path against this baseline on real hosted
+  runs; record comparable source and documentation-only cases.
+- Measure the four native shard timings and confirm separate HA instances preserve all fixture and state contracts.
+- Reconcile remaining demo setup and overlapping stock/themed checks; reuse exact artifacts wherever safe. Prefer focused unit and mocked component tests
+  for logic and UI behavior; retain real HA for actual integration contracts.
+- Establish fail-closed provenance before reusing results from a docs-only
+  commit. Relevant changes in source, tests, fixtures, workflow, tooling,
+  theme, or HA must invalidate reuse.
+- Rollback: revert the isolated workflow, packaging and regression-test commits, restoring
+  the existing serial job with no changes to publish controls or runtime.
+
+Reference: [Home Assistant frontend testing](https://contributors.home-assistant.io/frontend/development/testing/),
+[Playwright parallelism](https://playwright.dev/docs/test-parallel),
+and [Mushroom workflows](https://github.com/piitaya/lovelace-mushroom/tree/main/.github/workflows).

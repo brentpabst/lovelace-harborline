@@ -10,7 +10,13 @@ import {
 import { tmpdir } from "node:os";
 import { join, posix, resolve } from "node:path";
 import { unzipSync, zipSync } from "fflate";
-import { buildRelease, filesIn, relativePath, sha256 } from "./build.ts";
+import {
+  buildRelease,
+  filesIn,
+  relativePath,
+  sha256,
+  type BuildManifest,
+} from "./build.ts";
 import {
   checkedYaml,
   isObject,
@@ -141,12 +147,14 @@ export function verifyRuntimeArchive(
   return Object.keys(unpacked).length;
 }
 
-export async function packageRelease(outputRoot = root): Promise<string> {
+export function packageCompiledRelease(
+  outputRoot: string,
+  compiled: BuildManifest,
+): string {
   const manifestPath = resolve(root, "hacs.json");
   const source = readFileSync(manifestPath, "utf8");
   checkedYaml(source, "hacs.json");
   const { entry, archive } = marketplaceMetadata(JSON.parse(source));
-  const compiled = await buildRelease(outputRoot);
   assert.equal(compiled.entry, entry);
   const bytes = createVersionedRuntimeArchive(
     join(outputRoot, "dist"),
@@ -156,6 +164,10 @@ export async function packageRelease(outputRoot = root): Promise<string> {
   const count = Object.keys(unzipSync(bytes)).length;
   writeFileSync(join(outputRoot, "release", archive), bytes);
   return `${archive}: ${count} files, ${bytes.length} bytes, SHA-256 ${sha256(Buffer.from(bytes))}`;
+}
+
+export async function packageRelease(outputRoot = root): Promise<string> {
+  return packageCompiledRelease(outputRoot, await buildRelease(outputRoot));
 }
 
 if (runningAsScript(import.meta.url)) console.log(await packageRelease());

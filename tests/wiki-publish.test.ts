@@ -184,20 +184,34 @@ test("Native capture is independent of branch naming and the stale Wiki referenc
   );
   assert(workflow.on.pull_request.paths.includes("src/**"));
   assert("workflow_dispatch" in workflow.on);
-  const job = workflow.jobs["home-assistant"];
+  const job = workflow.jobs["native-shard"];
   assert.equal(job.needs, undefined);
+  assert.deepEqual(job.strategy.matrix.suite, [
+    "phone-tablet",
+    "desktop",
+    "gallery",
+    "editors",
+  ]);
+  assert.equal(job.strategy["fail-fast"], false);
   const capture = job.steps.find(
     (step: { run?: string }) => step.run === "npm run test:ha:disposable",
   );
   assert.equal(
     capture.env.HARBORLINE_WIKI_ARTIFACTS,
-    ".local/wiki-native-artifacts/images",
+    "${{ matrix.suite == 'gallery' && '.local/wiki-native-artifacts/images' || '' }}",
   );
+  assert.equal(capture.env.HARBORLINE_NATIVE_SUITE, "${{ matrix.suite }}");
   assert.equal(capture.env.HARBORLINE_VERIFY_THEME, "1");
-  const artifact = job.steps.find((step: { uses?: string }) =>
+  const gate = workflow.jobs["home-assistant"];
+  assert.equal(gate.name, "home-assistant (24)");
+  assert.equal(gate.needs, "native-shard");
+  assert.equal(gate.if, "always()");
+  assert.match(gate.steps[0].run, /test "\$NATIVE_RESULT" = success/);
+  const artifact = gate.steps.find((step: { uses?: string }) =>
     step.uses?.startsWith("actions/upload-artifact@"),
   );
-  assert.equal(artifact.if, "always()");
+  assert.equal(artifact.with.name, "fictional-dashboard-screenshots-node-24");
+  assert.equal(artifact.with["if-no-files-found"], "error");
   assert.match(
     artifact.with.path,
     /wiki-native-artifacts\/illustration-manifest.json/,

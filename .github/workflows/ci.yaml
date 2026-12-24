@@ -5,9 +5,13 @@ on:
   pull_request:
 permissions:
   contents: read
+# A stale Wiki must block merge, but must not prevent browser feedback.
+concurrency:
+  group: harborline-checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  build-and-tests:
-    name: build-and-tests (24)
+  static-unit-wiki:
+    name: Static, unit and Wiki (24)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (SHA-256 Git support)
@@ -36,29 +40,101 @@ jobs:
         run: |
           test -z "$(git ls-files -- dist/ release/)"
           git diff --exit-code -- dashboards/
-      - run: npm run setup:chromium
-      - run: npx playwright install --with-deps webkit
-      - name: Download exact optional Calendar Card Pro fixture
+  build-artifacts:
+    name: Build validated test artifacts (24)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Package the exact suite and standalone archives
+        run: bash .github/scripts/build-test-artifacts.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: harborline-test-artifacts
+          path: ci-artifacts/
+          if-no-files-found: error
+          retention-days: 7
+  browser:
+    name: Browser tests / ${{ matrix.lane }}
+    runs-on: ubuntu-24.04
+    needs: build-artifacts
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [portable, standalone, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: harborline-test-artifacts
+          path: ci-artifacts
+      - name: Verify source and every artifact file
+        run: bash .github/scripts/verify-test-artifacts.sh
+      - if: matrix.lane != 'webkit'
+        run: npm run setup:chromium
+      - if: matrix.lane != 'standalone'
+        run: npx playwright install --with-deps webkit
+      - if: matrix.lane != 'webkit'
+        name: Download exact optional Calendar Card Pro fixture
         run: |
           mkdir -p .local
           curl --fail --location --retry 3 https://github.com/alexpfau/calendar-card-pro/releases/download/v7.1.0/calendar-card-pro.js -o .local/calendar-card-pro-v7.1.0.js
           echo "2fb1bc91489fe9f770688cceb2579a18988c512cb05de2971560ff8aff884c6b  .local/calendar-card-pro-v7.1.0.js" | sha256sum --check
-      - run: npm run test:package
+      - if: matrix.lane == 'portable'
+        run: node tests/portable-cards.ts --zip release/harborline.zip
         env:
           HARBORLINE_TEST_CALENDAR_PRO_MODULE: .local/calendar-card-pro-v7.1.0.js
           HARBORLINE_VISUAL_ARTIFACTS: .local/visual-regression
           HARBORLINE_CLIMATE_WEBKIT: "1"
-      - if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - if: always() && matrix.lane == 'portable'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: portable-visual-gallery
           path: .local/visual-regression/**/*.png
           if-no-files-found: ignore
           include-hidden-files: true
           retention-days: 7
-      - run: node scripts/package-card.ts && node tests/standalone-weather.ts && node tests/standalone-feature-cards.ts && node tests/page-heading-browser.ts release/harborline-header.zip && node tests/base-variants-browser.ts release/harborline-card.zip && node tests/calendar-generated-config-browser.ts .local/calendar-card-pro-v7.1.0.js && node tests/standalone-coexistence.ts && node tests/page-heading-clock-browser.ts release/harborline-header.zip
-      - name: Verify generic wrapper and cold presentation in both browsers
+      - if: matrix.lane == 'standalone'
         run: |
+          node tests/standalone-weather.ts
+          node tests/standalone-feature-cards.ts
+          node tests/page-heading-browser.ts release/harborline-header.zip
+          node tests/base-variants-browser.ts release/harborline-card.zip
+          node tests/calendar-generated-config-browser.ts .local/calendar-card-pro-v7.1.0.js
+          node tests/standalone-coexistence.ts
+          node tests/page-heading-clock-browser.ts release/harborline-header.zip
           node tests/embedded-card-first-paint-browser.ts release/harborline-card.zip
+      - if: matrix.lane == 'webkit'
+        run: |
           HARBORLINE_EMBEDDED_WEBKIT=1 node tests/embedded-card-first-paint-browser.ts release/harborline-card.zip
           HARBORLINE_BASE_WEBKIT=1 node tests/base-variants-browser.ts release/harborline-card.zip
+  build-and-tests:
+    # Keep the original required check name. A skipped, failed or canceled lane
+    # is not success; Wiki and tests remain mandatory.
+    name: build-and-tests (24)
+    runs-on: ubuntu-24.04
+    if: always()
+    needs: [static-unit-wiki, build-artifacts, browser]
+    steps:
+      - env:
+          STATIC_RESULT: ${{ needs.static-unit-wiki.result }}
+          BUILD_RESULT: ${{ needs.build-artifacts.result }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
+        run: |
+          set -euo pipefail
+          test "$STATIC_RESULT" = success
+          test "$BUILD_RESULT" = success
+          test "$BROWSER_RESULT" = success
