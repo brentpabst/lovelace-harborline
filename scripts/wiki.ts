@@ -137,7 +137,8 @@ const descriptions: Record<string, string> = {
   compact: "Use the compact presentation instead of the standard card.",
   entity_id: "Entity ID in Home Assistant.",
   days_to_show: "Number of days to query from configured calendars.",
-  preview_days: "Number of date groups shown in the compact card.",
+  preview_days:
+    "Optional shorter lookahead window for the three-event compact calendar.",
   show_heading: "Show the visible card heading.",
   show_time: "Show event time.",
   show_location: "Show the event’s location when supplied.",

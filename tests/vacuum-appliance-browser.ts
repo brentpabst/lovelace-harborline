@@ -199,6 +199,109 @@ export async function checkVacuumAppliance(
             0,
           );
         }
+        // Explicitly opted-in maintenance must require a second intentional
+        // click and a fresh server-state check; no real HA service is used.
+        await card.evaluate((el) => {
+          const f = (
+            window as unknown as {
+              vacuumFixture: {
+                hass: HomeAssistant;
+                calls: number;
+                freshStation: string;
+              };
+            }
+          ).vacuumFixture;
+          const h = f.hass;
+          h.states["vacuum.fixture"]!.state = "docked";
+          h.states["vacuum.fixture"]!.attributes = {
+            supported_features: 29500,
+            fan_speed_list: ["normal", "high"],
+          };
+          h.states["button.fixture_wash"] = {
+            state: "unknown",
+            attributes: {},
+          };
+          h.entities!["button.fixture_wash"] = {
+            entity_id: "button.fixture_wash",
+            device_id: "fixture",
+            translation_key: "station_action_wash_mop",
+          };
+          f.freshStation = "washing_mop";
+          h.callApi = async (_method, path) => {
+            const id = path.replace("states/", "");
+            return {
+              ...h.states[id],
+              entity_id: id,
+              ...(id === "sensor.fixture_station"
+                ? { state: f.freshStation }
+                : {}),
+            } as never;
+          };
+          h.callService = async (_domain, _service, _data, target) => {
+            if (target?.entity_id !== "button.fixture_wash")
+              throw Error("Unexpected target");
+            f.calls++;
+            return undefined as never;
+          };
+          (el as LovelaceCard).setConfig({
+            kind: "vacuum",
+            device: "fixture",
+            vacuum_controls: {
+              cleaning: true,
+              wash_mop: "button.fixture_wash",
+            },
+          });
+          (el as LovelaceCard).hass = { ...h };
+        });
+        await card.locator(".card-surface__trigger").click();
+        await card.getByText("Cleaning controls", { exact: true }).waitFor();
+        await card
+          .getByRole("button", { name: "Wash mop", exact: true })
+          .click();
+        assert.equal(
+          await page.evaluate(
+            () =>
+              (window as unknown as { vacuumFixture: { calls: number } })
+                .vacuumFixture.calls,
+          ),
+          0,
+        );
+        await card
+          .getByRole("button", { name: "Confirm wash mop", exact: true })
+          .click();
+        await card
+          .getByText("Station state could not be confirmed or request failed.")
+          .waitFor();
+        assert.equal(
+          await page.evaluate(
+            () =>
+              (window as unknown as { vacuumFixture: { calls: number } })
+                .vacuumFixture.calls,
+          ),
+          0,
+        );
+        await page.evaluate(() => {
+          (
+            window as unknown as { vacuumFixture: { freshStation: string } }
+          ).vacuumFixture.freshStation = "idle";
+        });
+        await card
+          .getByRole("button", { name: "Wash mop", exact: true })
+          .click();
+        await card
+          .getByRole("button", { name: "Confirm wash mop", exact: true })
+          .click();
+        await card
+          .getByText("Request sent. Waiting for the station to update.")
+          .waitFor();
+        assert.equal(
+          await page.evaluate(
+            () =>
+              (window as unknown as { vacuumFixture: { calls: number } })
+                .vacuumFixture.calls,
+          ),
+          1,
+        );
         assert.deepEqual(errors, []);
       } finally {
         await page.close();

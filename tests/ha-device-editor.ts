@@ -259,6 +259,23 @@ try {
   proof = page;
   page.setDefaultTimeout(22_000);
   const serviceCalls: string[] = [];
+  // Only exact, intentionally requested fixture commands may receive
+  // a mocked response; no service request ever reaches the HA server.
+  type MockCommand = { domain: string; service: string; entity: string };
+  let expectedCommand: MockCommand | undefined;
+  const mockedCommands: MockCommand[] = [];
+  const dockedDevice = deviceFixtures.vacuum[1].id;
+  const fixtureRole = (device: string, key: string) => {
+    const row = fixtureEntityRegistry.find(
+      ({ di, tk }) => di === device && tk === key,
+    );
+    assert(row, "Missing fictional vacuum registry role: " + key);
+    return row.ei;
+  };
+  const fixtureVacuum = fixtureRole(dockedDevice, "vacuum");
+  const fixtureWash = fixtureRole(dockedDevice, "station_action_wash_mop");
+  const testVacuumControls = cases.some(({ item }) => item.group === "vacuum");
+
   const registryRequests = new Set<string>();
   await page.routeWebSocket("**/*", (socket) => {
     if (new URL(socket.url()).host !== origin.host) {
@@ -271,7 +288,41 @@ try {
       if (typeof message === "string") {
         const req = JSON.parse(message);
         if (req.type === "call_service") {
-          serviceCalls.push(String(req.domain));
+          const command = {
+            domain: String(req.domain),
+            service: String(req.service),
+            entity: req.target?.entity_id ?? req.service_data?.entity_id,
+          };
+          if (
+            expectedCommand &&
+            command.domain === expectedCommand.domain &&
+            command.service === expectedCommand.service &&
+            command.entity === expectedCommand.entity
+          ) {
+            mockedCommands.push(command);
+            expectedCommand = undefined;
+            socket.send(
+              JSON.stringify({
+                id: req.id,
+                type: "result",
+                success: true,
+                result: {
+                  context: {
+                    id: "00000000000000000000000000",
+                    parent_id: null,
+                    user_id: null,
+                  },
+                  response: null,
+                },
+              }),
+            );
+          } else {
+            serviceCalls.push(String(req.domain));
+            console.error(
+              "Unexpected intercepted native fixture command",
+              JSON.stringify(command),
+            );
+          }
           return;
         }
         if (
@@ -355,7 +406,7 @@ try {
       ).customCards ?? [];
     return Object.fromEntries(cards.map((card) => [card.type, card.name]));
   });
-  const views = cases.map(({ item, index }) => ({
+  const views: Config[] = cases.map(({ item, index }) => ({
     type: "sections",
     title: "Fictional device editor " + index,
     path: "device-" + index,
@@ -370,6 +421,48 @@ try {
       },
     ],
   }));
+  if (testVacuumControls) {
+    views.push({
+      type: "sections",
+      title: "Fictional vacuum controls",
+      path: "vacuum-controls",
+      ...(nativePalette ? { theme: nativePalette } : {}),
+      sections: [
+        {
+          type: "grid",
+          cards: [
+            {
+              type: "custom:harborline-appliances",
+              title: "Vacuum fixture",
+              kind: "vacuum",
+              device: dockedDevice,
+              vacuum_controls: {
+                cleaning: true,
+                empty_dustbin: fixtureRole(
+                  dockedDevice,
+                  "station_action_empty_dustbin",
+                ),
+                wash_mop: fixtureWash,
+                dry_mop: fixtureRole(dockedDevice, "station_action_dry_mop"),
+              },
+            },
+            {
+              type: "custom:harborline-appliances",
+              title: "Wrong-device fixture",
+              kind: "vacuum",
+              device: dockedDevice,
+              vacuum_controls: {
+                wash_mop: fixtureRole(
+                  deviceFixtures.vacuum[0].id,
+                  "station_action_wash_mop",
+                ),
+              },
+            },
+          ],
+        },
+      ],
+    });
+  }
   await page.evaluate(
     async ({ route, views }) => {
       const app = document.querySelector("home-assistant") as HTMLElement & {
@@ -596,6 +689,192 @@ try {
     [],
     "Device selection/editing must not call services",
   );
+  if (testVacuumControls) {
+    console.log("Testing opt-in vacuum drawer in native HA");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto(new URL("/" + route + "/vacuum-controls", origin).href);
+    const card = page
+      .locator("#view harborline-appliances")
+      .filter({ hasText: "Vacuum fixture" });
+    await card.locator(".card-surface__trigger").click();
+    const drawer = card.locator("dialog[open]");
+    const tile = drawer.locator("hui-tile-card");
+    await tile.waitFor({ state: "visible" });
+    const commands = tile.locator(
+      "hui-vacuum-commands-card-feature ha-control-button",
+    );
+    await commands.first().waitFor({ state: "visible" });
+    const actualFixture = await page.evaluate((id) => {
+      const app = document.querySelector("home-assistant") as HTMLElement & {
+        hass?: {
+          states?: Record<
+            string,
+            {
+              state: string;
+              attributes: {
+                supported_features?: number;
+                fan_speed_list?: string[];
+              };
+            }
+          >;
+        };
+      };
+      const source = app.hass?.states?.[id];
+      return (
+        source && {
+          state: source.state,
+          supported_features: source.attributes.supported_features,
+          fan_speed_list: source.attributes.fan_speed_list,
+        }
+      );
+    }, fixtureVacuum);
+    console.log("Native vacuum fixture state:", JSON.stringify(actualFixture));
+    assert.deepEqual(actualFixture, {
+      state: "docked",
+      supported_features: 29500,
+      fan_speed_list: ["quiet", "normal", "high"],
+    });
+    assert.deepEqual(
+      await commands.evaluateAll((nodes) =>
+        nodes.map(
+          (node) =>
+            (node as HTMLElement & { entry?: { serviceName: string } }).entry
+              ?.serviceName,
+        ),
+      ),
+      ["start", "return_to_base"],
+    );
+    // HA 2026.12.3 pins frontend 20261125.7. Its canReturnHome()
+    // permits docked, and disables only returning or unavailable.
+    // https://github.com/home-assistant/frontend/blob/20261125.7/src/data/vacuum.ts
+    assert.equal(
+      await commands
+        .last()
+        .evaluate(
+          (node) => (node as HTMLElement & { disabled?: boolean }).disabled,
+        ),
+      false,
+      "Native HA return command remains enabled while docked",
+    );
+    const suction = tile.locator(
+      "hui-vacuum-fan-speed-card-feature ha-control-select-menu",
+    );
+    await suction.waitFor({ state: "visible" });
+    assert.deepEqual(
+      await suction.evaluate((node) =>
+        (
+          node as HTMLElement & { options?: Array<{ value: string }> }
+        ).options?.map((option) => option.value),
+      ),
+      ["quiet", "normal", "high"],
+    );
+    for (const label of ["Empty dustbin", "Wash mop", "Dry mop"])
+      await drawer
+        .getByRole("button", { name: label, exact: true })
+        .waitFor({ state: "visible" });
+    // Screenshot of the opted-in fixture, separate from read-only Wiki baselines.
+    await page.screenshot({
+      path: resolve(".local/render-proof/vacuum-native-controls-phone.png"),
+    });
+    expectedCommand = {
+      domain: "vacuum",
+      service: "start",
+      entity: fixtureVacuum,
+    };
+    await commands.first().click();
+    await waitUntil(
+      async () => mockedCommands.length,
+      1,
+      "Native vacuum Start dispatch is intercepted for the selected device",
+    );
+    expectedCommand = {
+      domain: "vacuum",
+      service: "return_to_base",
+      entity: fixtureVacuum,
+    };
+    await commands.last().click();
+    await waitUntil(
+      async () => mockedCommands.length,
+      2,
+      "Native vacuum Return to dock dispatch is intercepted for the selected device",
+    );
+    await drawer.getByRole("button", { name: "Wash mop", exact: true }).click();
+    await drawer
+      .getByRole("button", { name: "Confirm wash mop", exact: true })
+      .waitFor({ state: "visible" });
+    assert.equal(
+      mockedCommands.length,
+      2,
+      "First dock click must not dispatch",
+    );
+    expectedCommand = {
+      domain: "button",
+      service: "press",
+      entity: fixtureWash,
+    };
+    await drawer
+      .getByRole("button", { name: "Confirm wash mop", exact: true })
+      .click();
+    await drawer
+      .getByText("Request sent. Waiting for the station to update.", {
+        exact: true,
+      })
+      .waitFor({ state: "visible" });
+    assert.deepEqual(mockedCommands, [
+      { domain: "vacuum", service: "start", entity: fixtureVacuum },
+      { domain: "vacuum", service: "return_to_base", entity: fixtureVacuum },
+      { domain: "button", service: "press", entity: fixtureWash },
+    ]);
+    await drawer
+      .getByRole("button", { name: "Close appliance details" })
+      .click();
+    await drawer.waitFor({ state: "hidden" });
+    const wrong = page
+      .locator("#view harborline-appliances")
+      .filter({ hasText: "Wrong-device fixture" });
+    await wrong.locator(".card-surface__trigger").click();
+    const wrongDrawer = wrong.locator("dialog[open]");
+    await wrongDrawer
+      .getByText("Reported readings", { exact: true })
+      .waitFor({ state: "visible" });
+    assert.equal(
+      await wrongDrawer
+        .getByRole("button", { name: "Wash mop", exact: true })
+        .count(),
+      0,
+      "Wrong-device station button stays unavailable",
+    );
+    assert.equal(
+      await wrongDrawer.locator("hui-tile-card").count(),
+      0,
+      "Cleaning controls remain explicitly opt-in",
+    );
+    await wrongDrawer
+      .getByRole("button", { name: "Close appliance details" })
+      .click();
+    await wrongDrawer.waitFor({ state: "hidden" });
+    await page.setViewportSize({ width: 1366, height: 890 });
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.reload();
+    await card.locator(".card-surface__trigger").click();
+    await suction.waitFor({ state: "visible" });
+    await drawer
+      .getByRole("button", { name: "Wash mop", exact: true })
+      .waitFor({ state: "visible" });
+    await page.screenshot({
+      path: resolve(".local/render-proof/vacuum-native-controls-desktop.png"),
+    });
+    console.log(
+      "PASS native vacuum controls, exact mock dispatch and dock confirmation",
+    );
+  }
+  assert.deepEqual(
+    serviceCalls,
+    [],
+    "Unexpected service requests remain blocked",
+  );
+  assert.equal(expectedCommand, undefined, "No pending mock command");
   assert.deepEqual(
     completed,
     cases.map(({ index }) => index),

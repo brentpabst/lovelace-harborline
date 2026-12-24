@@ -202,13 +202,19 @@ for (const group of groups) {
       add(
         "vacuum",
         side ? "docked" : "cleaning",
-        { fan_speed: "normal", supported_features: 0 },
+        {
+          fan_speed: "normal",
+          fan_speed_list: ["quiet", "normal", "high"],
+          supported_features: 29500,
+        },
         "vacuum",
       );
       role(80, "battery", "%");
       role(17, "duration", "min", "stats_time");
       role(25, "area", "m²", "stats_area");
       add("sensor", "idle", {}, "station_state");
+      for (const action of ["empty_dustbin", "wash_mop", "dry_mop"])
+        add("button", "unknown", {}, "station_action_" + action);
     }
     if (group === "climate")
       add("climate", "heat", {
