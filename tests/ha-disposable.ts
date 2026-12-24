@@ -32,6 +32,7 @@ import {
   nativeSuite,
   runsBrowser,
   runsEditors,
+  runsDevices,
   runsGallery,
 } from "./native-suite.ts";
 import { headerProfile } from "./ha-heading-profile.ts";
@@ -1147,9 +1148,11 @@ try {
     await runCheck("tests/ha-standalone-card.ts", browserEnv);
   } else {
     if (runsBrowser(suite)) await runCheck("tests/browser.ts", browserEnv);
-    if (runsEditors(suite)) {
+    if (runsEditors(suite) || runsDevices(suite))
       await mkdir(resolve(root, ".local/render-proof"), { recursive: true });
+    if (runsEditors(suite))
       await runCheck("tests/ha-camera-editor.ts", browserEnv);
+    if (runsDevices(suite)) {
       // Keep registry fixture devices out of the legacy entity-only editor tests.
       for (const [entity, state] of Object.entries(fixtureDeviceStates)) {
         const response = await request(

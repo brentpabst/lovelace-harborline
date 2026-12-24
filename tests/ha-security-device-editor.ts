@@ -1,4 +1,4 @@
-import type { DeviceEditorCase } from "./ha-device-editor.ts";
+import type { DeviceEditorCase } from "./device-editor-cases.ts";
 
 const timeline = {
   type: "custom:harborline-security-timeline",

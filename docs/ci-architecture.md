@@ -1,6 +1,6 @@
 # CI feedback architecture
 
-Issue #209: benchmark before optimizing. The primary PR check separates quality and browser lanes. Native HA is partitioned across four isolated jobs; standalone native cards share one verified build. Optional dependency and historical proof coverage remains intact while overlapping demo tests are evaluated.
+Issue #209: benchmark before optimizing. The primary PR check separates quality and browser lanes. Native HA is partitioned across six isolated jobs; standalone native cards share one verified build. Optional dependency and historical proof coverage remains intact while overlapping demo tests are evaluated.
 No release gate or protected branch policy changes.
 
 ## Current graph
@@ -12,11 +12,11 @@ No release gate or protected branch policy changes.
                        standalone (Chromium)                     |
                        webkit (first paint, generic controls) ---+
 
-Native HA and demo jobs run independently. The native workflow has four isolated
-disposable HA jobs (phone/tablet, desktop, editors, gallery). The comprehensive
+Native HA and demo jobs run independently. The native workflow has six isolated
+disposable HA jobs (phone/tablet, desktop, camera/all-form editors, two device editor shards, gallery). The comprehensive
 width/palette matrix is partitioned exactly once; the local/release default
 still runs all checks sequentially. The native dashboard and gallery merge gate depends on all
-four shards and merges their verified PNGs and complete 18 measurement rows.
+six shards and merges their verified PNGs and complete 18 measurement rows.
 The full gallery manifest must identify the precise source, runtime and theme;
 all expected images, hashes, dimensions and loaded font roles are checked.
 
@@ -44,11 +44,13 @@ only in the second pass because the Wiki check stopped the first package
 job. These are log timestamp durations, excluding queues and billing
 rounding. See #209 for exact runs and the complete workflow inventory.
 
+The stock and Harborline demo runs each partition into dashboard, camera/all-form editor, and two device-editor shards. Device cases retain their original global case index and light/dark assignment, so the two independent disposable HA jobs together execute every original case exactly once, with the same feature and safety assertions. Per-shard case receipts are required after saving/reopening and checking that no device service was called. The original per-theme aggregate checks and screenshot artifacts are retained; proof validation rejects incomplete device or screenshot coverage. The local/release default still runs the unpartitioned suite.
+
 ## Follow-up
 
 - Measure each lane and critical path against this baseline on real hosted
   runs; record comparable source and documentation-only cases.
-- Measure the four native shard timings and confirm separate HA instances preserve all fixture and state contracts.
+- Measure the six native shard timings and confirm separate HA instances preserve all fixture and state contracts.
 - Reconcile remaining demo setup and overlapping stock/themed checks; reuse exact artifacts wherever safe. Prefer focused unit and mocked component tests
   for logic and UI behavior; retain real HA for actual integration contracts.
 - Establish fail-closed provenance before reusing results from a docs-only

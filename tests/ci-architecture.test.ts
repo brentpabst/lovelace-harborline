@@ -152,3 +152,34 @@ test("standalone native cards consume one verified artifact producer without los
     ),
   );
 });
+
+test("demo matrix preserves both themes, all editor/check groups, original gate and artifact", () => {
+  const demo = parse(
+    readFileSync(".github/workflows/demo-headings-ha.yaml", "utf8"),
+  );
+  const shard = demo.jobs["demo-shard"];
+  const gate = demo.jobs.disposable;
+  assert.deepEqual(shard.strategy.matrix, {
+    theme: ["stock", "harborline"],
+    suite: ["dashboard", "editors", "device-even", "device-odd"],
+  });
+  assert.equal(shard.strategy["fail-fast"], false);
+  assert.equal(
+    shard.steps.find(
+      (s: { run?: string }) => s.run === "npm run test:ha:disposable",
+    ).env.HARBORLINE_NATIVE_SUITE,
+    "${{ matrix.suite }}",
+  );
+  assert.equal(gate.needs, "demo-shard");
+  assert.equal(gate.if, "always()");
+  assert.match(gate.steps[0].run, /test "\$DEMO_RESULT" = success/);
+  assert.deepEqual(gate.strategy.matrix.theme, shard.strategy.matrix.theme);
+  assert.equal(
+    gate.steps.at(-1).with.name,
+    "fictional-demo-heading-screenshots-${{ matrix.theme }}",
+  );
+  assert.equal(gate.steps.at(-1).with["if-no-files-found"], "error");
+  assert(
+    !shard.steps.some((s: Record<string, unknown>) => s["continue-on-error"]),
+  );
+});
