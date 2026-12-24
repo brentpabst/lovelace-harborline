@@ -17,6 +17,7 @@ test("pointer focus is marked only in registered shadow roots and keyboard/AT re
   const local = new Map<string, Listener>();
   const root = {
     ownerDocument: doc,
+    getRootNode: () => root,
     addEventListener: (type: string, listener: Listener) => {
       assert(!local.has(type), "One listener per registered root");
       local.set(type, listener);
@@ -60,6 +61,10 @@ test("pointer focus is marked only in registered shadow roots and keyboard/AT re
   }
   trackHarborlineInput(root);
   trackHarborlineInput(root);
+  // Browser composed paths include non-Element nodes (e.g. a registered
+  // ShadowRoot whose getRootNode() returns itself).
+  emit("pointerdown", root);
+  emit("focusin", root);
   emit("pointerdown", trigger.element);
   emit("focusin", trigger.element);
   assert(trigger.marked(), "Pointer-focused button must be marked");

@@ -16,7 +16,8 @@ function registeredButton(
 ): node is Element {
   const element = node as Element;
   return (
-    typeof element?.getRootNode === "function" &&
+    typeof element?.matches === "function" &&
+    typeof element.getRootNode === "function" &&
     scope.roots.has(element.getRootNode() as ShadowRoot) &&
     element.matches('button, a[href], [role="button"], [role="link"]')
   );
