@@ -1,4 +1,4 @@
-name: Disposable Home Assistant E2E
+name: "CI: Native Home Assistant dashboard"
 on:
   workflow_dispatch:
   pull_request:
@@ -38,7 +38,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   native-shard:
-    name: Native HA / ${{ matrix.suite }}
+    name: "Native dashboard: ${{ matrix.suite == 'phone-tablet' && 'Phone and tablet layout' || matrix.suite == 'desktop' && 'Desktop layout' || matrix.suite == 'gallery' && 'Wiki screenshot gallery' || 'Card editors and device bindings' }}"
     strategy:
       fail-fast: false
       matrix:
@@ -46,27 +46,33 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: "Check out the exact source revision"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: "Check out the pinned Harborline theme"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: brentpabst/lovelace-harborline-theme
           ref: db4da7107a63950868bbea323870cfdc16df55b3b020098cc946e50169207fd6
           path: .local/proof-theme
           persist-credentials: false
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+      - name: "Set up the pinned Node runtime"
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
           node-version-file: .node-version
           cache: npm
-      - run: npm ci
-      - run: npm run setup:chromium
+      - name: "Install locked project dependencies"
+        run: npm ci
+      - name: "Install and verify Chromium"
+        run: npm run setup:chromium
       - name: Download exact optional Calendar Card Pro fixture
         run: |
           mkdir -p .local
           curl --fail --location --retry 3 https://github.com/alexpfau/calendar-card-pro/releases/download/v7.1.0/calendar-card-pro.js -o .local/calendar-card-pro-v7.1.0.js
           echo "2fb1bc91489fe9f770688cceb2579a18988c512cb05de2971560ff8aff884c6b  .local/calendar-card-pro-v7.1.0.js" | sha256sum --check
-      - run: npm run test:ha:disposable
+      - name: "Run the selected tests in an isolated Home Assistant instance"
+        run: npm run test:ha:disposable
         env:
           HARBORLINE_TEST_CALENDAR_PRO_MODULE: .local/calendar-card-pro-v7.1.0.js
           HARBORLINE_NATIVE_LAYOUT: "1"
@@ -91,7 +97,8 @@ jobs:
               cp .local/wiki-native-artifacts/illustration-manifest.json .local/native-shard-artifact/wiki-native-artifacts/
             fi
           fi
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: "Save native test screenshots for this group"
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: native-proof-${{ matrix.suite }}
@@ -100,7 +107,7 @@ jobs:
           include-hidden-files: true
           retention-days: 7
   home-assistant:
-    name: home-assistant (24)
+    name: "Merge gate: native dashboard and gallery"
     runs-on: ubuntu-24.04
     if: always()
     needs: native-shard
@@ -109,14 +116,18 @@ jobs:
         env:
           NATIVE_RESULT: ${{ needs.native-shard.result }}
         run: test "$NATIVE_RESULT" = success
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: "Check out the exact source revision"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+      - name: "Set up the pinned Node runtime"
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
           node-version-file: .node-version
-      - run: npm ci
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: "Install locked project dependencies"
+        run: npm ci
+      - name: "Collect screenshots from every native test group"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: native-proof-*
           path: native-proofs
@@ -124,7 +135,8 @@ jobs:
         env:
           EXPECTED_THEME_REVISION: db4da7107a63950868bbea323870cfdc16df55b3b020098cc946e50169207fd6
         run: node tests/merge-native-proof.ts native-proofs .local/native-merged
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - name: "Save the verified complete native Wiki gallery"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: fictional-dashboard-screenshots-node-24
           path: |

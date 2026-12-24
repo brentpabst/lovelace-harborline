@@ -1,4 +1,4 @@
-name: Demo headings in Home Assistant
+name: "CI: Demo dashboard and theme compatibility"
 
 on:
   pull_request:
@@ -35,6 +35,7 @@ permissions:
 
 jobs:
   disposable:
+    name: "Demo dashboard: ${{ matrix.theme == 'stock' && 'Stock Home Assistant theme' || 'Harborline theme' }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -45,23 +46,28 @@ jobs:
       HARBORLINE_HEADER_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
       HARBORLINE_HEADER_THEME_REVISION: e2f13f6efe33196dba3fa448073d24bd0afc3d540d1ba12bae84a00a812696db
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: "Check out the exact source revision"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - if: matrix.theme == 'harborline'
+      - name: "Check out the pinned Harborline theme"
+        if: matrix.theme == 'harborline'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: brentpabst/lovelace-harborline-theme
           ref: e2f13f6efe33196dba3fa448073d24bd0afc3d540d1ba12bae84a00a812696db
           path: .local/proof-theme
           persist-credentials: false
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+      - name: "Set up the pinned Node runtime"
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
           node-version-file: .node-version
           cache: npm
-      - run: npm ci
-      - run: npm run setup:chromium
+      - name: "Install locked project dependencies"
+        run: npm ci
+      - name: "Install and verify Chromium"
+        run: npm run setup:chromium
       - name: Validate exact fixture revisions
         run: |
           test "$(git rev-parse HEAD)" = "$HARBORLINE_HEADER_REVISION"
@@ -75,10 +81,12 @@ jobs:
             https://github.com/kalkih/mini-graph-card/releases/download/v0.13.0/mini-graph-card-bundle.js -o "$file"
           printf '%s  %s\n' 4d8b986f3cd693c0f7771d2f5574008bc39c45ecb450aec067906150be2dfabd "$file" | sha256sum --check
           echo "HARBORLINE_TEST_MINI_GRAPH_MODULE=$file" >> "$GITHUB_ENV"
-      - run: npm run test:ha:disposable
+      - name: "Test against a disposable Home Assistant dashboard"
+        run: npm run test:ha:disposable
         env:
           HARBORLINE_VERIFY_THEME: ${{ matrix.theme == 'harborline' && '1' || '0' }}
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - name: "Save demo dashboard screenshots"
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: fictional-demo-heading-screenshots-${{ matrix.theme }}

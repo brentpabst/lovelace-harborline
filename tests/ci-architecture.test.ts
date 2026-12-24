@@ -25,7 +25,7 @@ test("all browser lanes run independently of the Wiki and pass the original requ
   ]);
   assert.equal(workflow.jobs.browser.strategy["fail-fast"], false);
   assert.equal(workflow.jobs.browser.needs, "build-artifacts");
-  assert.equal(gate.name, "build-and-tests (24)");
+  assert.equal(gate.name, "Merge gate: code and component tests");
   assert.equal(gate.if, "always()");
   assert.deepEqual(gate.needs, [
     "static-unit-wiki",

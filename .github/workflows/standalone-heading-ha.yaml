@@ -1,4 +1,4 @@
-name: Standalone heading in Home Assistant
+name: "CI: Header with optional Mushroom"
 
 on:
   pull_request:
@@ -26,6 +26,7 @@ permissions:
 
 jobs:
   disposable:
+    name: "Standalone header: ${{ matrix.optional-resource == 'mushroom' && 'Mushroom installed' || 'Mushroom unavailable' }}"
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -33,15 +34,19 @@ jobs:
       matrix:
         optional-resource: [absent, mushroom]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: "Check out the exact source revision"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+      - name: "Set up the pinned Node runtime"
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
           node-version-file: .node-version
           cache: npm
-      - run: npm ci
-      - run: npm run setup:chromium
+      - name: "Install locked project dependencies"
+        run: npm ci
+      - name: "Install and verify Chromium"
+        run: npm run setup:chromium
       - name: Fetch the pinned Mushroom resource (fixture only)
         if: matrix.optional-resource == 'mushroom'
         run: |
@@ -50,6 +55,7 @@ jobs:
             https://github.com/piitaya/lovelace-mushroom/releases/download/v5.5.0/mushroom.js -o "$file"
           printf '%s  %s\n' 'ba6a3ecd2a5bfa02b7143c83ff351c70c1a4d96e77e092fb35a8a37784f74a74' "$file" | sha256sum --check
           echo "HARBORLINE_TEST_MUSHROOM_MODULE=$file" >> "$GITHUB_ENV"
-      - env:
+      - name: "Test against a disposable Home Assistant dashboard"
+        env:
           HARBORLINE_DISPOSABLE_PROFILE: header
         run: npm run test:ha:disposable

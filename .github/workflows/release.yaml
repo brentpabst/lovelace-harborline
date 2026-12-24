@@ -1,4 +1,4 @@
-name: Publish Harborline Marketplace release
+name: "Release: Harborline Marketplace package"
 on:
   push:
     tags: ["v*.*.*"]
@@ -17,6 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   validate_package:
+    name: "Validate release package and native dashboard"
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.version.outputs.tag }}
@@ -24,11 +25,13 @@ jobs:
       zip_sha256: ${{ steps.package.outputs.sha256 }}
       publish_wiki: ${{ steps.version.outputs.publish_wiki }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: "Check out the exact source revision"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+      - name: "Set up the pinned Node runtime"
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
           node-version-file: .node-version
           cache: npm
@@ -57,11 +60,14 @@ jobs:
           [[ "$(git rev-parse "$GITHUB_SHA^{commit}")" == "$(git rev-parse HEAD)" ]]
           git merge-base --is-ancestor HEAD refs/remotes/origin/main
           printf 'tag=%s\ncommit=%s\npublish_wiki=%s\n' "$REQUESTED_VERSION" "$(git rev-parse HEAD)" "$publish_wiki" >> "$GITHUB_OUTPUT"
-      - run: npm ci
-      - run: npm run check
+      - name: "Install locked project dependencies"
+        run: npm ci
+      - name: "Lint, compile and run unit tests"
+        run: npm run check
       - name: Verify current Wiki source and native illustration provenance
         run: node scripts/wiki.ts --check --stage "$RUNNER_TEMP/release-wiki-check"
-      - run: npm run setup:chromium
+      - name: "Install and verify Chromium"
+        run: npm run setup:chromium
       - name: Download exact optional Calendar Card Pro fixture
         run: |
           mkdir -p .local
@@ -85,19 +91,22 @@ jobs:
         env:
           VALIDATED_SHA: ${{ steps.package.outputs.sha256 }}
         run: printf '%s  release/harborline.zip\n' "$VALIDATED_SHA" | sha256sum --check -
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: "Save the exact validated Marketplace ZIP"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: harborline-marketplace
           path: release/harborline.zip
           if-no-files-found: error
           retention-days: 7
   publish:
+    name: "Publish verified Marketplace package"
     runs-on: ubuntu-24.04
     needs: validate_package
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: "Download the validated release ZIP"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: harborline-marketplace
           path: release
@@ -144,6 +153,7 @@ jobs:
           fi
           gh release create "$RELEASE_TAG" release/harborline.zip --verify-tag --generate-notes
   publish_wiki:
+    name: "Publish matching reviewed Wiki"
     if: needs.validate_package.outputs.publish_wiki == 'true'
     needs: [validate_package, publish]
     runs-on: ubuntu-24.04
@@ -153,12 +163,14 @@ jobs:
       group: publish-wiki
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: "Check out the exact source revision"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ needs.validate_package.outputs.commit }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+      - name: "Set up the pinned Node runtime"
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
           node-version-file: .node-version
       - name: Stage the exact validated release source

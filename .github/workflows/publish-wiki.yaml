@@ -1,4 +1,4 @@
-name: Publish Wiki
+name: "Publish: Reviewed card Wiki"
 on:
   workflow_dispatch:
     inputs:
@@ -19,16 +19,19 @@ concurrency:
 
 jobs:
   preview:
+    name: "Preview reviewed Wiki changes"
     if: github.ref == 'refs/heads/main' && !inputs.publish
     runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: "Check out the exact source revision"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+      - name: "Set up the pinned Node runtime"
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
           node-version-file: .node-version
       - name: Stage reviewed Wiki source
@@ -40,16 +43,19 @@ jobs:
           WIKI_URL: ${{ github.server_url }}/${{ github.repository }}.wiki.git
         run: bash scripts/wiki-publish.sh preview
   publish:
+    name: "Publish reviewed Wiki changes"
     if: github.ref == 'refs/heads/main' && inputs.publish
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: "Check out the exact source revision"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+      - name: "Set up the pinned Node runtime"
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
           node-version-file: .node-version
       - name: Stage reviewed Wiki source

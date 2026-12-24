@@ -7,7 +7,7 @@ No release gate or protected branch policy changes.
 
     static-unit-wiki (format, types, unit, Wiki, source guard) ----+
                                                                   |
-    build-artifacts -> browser matrix-----------------------------+-> build-and-tests (24)
+    build-artifacts -> browser matrix-----------------------------+-> Merge gate: code and component tests
                        portable (Chromium + selected WebKit)      |
                        standalone (Chromium)                     |
                        webkit (first paint, generic controls) ---+
@@ -15,14 +15,14 @@ No release gate or protected branch policy changes.
 Native HA and demo jobs run independently. The native workflow has four isolated
 disposable HA jobs (phone/tablet, desktop, editors, gallery). The comprehensive
 width/palette matrix is partitioned exactly once; the local/release default
-still runs all checks sequentially. The original native gate depends on all
+still runs all checks sequentially. The native dashboard and gallery merge gate depends on all
 four shards and merges their verified PNGs and complete 18 measurement rows.
 The full gallery manifest must identify the precise source, runtime and theme;
 all expected images, hashes, dimensions and loaded font roles are checked.
 
 On a source change requiring new Wiki images, the Wiki check can fail while
 browser jobs give functional feedback on the same exact commit. All three
-primary lanes must succeed before the existing required check becomes green.
+primary lanes must succeed before the aggregate merge check becomes green.
 A skipped, canceled, failed, or missing lane is not success.
 
 One clean compilation in the build job produces the validated Marketplace and
@@ -60,3 +60,13 @@ rounding. See #209 for exact runs and the complete workflow inventory.
 Reference: [Home Assistant frontend testing](https://contributors.home-assistant.io/frontend/development/testing/),
 [Playwright parallelism](https://playwright.dev/docs/test-parallel),
 and [Mushroom workflows](https://github.com/piitaya/lovelace-mushroom/tree/main/.github/workflows).
+
+## Reading the Checks tab
+
+- **CI: Code quality and component tests** includes the compilation, unit, browser and Wiki validation lanes; the aggregate merge gate summarizes their outcomes.
+- **CI: Native Home Assistant dashboard** runs the actual disposable HA fixture in independent phone/tablet, desktop, editor and gallery checks, then verifies and combines their proof.
+- **CI: Individual card installation** builds standalone archives once and installs each independently, including optional graph/theme variants.
+- **CI: Demo dashboard and theme compatibility** and **CI: Header with optional Mushroom** distinguish external compatibility coverage from main dashboard checks.
+- **Release: Harborline Marketplace package** and **Publish: Reviewed card Wiki** are publication workflows, not routine PR checks.
+
+Only display labels changed in #219; workflow file paths, job IDs, commands, conditions, artifacts, and publication gates are unchanged. Public main-branch metadata and active rules reported no required protected status contexts at the time of review; no branch rules were altered.
