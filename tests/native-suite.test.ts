@@ -4,6 +4,10 @@ import { mkdtemp, mkdir, writeFile, rm, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mergeDemoProof } from "./merge-demo-proof.ts";
+import {
+  editorFormCases,
+  expectedEditorFormProof,
+} from "./editor-form-cases.ts";
 import { deviceEditorCases } from "./device-editor-cases.ts";
 import { verifyDeviceProof } from "./device-editor-proof.ts";
 import { verifyNativeMetrics } from "./merge-native-proof.ts";
@@ -112,7 +116,15 @@ test("demo aggregation requires complete device proof, both render groups and th
     for (const suite of demoShards)
       await mkdir(folder(suite), { recursive: true });
     await writeFile(join(folder("dashboard"), "dashboard.png"), "fixture");
-    await writeFile(join(folder("editors"), "editor.png"), "fixture");
+    const editorFiles = editorFormCases().map(
+      ({ index }) => "editor-" + index + ".png",
+    );
+    for (const file of editorFiles)
+      await writeFile(join(folder("editors"), file), "fixture");
+    await writeFile(
+      join(folder("editors"), "editor-form-results.json"),
+      JSON.stringify(expectedEditorFormProof(2)),
+    );
     const metrics = ["home", "weather", "appliances"].flatMap((view) =>
       nativeProfiles("all", false).map(([width, palette]) => ({
         view,
@@ -136,9 +148,7 @@ test("demo aggregation requires complete device proof, both render groups and th
       );
     await mergeDemoProof(input, output, "harborline");
     assert.deepEqual((await readdir(output)).sort(), [
-      "dashboard.png",
-      "editor.png",
-      "header-theme-metrics.json",
+      ...["dashboard.png", ...editorFiles, "header-theme-metrics.json"].sort(),
     ]);
     await writeFile(
       join(folder("device-odd"), "device-editor-results.json"),
@@ -148,10 +158,10 @@ test("demo aggregation requires complete device proof, both render groups and th
       mergeDemoProof(input, output, "harborline"),
       /Incomplete or mismatched device editor proof/,
     );
-    await rm(join(folder("editors"), "editor.png"));
+    await rm(join(folder("editors"), editorFiles[0]));
     await assert.rejects(
       mergeDemoProof(input, output, "harborline"),
-      /Missing demo screenshots/,
+      /Incomplete or duplicated editor form screenshots/,
     );
   } finally {
     await rm(root, { recursive: true, force: true });
