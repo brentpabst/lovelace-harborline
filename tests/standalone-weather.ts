@@ -189,6 +189,9 @@ try {
             wind_lull: lull,
             wind_direction: bearing,
             wind_cardinal: cardinal,
+            ...(tag === "harborline-weather-history"
+              ? { sea_level_pressure: pressure }
+              : {}),
           };
           card.setConfig(
             Object.freeze({
@@ -265,15 +268,17 @@ try {
                     ?.split(",") ?? [];
                 const today = Date.parse(new Date().toISOString().slice(0, 10));
                 return ids.map((entity_id) =>
-                  [1, 2].map((reading, index) => ({
-                    entity_id,
-                    state: String(reading),
-                    last_changed: new Date(
-                      index
-                        ? Date.now() - 1000
-                        : Math.min(today, Date.now() - 2000),
-                    ).toISOString(),
-                  })),
+                  (entity_id === pressure ? [30.09, 30.12] : [1, 2]).map(
+                    (reading, index) => ({
+                      entity_id,
+                      state: String(reading),
+                      last_changed: new Date(
+                        index
+                          ? Date.now() - 1000
+                          : Math.min(today, Date.now() - 2000),
+                      ).toISOString(),
+                    }),
+                  ),
                 ) as T;
               }
               return {} as T;
@@ -619,6 +624,29 @@ try {
             .count(),
           2,
         );
+        await page
+          .getByRole("button", { name: "Pressure", exact: true })
+          .click();
+        const pressureSummary = page.locator(".wx-pressure-summary");
+        await pressureSummary
+          .getByText("30.13 inHg", { exact: true })
+          .waitFor();
+        await pressureSummary.getByText("Rising", { exact: true }).waitFor();
+        await pressureSummary
+          .getByText("+0.03 inHg · 24-hour recorded change", { exact: true })
+          .waitFor();
+        await page
+          .getByRole("img", { name: "Pressure · last 24 hours" })
+          .waitFor();
+        assert(
+          await pressureSummary.evaluate(
+            (el) => el.scrollWidth <= el.clientWidth,
+          ),
+        );
+        await page
+          .getByRole("button", { name: "Wind & gusts", exact: true })
+          .click();
+        assert.equal(await pressureSummary.count(), 0);
       }
       const proof = [
         artifact.tag,

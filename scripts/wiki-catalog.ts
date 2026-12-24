@@ -446,6 +446,7 @@ export const wikiCards: DocCard[] = [
     "Station metric history and chart interaction.",
     [
       ...stations,
+      "Selecting Pressure shows the current station reading and the measured first-to-last Recorder change within the selected view. Missing or insufficient readings leave the trend unavailable.",
       "History is retrieved through Home Assistant Recorder; disabled logging, permissions or unavailable readings can result in an empty graph.",
     ],
     [shape("History", station)],

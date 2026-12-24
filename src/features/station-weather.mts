@@ -26,6 +26,32 @@ import {
   type WeatherStatusRole,
 } from "./weather-device-roles.mjs";
 type Point = [timestamp: number, value: number | null];
+/** Compare measured pressure endpoints at the card's existing 2-decimal precision.
+ * An unavailable terminal sample or a single timestamp cannot establish a trend. */
+export function pressureHistoryChange(points: Point[] | undefined) {
+  if (!points || points.length < 2) return null;
+  const first = points[0];
+  const last = points[points.length - 1];
+  if (
+    !Number.isFinite(first[0]) ||
+    !Number.isFinite(last[0]) ||
+    last[0] <= first[0] ||
+    first[1] === null ||
+    last[1] === null ||
+    !Number.isFinite(first[1]) ||
+    !Number.isFinite(last[1]) ||
+    first[1] <= 0 ||
+    last[1] <= 0
+  )
+    return null;
+  const difference = last[1] - first[1];
+  const delta =
+    (Math.round(Math.abs(difference) * 100) / 100) * Math.sign(difference) || 0;
+  return {
+    direction: delta > 0 ? "Rising" : delta < 0 ? "Falling" : "Steady",
+    delta,
+  } as const;
+}
 type HistoryRecord = {
   all: Record<string, Point[]>;
   rawById?: Record<string, Point[]>;
@@ -1469,6 +1495,46 @@ export function registerStationCards(
     choice(key, label, selected) {
       return choiceButton({ value: key, label, selected });
     }
+    pressureSummary() {
+      const id = station(this, "sea_level_pressure");
+      const reading = value(this, "sea_level_pressure");
+      const current = n(reading?.state);
+      const unit = reading?.attributes?.unit_of_measurement;
+      const available =
+        current !== null &&
+        current > 0 &&
+        typeof unit === "string" &&
+        unit.length > 0;
+      const change =
+        available && id && this.record && !this.record.error
+          ? pressureHistoryChange(
+              this.record.rawById?.[id] ?? this.record.all?.[id],
+            )
+          : null;
+      const delta = change
+        ? new Intl.NumberFormat(this.locale, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+            signDisplay: "exceptZero",
+          }).format(change.delta) +
+          " " +
+          unit
+        : "";
+      const range = this.hours === 168 ? "7-day" : this.hours + "-hour";
+      return (
+        '<div class="wx-pressure-summary"><div><span>Sea-level pressure</span><strong>' +
+        html(available ? measure(this, "sea_level_pressure", 2) : "—") +
+        "</strong></div><div><strong>" +
+        html(change ? change.direction : "Trend unavailable") +
+        "</strong><span>" +
+        html(
+          change
+            ? delta + " · " + range + " recorded change"
+            : "Needs recorded readings",
+        ) +
+        "</span></div></div>"
+      );
+    }
     render() {
       const keys = this.descriptors(),
         now = this.hours;
@@ -1497,31 +1563,33 @@ export function registerStationCards(
           )
           .join("") +
         "</div></div>";
-      const legend = keys.length
-        ? '<div class="wx-legend">' +
-          keys
-            .map(
-              ([, label, , key], i) =>
-                '<span class="wx-legend-' +
-                i +
-                '"><i></i>' +
-                html(label) +
-                " <strong>" +
-                html(
-                  this.tab === "wind"
-                    ? windMeasure(this, key)
-                    : measure(this, key, this.tab === "pressure" ? 2 : 1),
-                ) +
-                "</strong></span>",
-            )
-            .join("") +
-          "</div>"
-        : "";
+      const legend =
+        keys.length && this.tab !== "pressure"
+          ? '<div class="wx-legend">' +
+            keys
+              .map(
+                ([, label, , key], i) =>
+                  '<span class="wx-legend-' +
+                  i +
+                  '"><i></i>' +
+                  html(label) +
+                  " <strong>" +
+                  html(
+                    this.tab === "wind"
+                      ? windMeasure(this, key)
+                      : measure(this, key, this.tab === "pressure" ? 2 : 1),
+                  ) +
+                  "</strong></span>",
+              )
+              .join("") +
+            "</div>"
+          : "";
       return shell(
         this,
         "Station history",
         "",
         controls +
+          (this.tab === "pressure" ? this.pressureSummary() : "") +
           (keys.length
             ? graph(
                 this.record,

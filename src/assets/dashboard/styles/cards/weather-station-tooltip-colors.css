@@ -1001,3 +1001,23 @@
     align-self: end;
   }
 }
+
+.wx-pressure-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 8px 16px;
+}
+.wx-pressure-summary > div {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+.wx-pressure-summary > div > span {
+  font-size: 12px;
+  color: var(--harborline-ui-muted);
+}
+.wx-pressure-summary > div:first-child > strong {
+  font: 400 1.65rem/1.15 var(--wx-serif);
+}
