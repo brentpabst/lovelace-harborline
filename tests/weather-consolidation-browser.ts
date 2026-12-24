@@ -378,17 +378,30 @@ export async function checkWeatherRainTransitions(
             const geometry = await row.evaluate((el) => {
               const card = el.closest(".wx-panel")!.getBoundingClientRect();
               const row = el.getBoundingClientRect();
+              const main = el.getRootNode() as ShadowRoot;
+              const condition = main.querySelector(".wx-condition-name")!;
+              const lastReading = condition.parentElement!.lastElementChild!;
               return {
+                spacing: row.top - lastReading.getBoundingClientRect().bottom,
                 visible: row.height > 0 && row.width > 0,
                 contained: row.left >= card.left && row.right <= card.right,
                 fits: el.scrollWidth <= el.clientWidth + 1,
               };
             });
-            assert.deepEqual(geometry, {
-              visible: true,
-              contained: true,
-              fits: true,
-            });
+            assert.deepEqual(
+              {
+                visible: geometry.visible,
+                contained: geometry.contained,
+                fits: geometry.fits,
+              },
+              { visible: true, contained: true, fits: true },
+            );
+            if (viewport < 400)
+              assert(
+                geometry.spacing >= 0 && geometry.spacing <= 8,
+                "Phone rain status should follow the preceding condition reading, gap: " +
+                  geometry.spacing,
+              );
             if (
               artifactDirectory &&
               ["Raining ·", "No rain detected ·", "0.12 in today"].some(
