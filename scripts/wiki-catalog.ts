@@ -367,7 +367,7 @@ export const wikiCards: DocCard[] = [
     [
       ...weatherNotes,
       ...stations,
-      "show_outlook and show_attributes default true. show_rain_indicator defaults false; enable it to include observed rain status in a single contextual line. Positive daily rainfall is shown regardless of this toggle; measured rate appears during active rain, and No rain detected is shown only when a wet provider condition differs from a positive local no-rain observation. Missing data is not zero. show_details defaults true; disable it on a dedicated Weather view with no redundant details action. Set show_metric_icons true for optional attribute icons.",
+      "show_outlook and show_attributes default true. show_rain_indicator defaults false; enable it to include observed rain status in a single contextual line. Positive daily rainfall is shown regardless of this toggle; measured rate appears during active rain, and No rain detected is shown only when a wet provider condition differs from a positive local no-rain observation. Missing data is not zero. On narrow cards the rain line stays close to the condition and apparent-temperature text without reducing the illustration. show_details defaults true; disable it on a dedicated Weather view with no redundant details action. Set show_metric_icons true for optional attribute icons.",
     ],
     [
       shape("Current Weather", weatherConfig),
