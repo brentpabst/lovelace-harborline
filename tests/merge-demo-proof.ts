@@ -4,6 +4,7 @@ import { cp, mkdir, readFile, readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { demoShards, isDeviceShard } from "./native-suite.ts";
 import { verifyDeviceProof } from "./device-editor-proof.ts";
+import { verifyEditorFormProof } from "./editor-form-cases.ts";
 import { verifyNativeMetrics } from "./merge-native-proof.ts";
 
 export async function mergeDemoProof(
@@ -28,6 +29,14 @@ export async function mergeDemoProof(
     }
     const pngs = names.filter((name) => name.endsWith(".png"));
     assert(pngs.length, "Missing demo screenshots: " + suite);
+    if (suite === "editors")
+      verifyEditorFormProof(
+        2,
+        JSON.parse(
+          await readFile(resolve(folder, "editor-form-results.json"), "utf8"),
+        ),
+        names,
+      );
     if (suite === "dashboard" && theme === "harborline") {
       const name = "header-theme-metrics.json";
       verifyNativeMetrics(
