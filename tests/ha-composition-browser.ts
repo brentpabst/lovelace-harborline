@@ -393,6 +393,7 @@ export async function checkNativeComposition(
   });
   await page.keyboard.press("Escape");
   await genericDialog.waitFor({ state: "hidden" });
+  await page.waitForURL((url) => !url.hash);
   await genericGame.and(page.locator(":focus")).waitFor();
   assert(await genericGame.evaluate((el) => el.matches(":focus-visible")));
   // Mouse/pointer closure restores semantic focus but does not retain the
@@ -400,6 +401,7 @@ export async function checkNativeComposition(
   await genericGame.click();
   await genericDialog.getByRole("button", { name: "Close details" }).click();
   await genericDialog.waitFor({ state: "hidden" });
+  await page.waitForURL((url) => !url.hash);
   await genericGame.and(page.locator(":focus")).waitFor();
   assert.deepEqual(
     await genericGame.evaluate((el) => ({

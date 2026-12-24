@@ -695,6 +695,10 @@ try {
         if (viewport.width === 390) await inlineDismiss.tap();
         else await inlineDismiss.click();
         await inlineDrawer.waitFor({ state: "hidden" });
+        // The native close event is queued after the dialog becomes hidden
+        // and may restore focus before ConfiguredDrawer clears its route.
+        // Wait for the completed close transaction before reopening.
+        await page.waitForURL((url) => !url.hash);
         await inlineTrigger.and(page.locator(":focus")).waitFor();
         assert.equal(
           await inlineTrigger.evaluate(
@@ -711,6 +715,7 @@ try {
         await inlineDrawer.waitFor({ state: "visible" });
         await page.keyboard.press("Escape");
         await inlineDrawer.waitFor({ state: "hidden" });
+        await page.waitForURL((url) => !url.hash);
         await inlineTrigger.and(page.locator(":focus")).waitFor();
         assert(
           await inlineTrigger.evaluate((el) => el.matches(":focus-visible")),
