@@ -1,9 +1,6 @@
 # CI feedback architecture
 
-Issue #209: benchmark before optimizing. This first change splits the primary
-PR check into independent quality and browser lanes. It intentionally leaves
-the native HA, optional dependency, historical proof, Wiki publication and
-release workflows intact while their overlapping assertions are inventoried.
+Issue #209: benchmark before optimizing. The primary PR check separates quality and browser lanes. Native HA is partitioned across four isolated jobs; standalone native cards share one verified build. Optional dependency and historical proof coverage remains intact while overlapping demo tests are evaluated.
 No release gate or protected branch policy changes.
 
 ## Current graph
@@ -15,20 +12,27 @@ No release gate or protected branch policy changes.
                        standalone (Chromium)                     |
                        webkit (first paint, generic controls) ---+
 
-Native HA and demo jobs run independently as before. On a source change that
-requires new Wiki images, the Wiki check can fail while browser jobs still
-give functional feedback on the same exact commit. All three primary lanes
-must succeed before the existing required check becomes green. A skipped,
-canceled, failed, or missing lane is not success.
+Native HA and demo jobs run independently. The native workflow has four isolated
+disposable HA jobs (phone/tablet, desktop, editors, gallery). The comprehensive
+width/palette matrix is partitioned exactly once; the local/release default
+still runs all checks sequentially. The original native gate depends on all
+four shards and merges their verified PNGs and complete 18 measurement rows.
+The full gallery manifest must identify the precise source, runtime and theme;
+all expected images, hashes, dimensions and loaded font roles are checked.
 
-The build job produces the validated Marketplace and standalone archives in
-one job. The existing two package entry points each compile; their exact
-build manifests are compared before combining their output. Downstream jobs
-receive the same immutable per-run artifact, verify checkout revision and
-all file checksums, and refuse extra or missing files. The package and
-standalone entry points do not yet share a single compilation; extracting
-that common build remains a later improvement. No cross-run cache of passed
-tests is used.
+On a source change requiring new Wiki images, the Wiki check can fail while
+browser jobs give functional feedback on the same exact commit. All three
+primary lanes must succeed before the existing required check becomes green.
+A skipped, canceled, failed, or missing lane is not success.
+
+One clean compilation in the build job produces the validated Marketplace and
+all 16 standalone archives. Both packaging entry points retain their existing
+build-and-verify defaults when called outside CI. The primary browser and
+standalone native workflows each share a single per-run producer; consumers
+verify checkout revision and complete file digests and refuse extra or
+missing files. The 18 standalone jobs still load individually isolated
+archives, including the optional theme/graph cases. No cross-run test result
+reuse is enabled yet.
 
 ## Measured baseline
 
@@ -44,15 +48,13 @@ rounding. See #209 for exact runs and the complete workflow inventory.
 
 - Measure each lane and critical path against this baseline on real hosted
   runs; record comparable source and documentation-only cases.
-- Profile native HA component, editor, and gallery cases separately; preserve
-  state isolation and all fixture/engine/viewport coverage when sharding.
-- Reconcile redundant demo/standalone setup and build work; reuse exact
-  artifacts wherever safe. Prefer focused unit and mocked component tests
+- Measure the four native shard timings and confirm separate HA instances preserve all fixture and state contracts.
+- Reconcile remaining demo setup and overlapping stock/themed checks; reuse exact artifacts wherever safe. Prefer focused unit and mocked component tests
   for logic and UI behavior; retain real HA for actual integration contracts.
 - Establish fail-closed provenance before reusing results from a docs-only
   commit. Relevant changes in source, tests, fixtures, workflow, tooling,
   theme, or HA must invalidate reuse.
-- Rollback: revert this isolated workflow and regression-test change, restoring
+- Rollback: revert the isolated workflow, packaging and regression-test commits, restoring
   the existing serial job with no changes to publish controls or runtime.
 
 Reference: [Home Assistant frontend testing](https://contributors.home-assistant.io/frontend/development/testing/),

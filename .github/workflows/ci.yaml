@@ -53,19 +53,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Package the exact suite and standalone archives
-        run: |
-          set -euo pipefail
-          npm run package
-          cp release/harborline.zip "$RUNNER_TEMP/harborline.zip"
-          cp release/build-manifest.json "$RUNNER_TEMP/build-manifest.json"
-          node scripts/package-card.ts
-          cmp release/build-manifest.json "$RUNNER_TEMP/build-manifest.json"
-          cp "$RUNNER_TEMP/harborline.zip" release/harborline.zip
-          mkdir ci-artifacts
-          cp -r dist release ci-artifacts/
-          cd ci-artifacts
-          git rev-parse HEAD > revision
-          find dist release -type f -print0 | sort -z | xargs -0 sha256sum > manifest.sha256
+        run: bash .github/scripts/build-test-artifacts.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: harborline-test-artifacts
@@ -94,15 +82,7 @@ jobs:
           name: harborline-test-artifacts
           path: ci-artifacts
       - name: Verify source and every artifact file
-        run: |
-          set -euo pipefail
-          cd ci-artifacts
-          test "$(cat revision)" = "$(git rev-parse HEAD)"
-          sha256sum --check --strict manifest.sha256
-          find dist release -type f -print0 | sort -z | xargs -0 sha256sum | cmp - manifest.sha256
-          cd ..
-          test ! -e dist && test ! -e release
-          mv ci-artifacts/dist ci-artifacts/release .
+        run: bash .github/scripts/verify-test-artifacts.sh
       - if: matrix.lane != 'webkit'
         run: npm run setup:chromium
       - if: matrix.lane != 'standalone'

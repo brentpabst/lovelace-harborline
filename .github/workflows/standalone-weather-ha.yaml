@@ -18,8 +18,32 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: native-standalone-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  build-artifacts:
+    if: github.event_name == 'workflow_dispatch' || github.base_ref == 'main' || (github.base_ref == 'feat/119-embedded-card' && github.head_ref == 'feat/120-unified-card-shell') || (github.head_ref == 'feat/34-station-artifact' || github.head_ref == 'feat/34-native-artifact-matrix' || github.head_ref == 'feat/34-native-weather-security' || github.head_ref == 'feat/34-native-station-profiles' || github.head_ref == 'feat/34-native-home-profile-completion' || github.head_ref == 'feat/34-native-sky-trend')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Package the exact suite and standalone archives
+        run: bash .github/scripts/build-test-artifacts.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: harborline-test-artifacts
+          path: ci-artifacts/
+          if-no-files-found: error
+          retention-days: 7
   card:
+    needs: build-artifacts
     if: github.event_name == 'workflow_dispatch' || github.base_ref == 'main' || (github.base_ref == 'feat/119-embedded-card' && github.head_ref == 'feat/120-unified-card-shell') || (github.head_ref == 'feat/34-station-artifact' || github.head_ref == 'feat/34-native-artifact-matrix' || github.head_ref == 'feat/34-native-weather-security' || github.head_ref == 'feat/34-native-station-profiles' || github.head_ref == 'feat/34-native-home-profile-completion' || github.head_ref == 'feat/34-native-sky-trend')
     name: "Native HA: ${{ matrix.card }}${{ matrix.embedded_graph && ' with graph and theme' || (matrix.heading_theme) && ' with Harborline theme' || '' }}"
     runs-on: ubuntu-24.04
@@ -76,7 +100,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run setup:chromium
-      - run: node scripts/package-card.ts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: harborline-test-artifacts
+          path: ci-artifacts
+      - name: Verify source and every artifact file
+        run: bash .github/scripts/verify-test-artifacts.sh
       - env:
           HARBORLINE_STANDALONE: ${{ matrix.card }}
           HARBORLINE_VERIFY_THEME: ${{ (matrix.embedded_graph || matrix.heading_theme) && '1' || '0' }}

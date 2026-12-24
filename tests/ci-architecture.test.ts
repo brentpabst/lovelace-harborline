@@ -8,10 +8,14 @@ import { parse } from "yaml";
 
 const workflow = parse(readFileSync(".github/workflows/ci.yaml", "utf8"));
 const gate = workflow.jobs["build-and-tests"];
-const verify = workflow.jobs.browser.steps.find(
-  (step: { name?: string }) =>
-    step.name === "Verify source and every artifact file",
-).run as string;
+const verify = readFileSync(".github/scripts/verify-test-artifacts.sh", "utf8");
+assert.equal(
+  workflow.jobs.browser.steps.find(
+    (step: { name?: string }) =>
+      step.name === "Verify source and every artifact file",
+  ).run,
+  "bash .github/scripts/verify-test-artifacts.sh",
+);
 
 test("all browser lanes run independently of the Wiki and pass the original required check", () => {
   assert.deepEqual(workflow.jobs.browser.strategy.matrix.lane, [
@@ -115,4 +119,36 @@ test("artifact verification rejects changed or missing bytes, extra files, and t
       rmSync(dir, { recursive: true, force: true });
     }
   }
+});
+
+test("standalone native cards consume one verified artifact producer without losing their isolated matrix", () => {
+  const native = parse(
+    readFileSync(".github/workflows/standalone-weather-ha.yaml", "utf8"),
+  );
+  assert.equal(native.jobs.card.needs, "build-artifacts");
+  assert.equal(native.jobs.card.strategy.matrix.card.length, 14);
+  assert.equal(native.jobs.card.strategy.matrix.include.length, 4);
+  assert.equal(native.jobs.card.strategy["fail-fast"], false);
+  assert(
+    native.jobs["build-artifacts"].steps.some(
+      (step: { run?: string }) =>
+        step.run === "bash .github/scripts/build-test-artifacts.sh",
+    ),
+  );
+  assert(
+    native.jobs.card.steps.some(
+      (step: { run?: string }) =>
+        step.run === "bash .github/scripts/verify-test-artifacts.sh",
+    ),
+  );
+  assert(
+    native.jobs.card.steps.some(
+      (step: { run?: string }) => step.run === "node tests/ha-disposable.ts",
+    ),
+  );
+  assert(
+    !native.jobs.card.steps.some(
+      (step: { run?: string }) => step.run === "node scripts/package-card.ts",
+    ),
+  );
 });

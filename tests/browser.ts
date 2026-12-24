@@ -7,6 +7,7 @@ import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 import type { Locator, Page } from "playwright";
 import { parse } from "yaml";
 import { demoCalendar } from "./ha-fixtures.ts";
+import { nativeProfiles, nativeSuite, runsGallery } from "./native-suite.ts";
 import { checkSharedShellStyles } from "./shared-shell-browser.ts";
 import { checkNativeComposition } from "./ha-composition-browser.ts";
 import {
@@ -37,6 +38,16 @@ assert.match(route, /^[a-z0-9-]+$/);
 const nativeLayout = process.env.HARBORLINE_NATIVE_LAYOUT === "1";
 const nativeComposition = process.env.HARBORLINE_NATIVE_COMPOSITION === "1";
 const nativePath = "/" + route + "/native-layout-comparison";
+const suite = nativeSuite(process.env.HARBORLINE_NATIVE_SUITE);
+const profiles = nativeProfiles(suite, nativeComposition);
+assert(
+  suite !== "editors",
+  "Editor shard must run through the disposable verifier",
+);
+assert(
+  suite !== "gallery" || process.env.HARBORLINE_WIKI_ARTIFACTS,
+  "Gallery shard requires its artifact path",
+);
 const proofRoot = resolve(".local/render-proof");
 await mkdir(proofRoot, { recursive: true });
 const browser = await chromium.launch({
@@ -566,14 +577,6 @@ const views = {
   },
 } as const;
 try {
-  const profiles = [
-    390,
-    768,
-    1366,
-    ...(nativeComposition ? [1024, 1920] : []),
-  ].flatMap((width) =>
-    (["dark", "light"] as const).map((palette) => [width, palette] as const),
-  );
   for (const [width, colorScheme] of profiles) {
     const compositionOnly = ![390, 768, 1366].includes(width);
     const context = await browser.newContext({
@@ -1094,7 +1097,7 @@ try {
     assert.deepEqual(deviceWrites, []);
     await context.close();
   }
-  if (process.env.HARBORLINE_WIKI_ARTIFACTS) {
+  if (runsGallery(suite) && process.env.HARBORLINE_WIKI_ARTIFACTS) {
     const { captureWikiGallery } = await import("./wiki-gallery.ts");
     await captureWikiGallery(
       browser,
@@ -1113,9 +1116,9 @@ try {
 }
 if (proofTheme) {
   const expected = ["home", "weather", "appliances"].flatMap((view) =>
-    [390, 768, 1366].flatMap((width) =>
-      ["dark", "light"].map((palette) => `${view}:${width}:${palette}`),
-    ),
+    profiles
+      .filter(([width]) => [390, 768, 1366].includes(width))
+      .map(([width, palette]) => `${view}:${width}:${palette}`),
   );
   assert.deepEqual(
     themeMeasurements
