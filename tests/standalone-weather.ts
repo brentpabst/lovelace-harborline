@@ -109,6 +109,7 @@ try {
       const page = await browser.newPage({
         viewport: { width, height: 850 },
         colorScheme,
+        hasTouch: artifact.tag === "harborline-air-quality" && width <= 390,
       });
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
@@ -730,7 +731,15 @@ try {
             },
           };
         });
-        await page.getByRole("img", { name: "US AQI 42, Good" }).waitFor();
+        const gauge = page.getByRole("img", { name: "US AQI 42, Good" });
+        await gauge.waitFor();
+        assert.equal(await gauge.locator(".wx-aq-progress").count(), 1);
+        assert.equal(
+          await gauge
+            .locator(".wx-aq-progress")
+            .getAttribute("stroke-dasharray"),
+          "6.30 100",
+        );
         await page
           .getByText("Estimated concentrations", { exact: true })
           .waitFor();
@@ -769,7 +778,8 @@ try {
         await drawer.getByText("Example County", { exact: true }).waitFor();
         await page.keyboard.press("Escape");
         await drawer.waitFor({ state: "hidden" });
-        await details.click();
+        if (width <= 390) await details.tap();
+        else await details.click();
         await drawer.waitFor({ state: "visible" });
         await page.keyboard.press("Escape");
         await drawer.waitFor({ state: "hidden" });

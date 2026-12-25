@@ -24,7 +24,7 @@
 }
 .wx-aq-summary {
   display: grid;
-  grid-template-columns: minmax(70px, 100px) minmax(0, 1fr);
+  grid-template-columns: minmax(70px, 90px) minmax(0, 1fr);
   align-items: center;
   gap: 12px;
 }
@@ -132,3 +132,8 @@
 }
 
 .wx-aq-scale [data-aqi-level] { color: var(--wx-aq-category-color); }
+
+.wx-aq-metric-group .wx-aq-pollutants {
+  grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+  gap: 6px;
+}
