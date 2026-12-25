@@ -1401,7 +1401,12 @@ async function runChromiumSuite(browser: Browser) {
               freeze({
                 ...hass,
                 connection: {},
-                states: { [id]: { state: "10", attributes: {} } },
+                states: {
+                  [id]: {
+                    state: "10",
+                    attributes: { unit_of_measurement: "mph" },
+                  },
+                },
                 async callApi<T>(method: string, path: string) {
                   if (
                     method !== "GET" ||
@@ -1416,6 +1421,7 @@ async function runChromiumSuite(browser: Browser) {
                     values.map((value, index) => ({
                       entity_id: id,
                       state: String(value),
+                      attributes: { unit_of_measurement: "mph" },
                       last_changed: new Date(
                         now - (2 - index) * 60000,
                       ).toISOString(),

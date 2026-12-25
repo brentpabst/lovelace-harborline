@@ -1,3 +1,10 @@
+import { compassDirection } from "../localization/weather-labels.mjs";
+import {
+  hourFormat,
+  translate,
+  formatNumber,
+} from "../localization/locale.mjs";
+import type { TranslationKey } from "../localization/catalogs.mjs";
 import {
   choice,
   type EditorOptions,
@@ -190,21 +197,21 @@ export function currentWeatherEditorOptions(
   };
 }
 const conditions = {
-  "clear-night": ["Clear night", "moon"],
-  sunny: ["Sunny", "sun"],
-  cloudy: ["Cloudy", "cloud"],
-  partlycloudy: ["Partly cloudy", "partly"],
-  rainy: ["Rainy", "rain"],
-  pouring: ["Heavy rain", "heavy"],
-  lightning: ["Thunderstorms", "storm"],
-  "lightning-rainy": ["Thunderstorms and rain", "stormRain"],
-  fog: ["Fog", "fog"],
-  hail: ["Hail", "hail"],
-  snowy: ["Snow", "snow"],
-  "snowy-rainy": ["Wintry mix", "mix"],
-  windy: ["Windy", "wind"],
-  "windy-variant": ["Windy and cloudy", "windCloud"],
-  exceptional: ["Exceptional conditions", "warn"],
+  "clear-night": ["wx.clearNight", "moon"],
+  sunny: ["wx.sunny", "sun"],
+  cloudy: ["wx.cloudy", "cloud"],
+  partlycloudy: ["wx.partlyCloudy", "partly"],
+  rainy: ["wx.rainy", "rain"],
+  pouring: ["wx.heavyRain", "heavy"],
+  lightning: ["wx.storm", "storm"],
+  "lightning-rainy": ["wx.stormRain", "stormRain"],
+  fog: ["wx.fog", "fog"],
+  hail: ["wx.hail", "hail"],
+  snowy: ["wx.snow", "snow"],
+  "snowy-rainy": ["wx.wintryMix", "mix"],
+  windy: ["wx.windy", "wind"],
+  "windy-variant": ["wx.windyCloudy", "windCloud"],
+  exceptional: ["wx.exceptional", "warn"],
 };
 const glyphs = {
   cloud:
@@ -254,13 +261,19 @@ const get = (obj, ...keys) => keys.map((k) => obj?.[k]).find(available);
 const dateValue = (value) => (available(value) ? Date.parse(value) : NaN);
 const rank = (value, order) =>
   Math.max(0, order.indexOf(String(value ?? "").toLowerCase()) + 1);
-function alertsFrom(entity: WeatherEntity | undefined, now: number) {
+function alertsFrom(
+  entity: WeatherEntity | undefined,
+  now: number,
+  locale: string,
+) {
   const rows = entity?.attributes?.Alerts;
   const byId = new Map();
   if (!Array.isArray(rows)) return [];
   for (const raw of rows) {
     const r = raw?.properties ?? raw;
-    const title = String(get(r, "Event", "event", "title") ?? "NWS alert");
+    const title = String(
+      get(r, "Event", "event", "title") ?? translate(locale, "wx.nwsAlert"),
+    );
     const kind = /\bwarning\b/i.test(title)
       ? "warning"
       : /\bwatch\b/i.test(title)
@@ -380,25 +393,27 @@ function forecast(hass: HomeAssistant & { connection?: object }, id: string) {
   entries.set(id, result);
   return result;
 }
-function conditionOf(value) {
-  return (
-    conditions[value] ??
-    (available(value)
-      ? [
-          String(value)
-            .replace(/[-_]/g, " ")
-            .replace(/^./, (c) => c.toUpperCase()),
-          "",
-        ]
-      : ["", ""])
-  );
+function conditionOf(value, locale = "en-US") {
+  const known = Object.hasOwn(conditions, value)
+    ? conditions[value]
+    : undefined;
+  if (known) return [translate(locale, known[0] as TranslationKey), known[1]];
+  return available(value)
+    ? [
+        String(value)
+          .replace(/[-_]/g, " ")
+          .replace(/^./, (c) => c.toUpperCase()),
+        "",
+      ]
+    : ["", ""];
 }
-function currentConditionOf(value, sunState) {
+function currentConditionOf(value, sunState, locale: string) {
   if (sunState === "above_horizon" && value === "clear-night")
-    return ["Clear", "sun"];
-  const [name, glyph] = conditionOf(value);
+    return [translate(locale, "wx.clear"), "sun"];
+  const [name, glyph] = conditionOf(value, locale);
   if (sunState !== "below_horizon") return [name, glyph];
-  if (glyph === "sun" || glyph === "moon") return ["Clear night", "moon"];
+  if (glyph === "sun" || glyph === "moon")
+    return [translate(locale, "wx.clearNight"), "moon"];
   const nightGlyphs = {
     partly: "partlyNight",
     cloud: "cloudNight",
@@ -436,7 +451,7 @@ export function createCurrentWeather(
       );
     }
     static getStubConfig(): WeatherConfig {
-      return { title: "Current Weather" };
+      return {};
     }
     setConfig(cfg) {
       const forecast =
@@ -502,6 +517,12 @@ export function createCurrentWeather(
       if (this.request !== token) return;
       this.next = rows.until;
       this.request = null;
+    }
+    tr(
+      key: TranslationKey,
+      substitutions?: Readonly<Record<string, string | number>>,
+    ) {
+      return translate(this.locale, key, substitutions);
     }
     format(value, digits = 1) {
       return new Intl.NumberFormat(this.locale, {
@@ -608,6 +629,7 @@ export function createCurrentWeather(
           ...(day ? { weekday: "short", month: "short", day: "numeric" } : {}),
           hour: "numeric",
           minute: "2-digit",
+          ...hourFormat(this.hass),
         },
         this.locale,
       );
@@ -681,7 +703,7 @@ export function createCurrentWeather(
         raining && !wet.includes(providerCondition)
           ? "rainy"
           : providerCondition;
-      const condition = currentConditionOf(rawCondition, sunState);
+      const condition = currentConditionOf(rawCondition, sunState, this.locale);
       const rain = this.reading("rain"),
         todayRain = this.reading("rain_today"),
         intensityRaw = this.state(this.sensorId("rain_intensity"));
@@ -700,7 +722,7 @@ export function createCurrentWeather(
         : /light/.test(rainLabel.toLowerCase())
           ? "light"
           : "rain";
-      const alerts = alertsFrom(this.entity(c.nws), now);
+      const alerts = alertsFrom(this.entity(c.nws), now, this.locale);
       const alertCount = numeric(this.state(c.nws)) ?? 0;
       const unknownAlerts =
         alertCount > 0 &&
@@ -727,24 +749,39 @@ export function createCurrentWeather(
         age < 30 &&
         (mi === null || (mi >= 0 && mi <= 15))
           ? {
-              label:
-                mi === null
-                  ? "Lightning detected"
-                  : "Nearby lightning detected",
+              nearby: mi !== null,
+              stationOnly: false,
+              label: this.tr(
+                mi === null ? "wx.lightning" : "wx.nearbyLightning",
+              ),
               detail: [
-                mi === null ? "" : this.format(mi, 1) + " mi away",
-                age === 0 ? "Just now" : age + " min ago",
+                mi === null
+                  ? ""
+                  : this.tr("wx.distanceAway", {
+                      distance:
+                        this.format(distance.value, 1) + " " + distance.unit,
+                    }),
+                age === 0
+                  ? this.tr("wx.justNow")
+                  : this.tr("wx.minutesAgo", {
+                      count: formatNumber(this.locale, age),
+                    }),
               ]
                 .filter(Boolean)
                 .join(" · "),
             }
           : stationOn("is_lightning") && mi === null && !Number.isFinite(age)
-            ? { label: "Lightning detected", detail: "WeatherFlow station" }
+            ? {
+                nearby: false,
+                stationOnly: true,
+                label: this.tr("wx.lightning"),
+                detail: this.tr("wx.lightningStation"),
+              }
             : null;
       const units =
         this.entity(c.forecast_entity)?.attributes?.temperature_unit ||
         this.hass?.config?.unit_system?.temperature ||
-        temp.unit;
+        "";
       const today = this.dayKey(new Date(now));
       const dailyRows = this.forecasts?.daily ?? [];
       const findDay = (key) =>
@@ -764,7 +801,7 @@ export function createCurrentWeather(
             forecast,
             label:
               offset === 1
-                ? "Tomorrow"
+                ? this.tr("wx.tomorrow")
                 : localDate(date, "UTC", { weekday: "long" }, this.locale),
           });
       }
@@ -820,12 +857,13 @@ export function createCurrentWeather(
         return formatted + (unit ? " " + unit : "");
       };
       const parts = [];
-      if (includeStatus && active) parts.push("Raining");
+      if (includeStatus && active) parts.push(this.tr("wx.raining"));
       else if (includeStatus && w.rainObservation === "off" && providerWet)
-        parts.push("No rain detected");
+        parts.push(this.tr("wx.noRain"));
       if (active && w.rain.value !== null && w.rain.value >= 0)
         parts.push(amount(w.rain));
-      if (w.todayRain.value > 0) parts.push(amount(w.todayRain) + " today");
+      if (w.todayRain.value > 0)
+        parts.push(this.tr("wx.rainToday", { amount: amount(w.todayRain) }));
       return parts;
     }
     rainContext(w) {
@@ -855,20 +893,22 @@ export function createCurrentWeather(
       const text = [];
       let glyph = "";
       if (possible && !(w.rain.value > 0)) {
-        const hazard =
-          {
-            lightning: "Thunderstorms",
-            "lightning-rainy": "Thunderstorms",
-            snowy: "Snow",
-            "snowy-rainy": "Wintry mix",
-            hail: "Hail",
-          }[possible.condition] ?? "Rain";
-        glyph = hazard === "Rain" ? "rain" : conditionOf(possible.condition)[1];
+        const hazard = ({
+          lightning: "wx.storm",
+          "lightning-rainy": "wx.storm",
+          snowy: "wx.snow",
+          "snowy-rainy": "wx.wintryMix",
+          hail: "wx.hail",
+        }[possible.condition] ?? "wx.rain") as TranslationKey;
+        glyph =
+          hazard === "wx.rain"
+            ? "rain"
+            : conditionOf(possible.condition, this.locale)[1];
         text.push(
-          hazard +
-            " likely around " +
-            this.time(new Date(possible.datetime)) +
-            ".",
+          this.tr("wx.hazardLikely", {
+            hazard: this.tr(hazard),
+            time: this.time(new Date(possible.datetime)),
+          }),
         );
       }
       if (
@@ -883,14 +923,11 @@ export function createCurrentWeather(
             ? "fall"
             : "rise";
         text.push(
-          "Temps " +
-            change +
-            " to " +
-            this.format(Number(last.temperature), 0) +
-            (w.units || "°") +
-            " by " +
-            this.time(new Date(last.datetime)) +
-            ".",
+          this.tr(change === "fall" ? "wx.tempsFall" : "wx.tempsRise", {
+            temperature:
+              this.format(Number(last.temperature), 0) + (w.units || "°"),
+            time: this.time(new Date(last.datetime)),
+          }),
         );
       }
       return text.length ? { text: text.join(" "), glyph } : null;
@@ -898,13 +935,18 @@ export function createCurrentWeather(
     dailySynopsis(w) {
       return w.futureDays
         .map(({ label, forecast }) => {
-          const condition = conditionOf(forecast.condition)[0].toLowerCase(),
+          const condition = conditionOf(
+              forecast.condition,
+              this.locale,
+            )[0].toLocaleLowerCase(this.locale),
             high = numeric(forecast.temperature);
           const details = [
             condition,
             high === null
               ? ""
-              : "high " + this.format(high, 0) + (w.units || "°"),
+              : this.tr("wx.highValue", {
+                  temperature: this.format(high, 0) + (w.units || "°"),
+                }),
           ].filter(Boolean);
           return details.length ? label + ": " + details.join(", ") : "";
         })
@@ -913,11 +955,12 @@ export function createCurrentWeather(
     }
     until(a) {
       return Number.isFinite(a.expiration)
-        ? "Until " +
-            this.time(
+        ? this.tr("wx.until", {
+            time: this.time(
               new Date(a.expiration),
               this.dayKey(new Date(a.expiration)) !== this.dayKey(new Date()),
-            )
+            ),
+          })
         : "";
     }
     alertMarkup(w) {
@@ -926,12 +969,19 @@ export function createCurrentWeather(
         const a = w.alerts[0],
           count = w.alerts.length;
         const label =
-          count > 1 ? "View all " + count + " alerts" : "View alert";
-        result += `<div class="weather-alert official ${a?.kind ?? ""}">${svg("warn")}<div><span class="eyebrow">National Weather Service</span><strong>${html(a?.title ?? "Active NWS alert")}</strong>${this.until(a ?? {}) ? `<small>${html(this.until(a))}</small>` : ""}</div>${this.action("alerts", html(label), "link alert-link")}</div>`;
+          count > 1
+            ? this.tr("wx.alertMany", {
+                count: formatNumber(this.locale, count),
+              })
+            : this.tr("wx.alertOne");
+        result += `<div class="weather-alert official ${a?.kind ?? ""}">${svg("warn")}<div><span class="eyebrow">${html(this.tr("wx.nws"))}</span><strong>${html(a?.title ?? this.tr("wx.nwsActive"))}</strong>${this.until(a ?? {}) ? `<small>${html(this.until(a))}</small>` : ""}</div>${this.action("alerts", html(label), "link alert-link")}</div>`;
       } else if (w.unavailableAlerts)
-        result += '<p class="micro weather-feed">NWS alerts unavailable</p>';
+        result +=
+          '<p class="micro weather-feed">' +
+          html(this.tr("wx.nwsUnavailable")) +
+          "</p>";
       if (w.lightning)
-        result += `<div class="weather-alert observation">${svg("bolt")}<div><span class="eyebrow">Local observation</span><strong>${html(w.lightning.label)}</strong><small>${html(w.lightning.detail)}</small></div></div>`;
+        result += `<div class="weather-alert observation">${svg("bolt")}<div><span class="eyebrow">${html(this.tr("wx.localObservation"))}</span><strong>${html(w.lightning.label)}</strong><small>${html(w.lightning.detail)}</small></div></div>`;
       return result;
     }
     ambient(w) {
@@ -996,6 +1046,11 @@ export function createCurrentWeather(
           if (typeof time[i] === "number") a.currentTime = time[i];
         });
     }
+    forecastSuffix(w) {
+      return w.units && w.temp.unit && w.units === w.temp.unit
+        ? "°"
+        : w.units || "°";
+    }
     static cardSurface = true;
     card(w, dialog = false) {
       const wholeCard = !dialog && this.cfg.whole_card_action === true;
@@ -1006,32 +1061,55 @@ export function createCurrentWeather(
         out = this.cachedOutlook() ?? this.outlook(w);
       if (this.hasDistinctApparentTemperature(w))
         refs.push(
-          `<span>Feels like ${html(this.format(w.apparent.value) + (w.apparent.unit || "°"))}</span>`,
+          `<span>${html(this.tr("wx.feelsLike", { temperature: this.format(w.apparent.value) + (w.apparent.unit || "°") }))}</span>`,
         );
       if (w.wind.value !== null) {
         const calm = isCalmWind(w.wind.value, w.wind.unit),
-          direction = calm ? "" : w.direction;
+          direction = calm ? "" : compassDirection(this.locale, w.direction);
         const amt = calm
-          ? "Calm"
+          ? this.tr("wx.calm")
           : this.format(w.wind.value) + (w.wind.unit ? " " + w.wind.unit : "");
         refs.push(
-          `<span aria-label="${html(calm ? "Wind: calm" : "Wind " + amt + (direction ? " from " + direction : ""))}">${svg("wind")}${html(windText(amt, direction))}</span>`,
+          `<span aria-label="${html(calm ? this.tr("wx.windCalm") : this.tr(direction ? "wx.windFrom" : "wx.windValue", { amount: amt, direction }))}">${svg("wind")}${html(windText(amt, direction))}</span>`,
         );
       }
-      if (w.freezing) refs.push("<span>Freezing at the station</span>");
+      if (w.freezing)
+        refs.push("<span>" + html(this.tr("wx.freezingStation")) + "</span>");
       const rainContext = this.rainContext(w);
       if (rainContext)
         refs.push(
-          `<span class="weather-rain-context" role="group" aria-label="Local rain">${html(rainContext)}</span>`,
+          `<span class="weather-rain-context" role="group" aria-label="${html(this.tr("wx.localRain"))}">${html(rainContext)}</span>`,
         );
       if (high !== null || low !== null) {
         const extrema = [
-          high !== null ? `H\u00a0${this.format(high, 0)}°` : "",
-          low !== null ? `L\u00a0${this.format(low, 0)}°` : "",
+          high !== null
+            ? this.tr("wx.highShort") +
+              "\u00a0" +
+              this.format(high, 0) +
+              this.forecastSuffix(w)
+            : "",
+          low !== null
+            ? this.tr("wx.lowShort") +
+              "\u00a0" +
+              this.format(low, 0) +
+              this.forecastSuffix(w)
+            : "",
         ].filter(Boolean);
         const aria = [
-          high !== null ? `High ${this.format(high, 0)} degrees` : "",
-          low !== null ? `low ${this.format(low, 0)} degrees` : "",
+          high !== null
+            ? this.tr("wx.highDegrees", {
+                value:
+                  this.format(high, 0) +
+                  (w.units && w.units !== w.temp.unit ? " " + w.units : ""),
+              })
+            : "",
+          low !== null
+            ? this.tr("wx.lowDegrees", {
+                value:
+                  this.format(low, 0) +
+                  (w.units && w.units !== w.temp.unit ? " " + w.units : ""),
+              })
+            : "",
         ].filter(Boolean);
         refs.unshift(
           `<span class="weather-range" aria-label="${html(aria.join(", "))}">${html(extrema.join("\u00a0·\u00a0"))}</span>`,
@@ -1046,7 +1124,7 @@ export function createCurrentWeather(
         ]
           .filter(Boolean)
           .join(" ");
-      const title = this.cfg.title || "Current Weather";
+      const title = this.cfg.title || this.tr("wx.currentWeather");
       const ready =
         shortTemp ||
         w.condition[0] ||
@@ -1060,8 +1138,8 @@ export function createCurrentWeather(
         kind: "eyebrow",
         action: dialog ? null : "weather",
         actionLabel: this.detailsPath
-          ? "Open Weather dashboard"
-          : "Weather details",
+          ? this.tr("wx.openDashboard")
+          : this.tr("wx.details"),
         popup: !this.detailsPath,
       });
       const content = `
@@ -1070,8 +1148,8 @@ export function createCurrentWeather(
         ${w.condition[0] ? `<div class="weather-condition">${html(w.condition[0])}</div>` : ""}
         </div>${ambient ? `<div class="wx-glimpse-art">${ambient.backdrop}</div>` : ""}</div>
         ${refs.length ? `<div class="weather-readings">${refs.join("")}</div>` : ""}
-        ${synopsis ? `<aside class="wx-outlook">${out?.glyph ? svg(out.glyph) : ""}<div><span class="eyebrow">What changes next</span><strong>${html(synopsis)}</strong></div></aside>` : ""}
-        ${!ready && !w.alerts.length && !w.lightning ? '<p class="micro">No current readings available.</p>' : ""}
+        ${synopsis ? `<aside class="wx-outlook">${out?.glyph ? svg(out.glyph) : ""}<div><span class="eyebrow">${html(this.tr("wx.outlook"))}</span><strong>${html(synopsis)}</strong></div></aside>` : ""}
+        ${!ready && !w.alerts.length && !w.lightning ? '<p class="micro">' + html(this.tr("wx.noCurrent")) + "</p>" : ""}
       `;
       return dialog
         ? `<section class="card weather weather-in-dialog" aria-label="${html(title)}">${leading}${header}${content}</section>`
@@ -1093,44 +1171,45 @@ export function createCurrentWeather(
       const w = this.weatherData();
       if (key === "alerts") {
         const kinds = [
-          ["warning", "Warnings"],
-          ["watch", "Watches"],
-          ["advisory", "Advisories"],
-          ["statement", "Other alerts"],
+          ["warning", this.tr("wx.warnings")],
+          ["watch", this.tr("wx.watches")],
+          ["advisory", this.tr("wx.advisories")],
+          ["statement", this.tr("wx.otherAlerts")],
         ];
         const body = kinds
           .map(([type, label]) => {
             const rows = w.alerts.filter((a) => a.kind === type);
             return rows.length
-              ? `<section class="wx-alert-list"><h3>${label}</h3>${rows.map((a) => `<article><strong>${html(a.title)}</strong><small>${html(this.until(a))}</small>${a.headline ? `<p>${html(a.headline)}</p>` : ""}${a.description ? `<p>${html(a.description)}</p>` : ""}${a.instruction ? `<p>${html(a.instruction)}</p>` : ""}</article>`).join("")}</section>`
+              ? `<section class="wx-alert-list"><h3>${html(label)}</h3>${rows.map((a) => `<article><strong>${html(a.title)}</strong><small>${html(this.until(a))}</small>${a.headline ? `<p>${html(a.headline)}</p>` : ""}${a.description ? `<p>${html(a.description)}</p>` : ""}${a.instruction ? `<p>${html(a.instruction)}</p>` : ""}</article>`).join("")}</section>`
               : "";
           })
           .join("");
         return {
-          title: "National Weather Service alerts",
-          body: body || "<p>NWS alert details are not available.</p>",
+          title: this.tr("wx.nwsAlerts"),
+          body:
+            body || "<p>" + html(this.tr("wx.nwsDetailsUnavailable")) + "</p>",
         };
       }
       const hourly = w.hourly
         .map((h) => {
-          const [name, glyph] = conditionOf(h.condition),
+          const [name, glyph] = conditionOf(h.condition, this.locale),
             t = numeric(h.temperature),
             rain = numeric(h.precipitation_probability);
-          return `<div><span>${html(this.time(new Date(h.datetime)))}</span>${svg(glyph)}<span>${html(name)}</span><strong>${t === null ? "" : html(this.format(t, 0) + (w.units || "°"))}</strong><span>${rain === null ? "" : html(this.format(rain, 0) + "% precip.")}</span></div>`;
+          return `<div><span>${html(this.time(new Date(h.datetime)))}</span>${svg(glyph)}<span>${html(name)}</span><strong>${t === null ? "" : html(this.format(t, 0) + (w.units || "°"))}</strong><span>${rain === null ? "" : html(this.tr("wx.precipShort", { value: this.format(rain, 0) }))}</span></div>`;
         })
         .join("");
       const extended = this.cachedOutlook(true);
       const detail =
         this.cfg.show_outlook !== false && extended
-          ? `<aside class="wx-outlook wx-extended"><div><span class="eyebrow">Extended outlook</span><strong>${html(extended.text)}</strong></div></aside>`
+          ? `<aside class="wx-outlook wx-extended"><div><span class="eyebrow">${html(this.tr("wx.extended"))}</span><strong>${html(extended.text)}</strong></div></aside>`
           : "";
       return {
-        title: "Weather details",
+        title: this.tr("wx.details"),
         body:
           this.card(w, true) +
           detail +
           (hourly
-            ? `<details class="wx-hourly"><summary>Hourly forecast</summary>${hourly}</details>`
+            ? `<details class="wx-hourly"><summary>${html(this.tr("wx.hourlyForecast"))}</summary>${hourly}</details>`
             : ""),
       };
     }
@@ -1181,11 +1260,13 @@ export function createCurrentWeather(
       const showDetails = this.cfg.show_details !== false;
       const alertOnly = !showDetails && visibleAlert;
       return this.homeStatusPill(alertOnly ? "alerts" : "weather", {
-        title: "Weather",
+        title: this.tr("wx.title"),
         subtitle: parts.join(" · "),
         glyph: svg(w.condition[1]),
         alert: badge,
-        alertLabel: visibleAlert ? "NWS alert" : "Local lightning observation",
+        alertLabel: visibleAlert
+          ? this.tr("wx.nwsAlert")
+          : this.tr("wx.localLightning"),
         disabled: !showDetails && !alertOnly,
       });
     }

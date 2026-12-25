@@ -1,4 +1,11 @@
 import {
+  translate,
+  resolveLocale,
+  formatNumber,
+  hourFormat,
+} from "../localization/locale.mjs";
+import type { TranslationKey } from "../localization/catalogs.mjs";
+import {
   form,
   normalizedEditor,
   section,
@@ -114,7 +121,10 @@ const icon = (name) =>
   '"/></svg>';
 const roleIsEntry = (role) =>
   ["lock", "door", "window", "garage"].includes(role);
-const fmtRange = (hours) => "Last " + hours + " hours";
+const fmtRange = (hours: number, locale: string) =>
+  translate(locale, "activity.lastHours", {
+    count: formatNumber(locale, hours),
+  });
 const attrs = (row) => row?.a ?? row?.attributes ?? {};
 const state = (row) => row?.s ?? row?.state;
 
@@ -420,22 +430,26 @@ function supportedFilter(kind: string, sources: TimelineSource[]) {
   return sources.some((x) => x.role === "smart" || x.role === kind);
 }
 
-function digestFor(status, events, done, errors) {
+function digestFor(status, events, done, errors, locale: string) {
   const fragments = [];
   if (status.attention)
     fragments.push(
       status.attention === 1
-        ? "1 entry point needs attention."
-        : status.attention + " entry points need attention.",
+        ? translate(locale, "activity.attentionOne")
+        : translate(locale, "activity.attentionMany", {
+            count: formatNumber(locale, status.attention),
+          }),
     );
   if (status.uncertain)
     fragments.push(
       status.uncertain === 1
-        ? "1 entry point has an unconfirmed status."
-        : status.uncertain + " entry points have unconfirmed status.",
+        ? translate(locale, "activity.uncertainOne")
+        : translate(locale, "activity.uncertainMany", {
+            count: formatNumber(locale, status.uncertain),
+          }),
     );
   if (status.points && !status.attention && !status.uncertain)
-    fragments.push("Configured entry points report closed or locked.");
+    fragments.push(translate(locale, "activity.closed"));
   const recent = [];
   for (const event of events) {
     if (
@@ -448,29 +462,81 @@ function digestFor(status, events, done, errors) {
   }
   if (recent.length) {
     fragments.push(
-      "Recent recorded camera activity: " +
-        recent
-          .map((e) => CAMERA_KINDS[e.kind].phrase + " at " + e.label)
-          .join(" and ") +
-        ".",
+      translate(locale, "activity.recent", {
+        events: recent
+          .map((e) =>
+            translate(
+              locale,
+              ("activity." + e.kind + "Phrase") as TranslationKey,
+              { name: e.label },
+            ),
+          )
+          .join(translate(locale, "activity.and")),
+      }),
     );
   } else if (!done) {
-    fragments.push("Loading recorded activity…");
+    fragments.push(translate(locale, "activity.loadingDigest"));
   } else if (errors) {
-    fragments.push("Some recent activity could not be checked.");
+    fragments.push(translate(locale, "activity.notChecked"));
   } else if (!events.length) {
-    fragments.push("No events were recorded in this range.");
+    fragments.push(translate(locale, "activity.noEvents"));
   }
-  return fragments.join(" ") || "Showing recorded activity for this range.";
+  return fragments.join(" ") || translate(locale, "activity.showing");
 }
 
+export function activityEventTitle(
+  event: TimelineEvent,
+  locale: string,
+): string {
+  if (Object.hasOwn(CAMERA_KINDS, event.kind))
+    return translate(
+      locale,
+      ("activity." + event.kind + "Title") as TranslationKey,
+    );
+  if (event.kind === "alarm") {
+    const keys: Record<string, TranslationKey> = {
+      disarmed: "activity.alarmDisarmed",
+      armed_home: "activity.alarmArmedHome",
+      armed_away: "activity.alarmArmedAway",
+      armed_night: "activity.alarmArmedNight",
+      armed_vacation: "activity.alarmArmedVacation",
+      armed_custom_bypass: "activity.alarmBypass",
+      pending: "activity.alarmPending",
+      triggered: "activity.alarmTriggered",
+    };
+    return Object.hasOwn(keys, event.recordState)
+      ? translate(locale, keys[event.recordState])
+      : event.title;
+  }
+  if (event.kind === "entry") {
+    const suffixes: Record<string, [string, TranslationKey]> = {
+      locked: [" locked", "activity.entryLocked"],
+      unlocked: [" unlocked", "activity.entryUnlocked"],
+      jammed: [" reported jammed", "activity.entryJammed"],
+      on: [" opened", "activity.entryOpened"],
+      open: [" opened", "activity.entryOpened"],
+      off: [" closed", "activity.entryClosed"],
+      closed: [" closed", "activity.entryClosed"],
+    };
+    const suffix = suffixes[event.recordState];
+    if (suffix && event.title.endsWith(suffix[0]))
+      return translate(locale, suffix[1], {
+        name: event.title.slice(0, -suffix[0].length),
+      });
+  }
+  return event.title;
+}
 function formatter(hass: TimelineHass, options: Intl.DateTimeFormatOptions) {
-  const locale = hass?.locale?.language || hass?.language || undefined;
+  const locale = resolveLocale(hass);
   const timeZone = hass?.config?.time_zone;
   try {
-    return new Intl.DateTimeFormat(locale, { timeZone, ...options });
+    return new Intl.DateTimeFormat(locale, {
+      timeZone,
+      ...hourFormat(hass),
+      ...options,
+    });
   } catch {
-    return new Intl.DateTimeFormat(undefined, options);
+    return new Intl.DateTimeFormat(locale, { ...hourFormat(hass), ...options });
   }
 }
 
@@ -626,7 +692,7 @@ export class HarborlineSecurityTimeline extends Base {
       : INITIAL_LIMIT;
     this._config = {
       sources,
-      title: clean(config?.title) || "Recent activity",
+      title: clean(config?.title),
       pageSize,
       embedded: config?.presentation === "drawer",
     };
@@ -641,7 +707,11 @@ export class HarborlineSecurityTimeline extends Base {
     this._render();
     void this._refresh();
   }
+  get locale() {
+    return resolveLocale(this._hass);
+  }
   set hass(hass: TimelineHass) {
+    const priorLocale = this.locale;
     const first = !this._hass && !!hass;
     this._hass = hass;
     this.toggleAttribute("harborline-ui-dark", hass?.themes?.darkMode === true);
@@ -676,7 +746,11 @@ export class HarborlineSecurityTimeline extends Base {
       .filter((x) => roleIsEntry(x.role))
       .map((x) => hass?.states?.[x.entity]?.state ?? "")
       .join("|");
-    if (first || current !== this._lastStateKey) {
+    if (
+      first ||
+      priorLocale !== this.locale ||
+      current !== this._lastStateKey
+    ) {
       this._lastStateKey = current;
       this._render();
     }
@@ -732,11 +806,11 @@ export class HarborlineSecurityTimeline extends Base {
         .slice(0, 30)
         .map(([key, v]) => {
           const labels = {
-            event_type: "Detection type",
-            event_source: "Protect event source",
-            event_id: "Protect event ID",
-            smart_detect_types: "Protect detection types",
-            friendly_name: "Entity name",
+            event_type: translate(this.locale, "activity.detectionType"),
+            event_source: translate(this.locale, "activity.eventSource"),
+            event_id: translate(this.locale, "activity.eventId"),
+            smart_detect_types: translate(this.locale, "activity.detectTypes"),
+            friendly_name: translate(this.locale, "activity.entityName"),
           };
           const val = typeof v === "object" ? JSON.stringify(v) : String(v);
           return field(labels[key] ?? key, val?.slice(0, 600));
@@ -744,18 +818,24 @@ export class HarborlineSecurityTimeline extends Base {
         .join("");
       const match = protect
         ? knownId
-          ? "This detection has a Protect event ID. Playback is not linked here."
-          : "No Protect event ID is available for this exact detection. This is the Home Assistant record, not a video clip."
+          ? translate(this.locale, "activity.protectId")
+          : translate(this.locale, "activity.protectNoId")
         : "";
       preserveDrawerPosition(this._detail, () => {
         this._detail.innerHTML =
           '<h2 id="security-event-title">' +
-          escape(event.title) +
+          escape(activityEventTitle(event, this.locale)) +
           "</h2><dl>" +
-          field("Recorded", fmt.format(event.when)) +
-          field("Entity", event.entity) +
+          field(
+            translate(this.locale, "activity.recorded"),
+            fmt.format(event.when),
+          ) +
+          field(translate(this.locale, "activity.entity"), event.entity) +
           (event.previous
-            ? field("State", event.previous + " → " + event.recordState)
+            ? field(
+                translate(this.locale, "activity.state"),
+                event.previous + " → " + event.recordState,
+              )
             : "") +
           printed +
           "</dl>" +
@@ -765,11 +845,16 @@ export class HarborlineSecurityTimeline extends Base {
           (match ? '<p class="record-note">' + escape(match) + "</p>" : "") +
           '<div class="record-actions"><a href="/history?' +
           escape(query.toString()) +
-          '">Open HA History ↗</a><form method="dialog"><button autofocus>Close</button></form></div>';
+          '">' +
+          escape(translate(this.locale, "activity.openHistory")) +
+          '</a><form method="dialog"><button autofocus>' +
+          escape(translate(this.locale, "drawer.close")) +
+          "</button></form></div>";
         prepareHarborlineDrawer(
           this._detail,
           true,
           this._hass?.themes?.darkMode,
+          this.locale,
         );
       });
     };
@@ -786,7 +871,10 @@ export class HarborlineSecurityTimeline extends Base {
         }
       }
     }
-    show(cached, protect ? "" : "Loading recorded attributes…");
+    show(
+      cached,
+      protect ? "" : translate(this.locale, "activity.loadingAttributes"),
+    );
     const opened = await this.#eventDrawer.open({
       current: () => this._detailRequest === ticket && this.isConnected,
     });
@@ -815,12 +903,12 @@ export class HarborlineSecurityTimeline extends Base {
       );
       show(
         row ? attrs(row) : {},
-        row ? "" : "No additional attributes were retained for this change.",
+        row ? "" : translate(this.locale, "activity.noneAttributes"),
       );
       this._detail.querySelector("button")?.focus({ preventScroll: true });
     } catch {
       if (this._detailRequest === ticket && this._detail.open)
-        show({}, "Couldn’t load additional recorded attributes.");
+        show({}, translate(this.locale, "activity.attributesError"));
     }
   }
 
@@ -979,8 +1067,7 @@ export class HarborlineSecurityTimeline extends Base {
   _makeEndNote() {
     const note = document.createElement("p");
     note.className = "footnote";
-    note.textContent =
-      "End of recorded activity for this filter and time range.";
+    note.textContent = translate(this.locale, "activity.end");
     return note;
   }
 
@@ -994,8 +1081,8 @@ export class HarborlineSecurityTimeline extends Base {
     const errors = this._errors.size;
     const status = entryStatus(this._config.sources, this._hass?.states);
     const text = this._config.sources.length
-      ? digestFor(status, all, this._done, errors)
-      : "Choose activity sources in the editor.";
+      ? digestFor(status, all, this._done, errors, this.locale)
+      : translate(this.locale, "activity.chooseSources");
     const selectable = supportedFilter(this._filter, this._config.sources);
     const filtered = all.filter(
       (e) => this._filter === "all" || this._filter === e.kind,
@@ -1013,7 +1100,10 @@ export class HarborlineSecurityTimeline extends Base {
         .map((key) =>
           choiceButton({
             value: key,
-            label: FILTERS[key],
+            label: translate(
+              this.locale,
+              ("activity." + key) as TranslationKey,
+            ),
             selected: this._filter === key,
             kind: "filter",
           }),
@@ -1032,39 +1122,51 @@ export class HarborlineSecurityTimeline extends Base {
         '</time><span class="bubble">' +
         icon(e.icon) +
         '</span><span class="event-details"><strong>' +
-        escape(e.title) +
+        escape(activityEventTitle(e, this.locale)) +
         "</strong><small>" +
-        escape(e.label) +
+        escape(
+          e.kind === "entry"
+            ? translate(this.locale, "activity.entry")
+            : e.label,
+        ) +
         '</small></span><button type="button" class="event-open" data-event-index="' +
         index +
-        '" aria-label="Details for ' +
-        escape(e.title) +
-        '" aria-haspopup="dialog">Details ›</button></li>'
+        '" aria-label="' +
+        escape(
+          translate(this.locale, "activity.detailsFor", {
+            title: activityEventTitle(e, this.locale),
+          }),
+        ) +
+        '" aria-haspopup="dialog">' +
+        escape(translate(this.locale, "activity.details")) +
+        "</button></li>"
       );
     };
     const rows = shortened.map(row).join("");
     const anyLoaded = Object.keys(this._records).length > 0;
     const empty = !selectable
       ? this._unresolvedSources
-        ? "Select compatible entities for the unmatched devices."
-        : "No sources are configured for this filter."
+        ? translate(this.locale, "activity.compatible")
+        : translate(this.locale, "activity.noneFilter")
       : !this._done
-        ? "Loading activity from Home Assistant…"
+        ? translate(this.locale, "activity.loading")
         : errors
           ? anyLoaded
-            ? "No matching events in the available history."
-            : "Recorded activity is unavailable."
-          : "No recorded events match this filter and range.";
+            ? translate(this.locale, "activity.noMatch")
+            : translate(this.locale, "activity.unavailable")
+          : translate(this.locale, "activity.noMatchRange");
     const retry =
       errors && this._done
         ? '<div class="notice" role="status"><span>' +
           (anyLoaded
-            ? "Some history couldn’t be refreshed."
-            : "Couldn’t load history.") +
+            ? translate(this.locale, "activity.refreshError")
+            : translate(this.locale, "activity.loadError")) +
           '</span><button type="button" data-retry' +
           (this._fetching ? " disabled" : "") +
           ">" +
-          (this._fetching ? "Retrying…" : "Retry") +
+          (this._fetching
+            ? translate(this.locale, "activity.retrying")
+            : translate(this.locale, "activity.retry")) +
           "</button></div>"
         : "";
     // Drawer chrome already supplies the outer surface and title. Reuse the same feed body.
@@ -1073,26 +1175,38 @@ export class HarborlineSecurityTimeline extends Base {
     const more = !hasOlder
       ? ""
       : embedded
-        ? '<div data-scroll-sentinel><button type="button" class="more" data-more>Load older events</button></div>'
+        ? '<div data-scroll-sentinel><button type="button" class="more" data-more>' +
+          escape(translate(this.locale, "activity.older")) +
+          "</button></div>"
         : this._limit < UI_LIMIT
-          ? '<button type="button" class="more" data-more>Show more</button>'
+          ? '<button type="button" class="more" data-more>' +
+            escape(translate(this.locale, "activity.more")) +
+            "</button>"
           : "";
     const note =
       embedded && rows && !hasOlder && !this._fetching
-        ? "End of recorded activity for this filter and time range."
+        ? translate(this.locale, "activity.end")
         : !embedded && filtered.length > UI_LIMIT && this._limit >= UI_LIMIT
-          ? "Showing the most recent " +
-            UI_LIMIT +
-            " matching events. Narrow the range to see fewer events."
-          : "Only activity recorded by Home Assistant is shown.";
+          ? translate(this.locale, "activity.limit", {
+              count: formatNumber(this.locale, UI_LIMIT),
+            })
+          : translate(this.locale, "activity.onlyRecorded");
     const content =
-      '<div class="digest"><h3 class="label">At a glance</h3><p>' +
+      '<div class="digest"><h3 class="label">' +
+      escape(translate(this.locale, "activity.glance")) +
+      "</h3><p>" +
       escape(text) +
       "</p></div>" +
       (this._unresolvedSources
-        ? '<div class="notice" role="status"><span>Some selected devices need compatible entity overrides; their activity is not included.</span></div>'
+        ? '<div class="notice" role="status"><span>' +
+          escape(translate(this.locale, "activity.unmatched")) +
+          "</span></div>"
         : "") +
-      '<div class="controls"><label class="rangeline"><span>Show events from</span><select data-range aria-label="Activity time range">' +
+      '<div class="controls"><label class="rangeline"><span>' +
+      escape(translate(this.locale, "activity.showFrom")) +
+      '</span><select data-range aria-label="' +
+      escape(translate(this.locale, "activity.range")) +
+      '">' +
       RANGE_HOURS.map(
         (h) =>
           '<option value="' +
@@ -1100,12 +1214,16 @@ export class HarborlineSecurityTimeline extends Base {
           '"' +
           (h === this._range ? " selected" : "") +
           ">" +
-          fmtRange(h) +
+          fmtRange(h, this.locale) +
           "</option>",
       ).join("") +
-      '</select></label><div class="filters main-filters" role="group" aria-label="Activity categories">' +
+      '</select></label><div class="filters main-filters" role="group" aria-label="' +
+      escape(translate(this.locale, "activity.categories")) +
+      '">' +
       buttons(["all", "alarm", "entry"]) +
-      '</div><div class="filters type-filters" role="group" aria-label="Camera detection types">' +
+      '</div><div class="filters type-filters" role="group" aria-label="' +
+      escape(translate(this.locale, "activity.cameraTypes")) +
+      '">' +
       buttons([
         "doorbell",
         "person",
@@ -1117,17 +1235,29 @@ export class HarborlineSecurityTimeline extends Base {
       "</div></div>" +
       retry +
       (rows
-        ? '<ul class="timeline" aria-label="Recorded events">' + rows + "</ul>"
+        ? '<ul class="timeline" aria-label="' +
+          escape(translate(this.locale, "activity.recordedEvents")) +
+          '">' +
+          rows +
+          "</ul>"
         : '<p class="empty" role="status">' + empty + "</p>") +
       more +
       (embedded && hasOlder ? "" : '<p class="footnote">' + note + "</p>");
     const markup = embedded
-      ? '<section aria-label="Recorded activity feed">' + content + "</section>"
+      ? '<section aria-label="' +
+        escape(translate(this.locale, "activity.feed")) +
+        '">' +
+        content +
+        "</section>"
       : renderCardShell(
           {
             className: "card activity-surface",
-            label: this._config.title,
-            header: cardHeader({ title: this._config.title }),
+            label:
+              this._config.title || translate(this.locale, "activity.title"),
+            header: cardHeader({
+              title:
+                this._config.title || translate(this.locale, "activity.title"),
+            }),
           },
           content,
         );

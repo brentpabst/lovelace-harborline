@@ -1,7 +1,25 @@
+import { translate } from "../localization/locale.mjs";
 import { escapeHtml as html } from "../ui/markup.mjs";
 
 export const hockeyStylesheet = "__HARBORLINE_CSS__hockey-01.css__";
 
+// These are presentation-only maps. Game logic and persisted feed state stay unchanged.
+export function localizedGameLabel(owner, label) {
+  const key = {
+    Live: "scoreboard.live",
+    Final: "scoreboard.final",
+    Upcoming: "scoreboard.upcoming",
+  }[label];
+  return key ? translate(owner.locale || "en-US", key) : label;
+}
+export function localizedClockLabel(owner, label) {
+  const key = {
+    Intermission: "scoreboard.intermission",
+    Paused: "scoreboard.paused",
+    Running: "scoreboard.running",
+  }[label];
+  return key ? translate(owner.locale || "en-US", key) : label;
+}
 const hex = (value) =>
   typeof value === "string" && /^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(value);
 const chroma = (value) => {
@@ -51,7 +69,16 @@ function teamPanel(owner, team, score, color, role) {
     wash +
     watermark +
     rail +
-    (role ? '<span class="scoreboard-role">' + html(role) + "</span>" : "") +
+    (role
+      ? '<span class="scoreboard-role">' +
+        html(
+          translate(
+            owner.locale || "en-US",
+            role === "Home" ? "scoreboard.home" : "scoreboard.away",
+          ),
+        ) +
+        "</span>"
+      : "") +
     '<div class="scoreboard-team-logo">' +
     image +
     '<span class="scoreboard-logo-fallback" aria-hidden="true">' +
@@ -160,7 +187,7 @@ export function liveStatus(owner, g, a) {
     ? '<span class="scoreboard-clock-state ' +
         (label === "Running" ? "scoreboard-clock-running" : "") +
         '"><span aria-hidden="true"></span>' +
-        label +
+        html(localizedClockLabel(owner, label)) +
         "</span>"
     : "";
 }
@@ -206,12 +233,18 @@ function shotsBar(owner, g, a, colors, { modal = false } = {}) {
   const a11y =
     left.abbr + " " + counts[0] + ", " + right.abbr + " " + counts[1];
   return (
-    '<div class="scoreboard-shots" role="group" aria-label="Shots on goal: ' +
-    html(a11y) +
+    '<div class="scoreboard-shots" role="group" aria-label="' +
+    html(
+      translate(owner.locale || "en-US", "scoreboard.shotsDescription", {
+        counts: a11y,
+      }),
+    ) +
     '">' +
     '<div class="scoreboard-shots-label" aria-hidden="true"><strong>' +
     counts[0] +
-    "</strong><span>Shots on goal</span><strong>" +
+    "</strong><span>" +
+    html(translate(owner.locale || "en-US", "scoreboard.shots")) +
+    "</span><strong>" +
     counts[1] +
     "</strong></div>" +
     '<svg width="100" height="5" viewBox="0 0 100 5" preserveAspectRatio="none" aria-hidden="true">' +
@@ -241,7 +274,7 @@ export function board(owner, g, { modal = false } = {}) {
   const a = owner.entity(owner.cfg.entity)?.attributes ?? {};
   const detail = [
     a.league,
-    g.label,
+    localizedGameLabel(owner, g.label),
     g.label === "Upcoming" ? g.when || g.subtitle : g.clock,
   ]
     .filter(Boolean)
@@ -280,21 +313,33 @@ export function channels(g) {
 }
 // TeamTracker supplies names, not stream URLs. Only link verified official destinations.
 const watchDestinations = new Map([
-  ["espn+", ["https://www.espn.com/watch/", "ESPN watch hub"]],
+  ["espn+", ["https://www.espn.com/watch/", "scoreboard.espnHub"]],
 ]);
-const watchLink = (label, url, description) =>
+const watchLink = (owner, label, url, description) =>
   '<a class="scoreboard-watch-link" href="' +
   html(url) +
   '" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-label="' +
-  html(label + ": " + description + " (opens in a new tab)") +
+  html(
+    translate(owner.locale || "en-US", "scoreboard.externalLink", {
+      label,
+      description,
+    }),
+  ) +
   '">' +
   html(label) +
   "</a>";
-function watchLinks(g) {
+function watchLinks(owner, g) {
   return channels(g)
     .map((name) => {
       const known = watchDestinations.get(name.toLowerCase());
-      return known ? watchLink(name, known[0], known[1]) : html(name);
+      return known
+        ? watchLink(
+            owner,
+            name,
+            known[0],
+            translate(owner.locale || "en-US", "scoreboard.espnHub"),
+          )
+        : html(name);
     })
     .join('<span aria-hidden="true"> · </span>');
 }
@@ -331,18 +376,31 @@ export function hockeyDetails(owner, g) {
       : "";
   const latest =
     last && !/^(?:[-—]|n\/a|none|null|unknown|unavailable)$/i.test(last)
-      ? '<section class="scoreboard-latest"><h3>Latest play</h3><p>' +
+      ? '<section class="scoreboard-latest"><h3>' +
+        html(translate(owner.locale || "en-US", "scoreboard.latestPlay")) +
+        "</h3><p>" +
         html(last.slice(0, 350)) +
         "</p></section>"
       : "";
   const rows = [
-    ["Start", html(g.label === "Upcoming" ? "" : g.when)],
-    ["Venue", html(g.venue)],
-    ["Watch", watchLinks(g)],
     [
-      "Game",
+      translate(owner.locale || "en-US", "scoreboard.start"),
+      html(g.label === "Upcoming" ? "" : g.when),
+    ],
+    [translate(owner.locale || "en-US", "scoreboard.venue"), html(g.venue)],
+    [
+      translate(owner.locale || "en-US", "scoreboard.watch"),
+      watchLinks(owner, g),
+    ],
+    [
+      translate(owner.locale || "en-US", "scoreboard.game"),
       gameURL
-        ? watchLink("Game page on ESPN", gameURL, "scores and game details")
+        ? watchLink(
+            owner,
+            translate(owner.locale || "en-US", "scoreboard.espnGame"),
+            gameURL,
+            translate(owner.locale || "en-US", "scoreboard.espnDescription"),
+          )
         : "",
     ],
   ];
@@ -351,10 +409,12 @@ export function hockeyDetails(owner, g) {
     .map(([k, v]) => "<div><dt>" + html(k) + "</dt><dd>" + v + "</dd></div>")
     .join("");
   return {
-    title: "Game details",
+    title: translate(owner.locale || "en-US", "scoreboard.details"),
     focusHeading: true,
     body:
-      '<section class="scoreboard scoreboard-modal" aria-label="Matchup">' +
+      '<section class="scoreboard scoreboard-modal" aria-label="' +
+      html(translate(owner.locale || "en-US", "scoreboard.matchup")) +
+      '">' +
       board(owner, g, { modal: true }) +
       latest +
       (info ? '<dl class="scoreboard-info">' + info + "</dl>" : "") +

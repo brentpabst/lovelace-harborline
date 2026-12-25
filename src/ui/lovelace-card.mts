@@ -1,5 +1,8 @@
 // Shared Lovelace rendering and focus behavior; importing this defines no cards.
 import { escapeHtml as html } from "./markup.mjs";
+import { normalizedEditor, type form } from "./editor-schema.mjs";
+import type { TranslationKey } from "../localization/catalogs.mjs";
+import { resolveLocale, translate } from "../localization/locale.mjs";
 import { isEntityId as entityId } from "../entity-id.mjs";
 import { asset, attachSectionsSpacing } from "./assets.mjs";
 import { isCompactWidth } from "./responsive-presentation.mjs";
@@ -92,6 +95,14 @@ export class HarborlineCard extends HTMLElement {
   declare static extraStylesheets?: string[];
   declare static cardSurface?: boolean;
   declare static getStubConfig?: () => object;
+  /** Schema-only cards still receive HA locale through the same native adapter.
+   * Cards with existing bespoke adapters override this method as before. */
+  static getConfigElement() {
+    const card = this as typeof HarborlineCard & {
+      getConfigForm(config: Record<string, unknown>): ReturnType<typeof form>;
+    };
+    return normalizedEditor((config) => card.getConfigForm(config), []);
+  }
   declare releaseSectionSpacing: (() => void) | undefined;
   declare content: HTMLDivElement;
   declare dialog: HTMLDialogElement;
@@ -217,7 +228,13 @@ export class HarborlineCard extends HTMLElement {
     return this.hass?.config?.time_zone;
   }
   get locale() {
-    return this.hass?.locale?.language ?? this.hass?.language ?? "en-US";
+    return resolveLocale(this.hass);
+  }
+  t(
+    key: TranslationKey,
+    substitutions?: Readonly<Record<string, string | number>>,
+  ) {
+    return translate(this.locale, key, substitutions);
   }
   entity(id) {
     return entityId(id) ? this.hass?.states?.[id] : undefined;
@@ -273,7 +290,7 @@ export class HarborlineCard extends HTMLElement {
       this.returnAction,
     );
     if (!data) return;
-    const markup = `<h2 id="dialog-title"${data.focusHeading ? ' tabindex="-1" autofocus' : ""}>${html(data.title)}</h2>${data.body}<form method="dialog"><button class="pill" type="submit">Close</button></form>`;
+    const markup = `<h2 id="dialog-title"${data.focusHeading ? ' tabindex="-1" autofocus' : ""}>${html(data.title)}</h2>${data.body}<form method="dialog"><button class="pill" type="submit">${html(translate(this.locale, "drawer.close"))}</button></form>`;
     const drawerAllowed =
       this.returnAction !== "security-alarm" &&
       !String(this.returnAction ?? "").endsWith("-confirm");
@@ -282,6 +299,7 @@ export class HarborlineCard extends HTMLElement {
         this.dialog,
         drawerAllowed,
         this.hass?.themes?.darkMode,
+        this.locale,
       );
       return;
     }
@@ -294,6 +312,7 @@ export class HarborlineCard extends HTMLElement {
         this.dialog,
         drawerAllowed,
         this.hass?.themes?.darkMode,
+        this.locale,
       );
     });
     if (hadFocus) {

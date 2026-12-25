@@ -1,3 +1,4 @@
+import { translate, formatNumber } from "../localization/locale.mjs";
 import {
   choice,
   entity,
@@ -110,7 +111,7 @@ class HarborlineTeamScoreboard extends TeamPresentation {
     )
       return super.render();
     const g = this.game(),
-      title = this.cfg.title || "Team Tracker";
+      title = this.cfg.title || translate(this.locale, "scoreboard.title");
     // A configured generic drawer owns the outer title and close action.
     // Reuse the original details body verbatim, rather than rendering a second
     // card with its own disclosure or duplicating sport-specific markup.
@@ -130,7 +131,7 @@ class HarborlineTeamScoreboard extends TeamPresentation {
       title,
       kind: "eyebrow",
       action: clickable ? "team-tracker" : null,
-      actionLabel: "Open game details",
+      actionLabel: translate(this.locale, "scoreboard.openDetails"),
     });
     if (!active) {
       liveStatus(this, g, {});
@@ -147,7 +148,10 @@ class HarborlineTeamScoreboard extends TeamPresentation {
         tv.length === 1
           ? tv[0]
           : tv.length
-            ? tv[0] + " + " + (tv.length - 1) + " more"
+            ? translate(this.locale, "scoreboard.more", {
+                name: tv[0],
+                count: formatNumber(this.locale, tv.length - 1),
+              })
             : "",
       ]
         .filter(Boolean)

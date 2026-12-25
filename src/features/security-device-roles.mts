@@ -7,6 +7,8 @@ import {
   type DeviceRole,
 } from "../device-entities.mjs";
 import type { HomeAssistant } from "../types.js";
+import { resolveLocale } from "../localization/locale.mjs";
+import { editorCopy } from "../localization/editor-copy.mjs";
 
 export const smartActivityTypes = Object.freeze({
   person: "person",
@@ -83,9 +85,13 @@ export function describeActivityDevices(
     const role = row.role || inferActivityRole(row, hass);
     if (typeof role !== "string" || !Object.hasOwn(activityDeviceRoles, role))
       return [
-        "Source " +
+        editorCopy(resolveLocale(hass), "Source") +
+          " " +
           (index + 1) +
-          ": select a compatible event role or entity override.",
+          editorCopy(
+            resolveLocale(hass),
+            ": select a compatible event role or entity override.",
+          ),
       ];
     return describeDeviceRoles(
       hass,

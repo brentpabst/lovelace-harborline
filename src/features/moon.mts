@@ -1,8 +1,24 @@
+import { hourFormat } from "../localization/locale.mjs";
 import { form, text } from "../ui/editor-schema.mjs";
 import { escapeHtml as h } from "../ui/markup.mjs";
 import { renderCardShell } from "../ui/chrome.mjs";
 import { HarborlineCard, localDate } from "../ui/lovelace-card.mjs";
+import type { TranslationKey } from "../localization/catalogs.mjs";
 import { moonReading, moonSilhouette, moonLocal } from "./moon-reading.mjs";
+
+const phaseKeys: Record<
+  NonNullable<ReturnType<typeof moonReading>>["name"],
+  TranslationKey
+> = {
+  "New moon": "moon.phase.new",
+  "Waxing crescent": "moon.phase.waxingCrescent",
+  "First quarter": "moon.phase.firstQuarter",
+  "Waxing gibbous": "moon.phase.waxingGibbous",
+  "Full moon": "moon.phase.full",
+  "Waning gibbous": "moon.phase.waningGibbous",
+  "Last quarter": "moon.phase.lastQuarter",
+  "Waning crescent": "moon.phase.waningCrescent",
+};
 
 class HarborlineMoon extends HarborlineCard {
   static stylesheet = "__HARBORLINE_CSS__moon-01.css__";
@@ -26,7 +42,7 @@ class HarborlineMoon extends HarborlineCard {
     );
   }
   static getStubConfig() {
-    return { title: "Moon" };
+    return {};
   }
   connectedCallback() {
     super.connectedCallback();
@@ -56,7 +72,7 @@ class HarborlineMoon extends HarborlineCard {
     return this.calculated;
   }
   private eventTime(time: number | undefined) {
-    if (time === undefined) return "Not within next 48h";
+    if (time === undefined) return this.t("moon.notWithin48h");
     return (
       "≈ " +
       localDate(
@@ -67,6 +83,7 @@ class HarborlineMoon extends HarborlineCard {
           day: "numeric",
           hour: "numeric",
           minute: "2-digit",
+          ...hourFormat(this.hass),
           ...(this.timezone ? {} : { timeZoneName: "short" }),
         },
         this.locale,
@@ -88,13 +105,12 @@ class HarborlineMoon extends HarborlineCard {
   private distance(km: number) {
     const imperial = this.hass?.config?.unit_system?.length === "mi";
     const value = imperial ? km / 1.609344 : km;
-    return (
-      new Intl.NumberFormat(this.locale).format(
-        Math.round(value / 1000) * 1000,
-      ) +
-      (imperial ? " mi" : " km") +
-      " (approx.)"
-    );
+    return this.t("moon.approximate", {
+      value:
+        new Intl.NumberFormat(this.locale).format(
+          Math.round(value / 1000) * 1000,
+        ) + (imperial ? " mi" : " km"),
+    });
   }
   activate(key: string) {
     if (key === "moon-details") this.open(key);
@@ -108,53 +124,62 @@ class HarborlineMoon extends HarborlineCard {
       h(value) +
       "</strong></div>";
     return {
-      title: "Moon details",
+      title: this.t("moon.details"),
       focusHeading: true,
       body: !moon
-        ? "<p>Moon information unavailable.</p>"
+        ? "<p>" + h(this.t("moon.unavailableSentence")) + "</p>"
         : '<div class="moon-details">' +
-          row("Phase", moon.name) +
-          row("Illumination", this.illumination(moon.percent)) +
-          row("Age since new moon", this.decimal(moon.ageDays) + " days") +
-          row("Distance from Earth", this.distance(moon.distanceKm)) +
+          row(this.t("moon.phase"), this.t(phaseKeys[moon.name])) +
+          row(this.t("moon.illumination"), this.illumination(moon.percent)) +
           row(
-            "Horizon",
+            this.t("moon.age"),
+            new Intl.NumberFormat(this.locale, {
+              style: "unit",
+              unit: "day",
+              unitDisplay: "long",
+              minimumFractionDigits: 1,
+              maximumFractionDigits: 1,
+            }).format(moon.ageDays),
+          ) +
+          row(this.t("moon.distance"), this.distance(moon.distanceKm)) +
+          row(
+            this.t("moon.horizon"),
             local
               ? local.above
-                ? "Above horizon"
-                : "Below horizon"
-              : "Location unavailable",
+                ? this.t("moon.above")
+                : this.t("moon.below")
+              : this.t("moon.locationUnavailable"),
           ) +
           row(
-            "Altitude",
-            local ? this.decimal(local.altitude) + "°" : "Unavailable",
+            this.t("moon.altitude"),
+            local
+              ? this.decimal(local.altitude) + "°"
+              : this.t("common.unavailable"),
           ) +
           row(
-            "Next moonrise",
-            local ? this.eventTime(local.rise) : "Unavailable",
+            this.t("moon.nextRise"),
+            local ? this.eventTime(local.rise) : this.t("common.unavailable"),
           ) +
           row(
-            "Next moonset",
-            local ? this.eventTime(local.set) : "Unavailable",
+            this.t("moon.nextSet"),
+            local ? this.eventTime(local.set) : this.t("common.unavailable"),
           ) +
-          row("Next new moon", this.eventTime(moon.nextNew)) +
-          row("Next full moon", this.eventTime(moon.nextFull)) +
-          "<p>Approximate astronomical calculations, not a visibility forecast. Horizon assumes a level sea-level view and standard refraction; clouds, terrain, and elevation can affect visibility. Local events may not occur within the next 48 hours.</p></div>",
+          row(this.t("moon.nextNew"), this.eventTime(moon.nextNew)) +
+          row(this.t("moon.nextFull"), this.eventTime(moon.nextFull)) +
+          "<p>" +
+          h(this.t("moon.disclaimer")) +
+          "</p></div>",
     };
   }
   render() {
-    const title = this.cfg.title || "Moon";
+    const title = this.cfg.title || this.t("moon.title");
     const { moon, local, latitude } = this.moonData();
     const horizon = local
       ? local.above
-        ? "Above horizon"
-        : "Below horizon"
-      : "Horizon unavailable";
-    const next =
-      moon &&
-      ((moon.nextNew < moon.nextFull
-        ? ["New moon", moon.nextNew]
-        : ["Full moon", moon.nextFull]) as [string, number] | undefined);
+        ? this.t("moon.above")
+        : this.t("moon.below")
+      : this.t("moon.horizonUnavailable");
+    const next = moon && Math.min(moon.nextNew, moon.nextFull);
     return renderCardShell(
       {
         className: "card moon-card",
@@ -163,14 +188,14 @@ class HarborlineMoon extends HarborlineCard {
           title,
           kind: "eyebrow",
           action: "moon-details",
-          actionLabel: "Moon details",
+          actionLabel: this.t("moon.details"),
           popup: true,
         }),
         activation: "button",
       },
       moon
-        ? `<div class="moon-body"><svg class="moon-disk" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" class="moon-shadow"/><path class="moon-lit" d="${moonSilhouette(moon, latitude)}"/><circle cx="26" cy="26" r="24" class="moon-outline"/></svg><div class="moon-copy"><strong>${h(moon.name)}</strong><span>${h(this.illumination(moon.percent))} illuminated</span><span>${h(horizon)}</span><span class="moon-next">Next ${h(next![0].toLowerCase())} · ${h(localDate(new Date(next![1]), this.timezone || "UTC", { month: "short", day: "numeric" }, this.locale))}</span></div></div>`
-        : '<div class="moon-body">Moon information unavailable</div>',
+        ? `<div class="moon-body"><svg class="moon-disk" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" class="moon-shadow"/><path class="moon-lit" d="${moonSilhouette(moon, latitude)}"/><circle cx="26" cy="26" r="24" class="moon-outline"/></svg><div class="moon-copy"><strong>${h(this.t(phaseKeys[moon.name]))}</strong><span>${h(this.t("moon.illuminated", { percent: this.illumination(moon.percent) }))}</span><span>${h(horizon)}</span><span class="moon-next">${h(this.t(moon.nextNew < moon.nextFull ? "moon.nextNewDate" : "moon.nextFullDate", { date: localDate(new Date(next!), this.timezone || "UTC", { month: "short", day: "numeric" }, this.locale) }))}</span></div></div>`
+        : '<div class="moon-body">' + h(this.t("moon.unavailable")) + "</div>",
     );
   }
 }

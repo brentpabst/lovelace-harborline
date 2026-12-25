@@ -8,7 +8,15 @@ import { root, runningAsScript } from "./release-model.ts";
 
 const deviceDiscoveryFiles = ["device-entities.mjs", "entity-id.mjs"] as const;
 
+const localizationFiles = [
+  "localization/locale.mjs",
+  "localization/catalogs.mjs",
+  "localization/editor-copy.mjs",
+] as const;
+
 const weatherCommonFiles = [
+  ...localizationFiles,
+  "localization/weather-labels.mjs",
   "LICENSE",
   "assets/dashboard/styles/cards/base-refined.css",
   "assets/dashboard/styles/cards/card-surface-v3.css",
@@ -88,6 +96,7 @@ export const weatherBrowserArtifacts = [
 
 // These feature modules already register exactly one tag.
 const sharedSecurityAssets = [
+  ...localizationFiles,
   "LICENSE",
   "assets/dashboard/styles/cards/base-refined.css",
   "styles/drawers.css",
@@ -230,6 +239,7 @@ export const headingArtifact = {
   file: "harborline-header.zip",
   files: [
     "LICENSE",
+    ...localizationFiles,
     "ui/page-heading.mjs",
     "ui/configurable-drawer.mjs",
     ...deviceDiscoveryFiles,
@@ -270,6 +280,7 @@ export const standaloneArtifacts = [
     file: "harborline-card.zip",
     files: [
       "LICENSE",
+      ...localizationFiles,
       "ui/embedded-card.mjs",
       "ui/responsive-presentation.mjs",
       "ui/configurable-drawer.mjs",

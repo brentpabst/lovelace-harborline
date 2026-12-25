@@ -92,6 +92,46 @@ export async function prepareEditorFormBatch(
           (field) => field.name === "title",
         );
 
+      // Check the actual native editor adapter without changing the disposable
+      // instance's profile or any serialized card fields.
+      if (card.type === "custom:harborline-moon") {
+        const adapter = editor.locator("harborline-normalized-editor").first();
+        const proof = await adapter.evaluate(async (host) => {
+          const node = host as HTMLElement & {
+            hass: import("../src/types.js").HomeAssistant;
+          };
+          // The normalized editor has a setter-only hass property. Read
+          // the actual forwarded context from its native ha-form so the
+          // temporary locale check restores the exact original context.
+          const form = node.shadowRoot?.querySelector("ha-form") as
+            | (HTMLElement & {
+                hass?: import("../src/types.js").HomeAssistant;
+                computeLabel: (field: { name: string }) => string;
+              })
+            | undefined;
+          const original = form?.hass;
+          if (!original)
+            throw Error("Moon editor is missing forwarded HA context");
+          const label = () => form?.computeLabel?.({ name: "title" });
+          try {
+            node.hass = {
+              ...original,
+              locale: { ...original.locale, language: "cs-CZ" },
+            };
+            await new Promise<void>((resolve) =>
+              requestAnimationFrame(() => resolve()),
+            );
+            return label();
+          } finally {
+            node.hass = original;
+          }
+        });
+        assert.equal(
+          proof,
+          "Název (volitelné)",
+          "Native editor uses HA Czech locale",
+        );
+      }
       const fixtureTitle = "Editor round trip " + index;
       // Minimum source contracts for the finishing-polish cards. Climate's
       // actual device picker and Scoreboard's empty entity picker are also

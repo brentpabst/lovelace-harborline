@@ -1,3 +1,4 @@
+import { translate } from "../localization/locale.mjs";
 import { trackHarborlineInput } from "./input-focus.mjs";
 import { escapeHtml as escape } from "./markup.mjs";
 const css = new URL("../styles/theme.css", import.meta.url).href;
@@ -287,6 +288,7 @@ export function drawer(
   enabled: boolean,
   dark: boolean | undefined,
   attachShared: (root: ShadowRoot) => boolean,
+  locale = "en-US",
 ): void {
   const active = Boolean(enabled);
   dialog.classList.toggle("harborline-detail-drawer", active);
@@ -298,13 +300,19 @@ export function drawer(
     dialog.dataset.harborlinePalette = dark ? "dark" : "light";
   styles(dialog.getRootNode() as ShadowRoot);
   if (!attachShared(dialog.getRootNode() as ShadowRoot)) return;
-  if (dialog.querySelector(":scope > .harborline-drawer-top")) return;
+  const existing = dialog.querySelector(":scope > .harborline-drawer-top");
+  if (existing) {
+    existing
+      .querySelector(".harborline-drawer-dismiss")
+      ?.setAttribute("aria-label", translate(locale, "drawer.closeDetails"));
+    return;
+  }
   const row = document.createElement("div");
   row.className = "harborline-drawer-top";
   const close = document.createElement("button");
   close.type = "button";
   close.className = "harborline-drawer-dismiss";
-  close.setAttribute("aria-label", "Close details");
+  close.setAttribute("aria-label", translate(locale, "drawer.closeDetails"));
   close.textContent = "×";
   close.onclick = () => dialog.close();
   row.append(close);

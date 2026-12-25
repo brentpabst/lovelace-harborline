@@ -1,3 +1,5 @@
+import { translate } from "../localization/locale.mjs";
+import type { TranslationKey } from "../localization/catalogs.mjs";
 import {
   asObjectField,
   choice,
@@ -271,44 +273,44 @@ export function createHomeSecurityCard({
 }: SecurityDependencies) {
   const groups = {
     locks: {
-      name: "Locks",
+      name: "security.locks",
       icon: "lock-outline",
-      clear: "All locked",
+      clear: "security.allLocked",
       problem: "unlocked",
       domains: ["lock"],
     },
     doors: {
-      name: "Doors",
+      name: "security.doors",
       icon: "door-closed",
-      clear: "All closed",
+      clear: "security.allClosed",
       problem: "open",
       domains: ["binary_sensor", "cover"],
     },
     windows: {
-      name: "Windows",
+      name: "security.windows",
       icon: "window-closed-variant",
-      clear: "All closed",
+      clear: "security.allClosed",
       problem: "open",
       domains: ["binary_sensor"],
     },
   };
   const alarmStates = {
-    disarmed: ["Disarmed", "caution", "shield-off-outline"],
-    armed_home: ["Armed home", "clear", "shield-check-outline"],
-    armed_away: ["Armed away", "clear", "shield-check-outline"],
-    armed_night: ["Armed night", "clear", "shield-check-outline"],
-    armed_vacation: ["Armed vacation", "clear", "shield-check-outline"],
+    disarmed: ["security.disarmed", "caution", "shield-off-outline"],
+    armed_home: ["security.armedHome", "clear", "shield-check-outline"],
+    armed_away: ["security.armedAway", "clear", "shield-check-outline"],
+    armed_night: ["security.armedNight", "clear", "shield-check-outline"],
+    armed_vacation: ["security.armedVacation", "clear", "shield-check-outline"],
     armed_custom_bypass: [
-      "Armed with bypass",
+      "security.armedBypass",
       "caution",
       "shield-alert-outline",
     ],
-    arming: ["Arming", "caution", "shield-outline"],
-    pending: ["Entry delay", "caution", "shield-alert-outline"],
-    disarming: ["Disarming", "caution", "shield-outline"],
-    triggered: ["Triggered", "problem", "shield-alert-outline"],
+    arming: ["security.arming", "caution", "shield-outline"],
+    pending: ["security.pending", "caution", "shield-alert-outline"],
+    disarming: ["security.disarming", "caution", "shield-outline"],
+    triggered: ["security.triggered", "problem", "shield-alert-outline"],
   };
-  const human = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
   const controls = {
     lock: {
       group: "locks",
@@ -316,9 +318,9 @@ export function createHomeSecurityCard({
       service: "lock",
       from: "unlocked",
       done: "locked",
-      verb: "Lock",
+      verb: "security.lock",
       icon: "lock-outline",
-      prompt: "Confirm that you want to lock this entry.",
+      prompt: "security.lockPrompt",
     },
     close: {
       group: "doors",
@@ -326,15 +328,20 @@ export function createHomeSecurityCard({
       service: "close_cover",
       from: "open",
       done: "closed",
-      verb: "Close",
+      verb: "security.close",
       icon: "garage",
-      prompt:
-        "Make sure the doorway is clear and you can monitor the door as it closes.",
+      prompt: "security.closePrompt",
     },
   };
   // Home Assistant CoverEntityFeature.CLOSE.
   const coverClose = 2;
   class HarborlineSecuritySummary extends Base {
+    securityText(key: string, values?: Record<string, string | number>) {
+      return translate(this.locale ?? "en-US", key as TranslationKey, values);
+    }
+    securityState(state: string) {
+      return this.securityText("security.state." + state);
+    }
     declare securityConfig: SecurityRecord;
     declare controlMessage: string;
     declare controlTarget: string;
@@ -401,9 +408,9 @@ export function createHomeSecurityCard({
           if (!config.domains.some((d) => entityId(id, d))) {
             if (item?.device)
               items.push({
-                name: item.name || "Selected device",
+                name: item.name || this.securityText("security.selectedDevice"),
                 tone: "caution",
-                label: "Select a compatible entity",
+                label: this.securityText("security.compatibleEntity"),
               });
             continue;
           }
@@ -435,16 +442,17 @@ export function createHomeSecurityCard({
               : null;
           const note =
             obstruction === "on"
-              ? "Obstruction detected"
+              ? this.securityText("security.obstruction")
               : obstruction !== null && obstruction !== "off"
-                ? "Obstruction sensor unavailable"
+                ? this.securityText("security.obstructionUnavailable")
                 : "";
           if (bad)
             items.push({
               id,
               name,
               tone: "problem",
-              label: human(config.problem),
+              label: this.securityState(config.problem),
+              problem: true,
               note,
               control:
                 key === "locks" && this.canControl("lock", id)
@@ -460,14 +468,22 @@ export function createHomeSecurityCard({
               label: note,
             });
           else if (key === "locks" && state === "jammed")
-            items.push({ name, tone: "problem", label: "Jammed" });
+            items.push({
+              name,
+              tone: "problem",
+              label: this.securityText("security.jammed"),
+            });
           else if (fault)
-            items.push({ name, tone: "caution", label: "Sensor trouble" });
+            items.push({
+              name,
+              tone: "caution",
+              label: this.securityText("security.sensorTrouble"),
+            });
           else if (healthUnknown)
             items.push({
               name,
               tone: "caution",
-              label: "Sensor check unavailable",
+              label: this.securityText("security.sensorUnknown"),
             });
           else if (!okay)
             items.push({
@@ -476,12 +492,12 @@ export function createHomeSecurityCard({
               label: ["opening", "closing", "locking", "unlocking"].includes(
                 state,
               )
-                ? human(state)
-                : "Status unavailable",
+                ? this.securityState(state)
+                : this.securityText("security.statusUnavailable"),
             });
         }
         const count = items.filter(
-          (x) => x.tone === "problem" && x.label === human(config.problem),
+          (x) => x.tone === "problem" && x.problem === true,
         ).length;
         const attention = items.length - count;
         items.sort(
@@ -489,6 +505,7 @@ export function createHomeSecurityCard({
         );
         return {
           ...config,
+          name: this.securityText(config.name),
           key,
           items,
           tone: items.some((x) => x.tone === "problem")
@@ -498,22 +515,33 @@ export function createHomeSecurityCard({
               : "clear",
           summary:
             !seen.size && !items.length
-              ? "Not monitored"
+              ? this.securityText("security.notMonitored")
               : items.length
                 ? [
-                    count ? count + " " + config.problem : "",
-                    attention ? attention + " to check" : "",
+                    count
+                      ? this.securityText(
+                          key === "locks"
+                            ? "security.countUnlock"
+                            : "security.countOpen",
+                          { count },
+                        )
+                      : "",
+                    attention
+                      ? this.securityText("security.countCheck", {
+                          count: attention,
+                        })
+                      : "",
                   ]
                     .filter(Boolean)
                     .join(" · ")
-                : config.clear,
+                : this.securityText(config.clear),
         };
       });
     }
     get alarmData() {
       const e = this.entity(this.cfg?.alarm);
       const [label, tone, icon] = alarmStates[e?.state] ?? [
-        "Status unavailable",
+        "security.statusUnavailable",
         "caution",
         "shield-alert-outline",
       ];
@@ -523,7 +551,7 @@ export function createHomeSecurityCard({
         e.attributes?.code_arm_required === true,
       );
       return {
-        label,
+        label: this.securityText(label),
         tone,
         icon,
         pin,
@@ -566,7 +594,7 @@ export function createHomeSecurityCard({
         (remaining
           ? this.action(
               "security-group-" + g.key,
-              "View " + remaining + " more",
+              this.securityText("security.more", { count: remaining }),
               "security-more",
             )
           : "") +
@@ -582,17 +610,24 @@ export function createHomeSecurityCard({
         ":" +
         html(id) +
         '" aria-label="' +
-        html(action.verb + " " + name) +
+        html(
+          this.securityText("security.actionFor", {
+            action: this.securityText(action.verb),
+            name,
+          }),
+        ) +
         '" aria-haspopup="dialog">' +
         symbol(action.icon) +
-        action.verb +
+        html(this.securityText(action.verb)) +
         "</button>"
       );
     }
     alarmMarkup() {
       if (!entityId(this.cfg?.alarm, "alarm_control_panel")) {
         return this.cfg?.alarm_device
-          ? '<div class="security-alarm"><strong class="security-tone-caution">Alarm device needs an entity override.</strong></div>'
+          ? '<div class="security-alarm"><strong class="security-tone-caution">' +
+              html(this.securityText("security.alarmOverride")) +
+              "</strong></div>"
           : "";
       }
       const a = this.alarmData;
@@ -602,7 +637,8 @@ export function createHomeSecurityCard({
           "security-alarm",
           "<span>" +
             symbol(a.icon) +
-            'Alarm</span><strong class="security-tone-' +
+            html(this.securityText("security.alarm")) +
+            '</span><strong class="security-tone-' +
             a.tone +
             '">' +
             html(a.label) +
@@ -616,7 +652,7 @@ export function createHomeSecurityCard({
     render() {
       if (!this.cfg) return "";
       const list = this.groupData,
-        title = this.cfg.title || "Security";
+        title = this.cfg.title || this.securityText("security.title");
       if (this.compact) {
         const n = list.reduce((a, g) => a + g.items.length, 0);
         const tone = list.some((g) => g.tone === "problem")
@@ -630,25 +666,29 @@ export function createHomeSecurityCard({
           alarm.startsWith("armed_") &&
           Object.hasOwn(alarmStates, alarm);
         const alarmText = armed
-          ? "Armed"
+          ? this.securityText("security.armed")
           : alarm === "disarmed"
-            ? "Disarmed"
+            ? this.securityText("security.disarmed")
             : alarm === "arming"
-              ? "Alarm arming"
+              ? this.securityText("security.alarmArming")
               : alarm === "disarming"
-                ? "Alarm disarming"
+                ? this.securityText("security.alarmDisarming")
                 : alarm === "pending"
-                  ? "Alarm entry delay"
-                  : "Alarm unavailable";
+                  ? this.securityText("security.alarmDelay")
+                  : this.securityText("security.alarmUnavailable");
         const text =
           alarm === "triggered"
-            ? "Alarm triggered"
+            ? this.securityText("security.alarmTriggered")
             : n
-              ? n + " to check"
+              ? this.securityText("security.countCheck", { count: n })
               : tone === "clear"
-                ? (armed || alarm === "disarmed" ? "Secure & " : "Secure, ") +
-                  alarmText
-                : "Check monitoring";
+                ? this.securityText(
+                    armed || alarm === "disarmed"
+                      ? "security.secure"
+                      : "security.secureOther",
+                    { alarm: alarmText },
+                  )
+                : this.securityText("security.checkMonitoring");
         return (
           '<section class="security-compact" aria-label="' +
           html(title) +
@@ -811,39 +851,33 @@ export function createHomeSecurityCard({
         const id = this.controlTarget,
           e = this.entity(id),
           x = this.controlConfig(kind, id);
-        const title =
-          action.verb +
-          " " +
-          (x?.name || e?.attributes?.friendly_name || "item");
-        const request = kind === "lock" ? "lock" : "close",
-          noun = kind === "lock" ? "item" : "door";
+        const title = this.securityText("security.actionFor", {
+          action: this.securityText(action.verb),
+          name:
+            x?.name ||
+            e?.attributes?.friendly_name ||
+            this.securityText("security.item"),
+        });
         const message =
           e?.state === action.done
-            ? "This " + noun + " is " + action.done + "."
+            ? this.securityText("security." + kind + "Done")
             : this.controlMessage === "sending"
-              ? "Sending the " + request + " request…"
+              ? this.securityText("security." + kind + "Sending")
               : this.controlMessage === "sent"
-                ? action.verb +
-                  " request sent. Waiting for the device to report " +
-                  action.done +
-                  "."
+                ? this.securityText("security." + kind + "Sent")
                 : this.controlMessage === "error"
-                  ? "The " +
-                    request +
-                    " request failed. Check the device and try again."
+                  ? this.securityText("security." + kind + "Error")
                   : this.canControl(kind, id) &&
                       this.controlMessage === "confirm"
-                    ? action.prompt
+                    ? this.securityText(action.prompt)
                     : kind === "close" && this.state(x?.obstruction) === "on"
-                      ? "An obstruction was detected. No close command was sent."
-                      : "The current state can’t be confirmed. No " +
-                        request +
-                        " command was sent.";
+                      ? this.securityText("security.obstructionBlocked")
+                      : this.securityText("security." + kind + "Blocked");
         const confirm =
           this.controlMessage === "confirm" && this.canControl(kind, id)
             ? this.action(
                 "security-" + kind + "-submit",
-                "Confirm " + request,
+                this.securityText("security." + kind + "Confirm"),
                 "security-lock-button security-lock-confirm",
               )
             : "";
@@ -859,7 +893,7 @@ export function createHomeSecurityCard({
       if (key === "security-alarm") {
         const a = this.alarmData;
         return {
-          title: "Alarm",
+          title: this.securityText("security.alarm"),
           body:
             '<p class="security-alarm-modal security-tone-' +
             a.tone +
@@ -867,16 +901,16 @@ export function createHomeSecurityCard({
             html(a.label) +
             '</p><p class="security-dialog-copy">' +
             (this.cfg?.read_only === true || !this.alarmExplicitlyBound
-              ? "The alarm is monitored in read-only mode."
+              ? this.securityText("security.readOnly")
               : a.pin
-                ? "The panel is unavailable. No controls were enabled."
-                : "Set a code in your alarm integration to enable the keypad. No code-free controls are available here.") +
+                ? this.securityText("security.panelUnavailable")
+                : this.securityText("security.configureCode")) +
             "</p>",
         };
       }
       if (key === "security-overview")
         return {
-          title: this.cfg.title || "Security",
+          title: this.cfg.title || this.securityText("security.title"),
           focusHeading: true,
           body:
             '<div class="security-dialog security-overview">' +

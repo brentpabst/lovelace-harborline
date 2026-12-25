@@ -1,3 +1,10 @@
+import { compassDirection } from "../localization/weather-labels.mjs";
+import {
+  translate,
+  hourFormat,
+  formatNumber,
+} from "../localization/locale.mjs";
+import type { TranslationKey } from "../localization/catalogs.mjs";
 import { daylightWindow } from "./daylight.mjs";
 import { forecastPlot } from "./weather-forecast-plot.mjs";
 import {
@@ -56,9 +63,84 @@ export function pressureHistoryChange(points: Point[] | undefined) {
     delta,
   } as const;
 }
+type ObservationUnits = Record<string, string | undefined>;
+type Observations = ReturnType<typeof recorderHistoryGroups>[number];
+const verifiedUnit = (unit: unknown): string | undefined =>
+  typeof unit === "string" && unit.trim() ? unit.trim() : undefined;
+
+/** Raw Recorder rows are measured in their historical unit, not necessarily
+ * today's preferred entity unit. Unknown or changed units must break a path,
+ * not silently alter its value. Retain every verified same-unit observation. */
+export function verifiedObservationSeries(
+  group: Observations,
+  unit: string | undefined,
+  start: number,
+  end: number,
+) {
+  const expected = verifiedUnit(unit);
+  const stride = Math.max(1, Math.ceil(group.length / 400));
+  const raw: Point[] = [],
+    points: Point[] = [];
+  let unverified = false;
+  for (let i = 0; i < group.length; i++) {
+    const row = group[i],
+      t = Date.parse(row.last_updated || row.last_changed);
+    if (!Number.isFinite(t) || t > end) continue;
+    let value = n(row.state);
+    if (
+      value !== null &&
+      (!expected ||
+        verifiedUnit(row.attributes?.unit_of_measurement) !== expected)
+    ) {
+      unverified = true;
+      value = null;
+    }
+    const point: Point = [Math.max(start, t), value];
+    raw.push(point);
+    if (i % stride === 0 || i === group.length - 1 || value === null)
+      points.push(point);
+  }
+  return { raw, points, unverified };
+}
+
+/** Comparisons are meaningful only on one verified unit scale. The individual
+ * values may still be displayed, with their own reported units. */
+export function comparableWeatherUnit(units: readonly unknown[]) {
+  const first = verifiedUnit(units[0]);
+  return first && units.every((unit) => verifiedUnit(unit) === first)
+    ? first
+    : undefined;
+}
+export function weatherObservationKey(hours: number, units: ObservationUnits) {
+  return JSON.stringify([hours, Object.entries(units)]);
+}
+export function matchingObservationUnits(
+  record: { units?: ObservationUnits } | undefined,
+  units: ObservationUnits,
+) {
+  return (
+    !!record?.units &&
+    weatherObservationKey(0, record.units) === weatherObservationKey(0, units)
+  );
+}
+function observationUnits(
+  ids: string[],
+  lookup: (
+    id: string,
+  ) => { attributes?: { unit_of_measurement?: string } } | undefined,
+): ObservationUnits {
+  return Object.fromEntries(
+    ids.map((id) => [
+      id,
+      verifiedUnit(lookup(id)?.attributes?.unit_of_measurement),
+    ]),
+  );
+}
 type HistoryRecord = {
   all: Record<string, Point[]>;
   rawById?: Record<string, Point[]>;
+  units: ObservationUnits;
+  unverified: string[];
   start: number;
   end: number;
   error: boolean;
@@ -89,26 +171,31 @@ export function registerStationCards(
   { Base, Weather, html, localDate }: StationDependencies,
   only?: StationCardTag,
 ) {
+  const tx = (
+    card: any,
+    key: TranslationKey,
+    substitutions?: Readonly<Record<string, string | number>>,
+  ) => translate(card.locale ?? "en-US", key, substitutions);
   const words = (input) =>
     typeof input === "string" && !["unavailable", "unknown"].includes(input)
       ? input.replace(/_/g, " ")
       : "";
   const titles = {
-    "clear-night": "Clear",
-    sunny: "Sunny",
-    partlycloudy: "Partly cloudy",
-    cloudy: "Cloudy",
-    rainy: "Rain",
-    pouring: "Heavy rain",
-    lightning: "Thunderstorms",
-    "lightning-rainy": "Thunderstorms",
-    snowy: "Snow",
-    "snowy-rainy": "Wintry mix",
-    hail: "Hail",
-    fog: "Fog",
-    windy: "Windy",
-    "windy-variant": "Windy and cloudy",
-    exceptional: "Unusual weather",
+    "clear-night": "wx.clear",
+    sunny: "wx.sunny",
+    partlycloudy: "wx.partlyCloudy",
+    cloudy: "wx.cloudy",
+    rainy: "wx.rain",
+    pouring: "wx.heavyRain",
+    lightning: "wx.storm",
+    "lightning-rainy": "wx.storm",
+    snowy: "wx.snow",
+    "snowy-rainy": "wx.wintryMix",
+    hail: "wx.hail",
+    fog: "wx.fog",
+    windy: "wx.windy",
+    "windy-variant": "wx.windyCloudy",
+    exceptional: "wx.unusual",
   };
   const glyphs = {
     "clear-night": "weather-night",
@@ -173,22 +260,22 @@ export function registerStationCards(
     );
   const series = {
     thermals: [
-      "Temperature & dew point",
+      "wx.tempDew",
       [
-        ["temperature", "Temperature"],
-        ["dew_point", "Dew point"],
+        ["temperature", "wx.temperature"],
+        ["dew_point", "wx.dewPoint"],
       ],
     ],
-    pressure: ["Pressure", [["sea_level_pressure", "Sea-level pressure"]]],
+    pressure: ["wx.pressure", [["sea_level_pressure", "wx.seaPressure"]]],
     wind: [
-      "Wind & gusts",
+      "wx.windGusts",
       [
-        ["wind_speed", "Wind"],
-        ["wind_gust", "Gusts"],
+        ["wind_speed", "wx.wind"],
+        ["wind_gust", "wx.gusts"],
       ],
     ],
-    rain: ["Rain", [["precipitation_rate", "Rain rate"]]],
-    light: ["Light", [["illuminance", "Illuminance"]]],
+    rain: ["wx.rain", [["precipitation_rate", "wx.rainRate"]]],
+    light: ["wx.light", [["illuminance", "wx.illuminance"]]],
   };
   const horizons = [6, 24, 168];
   const historyByClient = new WeakMap<
@@ -213,53 +300,42 @@ export function registerStationCards(
       histCache = new Map();
       historyByClient.set(client, histCache);
     }
-    const key = JSON.stringify([
-        hours,
-        ids.map((id) => [
-          id,
-          hass.states?.[id]?.attributes?.unit_of_measurement,
-        ]),
-      ]),
+    const units = observationUnits(ids, (id) => hass.states?.[id]);
+    const key = weatherObservationKey(hours, units),
       cached = histCache.get(key);
     if (cached?.until > Date.now()) return cached.request;
     const end = Date.now(),
       start = end - hours * 3600000;
     const path = recorderHistoryPath(start, ids, {
       end,
-      minimalResponse: "",
-      noAttributes: "",
+      // Keep full row attributes to verify the unit at observation time.
+      // Keep HA's significant-changes default, window, and grouping unchanged.
       encodeStart: true,
     });
     const request = Promise.resolve()
       .then(() => hass.callApi("GET", path))
       .then((rows) => {
         const all: Record<string, Point[]> = {},
-          rawById: Record<string, Point[]> = {};
+          rawById: Record<string, Point[]> = {},
+          unverified: string[] = [];
         for (const group of recorderHistoryGroups(rows)) {
           const id = group?.[0]?.entity_id;
           if (!ids.includes(id)) continue;
-          const stride = Math.max(1, Math.ceil(group.length / 400)),
-            points = [],
-            raw = [];
-          for (let i = 0; i < group.length; i++) {
-            const r = group[i],
-              t = Date.parse(r.last_updated || r.last_changed),
-              value = n(r.state);
-            if (Number.isFinite(t) && t <= end) {
-              const p: Point = [Math.max(start, t), value];
-              raw.push(p);
-              if (i % stride === 0 || i === group.length - 1 || value === null)
-                points.push(p);
-            }
-          }
-          all[id] = points;
-          rawById[id] = raw;
+          const series = verifiedObservationSeries(
+            group,
+            units[id],
+            start,
+            end,
+          );
+          all[id] = series.points;
+          rawById[id] = series.raw;
+          if (series.unverified) unverified.push(id);
         }
-        return { all, rawById, start, end, error: false };
+        return { all, rawById, units, unverified, start, end, error: false };
       })
       .catch(() => {
         if (histCache.get(key)?.request === request) histCache.delete(key);
-        return { all: {}, start, end, error: true };
+        return { all: {}, units, unverified: [], start, end, error: true };
       });
     histCache.set(key, { until: Date.now() + 300000, request });
     const oldest = histCache.keys().next().value;
@@ -289,8 +365,8 @@ export function registerStationCards(
     }
     return d.trim();
   }
-  const cursorGuide =
-    '<p class="wx-cursor-note">Hover or tap the chart for readings. Arrow keys work too.</p>';
+  const cursorGuide = (card) =>
+    '<p class="wx-cursor-note">' + html(tx(card, "wx.chartGuide")) + "</p>";
   const cursorMarkup =
     '<g class="wx-cursor" aria-hidden="true" hidden><line x1="0" y1="0" x2="0" y2="100%"/></g>';
   const tooltip =
@@ -310,15 +386,40 @@ export function registerStationCards(
     }
     return prior < 0 ? null : data[prior][1];
   }
-  function graph(record, rows, format, rangeLabel) {
+  function graph(record, rows, format, rangeLabel, card) {
     const values = rows.flatMap(([id]) =>
       (record?.all?.[id] ?? []).map((p) => p[1]).filter((v) => v !== null),
     );
-    if (!record) return '<p class="wx-empty">Loading station history…</p>';
+    if (!record)
+      return (
+        '<p class="wx-empty">' + html(tx(card, "wx.historyLoading")) + "</p>"
+      );
     if (record.error)
-      return '<p class="wx-empty">Station history is unavailable. Check Recorder and dashboard access.</p>';
+      return (
+        '<p class="wx-empty">' +
+        html(tx(card, "wx.historyUnavailable")) +
+        "</p>"
+      );
+    const units = comparableWeatherUnit(rows.map((row) => row[2]));
+    if (!units)
+      return (
+        '<p class="wx-empty">' +
+        html(tx(card, "wx.historyComparisonUnavailable")) +
+        "</p>"
+      );
     if (!values.length)
-      return '<p class="wx-empty">No recorded readings in this time range.</p>';
+      return (
+        '<p class="wx-empty">' +
+        html(
+          tx(
+            card,
+            record.unverified?.length
+              ? "wx.historyUnitsUnverified"
+              : "wx.noHistory",
+          ),
+        ) +
+        "</p>"
+      );
     const low = Math.min(...values),
       high = Math.max(...values),
       margin = (high - low) * 0.09 || Math.max(0.02, Math.abs(high) * 0.02);
@@ -361,8 +462,7 @@ export function registerStationCards(
         );
       })
       .join("");
-    const units = rows[0]?.[2] ?? "",
-      digitRange = ceil - floor < 1 ? 2 : ceil - floor < 10 ? 1 : 0;
+    const digitRange = ceil - floor < 1 ? 2 : ceil - floor < 10 ? 1 : 0;
     const t = Array.from(
       { length: 5 },
       (_, i) => record.start + ((record.end - record.start) * i) / 4,
@@ -445,12 +545,12 @@ export function registerStationCards(
       value(card, key)?.attributes?.unit_of_measurement,
     );
   const windMeasure = (card, key) =>
-    windIsCalm(card, key) ? "Calm" : measure(card, key);
+    windIsCalm(card, key) ? tx(card, "wx.calm") : measure(card, key);
   const period = (card, date) =>
     localDate(
       date,
       card.timezone,
-      { hour: "numeric", minute: "2-digit" },
+      { hour: "numeric", minute: "2-digit", ...hourFormat(card.hass) },
       card.locale,
     );
   const safeForecastTime = (val) =>
@@ -461,14 +561,14 @@ export function registerStationCards(
       return "";
     const attrs = sun.attributes;
     return [
-      ["next_rising", "Next sunrise", "weather-sunset-up"],
-      ["next_setting", "Next sunset", "weather-sunset-down"],
+      ["next_rising", "wx.nextSunrise", "weather-sunset-up"],
+      ["next_setting", "wx.nextSunset", "weather-sunset-down"],
     ]
       .map(([key, label, g]) => {
         const t = safeForecastTime(attrs?.[key]);
         return Number.isFinite(t)
           ? '<span title="' +
-              label +
+              html(tx(card, label as TranslationKey)) +
               '">' +
               mdi(g) +
               " " +
@@ -476,7 +576,12 @@ export function registerStationCards(
                 localDate(
                   new Date(t),
                   card.timezone,
-                  { weekday: "short", hour: "numeric", minute: "2-digit" },
+                  {
+                    weekday: "short",
+                    hour: "numeric",
+                    minute: "2-digit",
+                    ...hourFormat(card.hass),
+                  },
                   card.locale,
                 ),
               ) +
@@ -680,10 +785,16 @@ export function registerStationCards(
       const when = localDate(
         new Date(t),
         this.timezone,
-        { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" },
+        {
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+          ...hourFormat(this.hass),
+        },
         this.locale,
       );
-      const values = keys.map(([id, label, units]) => {
+      const values = keys.map(([id, label, units, readingKey]) => {
         const value = historyValue(record.rawById?.[id] ?? record.all?.[id], t);
         const rendered =
           value === null
@@ -693,12 +804,12 @@ export function registerStationCards(
                   units === "inHg" || units === "in/h" ? 2 : 1,
               }).format(value);
         const isWindReading =
-          label === "Wind" || label === "Wind speed" || label === "Gusts";
+          readingKey === "wind_speed" || readingKey === "wind_gust";
         return {
           label,
           reading:
             isWindReading && isCalmWind(value, units)
-              ? "Calm"
+              ? tx(this, "wx.calm")
               : rendered +
                 (value !== null && units
                   ? (units.startsWith("°") ? "" : " ") + units
@@ -736,10 +847,10 @@ export function registerStationCards(
         );
     }
     chartReadout() {
-      return cursorGuide;
+      return cursorGuide(this);
     }
   }
-  const compass = (bearing) => {
+  const compass = (bearing, locale: string) => {
     const tick = Array.from(
       { length: 32 },
       (_, i) =>
@@ -752,7 +863,15 @@ export function registerStationCards(
     return (
       '<svg width="114" height="114" class="wx-compass" viewBox="0 0 114 114" aria-hidden="true"><circle cx="57" cy="57" r="41"/><g>' +
       tick +
-      '</g><text x="57" y="12">N</text><text x="57" y="110">S</text><text x="7" y="61">W</text><text x="107" y="61">E</text>' +
+      '</g><text x="57" y="12">' +
+      html(compassDirection(locale, "N")) +
+      '</text><text x="57" y="110">' +
+      html(compassDirection(locale, "S")) +
+      '</text><text x="7" y="61">' +
+      html(compassDirection(locale, "W")) +
+      '</text><text x="107" y="61">' +
+      html(compassDirection(locale, "E")) +
+      "</text>" +
       (bearing === null
         ? ""
         : '<path class="wx-needle" d="M57 28 62 57 57 54 52 57Z" transform="rotate(' +
@@ -824,33 +943,48 @@ export function registerStationCards(
       const window = daylightWindow(Date.now(), this.timezone, sun, history);
       if (!window)
         return (
-          '<div class="wx-daylight"><div class="wx-daylight-label"><span>Daylight unavailable</span></div><div class="wx-solar">' +
+          '<div class="wx-daylight"><div class="wx-daylight-label"><span>' +
+          html(tx(this, "wx.daylightUnavailable")) +
+          '</span></div><div class="wx-solar">' +
           solar(this) +
           "</div></div>"
         );
       const duration = (minutes) =>
-        Math.floor(minutes / 60) + "h " + (minutes % 60) + "m";
+        tx(this, "wx.daylightDuration", {
+          hours: formatNumber(this.locale, Math.floor(minutes / 60)),
+          minutes: formatNumber(this.locale, minutes % 60),
+        });
       const status =
         window.phase === "before"
-          ? "Before sunrise"
+          ? tx(this, "wx.beforeSunrise")
           : window.phase === "after"
-            ? "After sunset"
-            : duration(window.remainingMinutes) + " remaining";
+            ? tx(this, "wx.afterSunset")
+            : tx(this, "wx.remaining", {
+                duration: duration(window.remainingMinutes),
+              });
       const percent = window.progress.toFixed(2);
       return (
-        '<div class="wx-daylight"><div class="wx-daylight-label"><strong>Daylight · ' +
-        html(duration(window.totalMinutes)) +
+        '<div class="wx-daylight"><div class="wx-daylight-label"><strong>' +
+        html(
+          tx(this, "wx.daylight", { duration: duration(window.totalMinutes) }),
+        ) +
         "</strong><span>" +
         html(status) +
-        '</span></div><svg class="wx-daylight-bar" viewBox="0 0 100 4" preserveAspectRatio="none" role="progressbar" aria-label="Daylight elapsed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+        '</span></div><svg class="wx-daylight-bar" viewBox="0 0 100 4" preserveAspectRatio="none" role="progressbar" aria-label="' +
+        html(tx(this, "wx.daylightElapsed")) +
+        '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
         percent +
         '"><rect class="wx-daylight-track" width="100" height="4" rx="1"/><rect class="wx-daylight-fill" width="' +
         percent +
-        '" height="4" rx="1"/></svg><div class="wx-daylight-label"><span title="Sunrise">' +
+        '" height="4" rx="1"/></svg><div class="wx-daylight-label"><span title="' +
+        html(tx(this, "wx.sunrise")) +
+        '">' +
         mdi("weather-sunset-up") +
         " " +
         html(period(this, new Date(window.rise))) +
-        '</span><span title="Sunset">' +
+        '</span><span title="' +
+        html(tx(this, "wx.sunset")) +
+        '">' +
         mdi("weather-sunset-down") +
         " " +
         html(period(this, new Date(window.set))) +
@@ -898,7 +1032,12 @@ export function registerStationCards(
         id = station(this, c.miniEntity),
         hours = c.miniHours;
       const g = c.miniEntity === "wind_speed" && station(this, "wind_gust");
-      const key = id ? [id, g || "", hours].join("|") : "";
+      const key = id
+        ? weatherObservationKey(
+            hours,
+            observationUnits(g ? [id, g] : [id], (id) => this.entity(id)),
+          )
+        : "";
       if (!this.isConnected || !id || !this.hass?.callApi) {
         this.miniKey = "";
         this.mini = null;
@@ -930,19 +1069,25 @@ export function registerStationCards(
     chartData() {
       const key = this.profile.miniEntity;
       return {
-        record: this.mini,
+        record: matchingObservationUnits(
+          this.mini,
+          observationUnits([station(this, key)], (id) => this.entity(id)),
+        )
+          ? this.mini
+          : undefined,
         keys: [
           [
             station(this, key),
-            key === "wind_speed" ? "Wind speed" : "Illuminance",
+            tx(this, key === "wind_speed" ? "wx.windSpeed" : "wx.illuminance"),
             value(this, key)?.attributes?.unit_of_measurement ?? "",
+            key,
           ],
         ],
       };
     }
     miniPlot(label) {
       const c = this.profile,
-        r = this.mini,
+        r = this.chartData().record,
         points = r?.all?.[station(this, c.miniEntity)] ?? [];
       const values = points.map((v) => v[1]).filter((v) => v !== null);
       if (!r || values.length < 2) return "";
@@ -964,8 +1109,14 @@ export function registerStationCards(
         "</svg>" +
         tooltip +
         "<div><span>" +
-        c.miniHours +
-        "h ago</span><span>Now</span></div></div>"
+        html(
+          tx(this, "wx.hoursAgo", {
+            hours: formatNumber(this.locale, c.miniHours),
+          }),
+        ) +
+        "</span><span>" +
+        html(tx(this, "wx.now")) +
+        "</span></div></div>"
       );
     }
   }
@@ -1005,7 +1156,13 @@ export function registerStationCards(
             "NNW",
           ][Math.round(b / 22.5) % 16];
     const e = value(this, "wind_gust"),
-      rows = this.gust?.rawById?.[e?.entity_id],
+      rows =
+        matchingObservationUnits(
+          this.gust,
+          observationUnits([e?.entity_id], (id) => this.entity(id)),
+        ) && !this.gust?.unverified?.includes(e?.entity_id)
+          ? this.gust?.rawById?.[e?.entity_id]
+          : undefined,
       f = new Intl.DateTimeFormat("sv-SE", {
         timeZone: this.timezone,
         dateStyle: "short",
@@ -1020,7 +1177,7 @@ export function registerStationCards(
       peak < 0
         ? "—"
         : isCalmWind(peak, e?.attributes?.unit_of_measurement)
-          ? "Calm"
+          ? tx(this, "wx.calm")
           : new Intl.NumberFormat(this.locale, {
               maximumFractionDigits: 1,
             }).format(peak) +
@@ -1028,27 +1185,32 @@ export function registerStationCards(
             (e?.attributes?.unit_of_measurement ?? "");
     return shell(
       this,
-      "Wind",
+      tx(this, "wx.wind"),
       "",
       '<div class="wx-wind"><div class="wx-wind-indicator">' +
-        compass(b) +
+        compass(b, this.locale) +
         '<p class="wx-wind-dir"' +
         (calm ? ' aria-hidden="true">' : ">") +
         (calm
           ? ""
           : b === null
-            ? "Direction unavailable"
-            : html("From " + dir + " · " + (Math.round(b) % 360) + "°")) +
+            ? html(tx(this, "wx.directionUnavailable"))
+            : html(
+                tx(this, "wx.directionFrom", {
+                  direction: compassDirection(this.locale, dir),
+                  degrees: formatNumber(this.locale, Math.round(b) % 360),
+                }),
+              )) +
         "</p></div><div>" +
         '<strong class="wx-mid">' +
         html(windMeasure(this, "wind_speed")) +
         "</strong>" +
         '<div class="wx-metrics">' +
-        decorate("Lull", windMeasure(this, "wind_lull")) +
-        decorate("Gust", windMeasure(this, "wind_gust")) +
-        decorate("Max Gust", peakText) +
+        decorate(tx(this, "wx.lull"), windMeasure(this, "wind_lull")) +
+        decorate(tx(this, "wx.gust"), windMeasure(this, "wind_gust")) +
+        decorate(tx(this, "wx.maxGust"), peakText) +
         "</div>" +
-        this.miniPlot("Wind speed over 6 hours") +
+        this.miniPlot(tx(this, "wx.windChart")) +
         "</div></div>",
     );
   }
@@ -1071,6 +1233,21 @@ export function registerStationCards(
       const a = number(this, "precipitation_today"),
         b = number(this, "precipitation_yesterday"),
         max = Math.max(0.01, a ?? 0, b ?? 0);
+      const rainUnits = [
+        ...(a === null
+          ? []
+          : [
+              value(this, "precipitation_today")?.attributes
+                ?.unit_of_measurement,
+            ]),
+        ...(b === null
+          ? []
+          : [
+              value(this, "precipitation_yesterday")?.attributes
+                ?.unit_of_measurement,
+            ]),
+      ];
+      const comparable = comparableWeatherUnit(rainUnits);
       const bindings = stationBindings(this.hass, this.cfg);
       const unavailable =
         ["unavailable", "ambiguous", "invalid-override"].includes(
@@ -1094,6 +1271,7 @@ export function registerStationCards(
               day: "numeric",
               hour: "numeric",
               minute: "2-digit",
+              ...hourFormat(this.hass),
             },
             this.locale,
           )
@@ -1101,10 +1279,10 @@ export function registerStationCards(
       const distance = measure(this, "distance_last_lightning_strike");
       const first =
         (active === "on"
-          ? "Raining"
+          ? tx(this, "wx.raining")
           : active === "off"
-            ? "No rain detected"
-            : "Rain status unavailable") +
+            ? tx(this, "wx.noRain")
+            : tx(this, "wx.rainUnavailable")) +
         (rate === null
           ? ""
           : " · " +
@@ -1114,45 +1292,62 @@ export function registerStationCards(
               rate > 0 && rate < 0.01 ? 3 : 2,
             ));
       const history = label
-        ? "Last detected " + label + (distance === "—" ? "" : " · " + distance)
-        : "No last-strike reading available";
+        ? tx(this, "wx.lastDetected", { date: label }) +
+          (distance === "—" ? "" : " · " + distance)
+        : tx(this, "wx.noStrikeTime");
       return shell(
         this,
-        "Rain & lightning",
+        tx(this, "wx.rainLightning"),
         "",
         '<div class="wx-rain-pair"><div><strong>' +
           html(measure(this, "precipitation_today", 2)) +
-          "</strong><small>Today</small></div><div><strong>" +
+          "</strong><small>" +
+          html(tx(this, "wx.today")) +
+          "</small></div><div><strong>" +
           html(measure(this, "precipitation_yesterday", 2)) +
-          '</strong><small>Yesterday</small></div><p class="wx-chip">' +
+          "</strong><small>" +
+          html(tx(this, "wx.yesterday")) +
+          '</small></div><p class="wx-chip">' +
           html(first) +
           "</p></div>" +
-          '<div class="wx-rain-comparison">' +
-          [
-            ["Today", a, "precipitation_today"],
-            ["Yesterday", b, "precipitation_yesterday"],
-          ]
-            .map(
-              ([k, v, key]) =>
-                "<div><span>" +
-                k +
-                "</span>" +
-                rainBar(v, max) +
-                "<strong>" +
-                html(measure(this, key, 2)) +
-                "</strong></div>",
-            )
-            .join("") +
-          "</div>" +
+          (comparable
+            ? '<div class="wx-rain-comparison">' +
+              [
+                [tx(this, "wx.today"), a, "precipitation_today"],
+                [tx(this, "wx.yesterday"), b, "precipitation_yesterday"],
+              ]
+                .map(
+                  ([k, v, key]) =>
+                    "<div><span>" +
+                    html(k) +
+                    "</span>" +
+                    rainBar(v, max) +
+                    "<strong>" +
+                    html(measure(this, key, 2)) +
+                    "</strong></div>",
+                )
+                .join("") +
+              "</div>"
+            : rainUnits.length > 1
+              ? '<p class="wx-empty">' +
+                html(tx(this, "wx.rainComparisonUnavailable")) +
+                "</p>"
+              : "") +
           '<div class="wx-strikes">' +
           mdi("lightning-bolt-outline") +
           "<div><strong>" +
           html(
             strikes === null
-              ? "Strike count unavailable"
-              : strikes +
-                  " strikes in 3h" +
-                  (one === null ? "" : " · " + one + " in 1h"),
+              ? tx(this, "wx.strikeUnavailable")
+              : tx(this, "wx.strikes3h", {
+                  count: formatNumber(this.locale, strikes),
+                }) +
+                  (one === null
+                    ? ""
+                    : " · " +
+                      tx(this, "wx.strikes1h", {
+                        count: formatNumber(this.locale, one),
+                      })),
           ) +
           "</strong><small>" +
           html(history) +
@@ -1163,25 +1358,29 @@ export function registerStationCards(
   function renderSkyStation() {
     return shell(
       this,
-      "Sky & sunlight",
+      tx(this, "wx.skySunlight"),
       "",
       '<div class="wx-sky-grid">' +
         decorate(
-          "UV index",
+          tx(this, "wx.uvIndex"),
           measure(this, "uv_index", 1).replace(" UV index", ""),
           "white-balance-sunny",
         ) +
-        decorate("Solar", measure(this, "solar_radiation", 0), "solar-panel") +
         decorate(
-          "Light",
+          tx(this, "wx.solar"),
+          measure(this, "solar_radiation", 0),
+          "solar-panel",
+        ) +
+        decorate(
+          tx(this, "wx.light"),
           measure(this, "illuminance", 0),
           "lightbulb-outline",
         ) +
         '</div><div class="wx-more-sky">' +
-        decorate("Cloud base", measure(this, "cloud_base", 0)) +
-        decorate("Visibility", measure(this, "visibility", 1)) +
+        decorate(tx(this, "wx.cloudBase"), measure(this, "cloud_base", 0)) +
+        decorate(tx(this, "wx.visibility"), measure(this, "visibility", 1)) +
         "</div>" +
-        this.miniPlot("Illuminance over 24 hours") +
+        this.miniPlot(tx(this, "wx.illuminanceChart")) +
         (this.daylightDisplay() ||
           '<div class="wx-solar">' + solar(this) + "</div>"),
     );
@@ -1284,6 +1483,7 @@ export function registerStationCards(
         !unit ||
         this.pressureKey !== [id, unit].join("|") ||
         !record ||
+        !matchingObservationUnits(record, { [id]: unit }) ||
         record.error ||
         record.end <= record.start ||
         !(number(this, "sea_level_pressure") > 0)
@@ -1320,7 +1520,9 @@ export function registerStationCards(
       );
       if (!path.includes("L")) return "";
       return (
-        '<svg class="wx-pressure-sparkline" viewBox="0 0 40 16" role="img" aria-label="Sea-level pressure over 24 hours" preserveAspectRatio="none"><path d="' +
+        '<svg class="wx-pressure-sparkline" viewBox="0 0 40 16" role="img" aria-label="' +
+        html(tx(this, "wx.pressureSparkline")) +
+        '" preserveAspectRatio="none"><path d="' +
         path +
         '"/></svg>'
       );
@@ -1391,7 +1593,11 @@ export function registerStationCards(
           .join(" ");
       const outlook =
         !dialog && this.cfg.show_outlook !== false && extended
-          ? '<aside class="wx-outlook wx-extended" aria-label="What Changes Next"><div><span class="eyebrow">What Changes Next</span><strong>' +
+          ? '<aside class="wx-outlook wx-extended" aria-label="' +
+            html(tx(this, "wx.outlookTitle")) +
+            '"><div><span class="eyebrow">' +
+            html(tx(this, "wx.outlookTitle")) +
+            "</span><strong>" +
             html(extended) +
             "</strong></div></aside>"
           : "";
@@ -1400,19 +1606,29 @@ export function registerStationCards(
         w.wind.value === null
           ? "—"
           : calm
-            ? "Calm"
+            ? tx(this, "wx.calm")
             : [
                 this.format(w.wind.value) +
                   (w.wind.unit ? " " + w.wind.unit : ""),
-                w.direction,
+                compassDirection(this.locale, w.direction),
               ]
                 .filter(Boolean)
                 .join(" ");
       const high = n(w.daily?.temperature),
         low = n(w.daily?.templow);
       const extrema = [
-        high === null ? "" : "H " + this.format(high, 0) + "°",
-        low === null ? "" : "L " + this.format(low, 0) + "°",
+        high === null
+          ? ""
+          : tx(this, "wx.highShort") +
+            " " +
+            this.format(high, 0) +
+            this.forecastSuffix(w),
+        low === null
+          ? ""
+          : tx(this, "wx.lowShort") +
+            " " +
+            this.format(low, 0) +
+            this.forecastSuffix(w),
       ]
         .filter(Boolean)
         .join(" · ");
@@ -1421,7 +1637,11 @@ export function registerStationCards(
       const windInMetrics = !extrema && hasAttributes;
       const windMarkup =
         '<p class="wx-condition-wind" aria-label="' +
-        html(calm ? "Wind: calm" : "Wind " + wind) +
+        html(
+          calm
+            ? tx(this, "wx.windCalm")
+            : tx(this, "wx.windValue", { amount: wind }),
+        ) +
         '">' +
         (windInMetrics
           ? mdi("weather-windy", "wx-wind-icon") +
@@ -1434,20 +1654,22 @@ export function registerStationCards(
         ? ""
         : '<div class="wx-condition-summary">' +
           (extrema
-            ? '<p class="wx-condition-range" aria-label="Forecast high and low">' +
+            ? '<p class="wx-condition-range" aria-label="' +
+              html(tx(this, "wx.forecastRange")) +
+              '">' +
               html(extrema) +
               "</p>"
             : "") +
           windMarkup +
           "</div>";
-      const title = this.cfg.title ?? "Current Weather";
+      const title = this.cfg.title ?? tx(this, "wx.currentWeather");
       const header = this.cardHeader({
         title: this.cfg.show_heading === false && !dialog ? null : title,
         kind: "eyebrow",
         action: dialog || this.cfg.show_details === false ? null : "weather",
         actionLabel: this.detailsPath
-          ? "Open Weather dashboard"
-          : "Weather details",
+          ? tx(this, "wx.openDashboard")
+          : tx(this, "wx.details"),
         popup: !this.detailsPath,
       });
       return renderCardShell(
@@ -1474,24 +1696,36 @@ export function registerStationCards(
             : "<small>" + html(tempUnit) + "</small>") +
           "</p>" +
           '<p class="wx-condition-name">' +
-          html(titles[state] ?? "Conditions unavailable") +
+          html(
+            tx(
+              this,
+              (Object.hasOwn(titles, state)
+                ? titles[state]
+                : "wx.conditionsUnavailable") as TranslationKey,
+            ),
+          ) +
           "</p>" +
           (offline
             ? '<p class="micro">' +
               (this.state(this.binaryId("data_available")) === "off"
-                ? "Station offline"
-                : "Station status unavailable") +
+                ? html(tx(this, "wx.stationOffline"))
+                : html(tx(this, "wx.stationUnavailable"))) +
               "</p>"
             : !showApparent
               ? ""
               : '<p class="micro">' +
                 html(
-                  "Feels like " +
-                    this.format(w.apparent.value) +
-                    w.apparent.unit,
+                  tx(this, "wx.feelsLike", {
+                    temperature:
+                      this.format(w.apparent.value) + w.apparent.unit,
+                  }),
                 ) +
                 "</p>") +
-          (freezing ? '<p class="micro">Freezing at station</p>' : "") +
+          (freezing
+            ? '<p class="micro">' +
+              html(tx(this, "wx.freezingAtStation")) +
+              "</p>"
+            : "") +
           "</div>" +
           (ambient
             ? '<div class="wx-hero-visual"' +
@@ -1504,7 +1738,9 @@ export function registerStationCards(
             : "") +
           '<div class="wx-condition-readings">' +
           (rainContext
-            ? '<p class="micro wx-rain-context" role="group" aria-label="Local rain">' +
+            ? '<p class="micro wx-rain-context" role="group" aria-label="' +
+              html(tx(this, "wx.localRain")) +
+              '">' +
               rainContext +
               "</p>"
             : "") +
@@ -1515,17 +1751,17 @@ export function registerStationCards(
               '">' +
               (windInMetrics ? windMarkup : "") +
               decorate(
-                "Humidity",
+                tx(this, "wx.humidity"),
                 offline ? "—" : measure(this, "humidity", 0),
                 showMetricIcons ? "water-percent" : "",
               ) +
               decorate(
-                "Dew point",
+                tx(this, "wx.dewPoint"),
                 offline ? "—" : measure(this, "dew_point", 0),
                 showMetricIcons ? "water-outline" : "",
               ) +
               decorate(
-                "Sea-level pressure",
+                tx(this, "wx.seaPressure"),
                 offline
                   ? "—"
                   : p +
@@ -1584,7 +1820,9 @@ export function registerStationCards(
       const now = Date.now(),
         daily = this.cfg?.period !== "hourly",
         key = daily ? "daily" : "hourly";
-      const title = daily ? "7-day outlook" : "Next 24 hours";
+      const title = daily
+        ? tx(this, "wx.dailyForecast")
+        : tx(this, "wx.next24");
       const today = this.dayKey(new Date(now)),
         seen = new Set();
       const raw = (this.forecasts?.[key] ?? [])
@@ -1660,11 +1898,17 @@ export function registerStationCards(
               : localDate(
                   date,
                   this.timezone,
-                  { hour: "numeric" },
+                  { hour: "numeric", ...hourFormat(this.hass) },
                   this.locale,
                 );
-          const high = formatTemp(f.temperature, "°"),
-            low = formatTemp(f.templow, "°"),
+          const high = formatTemp(
+              f.temperature,
+              unit === "°C" || unit === "°F" ? "°" : unit,
+            ),
+            low = formatTemp(
+              f.templow,
+              unit === "°C" || unit === "°F" ? "°" : unit,
+            ),
             precip = point.pop;
           const shortDate = daily
             ? localDate(
@@ -1689,8 +1933,8 @@ export function registerStationCards(
             '<div class="wx-forecast-chance" aria-label="' +
             html(
               pop
-                ? pop + " chance of precipitation"
-                : "Chance of precipitation unavailable",
+                ? tx(this, "wx.precipChance", { value: pop })
+                : tx(this, "wx.precipUnavailable"),
             ) +
             '">' +
             (daily
@@ -1705,25 +1949,31 @@ export function registerStationCards(
             "<small>" +
             html(pop || "—") +
             "</small></div>";
-          const condition = titles[f.condition];
+          const condition = Object.hasOwn(titles, f.condition)
+            ? tx(this, titles[f.condition] as TranslationKey)
+            : undefined;
           return (
             '<li title="' +
             html(
-              (condition ?? "Condition unavailable") +
-                (pop ? " · " + pop + " chance of precipitation" : ""),
+              (condition ?? tx(this, "wx.conditionUnavailable")) +
+                (pop
+                  ? " · " + tx(this, "wx.precipChance", { value: pop })
+                  : ""),
             ) +
             '">' +
             header +
             (condition
               ? weatherIcon(f.condition)
-              : '<span aria-label="Condition unavailable">—</span>') +
+              : '<span aria-label="' +
+                html(tx(this, "wx.conditionUnavailable")) +
+                '">—</span>') +
             '<div class="wx-forecast-plot wx-forecast-values" role="group" aria-label="' +
             html(
               daily
-                ? "Low " +
-                    formatTemp(f.templow, unit) +
-                    ", high " +
-                    formatTemp(f.temperature, unit)
+                ? tx(this, "wx.forecastLowHigh", {
+                    low: formatTemp(f.templow, unit),
+                    high: formatTemp(f.temperature, unit),
+                  })
                 : formatTemp(f.temperature, unit),
             ) +
             '">' +
@@ -1750,15 +2000,19 @@ export function registerStationCards(
           ? '<ul class="wx-forecast ' +
               (daily ? "wx-fcast-daily" : "wx-fcast-hourly") +
               '" tabindex="0" aria-label="' +
-              html(
-                title +
-                  ", temperature and precipitation chance; scroll to see more",
-              ) +
+              html(tx(this, "wx.forecastScroll", { title })) +
               '">' +
               cards +
               "</ul>"
           : '<p class="wx-empty">' +
-              (this.request ? "Loading forecast…" : "Forecast unavailable.") +
+              html(
+                tx(
+                  this,
+                  this.request
+                    ? "wx.forecastLoading"
+                    : "wx.forecastUnavailable",
+                ),
+              ) +
               "</p>",
       );
     }
@@ -1771,7 +2025,17 @@ export function registerStationCards(
       return stationEditorOptions(historyRoles, ["data_available"]);
     }
     chartData() {
-      return { record: this.record, keys: this.descriptors() };
+      const keys = this.descriptors();
+      const units = observationUnits(
+        keys.map((key) => key[0]),
+        (id) => this.entity(id),
+      );
+      return {
+        record: matchingObservationUnits(this.record, units)
+          ? this.record
+          : undefined,
+        keys,
+      };
     }
     constructor() {
       super();
@@ -1808,7 +2072,7 @@ export function registerStationCards(
       return series[this.tab][1]
         .map(([key, label]) => [
           station(this, key),
-          label,
+          tx(this, label as TranslationKey),
           value(this, key)?.attributes?.unit_of_measurement ?? "",
           key,
         ])
@@ -1835,7 +2099,13 @@ export function registerStationCards(
         this.record = null;
         return;
       }
-      const key = this.tab + "|" + this.hours + "|" + ids.join(",");
+      const key =
+        this.tab +
+        "|" +
+        weatherObservationKey(
+          this.hours,
+          observationUnits(ids, (id) => this.entity(id)),
+        );
       if (
         this.activeKey === key &&
         (this.pending || Date.now() < (this.nextCheck ?? 0))
@@ -1865,11 +2135,14 @@ export function registerStationCards(
         current > 0 &&
         typeof unit === "string" &&
         unit.length > 0;
+      const record = this.chartData().record;
       const change =
-        available && id && this.record && !this.record.error
-          ? pressureHistoryChange(
-              this.record.rawById?.[id] ?? this.record.all?.[id],
-            )
+        available &&
+        id &&
+        record &&
+        !record.error &&
+        !record.unverified.includes(id)
+          ? pressureHistoryChange(record.rawById?.[id] ?? record.all?.[id])
           : null;
       const delta = change
         ? new Intl.NumberFormat(this.locale, {
@@ -1880,23 +2153,43 @@ export function registerStationCards(
           " " +
           unit
         : "";
-      const range = this.hours === 168 ? "7-day" : this.hours + "-hour";
       return (
-        '<div class="wx-pressure-summary"><div><span>Sea-level pressure</span><strong>' +
+        '<div class="wx-pressure-summary"><div><span>' +
+        html(tx(this, "wx.seaPressure")) +
+        "</span><strong>" +
         html(available ? measure(this, "sea_level_pressure", 2) : "—") +
         "</strong></div><div><strong>" +
-        html(change ? change.direction : "Trend unavailable") +
+        html(
+          tx(
+            this,
+            change
+              ? (
+                  {
+                    Rising: "wx.rising",
+                    Falling: "wx.falling",
+                    Steady: "wx.steady",
+                  } as const
+                )[change.direction]
+              : "wx.trendUnavailable",
+          ),
+        ) +
         "</strong><span>" +
         html(
           change
-            ? delta + " · " + range + " recorded change"
-            : "Needs recorded readings",
+            ? tx(
+                this,
+                this.hours === 168
+                  ? "wx.recordedChangeDays"
+                  : "wx.recordedChangeHours",
+                { delta, hours: formatNumber(this.locale, this.hours) },
+              )
+            : tx(this, "wx.needsRecorded"),
         ) +
         "</span></div></div>"
       );
     }
     render() {
-      const keys = this.descriptors(),
+      const { record, keys } = this.chartData(),
         now = this.hours;
       const format = (v, d) =>
         d >= 0
@@ -1908,18 +2201,34 @@ export function registerStationCards(
               this.timezone,
               now >= 168
                 ? { weekday: "short", day: "numeric" }
-                : { hour: "numeric", minute: "2-digit" },
+                : {
+                    hour: "numeric",
+                    minute: "2-digit",
+                    ...hourFormat(this.hass),
+                  },
               this.locale,
             );
       const controls =
-        '<div class="wx-history-controls"><div aria-label="Readings">' +
+        '<div class="wx-history-controls"><div aria-label="' +
+        html(tx(this, "wx.readings")) +
+        '">' +
         Object.entries(series)
-          .map(([k, [name]]) => this.choice(k, name, k === this.tab))
+          .map(([k, [name]]) =>
+            this.choice(k, tx(this, name as TranslationKey), k === this.tab),
+          )
           .join("") +
-        '</div><div aria-label="History range">' +
+        '</div><div aria-label="' +
+        html(tx(this, "wx.historyRange")) +
+        '">' +
         horizons
           .map((h) =>
-            this.choice("range-" + h, h === 168 ? "7d" : h + "h", now === h),
+            this.choice(
+              "range-" + h,
+              tx(this, h === 168 ? "wx.rangeDays" : "wx.rangeHours", {
+                hours: formatNumber(this.locale, h),
+              }),
+              now === h,
+            ),
           )
           .join("") +
         "</div></div>";
@@ -1946,20 +2255,26 @@ export function registerStationCards(
           : "";
       return shell(
         this,
-        "Station history",
+        tx(this, "wx.stationHistory"),
         "",
         controls +
           (this.tab === "pressure" ? this.pressureSummary() : "") +
           (keys.length
             ? graph(
-                this.record,
+                record,
                 keys,
                 format,
-                series[this.tab][0] + " · last " + now + " hours",
+                tx(this, "wx.historyLastHours", {
+                  reading: tx(this, series[this.tab][0] as TranslationKey),
+                  hours: formatNumber(this.locale, now),
+                }),
+                this,
               ) +
               legend +
               this.chartReadout()
-            : '<p class="wx-empty">Choose a station source to see recorded readings.</p>'),
+            : '<p class="wx-empty">' +
+              html(tx(this, "wx.chooseStation")) +
+              "</p>"),
       );
     }
   }

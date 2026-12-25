@@ -1,3 +1,9 @@
+import {
+  hourFormat,
+  resolveLocale,
+  translate,
+} from "../localization/locale.mjs";
+import type { TranslationKey } from "../localization/catalogs.mjs";
 import type { HomeAssistant } from "../types.js";
 
 export type HeadingClockConfig = {
@@ -14,40 +20,45 @@ const stylesheet = new URL(
   import.meta.url,
 );
 
-function createFormatters(timeZone?: string) {
+function createFormatters(
+  locale: string,
+  timeZone?: string,
+  clockPreference: Intl.DateTimeFormatOptions = {},
+) {
   return {
-    date: new Intl.DateTimeFormat("en-US", {
+    date: new Intl.DateTimeFormat(locale, {
       timeZone,
       weekday: "long",
       month: "long",
       day: "numeric",
     }),
-    solar: new Intl.DateTimeFormat("en-US", {
+    solar: new Intl.DateTimeFormat(locale, {
       timeZone,
       hour: "numeric",
       minute: "2-digit",
-      hour12: true,
+      ...clockPreference,
     }),
-    weekday: new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short" }),
-    time: new Intl.DateTimeFormat("en-US", {
+    weekday: new Intl.DateTimeFormat(locale, { timeZone, weekday: "short" }),
+    time: new Intl.DateTimeFormat(locale, {
       timeZone,
       hour: "numeric",
       minute: "2-digit",
       second: "2-digit",
-      hour12: true,
+      ...clockPreference,
     }),
   };
 }
 
-const formatters = new Map<
-  string | undefined,
-  ReturnType<typeof createFormatters>
->();
-function formats(zone?: string) {
-  let result = formatters.get(zone);
+const formatters = new Map<string, ReturnType<typeof createFormatters>>();
+function formats(hass?: HomeAssistant) {
+  const locale = resolveLocale(hass);
+  const zone = hass?.config?.time_zone;
+  const preference = hourFormat(hass);
+  const key = JSON.stringify([locale, zone, preference]);
+  let result = formatters.get(key);
   if (!result) {
-    result = createFormatters(zone);
-    formatters.set(zone, result);
+    result = createFormatters(locale, zone, preference);
+    formatters.set(key, result);
   }
   return result;
 }
@@ -72,7 +83,7 @@ export class HeadingClockContent {
     row: HTMLElement;
     time: HTMLTimeElement;
     key: "next_rising" | "next_setting";
-    label: string;
+    label: TranslationKey;
   }[];
   #config: HeadingClockConfig = {};
   #title = "";
@@ -119,13 +130,13 @@ export class HeadingClockContent {
         row: nodes.querySelector(".sunrise"),
         time: nodes.querySelector(".sunrise time"),
         key: "next_rising",
-        label: "Sunrise",
+        label: "heading.sunrise",
       },
       {
         row: nodes.querySelector(".sunset"),
         time: nodes.querySelector(".sunset time"),
         key: "next_setting",
-        label: "Sunset",
+        label: "heading.sunset",
       },
     ];
     this.#frame.hidden = true;
@@ -149,12 +160,17 @@ export class HeadingClockContent {
   }
 
   set hass(hass: HomeAssistant) {
-    const zone = this.#hass?.config?.time_zone;
+    const previous = formats(this.#hass);
     this.#hass = hass;
     this.#updateTitle();
     this.#updateQuote();
-    if (zone !== hass?.config?.time_zone) this.#renderClock();
+    if (previous !== formats(hass)) this.#renderClock();
     else this.#updateSun(new Date());
+  }
+
+  setTitle(title: string) {
+    this.#title = title;
+    this.#updateTitle();
   }
 
   connect() {
@@ -203,7 +219,11 @@ export class HeadingClockContent {
     const name = this.#hass?.user?.name;
     const first = typeof name === "string" ? name.trim().split(/\s+/u)[0] : "";
     const title =
-      first && this.#config.greeting ? "Hello, " + first + "!" : this.#title;
+      first && this.#config.greeting
+        ? translate(resolveLocale(this.#hass), "heading.greeting", {
+            name: first,
+          })
+        : this.#title;
     if (this.#heading.textContent !== title) this.#heading.textContent = title;
   }
 
@@ -227,12 +247,14 @@ export class HeadingClockContent {
       source && !["unavailable", "unknown"].includes(source.state)
         ? source.attributes
         : null;
-    const fmt = formats(this.#hass?.config?.time_zone);
+    const fmt = formats(this.#hass);
     let visible = false;
     for (const { row, time, key, label } of this.#solarRows) {
       const stamp = attrs?.[key];
       const event = new Date(typeof stamp === "string" ? stamp : NaN);
       row.hidden = !Number.isFinite(+event) || +event < +now;
+      const localized = translate(resolveLocale(this.#hass), label);
+      row.title = localized;
       if (row.hidden) continue;
       visible = true;
       const day =
@@ -242,14 +264,14 @@ export class HeadingClockContent {
       const value = day + fmt.solar.format(event);
       if (time.textContent !== value) time.textContent = value;
       time.dateTime = event.toISOString();
-      time.setAttribute("aria-label", label + ": " + value);
+      time.setAttribute("aria-label", localized + ": " + value);
     }
     this.#sun.hidden = !visible;
   }
 
   #renderClock() {
     const now = new Date();
-    const fmt = formats(this.#hass?.config?.time_zone);
+    const fmt = formats(this.#hass);
     const parts = Object.fromEntries(
       fmt.time.formatToParts(now).map(({ type, value }) => [type, value]),
     );
@@ -265,7 +287,7 @@ export class HeadingClockContent {
     }
     this.#seconds.textContent = ":" + parts.second;
     this.#updateSun(now);
-    if (this.#period.textContent !== parts.dayPeriod)
-      this.#period.textContent = parts.dayPeriod;
+    const period = parts.dayPeriod ?? "";
+    if (this.#period.textContent !== period) this.#period.textContent = period;
   }
 }
