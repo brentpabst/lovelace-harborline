@@ -312,6 +312,84 @@ test("local station metric icons are opt-in without duplicating or changing read
   }
 });
 
+test("inline pressure sparkline uses observed timestamps and omits unavailable or isolated samples", () => {
+  const pressure = "sensor.harborline_example_pressure";
+  const fixture = new FixtureCard("9");
+  const local = Object.assign(Object.create(Current.prototype), fixture, {
+    cfg: {
+      ...fixture.cfg,
+      entities: { ...fixture.cfg.entities, sea_level_pressure: pressure },
+    },
+    states: {
+      ...fixture.states,
+      [pressure]: {
+        state: "29.84",
+        attributes: { unit_of_measurement: "inHg" },
+      },
+    },
+    pressureKey: pressure + "|inHg",
+  });
+  const set = (points: [number, number | null][], error = false) =>
+    (local.pressureRecord = {
+      all: { [pressure]: points },
+      start: 100,
+      end: 300,
+      error,
+    });
+  set([
+    [100, 29.7],
+    [200, 29.84],
+    [300, 29.8],
+  ]);
+  assert.match(local.pressureSparkline(), /M1\.0,14\.0 L20\.0,2\.0 L39\.0,/);
+  set([
+    [100, 29.84],
+    [300, 29.84],
+  ]);
+  assert.match(local.pressureSparkline(), /M1\.0,8\.0 L39\.0,8\.0/);
+  set([
+    [100, 29.7],
+    [150, null],
+    [200, 29.8],
+    [300, 29.84],
+  ]);
+  assert.match(local.pressureSparkline(), /M1.*M20.*L39/);
+  for (const points of [
+    [],
+    [[100, 29.84]],
+    [
+      [100, 29.84],
+      [100, 29.8],
+    ],
+    [
+      [100, 29.84],
+      [200, null],
+      [300, 29.8],
+    ],
+    [
+      [100, 0],
+      [300, 29.84],
+    ],
+  ] as [number, number | null][][]) {
+    set(points);
+    assert.equal(local.pressureSparkline(), "");
+  }
+  set(
+    [
+      [100, 29.7],
+      [300, 29.84],
+    ],
+    true,
+  );
+  assert.equal(local.pressureSparkline(), "");
+  set([
+    [100, 29.7],
+    [300, 29.84],
+  ]);
+  local.pressureKey = pressure + "|hPa";
+  assert.equal(local.pressureSparkline(), "");
+});
+
 test("canonical local conditions show wind and default attributes but opt in to rain status", () => {
   const fixture = new FixtureCard("9", "mph");
   const card = Object.assign(Object.create(Current.prototype), fixture, {
@@ -324,6 +402,8 @@ test("canonical local conditions show wind and default attributes but opt in to 
     id === "raining" ? "off" : id === forecast ? "rainy" : state(id);
   const markup = card.render();
   assert.match(markup, /Wind.*9\.0 mph W/);
+  assert.match(markup, /class="wx-wind-icon"/);
+  assert.doesNotMatch(markup, /Wind · |<span>Wind<\/span>/);
   assert.match(markup, /Humidity/);
   assert.match(markup, /What Changes Next.*Clear tomorrow/);
   assert.doesNotMatch(markup, /No rain detected|Dry at station/);
@@ -452,7 +532,14 @@ test("Current Weather keeps rain observation and accumulation in one contextual 
       expected ? 1 : 0,
       JSON.stringify([condition, raining, rainRate, today, showStatus, online]),
     );
-    assert.equal(rows[0]?.[1] ?? "", expected);
+    assert.equal(
+      rows[0]?.[1]?.replace(/<svg\b[^>]*>.*?<\/svg>/g, "") ?? "",
+      expected,
+    );
+    assert.equal(
+      rows[0]?.[1]?.includes('class="wx-rain-icon"') ?? false,
+      expected.includes("today"),
+    );
     assert.doesNotMatch(
       markup,
       /Dry at station|class="wx-chip"|rain today|Rain rate/,

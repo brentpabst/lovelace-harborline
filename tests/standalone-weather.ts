@@ -72,6 +72,7 @@ try {
   });
   for (const artifact of weatherBrowserArtifacts) {
     const affected =
+      artifact.tag === "harborline-weather-rain" ||
       artifact === stationWeatherArtifact ||
       artifact.tag === "harborline-weather-details" ||
       artifact.tag === "harborline-air-quality" ||
@@ -109,6 +110,7 @@ try {
       const page = await browser.newPage({
         viewport: { width, height: 850 },
         colorScheme,
+        hasTouch: artifact.tag === "harborline-air-quality" && width <= 390,
       });
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
@@ -180,6 +182,8 @@ try {
           const humidity = "sensor.harborline_example_humidity";
           const dew = "sensor.harborline_example_dew_point";
           const pressure = "sensor.harborline_example_pressure";
+          const rainToday = "sensor.harborline_example_rain_today";
+          const pressureTrend = "sensor.harborline_example_pressure_trend";
           const wind =
             tag === "harborline-weather-details" ||
             tag === "harborline-weather-history";
@@ -207,6 +211,8 @@ try {
                       humidity,
                       dew_point: dew,
                       sea_level_pressure: pressure,
+                      precipitation_today: rainToday,
+                      pressure_trend: pressureTrend,
                     },
                   }
                 : {}),
@@ -247,6 +253,11 @@ try {
               state: "42.5",
               attributes: Object.freeze({ unit_of_measurement: "°F" }),
             }),
+            [pressureTrend]: Object.freeze({ state: "rising", attributes: {} }),
+            [rainToday]: Object.freeze({
+              state: "0.12",
+              attributes: Object.freeze({ unit_of_measurement: "in" }),
+            }),
             [pressure]: Object.freeze({
               state: "30.125",
               attributes: Object.freeze({ unit_of_measurement: "inHg" }),
@@ -258,7 +269,26 @@ try {
             config: { time_zone: "UTC", unit_system: { temperature: "°C" } },
             callApi: async <T>(method: string, path: string) => {
               if (
-                wind &&
+                tag === "harborline-weather" &&
+                themed &&
+                method === "POST" &&
+                path.includes("weather/get_forecasts")
+              ) {
+                return {
+                  [id]: {
+                    forecast: [
+                      {
+                        datetime: new Date().toISOString(),
+                        temperature: 25,
+                        templow: 15,
+                        condition: "sunny",
+                      },
+                    ],
+                  },
+                } as T;
+              }
+              if (
+                (wind || tag === "harborline-weather") &&
                 method === "GET" &&
                 path.startsWith("history/period/")
               ) {
@@ -266,7 +296,7 @@ try {
                   new URLSearchParams(path.split("?")[1])
                     .get("filter_entity_id")
                     ?.split(",") ?? [];
-                const today = Date.parse(new Date().toISOString().slice(0, 10));
+                const today = Date.now() - 23 * 3600000;
                 return ids.map((entity_id) =>
                   (entity_id === pressure ? [30.09, 30.12] : [1, 2]).map(
                     (reading, index) => ({
@@ -293,6 +323,35 @@ try {
         },
         { tag: artifact.tag, dark: colorScheme === "dark", themed, cardWidth },
       );
+      const checkDividerSpacing = async (selector: string) => {
+        const divider = page.locator(selector);
+        await divider.waitFor();
+        const gaps = await divider.evaluate((element) => {
+          const previous = element.previousElementSibling!;
+          const firstTop = Math.min(
+            ...Array.from(
+              element.children,
+              (child) => child.getBoundingClientRect().top,
+            ),
+          );
+          const rule = element.getBoundingClientRect();
+          return {
+            above: rule.top - previous.getBoundingClientRect().bottom,
+            below:
+              firstTop -
+              rule.top -
+              parseFloat(getComputedStyle(element).borderTopWidth),
+          };
+        });
+        assert(
+          gaps.above >= 6 &&
+            gaps.above <= 10 &&
+            gaps.below >= 6 &&
+            gaps.below <= 10 &&
+            Math.abs(gaps.above - gaps.below) <= 2,
+          selector + " balanced divider spacing: " + JSON.stringify(gaps),
+        );
+      };
       if (isCurrent) {
         const temp = page.locator(".wx-main-temp");
         await temp.waitFor({ state: "visible" });
@@ -308,9 +367,35 @@ try {
           '.wx-condition-wind[aria-label="Wind: calm"]',
         );
         await calm.waitFor();
+        assert.equal((await calm.innerText()).trim(), "Calm");
+        assert.equal(await calm.locator(".wx-wind-icon").count(), 1);
+        assert.equal(
+          await page.locator(".wx-rain-context .wx-rain-icon").count(),
+          1,
+        );
+        const spark = page.getByRole("img", {
+          name: "Sea-level pressure over 24 hours",
+        });
+        await spark.waitFor({ state: "visible" });
         assert.match(
-          (await calm.innerText()).replace(/\s+/g, " "),
-          /^Wind (?:· )?Calm$/,
+          (await spark.locator("path").getAttribute("d")) ?? "",
+          /M.*L/,
+        );
+        assert.equal(
+          await spark.evaluate((svg) => svg.closest("strong")?.textContent),
+          "30.13 inHg ↑",
+        );
+        assert(
+          await spark.evaluate((svg) => {
+            const row = svg.closest("strong")!;
+            const box = svg.getBoundingClientRect();
+            return (
+              box.width >= 16 &&
+              box.right <= row.getBoundingClientRect().right + 1 &&
+              row.scrollWidth <= row.clientWidth + 1
+            );
+          }),
+          "Sparkline fits inline at the allocated width",
         );
         const trigger = page.getByRole("button", {
           name: "Weather details",
@@ -352,7 +437,7 @@ try {
         );
         const icons = page.locator("#content .wx-condition-data .wx-line-icon");
         const expectedLabels = ["Humidity", "Dew point", "Sea-level pressure"];
-        const expectedValues = ["53%", "43°F", "30.13 inHg"];
+        const expectedValues = ["53%", "43°F", "30.13 inHg ↑"];
         assert.deepEqual(await labels.allTextContents(), expectedLabels);
         assert.deepEqual(await values.allTextContents(), expectedValues);
         assert.equal(await icons.count(), 0, "Default must omit metric icons");
@@ -390,6 +475,7 @@ try {
               humidity: "sensor.harborline_example_humidity",
               dew_point: "sensor.harborline_example_dew_point",
               sea_level_pressure: "sensor.harborline_example_pressure",
+              pressure_trend: "sensor.harborline_example_pressure_trend",
             },
           });
         });
@@ -549,11 +635,6 @@ try {
           ) as unknown as LovelaceCard;
           const sun = "sun.harborline_example_daylight";
           const illuminance = "sensor.harborline_example_illuminance";
-          card.setConfig({
-            presentation: "sky",
-            sun_entity: sun,
-            entities: { illuminance },
-          });
           const sunrise = "2026-12-24T12:21:00Z",
             sunset = "2026-12-24T22:08:00Z";
           card.hass = {
@@ -588,8 +669,28 @@ try {
                       },
                     ],
                   ]
-                : []) as T,
+                : path.includes(illuminance)
+                  ? [
+                      [
+                        {
+                          entity_id: illuminance,
+                          state: "50",
+                          last_updated: "2026-12-24T09:00:00Z",
+                        },
+                        {
+                          entity_id: illuminance,
+                          state: "500",
+                          last_updated: "2026-12-24T20:00:00Z",
+                        },
+                      ],
+                    ]
+                  : []) as T,
           };
+          card.setConfig({
+            presentation: "sky",
+            sun_entity: sun,
+            entities: { illuminance },
+          });
         });
         await page.getByText("Daylight · 9h 47m", { exact: true }).waitFor();
         await page.getByText("1h 23m remaining", { exact: true }).waitFor();
@@ -603,6 +704,11 @@ try {
             .locator(".wx-daylight")
             .evaluate((el) => el.scrollWidth <= el.clientWidth),
         );
+        await page
+          .getByRole("img", { name: "Illuminance over 24 hours" })
+          .waitFor();
+        await checkDividerSpacing(".wx-more-sky");
+        await checkDividerSpacing(".wx-daylight");
         // Native Recorder excludes Sun event attributes, even on a full
         // history request. Actual adjacent horizon transitions must still
         // yield today's daylight duration after sunset.
@@ -669,6 +775,10 @@ try {
         await page.getByText("After sunset", { exact: true }).waitFor();
         await page.getByText("Daylight · 9h 47m", { exact: true }).waitFor();
         assert.equal(await progress.getAttribute("aria-valuenow"), "100.00");
+        await checkDividerSpacing(".wx-more-sky");
+        await checkDividerSpacing(".wx-daylight");
+      } else if (artifact.tag === "harborline-weather-rain") {
+        await checkDividerSpacing(".wx-strikes");
       } else if (artifact.tag === "harborline-air-quality") {
         // Exercise the independent packaged AQI presentation without Recorder
         // or a real provider; missing/stale observations may not look Good.
@@ -683,6 +793,14 @@ try {
             type: "custom:harborline-air-quality",
             aqi_standard: "us",
             aqi_entity: key,
+            pm25_entity: "sensor.harborline_example_pm25",
+            pm10_entity: "sensor.harborline_example_pm10",
+            ozone_entity: "sensor.harborline_example_ozone",
+            reporting_station_entity:
+              "sensor.harborline_example_reporting_station",
+            pollutants_estimated: true,
+            observations_preliminary: true,
+            show_source: false,
           });
           card.hass = {
             ...hass,
@@ -691,14 +809,94 @@ try {
               [key]: {
                 entity_id: key,
                 state: "42",
-                attributes: { device_class: "aqi", time: stamp },
+                attributes: {
+                  device_class: "aqi",
+                  time: stamp,
+                  attribution: "Example regional provider",
+                },
                 last_changed: stamp,
                 last_updated: stamp,
               },
+              ...Object.fromEntries(
+                [
+                  ["pm25", "2.7", "pm25", "µg/m³"],
+                  ["pm10", "5", "pm10", "µg/m³"],
+                  ["ozone", "0.028", "ozone", "ppm"],
+                  ["reporting_station", "Example County", "", ""],
+                ].map(([key, value, device_class, unit_of_measurement]) => {
+                  const entity_id = "sensor.harborline_example_" + key;
+                  return [
+                    entity_id,
+                    {
+                      entity_id,
+                      state: value,
+                      attributes: { device_class, unit_of_measurement },
+                      last_changed: stamp,
+                      last_updated: stamp,
+                    },
+                  ];
+                }),
+              ),
             },
           };
         });
-        await page.getByRole("img", { name: "US AQI 42, Good" }).waitFor();
+        const gauge = page.getByRole("img", { name: "US AQI 42, Good" });
+        await gauge.waitFor();
+        assert.equal(await gauge.locator(".wx-aq-progress").count(), 1);
+        const gaugeBox = await gauge.boundingBox();
+        assert(
+          gaugeBox && gaugeBox.height >= 55 && gaugeBox.width >= 60,
+          "AQI gauge must retain readable scale instead of the shared 20px icon size",
+        );
+        assert.equal(
+          await gauge
+            .locator(".wx-aq-progress")
+            .getAttribute("stroke-dasharray"),
+          "6.30 100",
+        );
+        await page
+          .getByText("Estimated concentrations", { exact: true })
+          .waitFor();
+        for (const label of [
+          "Fine particles (PM2.5)",
+          "Inhalable particles (PM10)",
+          "Ozone (O₃)",
+        ])
+          await page.getByText(label, { exact: true }).waitFor();
+        for (const text of ["2.7 µg/m³", "5 µg/m³", "0.028 ppm"])
+          await page.getByText(text, { exact: true }).waitFor();
+        await page.getByText(/Preliminary · Observed/).waitFor();
+        assert.equal(
+          await page
+            .getByText("Example regional provider", { exact: true })
+            .count(),
+          0,
+        );
+        const details = page.getByRole("button", {
+          name: "Air quality details",
+        });
+        await details.press("Enter");
+        const drawer = page.getByRole("dialog");
+        await drawer.waitFor({ state: "visible" });
+        assert.equal(await drawer.locator(".wx-aq-level").count(), 6);
+        assert.equal(
+          await drawer
+            .locator(".wx-aq-level[aria-current=true]")
+            .getByText("Good", { exact: true })
+            .count(),
+          1,
+        );
+        await drawer
+          .getByText("Example regional provider", { exact: true })
+          .waitFor();
+        await drawer.getByText("Example County", { exact: true }).waitFor();
+        await page.keyboard.press("Escape");
+        await drawer.waitFor({ state: "hidden" });
+        if (width <= 390) await details.tap();
+        else await details.click();
+        await drawer.waitFor({ state: "visible" });
+        await page.keyboard.press("Escape");
+        await drawer.waitFor({ state: "hidden" });
         assert(
           await page
             .locator(".wx-aq")
@@ -729,6 +927,15 @@ try {
           .getByText("No recent verified US AQI observation", { exact: true })
           .waitFor();
         assert.equal(await page.locator(".wx-aq-scale").count(), 0);
+        await details.click();
+        await drawer.waitFor({ state: "visible" });
+        assert.equal(await drawer.locator(".wx-aq-level").count(), 6);
+        assert.equal(
+          await drawer.locator(".wx-aq-level[aria-current=true]").count(),
+          0,
+        );
+        await page.keyboard.press("Escape");
+        await drawer.waitFor({ state: "hidden" });
       } else if (artifact.tag === "harborline-weather-history") {
         await page
           .getByRole("button", { name: "Wind & gusts", exact: true })
