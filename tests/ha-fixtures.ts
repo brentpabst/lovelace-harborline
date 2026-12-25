@@ -17,6 +17,45 @@ const numeric = (state: number, unit: string): State => ({
 });
 export function fixtures(now = Date.now()): Record<string, State> {
   return {
+    [sensor + "outdoor_aqi"]: {
+      state: "42",
+      attributes: {
+        device_class: "aqi",
+        time: new Date(now - 3600000).toISOString(),
+        attribution: "Fixture regional observation",
+      },
+    },
+    [sensor + "outdoor_aqi_observed"]: {
+      state: new Date(now - 3600000).toISOString(),
+      attributes: {
+        device_class: "timestamp",
+        friendly_name: "Demo AQI observation time",
+      },
+    },
+    [sensor + "outdoor_pm25"]: {
+      state: "7.5",
+      attributes: {
+        device_class: "pm25",
+        unit_of_measurement: "µg/m³",
+        time: new Date(now - 3600000).toISOString(),
+      },
+    },
+    [sensor + "outdoor_pm10"]: {
+      state: "14",
+      attributes: {
+        device_class: "pm10",
+        unit_of_measurement: "µg/m³",
+        time: new Date(now - 3600000).toISOString(),
+      },
+    },
+    [sensor + "outdoor_ozone"]: {
+      state: "0.032",
+      attributes: {
+        device_class: "ozone",
+        unit_of_measurement: "ppm",
+        time: new Date(now - 3600000).toISOString(),
+      },
+    },
     [sensor + "security_pill"]: {
       state: "Secure & Disarmed",
       attributes: { tone: "success", icon: "mdi:shield-home" },

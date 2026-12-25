@@ -233,6 +233,16 @@ export function makeDemo(): Demo {
             ...station,
           }),
         ),
+        place(
+          card("harborline-air-quality", {
+            aqi_standard: "us",
+            aqi_entity: eid("sensor", "outdoor_aqi"),
+            pm25_entity: eid("sensor", "outdoor_pm25"),
+            pm10_entity: eid("sensor", "outdoor_pm10"),
+            ozone_entity: eid("sensor", "outdoor_ozone"),
+          }),
+        ),
+        place(card("harborline-moon", {})),
         place(card("harborline-weather-history", station)),
         place(
           card("harborline-card", {

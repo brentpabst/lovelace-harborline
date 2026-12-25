@@ -40,6 +40,8 @@ export const stationWeatherArtifact = {
     "card-entries/station-weather.mjs",
     "card-entries/station-register.mjs",
     "features/station-weather.mjs",
+    "features/daylight.mjs",
+    "features/weather-forecast-plot.mjs",
     "assets/dashboard/styles/cards/weather-station-tooltip-colors.css",
     "recorder-history.mjs",
   ],
@@ -53,7 +55,20 @@ const stationCatalog = [
   ["station-history", "harborline-weather-history"],
   ["weather-trend", "harborline-weather-details"],
 ] as const;
+export const airQualityArtifact = {
+  entry: "card-entries/air-quality.mjs",
+  file: "harborline-air-quality.zip",
+  tag: "harborline-air-quality",
+  files: [
+    ...weatherCommonFiles,
+    "card-entries/air-quality.mjs",
+    "features/air-quality-card.mjs",
+    "features/outdoor-air-quality.mjs",
+    "assets/dashboard/styles/cards/air-quality.css",
+  ],
+} as const;
 export const weatherBrowserArtifacts = [
+  airQualityArtifact,
   ...weatherArtifacts,
   ...stationCatalog.map(([name, tag]) => {
     const entry = `card-entries/${name}.mjs`;
@@ -113,6 +128,17 @@ const sharedDeviceAssets = [
   "assets/dashboard/styles/cards/card-surface-v3.css",
   "assets/dashboard/styles/theme/sections-gutters.css",
 ] as const;
+
+export const moonArtifact = {
+  entry: "features/moon.mjs",
+  file: "harborline-moon.zip",
+  tag: "harborline-moon",
+  files: [
+    ...sharedDeviceAssets,
+    "features/moon.mjs",
+    "features/moon-reading.mjs",
+  ],
+} as const;
 
 export const climateArtifact = {
   entry: "features/climate.mjs",
@@ -232,6 +258,7 @@ export const standaloneArtifacts = [
   cameraArtifact,
   activityArtifact,
   climateArtifact,
+  moonArtifact,
   ...securityDeviceArtifacts,
   ...hockeyArtifacts,
   applianceArtifact,

@@ -386,7 +386,7 @@ export const wikiCards: DocCard[] = [
     "Wind/compass or sky and solar trend, selected by presentation.",
     [
       ...stations,
-      "Use presentation: wind for speed and direction, with Lull, Gust and Max Gust (today’s maximum) displayed in that order, or presentation: sky for UV, solar and daylight data. The history mini-chart retains numeric readings even when the current wind display says Calm; it depends on Recorder availability.",
+      "Use presentation: wind for speed and the direction the wind comes from; the compass needle points toward that source with a matching cardinal and degree label. Calm hides the bearing. Lull, Gust and Max Gust (today’s maximum) are displayed in that order. Use presentation: sky for UV, solar and daylight data. Daylight duration and progress use only verified local-day sunrise/sunset times; after a solar event its scheduled instant is recovered from Home Assistant Recorder history, if available. When no reliable same-day pair exists the card retains its available solar event times without a fabricated progress bar. The history mini-chart retains numeric readings even when the current wind display says Calm; it depends on Recorder availability.",
     ],
     [
       shape("Wind", { presentation: "wind", ...station }),
@@ -398,12 +398,30 @@ export const wikiCards: DocCard[] = [
     ],
   ),
   card(
+    "air-quality",
+    "Harborline Air Quality",
+    "Weather",
+    "Outdoor US AQI and optional pollutant concentration readings.",
+    [
+      "Choose US EPA outdoor AQI explicitly and select a compatible AQI sensor. AirNow is one example; local or other regional sources may work if they provide the same standard. Do not use indoor relative indexes. The AQI timestamp is read from the sensor’s time attribute or an explicit timestamp sensor; absent, future or more than three-hour-old observations are unavailable. Optional pollutant sensors show only fresh observations in supported native concentration units.",
+    ],
+    [
+      shape("Outdoor air quality", {
+        aqi_standard: "us",
+        aqi_entity: id("sensor", "outdoor_aqi"),
+        pm25_entity: id("sensor", "outdoor_pm25"),
+        pm10_entity: id("sensor", "outdoor_pm10"),
+        ozone_entity: id("sensor", "outdoor_ozone"),
+      }),
+    ],
+  ),
+  card(
     "weather-forecast",
     "Harborline Weather Forecast",
     "Weather",
     "Dedicated hourly or daily forecast from an HA weather provider.",
     [
-      "Select a weather source with forecast support. period defaults to daily; choose hourly for short-range conditions. forecast_entity may override the forecast source; no forecast is synthesized if the provider is unavailable.",
+      "Select a weather source with forecast support. period defaults to daily; choose hourly for short-range conditions. forecast_entity may override the forecast source; no forecast is synthesized if the provider is unavailable. The compact hourly strip shows temperature trends and precipitation chance bars; daily shows separate high and low trend lines on a shared scale. Scroll the strip horizontally at narrow widths with touch or keyboard. Missing readings appear as a dash and are not connected across gaps.",
     ],
     [
       shape("Hourly", { entity: weather, period: "hourly" }),
@@ -422,15 +440,26 @@ export const wikiCards: DocCard[] = [
     [shape("Rain and lightning", station)],
   ),
   card(
+    "moon",
+    "Harborline Moon",
+    "Weather",
+    "Compact lunar phase and approximate illumination, calculated locally.",
+    [
+      "No entity or network service is required. Phase and illumination are approximate geocentric values, calculated from the current date using the SunCalc 1.9.0 equations (BSD-2-Clause). The icon uses conventional hemisphere orientation using HA latitude, defaulting north when unavailable. Moonrise, moonset and horizon angle are deliberately not inferred.",
+    ],
+    [shape("Moon", {})],
+  ),
+  card(
     "weather-history",
     "Harborline Weather History",
     "Weather",
     "Station metric history and chart interaction.",
     [
       ...stations,
+      "Selecting Pressure shows the current station reading and the measured first-to-last Recorder change within the selected view. Missing or insufficient readings leave the trend unavailable.",
       "History is retrieved through Home Assistant Recorder; disabled logging, permissions or unavailable readings can result in an empty graph.",
     ],
-    [shape("History", station)],
+    [shape("History", station), shape("Pressure", station)],
   ),
   card(
     "weather-alerts",

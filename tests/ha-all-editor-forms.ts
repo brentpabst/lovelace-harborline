@@ -145,15 +145,54 @@ export async function prepareEditorFormBatch(
         path: resolve(".local/render-proof/editor-" + index + ".png"),
         animations: "disabled",
       });
+      // AQI has a fixed, semantically meaningful heading rather than a title
+      // field: round-trip its optional native observation entity instead.
+      const airQuality = card.type === "custom:harborline-air-quality";
+      const observationEntity =
+        "sensor.harborline_example_outdoor_aqi_observed";
+      const observation = native
+        .locator("ha-selector-entity")
+        .filter({ visible: true })
+        .nth(1);
+      const readObservation = () =>
+        observation.evaluate(
+          (el) => (el as HTMLElement & { value: string }).value,
+        );
       // Write via the real native controls and reopen each saved configuration.
       // The alert banner has no title; its NWS binding already has a dedicated
       // native picker round-trip in verifyReadOnlyEditors.
-      if (title) {
+      if (title || airQuality) {
         const textInput = native
           .locator("ha-selector-text input")
           .filter({ visible: true })
           .first();
-        await textInput.fill(fixtureTitle);
+        if (airQuality) {
+          assert.equal(title, undefined, "AQI uses a fixed outdoor heading");
+          assert.deepEqual(
+            schema
+              .filter((field) => "entity" in (field.selector ?? {}))
+              .slice(0, 2)
+              .map((field) => field.name),
+            ["aqi_entity", "aq_observation_entity"],
+            "Expected the native observation selector after the AQI selector",
+          );
+          assert.equal(card.aq_observation_entity, undefined);
+          await observation.locator("ha-entity-picker").click();
+          const search = page
+            .locator("ha-generic-picker input")
+            .filter({ visible: true })
+            .last();
+          await search.fill(observationEntity);
+          await page
+            .getByText("Demo AQI observation time", { exact: true })
+            .filter({ visible: true })
+            .last()
+            .click();
+          await search.waitFor({ state: "hidden" });
+          assert.equal(await readObservation(), observationEntity);
+        } else {
+          await textInput.fill(fixtureTitle);
+        }
         if (stationMetrics) {
           await metricSwitch.waitFor({ state: "visible" });
           assert.equal(
@@ -179,7 +218,8 @@ export async function prepareEditorFormBatch(
         await editor.getByRole("button", { name: "Save", exact: true }).click();
         await dialog.waitFor({ state: "hidden" });
         const expected = structuredClone(card);
-        expected.title = fixtureTitle;
+        if (airQuality) expected.aq_observation_entity = observationEntity;
+        else expected.title = fixtureTitle;
         if (genericPill) expected.wide_card = genericWideConfig;
         if (stationMetrics) expected.show_metric_icons = true;
         const saved = await page.evaluate(
@@ -219,11 +259,18 @@ export async function prepareEditorFormBatch(
         }
         await controls.first().press("Space");
         await dialog.waitFor({ state: "visible" });
-        assert.equal(
-          await textInput.inputValue(),
-          fixtureTitle,
-          "Saved text did not reopen: " + card.type,
-        );
+        if (airQuality)
+          assert.equal(
+            await readObservation(),
+            observationEntity,
+            "Saved AQI observation binding did not reopen",
+          );
+        else
+          assert.equal(
+            await textInput.inputValue(),
+            fixtureTitle,
+            "Saved text did not reopen: " + card.type,
+          );
         if (genericPill)
           assert.deepEqual(
             await (

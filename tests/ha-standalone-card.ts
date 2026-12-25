@@ -207,10 +207,17 @@ try {
       assert.equal(await cards.count(), 2);
       const sky = cards.nth(1).locator(".wx-sky-grid");
       await sky.getByText("125 lx", { exact: true }).waitFor();
+    } else if (artifact.tag === "harborline-air-quality") {
+      await card.getByRole("img", { name: "US AQI 42, Good" }).waitFor();
+      await card.getByText("7.5 µg/m³", { exact: true }).waitFor();
+      await card.getByText("0.032 ppm", { exact: true }).waitFor();
     } else if (artifact.tag === "harborline-weather-rain") {
       const today = card.locator(".wx-rain-pair").getByText(/0\.31/);
       await today.waitFor();
       await card.getByText("No last-strike reading available").waitFor();
+    } else if (artifact.tag === "harborline-moon") {
+      await card.getByText(/^[0-9]+% illuminated$/).waitFor();
+      assert.equal(await card.locator(".moon-disk").count(), 1);
     } else if (artifact.tag === "harborline-weather-forecast") {
       await card.getByText("Next 24 hours", { exact: true }).waitFor();
       const forecast = card.locator(".wx-fcast-hourly li");
@@ -220,6 +227,16 @@ try {
         "The native hourly forecast supplies rows",
       );
       assert.match(await forecast.first().innerText(), /°/);
+      await forecast.first().locator(".wx-forecast-plot svg").waitFor();
+      assert.equal(
+        await forecast.first().locator(".wx-forecast-chance").count(),
+        1,
+      );
+      assert.equal(
+        await card.locator(".wx-fcast-hourly").getAttribute("tabindex"),
+        "0",
+        "Native forecast strip can receive keyboard focus",
+      );
     } else if (artifact.tag === "harborline-security-cameras") {
       await card.getByText("Camera unavailable", { exact: true }).waitFor();
       assert.equal(await card.locator("ha-camera-stream").count(), 0);

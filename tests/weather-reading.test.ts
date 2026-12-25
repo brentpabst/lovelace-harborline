@@ -206,13 +206,16 @@ test("overview and station preserve station priority, display calm without direc
       ["Lull", "Gust", "Max Gust"],
       state + unit,
     );
-    assert.equal(output.includes('class="wx-needle"'), !calm);
-    assert.equal(output.includes("270° · From W"), !calm);
+    assert.equal(
+      output.includes('class="wx-needle"'),
+      !calm && reading !== null,
+    );
+    assert.equal(output.includes("From W · 270°"), !calm && reading !== null);
     if (calm) {
       assert.match(output, /<p class="wx-wind-dir" aria-hidden="true"><\/p>/);
       assert.match(output, /<span>Gust<\/span><strong>Calm<\/strong>/);
-    } else {
-      assert.match(output, /<\/svg><p class="wx-wind-dir">270° · From W<\/p>/);
+    } else if (reading !== null) {
+      assert.match(output, /<\/svg><p class="wx-wind-dir">From W · 270°<\/p>/);
     }
     assert.equal(JSON.stringify(fixture), snapshot);
   }
@@ -521,5 +524,47 @@ test("dedicated Rain and Lightning reports detections, not surface dryness", () 
     const markup = card.render();
     assert.match(markup, new RegExp(`<p class="wx-chip">${expected}`));
     assert.doesNotMatch(markup, /Dry at station/);
+  }
+});
+
+test("wind needle points toward its meteorological source with matching cardinal and numeric bearing", () => {
+  for (const [angle, label] of [
+    ["0", "N"],
+    ["45", "NE"],
+    ["90", "E"],
+    ["135", "SE"],
+    ["180", "S"],
+    ["225", "SW"],
+    ["270", "W"],
+    ["315", "NW"],
+    ["360", "N"],
+  ] as const) {
+    const fixture = new FixtureCard("7");
+    const wind = Object.assign(Object.create(Wind.prototype), fixture, {
+      states: {
+        ...fixture.states,
+        [bearing]: { state: angle },
+        [cardinal]: { state: "invalid" },
+      },
+    });
+    const output = wind.render();
+    const normalized = Number(angle) % 360;
+    assert.match(
+      output,
+      new RegExp(
+        'class="wx-needle" d="M57 28 62 57 57 54 52 57Z" transform="rotate\\(' +
+          normalized +
+          ' 57 57\\)"',
+      ),
+    );
+    assert.ok(output.includes("From " + label + " · " + normalized + "°"));
+  }
+  for (const raw of ["unavailable", "unknown", "-1", "361"]) {
+    const fixture = new FixtureCard("7");
+    const wind = Object.assign(Object.create(Wind.prototype), fixture, {
+      states: { ...fixture.states, [bearing]: { state: raw } },
+    });
+    assert.doesNotMatch(wind.render(), /class="wx-needle"/);
+    assert.match(wind.render(), /Direction unavailable/);
   }
 });

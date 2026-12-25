@@ -527,8 +527,8 @@ export async function checkWeatherParityLayout(
             const hourly = Array.from({ length: 24 }, (_, i) => ({
               datetime: new Date(hour + i * 3600000).toISOString(),
               condition: "partlycloudy",
-              temperature: 45 + i,
-              precipitation_probability: (i * 10) % 100,
+              temperature: i === 4 ? null : 45 + i,
+              precipitation_probability: i === 4 ? 120 : (i * 10) % 100,
             }));
             const hass = {
               states: {
@@ -712,6 +712,35 @@ export async function checkWeatherParityLayout(
             return {
               id,
               count: rows.length,
+              chart: rows.every((row) =>
+                Boolean(row.querySelector(".wx-forecast-plot svg")),
+              ),
+              trend: list.querySelectorAll(".wx-forecast-trend-line").length,
+              rainBars: list.querySelectorAll(".wx-forecast-pop-bar").length,
+              missing: rows.filter(
+                (row) => !row.querySelector(".wx-fcast-high.wx-forecast-dot"),
+              ).length,
+              unavailableChance: rows.filter(
+                (row) =>
+                  row
+                    .querySelector(".wx-forecast-chance")
+                    ?.getAttribute("aria-label") ===
+                  "Chance of precipitation unavailable",
+              ).length,
+              height: card.getBoundingClientRect().height,
+              plotLabelsFit: rows.every((row) => {
+                const plot = row.querySelector(".wx-forecast-plot")!;
+                const box = plot.getBoundingClientRect();
+                return [
+                  ...plot.querySelectorAll(".wx-forecast-plot-value"),
+                ].every((label) => {
+                  const rect = label.getBoundingClientRect();
+                  return (
+                    rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1
+                  );
+                });
+              }),
+              keyboard: list.getAttribute("tabindex") === "0",
               overflow: list.scrollWidth > list.clientWidth + 1,
               visible: rows.filter(
                 (row) =>
@@ -784,7 +813,28 @@ export async function checkWeatherParityLayout(
             "No forecast cell clips: " + JSON.stringify(forecast),
           );
           assert(forecast.labeled);
-          if (viewport === 1366) {
+          assert(
+            forecast.plotLabelsFit,
+            "Temperature labels fit within trend: " + JSON.stringify(forecast),
+          );
+          assert(forecast.chart, "Each slot has its aligned trend segment");
+          assert(
+            forecast.trend >= forecast.count - 1,
+            "Trend points connected",
+          );
+          assert(forecast.keyboard, "Forecast scroller has keyboard access");
+          assert.equal(forecast.rainBars, forecast.id === "hourly" ? 11 : 0);
+          if (forecast.id === "hourly") {
+            assert(forecast.height <= 180, JSON.stringify(forecast));
+            assert.equal(forecast.missing, 1);
+            assert.equal(forecast.unavailableChance, 1);
+          } else {
+            assert(forecast.height <= 205, JSON.stringify(forecast));
+          }
+          if (
+            viewport === 1366 ||
+            (viewport === 390 && forecast.id === "daily")
+          ) {
             assert.equal(
               forecast.visible,
               forecast.count,

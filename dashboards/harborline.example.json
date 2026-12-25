@@ -504,6 +504,25 @@
                 }
               },
               {
+                "type": "custom:harborline-air-quality",
+                "aqi_standard": "us",
+                "aqi_entity": "sensor.harborline_example_outdoor_aqi",
+                "pm25_entity": "sensor.harborline_example_outdoor_pm25",
+                "pm10_entity": "sensor.harborline_example_outdoor_pm10",
+                "ozone_entity": "sensor.harborline_example_outdoor_ozone",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              },
+              {
+                "type": "custom:harborline-moon",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              },
+              {
                 "type": "custom:harborline-weather-history",
                 "entities": {
                   "temperature": "sensor.harborline_example_station_temperature",

@@ -8,6 +8,7 @@ import {
 } from "../ui/lovelace-card.mjs";
 import { makeWeatherCard } from "./weather-factory.mjs";
 import { registerStationCards } from "./station-weather.mjs";
+import { registerAirQualityCard } from "./air-quality-card.mjs";
 import { registerWeatherAlert } from "./weather-alerts.mjs";
 
 let registered = false;
@@ -26,5 +27,6 @@ export function registerWeatherFamily() {
     clearSectionStyles,
   });
   registerWeatherAlert(Weather);
+  registerAirQualityCard();
   registered = true;
 }
