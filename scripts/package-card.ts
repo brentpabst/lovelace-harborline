@@ -8,7 +8,13 @@ import { root, runningAsScript } from "./release-model.ts";
 
 const deviceDiscoveryFiles = ["device-entities.mjs", "entity-id.mjs"] as const;
 
+const localizationFiles = [
+  "localization/locale.mjs",
+  "localization/catalogs.mjs",
+] as const;
+
 const weatherCommonFiles = [
+  ...localizationFiles,
   "LICENSE",
   "assets/dashboard/styles/cards/base-refined.css",
   "assets/dashboard/styles/cards/card-surface-v3.css",
@@ -121,6 +127,7 @@ export const activityArtifact = {
   ],
 } as const;
 const sharedDeviceAssets = [
+  ...localizationFiles,
   ...sharedSecurityAssets,
   "entity-id.mjs",
   "ui/lovelace-card.mjs",

@@ -1,5 +1,6 @@
 // Shared Lovelace rendering and focus behavior; importing this defines no cards.
 import { escapeHtml as html } from "./markup.mjs";
+import { resolveLocale, translate } from "../localization/locale.mjs";
 import { isEntityId as entityId } from "../entity-id.mjs";
 import { asset, attachSectionsSpacing } from "./assets.mjs";
 import { isCompactWidth } from "./responsive-presentation.mjs";
@@ -217,7 +218,7 @@ export class HarborlineCard extends HTMLElement {
     return this.hass?.config?.time_zone;
   }
   get locale() {
-    return this.hass?.locale?.language ?? this.hass?.language ?? "en-US";
+    return resolveLocale(this.hass);
   }
   entity(id) {
     return entityId(id) ? this.hass?.states?.[id] : undefined;
@@ -273,7 +274,7 @@ export class HarborlineCard extends HTMLElement {
       this.returnAction,
     );
     if (!data) return;
-    const markup = `<h2 id="dialog-title"${data.focusHeading ? ' tabindex="-1" autofocus' : ""}>${html(data.title)}</h2>${data.body}<form method="dialog"><button class="pill" type="submit">Close</button></form>`;
+    const markup = `<h2 id="dialog-title"${data.focusHeading ? ' tabindex="-1" autofocus' : ""}>${html(data.title)}</h2>${data.body}<form method="dialog"><button class="pill" type="submit">${html(translate(this.locale, "drawer.close"))}</button></form>`;
     const drawerAllowed =
       this.returnAction !== "security-alarm" &&
       !String(this.returnAction ?? "").endsWith("-confirm");
