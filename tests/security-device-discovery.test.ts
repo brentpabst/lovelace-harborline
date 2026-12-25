@@ -402,3 +402,52 @@ test("device-only and stale safety targets cannot enable lock or garage commands
   hass.states[obstacle]!.state = "unknown";
   assert.equal(card.canControl("close", garage), false);
 });
+
+test("timeline infers only a unique compatible source role, requiring no saved override or label", () => {
+  const hass = fixture();
+  const inferred = discoverActivitySources([{ device: "device-lock" }], hass);
+  assert.equal(inferred.unresolved, 0);
+  assert.equal(
+    inferred.sources[0].entity,
+    "lock.harborline_example_renamed_lock",
+  );
+  const explicit = discoverActivitySources(
+    [{ entity: "lock.harborline_example_renamed_lock" }],
+    hass,
+  );
+  assert.equal(explicit.unresolved, 0);
+  assert.equal(
+    explicit.sources[0].label,
+    "lock.harborline_example_renamed_lock",
+  );
+  assert.equal(
+    discoverActivitySources([{ device: "camera-a" }], hass).unresolved,
+    1,
+  );
+  assert.equal(
+    discoverActivitySources([{ device: "door-a" }], { states: hass.states })
+      .unresolved,
+    1,
+  );
+  assert.equal(
+    discoverActivitySources(
+      [{ entity: "binary_sensor.harborline_example_renamed_contact" }],
+      hass,
+    ).unresolved,
+    0,
+  );
+  assert.equal(
+    discoverActivitySources(
+      [{ entity: "binary_sensor.harborline_example_renamed_contact" }],
+      { states: hass.states },
+    ).unresolved,
+    1,
+  );
+  assert.equal(
+    discoverActivitySources(
+      [{ role: "lock", entity: "lock.harborline_example_renamed_lock" }],
+      hass,
+    ).sources[0].label,
+    "lock.harborline_example_renamed_lock",
+  );
+});

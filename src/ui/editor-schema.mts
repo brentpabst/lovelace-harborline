@@ -416,6 +416,26 @@ export const timelineEditorFields = () => [
   records(
     "sources",
     {
+      device: asObjectField(
+        device("device", [
+          { domain: "alarm_control_panel" },
+          { domain: "lock" },
+          { domain: "cover", device_class: "garage" },
+          {
+            domain: "binary_sensor",
+            device_class: [
+              "door",
+              "opening",
+              "garage_door",
+              "window",
+              "motion",
+              "doorbell",
+            ],
+          },
+          { domain: "event" },
+        ]),
+        "Source device",
+      ),
       role: asObjectField(
         choice(
           "role",
@@ -423,24 +443,17 @@ export const timelineEditorFields = () => [
             value,
             label: value[0].toUpperCase() + value.slice(1),
           })),
-          true,
         ),
-        "Event role",
-      ),
-      device: asObjectField(
-        device("device", [
-          { domain: [...new Set(Object.values(timelineRoleDomains).flat())] },
-        ]),
-        "Device",
+        "Event role (when not uniquely identified)",
       ),
       entity: asObjectField(
         entity("entity", [
           ...new Set(Object.values(timelineRoleDomains).flat()),
         ]),
-        "Entity override",
+        "Entity override (optional)",
       ),
-      label: asObjectField(text("label"), "Display label"),
-      point: asObjectField(text("point"), "Related location"),
+      label: asObjectField(text("label"), "Display label (optional)"),
+      point: asObjectField(text("point"), "Related location (optional)"),
     },
     "label",
     true,

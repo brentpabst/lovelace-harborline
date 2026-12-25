@@ -1,6 +1,7 @@
 import {
   form,
   normalizedEditor,
+  section,
   text,
   timelineEditorFields,
   timelineRangeAdapter,
@@ -13,6 +14,7 @@ import { resolveDeviceRoles } from "../device-entities.mjs";
 import {
   activityDeviceRoles,
   describeActivityDevices,
+  inferActivityRole,
   smartActivityTypes,
 } from "./security-device-roles.mjs";
 import { asset } from "../ui/assets.mjs";
@@ -165,13 +167,25 @@ export function discoverActivitySources(items: unknown, hass?: HomeAssistant) {
   );
   const discovered = new Set<string>();
   for (const row of items) {
-    if (!row?.device) {
-      rows.push(row);
+    const explicitRole = clean(row?.role);
+    const role = explicitRole || inferActivityRole(row ?? {}, hass);
+    if (!role) {
+      unresolved++;
       continue;
     }
-    const role = clean(row.role);
     if (!owns(activityDeviceRoles, role))
       throw new Error("Choose a compatible Security timeline role.");
+    if (!row?.device) {
+      rows.push({
+        ...row,
+        role,
+        label:
+          clean(row.label) ||
+          clean(hass?.states?.[row.entity]?.attributes?.friendly_name) ||
+          clean(row.entity),
+      });
+      continue;
+    }
     const { entity } = resolveDeviceRoles(hass, {
       device: row.device,
       roles: { entity: activityDeviceRoles[role] },
@@ -185,6 +199,7 @@ export function discoverActivitySources(items: unknown, hass?: HomeAssistant) {
     rows.push({
       ...row,
       entity,
+      role,
       label:
         clean(row.label) ||
         clean(hass?.states?.[entity]?.attributes?.friendly_name) ||
@@ -564,13 +579,19 @@ export class HarborlineSecurityTimeline extends Base {
     });
   }
   static getConfigForm() {
+    const [sources, ...historyOptions] = timelineEditorFields();
     return form(
-      [text("title"), ...timelineEditorFields()],
+      [
+        sources,
+        text("title"),
+        section("advanced", "Advanced history options", historyOptions, true),
+      ],
       { range_hours: "Default history hours" },
       {
         range_hours: "Supported ranges: 6, 12, 24 and 48 hours.",
         sources:
-          "Choose a role then a device. Select a compatible entity override if discovery is ambiguous; the display is read-only.",
+          "Choose one compatible device or explicit entity per source. A unique source role is inferred; choose a role or entity override when ambiguous. Optional display label and related location group events from the same physical point. The timeline only reads Recorder history.",
+        page_size: "Events per page (default 12).",
       },
     );
   }

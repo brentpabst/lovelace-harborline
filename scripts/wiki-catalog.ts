@@ -128,7 +128,7 @@ const stations = [
   "Legacy station_entity still identifies its own valid reading or registry device, but no longer fabricates sibling IDs from a suffix. If a device exposes multiple compatible readings or registry metadata is missing, leave the role unavailable or choose an explicit override. This does not install a station integration.",
 ];
 const controlNotes = [
-  "Start with read_only: true. Device selection discovers a uniquely compatible monitored entity, but security control commands require deliberate same-device actuator overrides plus availability, capabilities and confirmation. Unsupported controls are not offered.",
+  "Choose an alarm device for monitoring (optional for entry-only summaries) and one compatible physical device per lock, door or window. Use Advanced for a manual alarm entity or optional explicit command settings; entry rows include optional override and guard mappings. Device selection alone never grants security commands: explicit same-device actuator bindings, availability, capabilities and confirmation remain required. Unsupported controls are not offered.",
   "Locks require confirmation and recheck explicitly paired contact and sensor health before dispatch; ambiguous, open or unavailable contact guards block the command. Cover closing requires an explicitly configured obstruction sensor with a known clear state. Never substitute a sensor for an obstruction guard or infer a garage lock.",
   "Alarm commands use Home Assistant's native PIN UI when supported. The card does not store or infer a PIN.",
 ];
@@ -322,7 +322,7 @@ export const wikiCards: DocCard[] = [
     "Security",
     "Read-only, filtered Recorder timeline with event detail drawer.",
     [
-      "Choose an event role first and then a source device or explicit entity override for each row. Only uniquely compatible roles are resolved, and the Recorder query is scoped to resolved IDs; optional labels and points describe event grouping.",
+      "Choose one physical device or explicit entity for each source row. A single uniquely compatible role/entity pair is inferred; choose a role and/or entity override when ambiguous. Recorder queries are scoped to resolved IDs; optional labels (defaulting to the entity name) and points describe event grouping. Page size and history range are Advanced options.",
       "range_hours supports 6, 12, 24 or 48 hours (default 24). page_size controls lazy loading (4–30, default 12). Recorder retention and source history determine available events; no events or unavailable is not evidence of a secure home.",
     ],
     [shape("Timeline", { title: "Recent activity", ...activity })],
@@ -334,7 +334,7 @@ export const wikiCards: DocCard[] = [
     "Multi-camera selector with optional automatic motion/detection priority.",
     [
       "Add ordered camera device rows (legacy string entity IDs also work). A unique camera is resolved from its device; explicit entity and signal overrides remain available. Per camera you may add motion sensors and detection sources. Priority ring is preferred to regular detections; labels customize event types.",
-      "auto_select defaults on. Manual selection and Resume automatic controls affect the displayed feed only, not hardware. event_hold_seconds is bounded from 5–300 seconds and defaults to 40.",
+      "auto_select defaults on and prioritizes rings, then detections, then motion. Manual selection and Resume automatic controls affect the displayed feed only, not hardware. The Advanced hold time is shown only with automatic selection; event_hold_seconds is bounded from 5–300 seconds and defaults to 40.",
       "Camera stream availability, stream codecs and authorization are HA/provider/browser concerns. Missing integrations or unsupported playback produce the unavailable view; no credentials or camera URLs are required here.",
     ],
     [
