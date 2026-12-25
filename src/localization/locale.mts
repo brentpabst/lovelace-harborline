@@ -77,3 +77,21 @@ export function measurementUnit(
     typeof native === "string" && native.trim() ? native : configuredUnit;
   return typeof unit === "string" && unit.trim() ? unit : undefined;
 }
+
+/** Respect a user's explicit HA clock preference, otherwise the selected locale. */
+export function hourFormat(hass?: LocaleSource): Intl.DateTimeFormatOptions {
+  switch (hass?.locale?.time_format) {
+    case "12":
+      return { hour12: true };
+    case "24":
+      return { hour12: false };
+    case "system": {
+      const hourCycle = new Intl.DateTimeFormat(undefined, {
+        hour: "numeric",
+      }).resolvedOptions().hourCycle;
+      return hourCycle ? { hourCycle } : {};
+    }
+    default:
+      return {};
+  }
+}

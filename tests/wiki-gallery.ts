@@ -982,10 +982,14 @@ export async function captureWikiGallery(
             { label: "FOX", visible: true, loaded: true, gap: "3px" },
           ]);
         }
-        if (!compact && card.tag === "harborline-weather")
+        if (!compact && card.tag === "harborline-weather") {
           await surface
             .getByText(/Tomorrow: sunny/i)
             .waitFor({ state: "visible" });
+          await surface
+            .getByRole("img", { name: "Sea-level pressure over 24 hours" })
+            .waitFor({ state: "visible" });
+        }
         if (
           card.tag === "harborline-weather-details" &&
           example.config.presentation === "sky"
@@ -1010,11 +1014,36 @@ export async function captureWikiGallery(
             .getByRole("img", { name: "Pressure · last 24 hours" })
             .waitFor({ state: "visible" });
         }
+        if (card.tag === "harborline-moon") {
+          await surface
+            .getByText(/^[0-9]+% illuminated$/)
+            .waitFor({ state: "visible" });
+          await surface
+            .getByText(/^Next (new|full) moon ·/)
+            .waitFor({ state: "visible" });
+          assert.equal(await surface.locator(".moon-disk").count(), 1);
+        }
         if (card.tag === "harborline-weather-forecast")
           await surface
             .getByText(example.label === "Hourly" ? /4\s*PM/i : /Tue.*1\/13/i)
             .first()
             .waitFor({ state: "visible" });
+        if (card.tag === "harborline-air-quality") {
+          const gauge = surface.getByRole("img", { name: "US AQI 42, Good" });
+          await gauge.waitFor({ state: "visible" });
+          assert.equal(await gauge.locator(".wx-aq-progress").count(), 1);
+          for (const label of [
+            "Fine particles (PM2.5)",
+            "Inhalable particles (PM10)",
+            "Ozone (O₃)",
+          ])
+            await surface
+              .getByText(label, { exact: true })
+              .waitFor({ state: "visible" });
+          await surface
+            .getByText("Estimated concentrations", { exact: true })
+            .waitFor({ state: "visible" });
+        }
         if (
           native &&
           card.tag === "harborline-card" &&

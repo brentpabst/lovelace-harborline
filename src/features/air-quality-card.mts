@@ -1,9 +1,32 @@
+import { hourFormat } from "../localization/locale.mjs";
 import { HarborlineCard, localDate } from "../ui/lovelace-card.mjs";
 import { renderCardShell } from "../ui/chrome.mjs";
 import { escapeHtml as html } from "../ui/markup.mjs";
-import { choice, entity, field, form } from "../ui/editor-schema.mjs";
+import { choice, entity, field, flag, form } from "../ui/editor-schema.mjs";
+import type { TranslationKey } from "../localization/catalogs.mjs";
 import { readOutdoorAqi } from "./outdoor-air-quality.mjs";
 
+const categoryKeys = [
+  "aq.good",
+  "aq.moderate",
+  "aq.sensitive",
+  "aq.unhealthy",
+  "aq.veryUnhealthy",
+  "aq.hazardous",
+] as const;
+const meaningKeys = [
+  "aq.goodMeaning",
+  "aq.moderateMeaning",
+  "aq.sensitiveMeaning",
+  "aq.unhealthyMeaning",
+  "aq.veryUnhealthyMeaning",
+  "aq.hazardousMeaning",
+] as const;
+const pollutantKeys: Readonly<Record<string, TranslationKey>> = {
+  "PM2.5": "aq.pm25",
+  PM10: "aq.pm10",
+  Ozone: "aq.ozone",
+};
 const decorate = (label: string, value: string) =>
   '<div class="wx-aq-reading"><span>' +
   html(label) +
@@ -21,7 +44,14 @@ const shell = (
     {
       className: "card " + cls,
       label: title,
-      header: card.cardHeader({ title, subtitle: sub }),
+      header: card.cardHeader({
+        title,
+        subtitle: sub,
+        action: "air-quality",
+        actionLabel: card.t("aq.details"),
+        popup: true,
+      }),
+      activation: "button",
     },
     inside,
   );
@@ -50,6 +80,10 @@ class AirQualityCard extends HarborlineCard {
         aqSelector("pm25_entity", "pm25"),
         aqSelector("pm10_entity", "pm10"),
         entity("ozone_entity", ["sensor"]),
+        entity("reporting_station_entity", ["sensor"]),
+        flag("pollutants_estimated", false),
+        flag("observations_preliminary", false),
+        flag("show_source", true),
       ],
       {
         aqi_standard: "Air quality standard",
@@ -58,18 +92,18 @@ class AirQualityCard extends HarborlineCard {
         pm25_entity: "PM2.5 concentration sensor (optional)",
         pm10_entity: "PM10 concentration sensor (optional)",
         ozone_entity: "Ozone concentration sensor (optional)",
+        reporting_station_entity: "Reporting station sensor (optional)",
+        pollutants_estimated: "Pollutant concentrations are estimates",
+        observations_preliminary: "Observations are preliminary",
+        show_source: "Show source on card (also in details)",
       },
     );
   }
-  render() {
-    const aq = readOutdoorAqi(this.cfg, this.hass);
-    const footer = [
-      aq.source,
-      aq.reportingStation,
-      aq.observedAt === null
-        ? ""
-        : "Observed " +
-          localDate(
+  observed(aq: ReturnType<typeof readOutdoorAqi>) {
+    return aq.observedAt === null
+      ? ""
+      : this.t("aq.observed", {
+          date: localDate(
             new Date(aq.observedAt),
             this.timezone,
             {
@@ -77,9 +111,112 @@ class AirQualityCard extends HarborlineCard {
               day: "numeric",
               hour: "numeric",
               minute: "2-digit",
+              ...hourFormat(this.hass),
             },
             this.locale,
           ),
+        });
+  }
+  readings(aq: ReturnType<typeof readOutdoorAqi>) {
+    return aq.pollutants.length
+      ? (this.cfg.pollutants_estimated === true
+          ? '<span class="wx-aq-estimate">' +
+            html(this.t("aq.estimated")) +
+            "</span>"
+          : "") +
+          '<div class="wx-aq-pollutants">' +
+          aq.pollutants
+            .map((p) =>
+              decorate(
+                Object.hasOwn(pollutantKeys, p.label)
+                  ? this.t(pollutantKeys[p.label])
+                  : p.label,
+                new Intl.NumberFormat(this.locale, {
+                  maximumFractionDigits: 3,
+                }).format(p.value) +
+                  " " +
+                  p.unit,
+              ),
+            )
+            .join("") +
+          "</div>"
+      : "";
+  }
+  activate(key: string) {
+    if (key === "air-quality") this.open(key);
+  }
+  details() {
+    const aq = readOutdoorAqi(this.cfg, this.hass);
+    const ranges = ["0–50", "51–100", "101–150", "151–200", "201–300", "301+"];
+    const rows = ranges
+      .map(
+        (range, i) =>
+          '<li class="wx-aq-level" data-aqi-level="' +
+          i +
+          '"' +
+          (aq.level === i ? ' aria-current="true"' : "") +
+          "><div><strong>" +
+          html(this.t(categoryKeys[i])) +
+          "</strong><span>" +
+          html(range) +
+          (aq.level === i ? " · " + html(this.t("aq.current")) : "") +
+          "</span></div><p>" +
+          html(this.t(meaningKeys[i])) +
+          "</p></li>",
+      )
+      .join("");
+    const metadata = [
+      [this.t("aq.source"), aq.source],
+      [this.t("aq.station"), aq.reportingStation],
+      [this.t("aq.observation"), this.observed(aq)],
+    ]
+      .filter(([, value]) => value)
+      .map(([key, value]) => decorate(key!, value!))
+      .join("");
+    return {
+      title: this.t("aq.details"),
+      focusHeading: true,
+      body:
+        '<div class="wx-aq-details"><p>' +
+        (aq.value === null
+          ? html(this.t("aq.currentUnavailable"))
+          : html(
+              this.t("aq.currentValue", {
+                value: aq.value,
+                category: this.t(categoryKeys[aq.level!]),
+              }),
+            )) +
+        '</p><ol class="wx-aq-levels" aria-label="' +
+        html(this.t("aq.categories")) +
+        '">' +
+        rows +
+        "</ol>" +
+        this.readings(aq) +
+        "<p>" +
+        html(this.t("aq.pollutantExplanation")) +
+        "</p>" +
+        (this.cfg.pollutants_estimated === true && aq.pollutants.length
+          ? "<p>" + html(this.t("aq.estimatedExplanation")) + "</p>"
+          : "") +
+        (metadata ? '<div class="wx-aq-metadata">' + metadata + "</div>" : "") +
+        (this.cfg.observations_preliminary === true
+          ? "<p>" + html(this.t("aq.preliminaryExplanation")) + "</p>"
+          : "") +
+        "<p>" +
+        html(this.t("aq.standardExplanation")) +
+        "</p></div>",
+    };
+  }
+  render() {
+    const aq = readOutdoorAqi(this.cfg, this.hass);
+    const footer = [
+      ...(this.cfg.show_source !== false
+        ? [aq.source, aq.reportingStation]
+        : []),
+      this.cfg.observations_preliminary === true
+        ? this.t("aq.preliminary")
+        : "",
+      this.observed(aq),
     ]
       .filter(Boolean)
       .map(html)
@@ -87,65 +224,51 @@ class AirQualityCard extends HarborlineCard {
     if (aq.value === null || aq.level === null) {
       return shell(
         this,
-        "Outdoor air quality",
+        this.t("aq.title"),
         "",
-        '<div class="wx-aq"><strong class="wx-aq-unavailable">Unavailable</strong><span>No recent verified US AQI observation</span>' +
+        '<div class="wx-aq"><strong class="wx-aq-unavailable">' +
+          html(this.t("common.unavailable")) +
+          "</strong><span>" +
+          html(this.t("aq.noObservation")) +
+          "</span>" +
           (footer ? "<small>" + footer + "</small>" : "") +
           "</div>",
         "wx-aq-panel",
       );
     }
-    const category = html(aq.category);
-    const lower = [0, 51, 101, 151, 201, 301][aq.level];
-    const upper = [50, 100, 150, 200, 300, 500][aq.level];
-    const marker = ((aq.value - lower) / (upper - lower)) * 100;
-    const band = Array.from(
-      { length: 6 },
-      (_, i) =>
-        '<span data-aqi-level="' +
-        i +
-        '"' +
-        (i === aq.level
-          ? ' class="wx-aq-selected" style="--wx-aq-marker:' +
-            marker.toFixed(2) +
-            '%"'
-          : "") +
-        "></span>",
-    ).join("");
+    const category = html(this.t(categoryKeys[aq.level]));
+    const sweep = (aq.value / 500) * 75;
+    const gauge =
+      '<div class="wx-aq-heading"><svg class="wx-aq-scale" viewBox="0 0 100 90" role="img" aria-label="' +
+      html(
+        this.t("aq.gaugeName", {
+          value: aq.value,
+          category: this.t(categoryKeys[aq.level]),
+        }),
+      ) +
+      '"><circle class="wx-aq-track" cx="50" cy="48" r="39" pathLength="100" stroke-dasharray="75 25" transform="rotate(135 50 48)"/><circle class="wx-aq-progress" data-aqi-level="' +
+      aq.level +
+      '" cx="50" cy="48" r="39" pathLength="100" stroke-dasharray="' +
+      sweep.toFixed(2) +
+      ' 100" transform="rotate(135 50 48)"/><text class="wx-aq-value" x="50" y="50" dominant-baseline="middle" text-anchor="middle" data-aqi-level="' +
+      aq.level +
+      '">' +
+      html(aq.value) +
+      '</text></svg><strong class="wx-aq-category">' +
+      category +
+      "</strong><span>" +
+      html(this.t("aq.usAqi")) +
+      "</span></div>";
     return shell(
       this,
-      "Outdoor air quality",
+      this.t("aq.title"),
       "",
-      '<div class="wx-aq"><div class="wx-aq-heading"><strong class="wx-aq-value">' +
-        html(aq.value) +
-        '</strong><div><strong class="wx-aq-category" data-aqi-level="' +
-        aq.level +
-        '">' +
-        category +
-        "</strong><span>US AQI · Outdoor</span></div></div>" +
-        '<div class="wx-aq-scale" role="img" aria-label="US AQI ' +
-        html(aq.value) +
-        ", " +
-        category +
-        '">' +
-        band +
-        "</div>" +
+      '<div class="wx-aq"><div class="wx-aq-summary">' +
+        gauge +
         (aq.pollutants.length
-          ? '<div class="wx-aq-pollutants">' +
-            aq.pollutants
-              .map((p) =>
-                decorate(
-                  p.label,
-                  new Intl.NumberFormat(this.locale, {
-                    maximumFractionDigits: 3,
-                  }).format(p.value) +
-                    " " +
-                    p.unit,
-                ),
-              )
-              .join("") +
-            "</div>"
+          ? '<div class="wx-aq-metric-group">' + this.readings(aq) + "</div>"
           : "") +
+        "</div>" +
         (footer ? "<small>" + footer + "</small>" : "") +
         "</div>",
       "wx-aq-panel",

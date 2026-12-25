@@ -15,20 +15,21 @@ import {
   describeDeviceRoles,
   resolveDeviceRoles,
 } from "../device-entities.mjs";
+import type { TranslationKey } from "../localization/catalogs.mjs";
+import { measurementUnit } from "../localization/locale.mjs";
 import type { HomeAssistant } from "../types.js";
 /* Desktop Climate uses HA entity capabilities and native climate service calls. */
-const modeNames = {
-  off: "Off",
-  heat: "Heat",
-  cool: "Cool",
-  heat_cool: "Heat/cool",
-  auto: "Auto",
-  dry: "Dry",
-  fan_only: "Fan",
+const modeNames: Record<string, TranslationKey> = {
+  off: "thermostat.off",
+  heat: "thermostat.heat",
+  cool: "thermostat.cool",
+  heat_cool: "thermostat.heatCool",
+  auto: "thermostat.auto",
+  dry: "thermostat.dry",
+  fan_only: "thermostat.fan",
 };
 const sleepMs = 20000;
 const finite = (x) => typeof x === "number" && Number.isFinite(x);
-const getName = (s) => modeNames[s] || s;
 export interface ClimateZone {
   device?: string;
   entity?: string;
@@ -74,7 +75,7 @@ class HarborlineClimate extends HarborlineCard {
       timer?: ReturnType<typeof setTimeout>;
     }
   >;
-  declare feedback: Map<string, string>;
+  declare feedback: Map<string, TranslationKey>;
   static stylesheet = "__HARBORLINE_CSS__climate-01.css__";
   static rows = 3;
   static getConfigForm() {
@@ -196,8 +197,16 @@ class HarborlineClimate extends HarborlineCard {
     for (const p of this.pending.values()) clearTimeout(p.timer);
     this.pending.clear();
   }
-  unit() {
-    return this.hass?.config?.unit_system?.temperature === "°C" ? "°C" : "°F";
+  unit(id?: string) {
+    return (
+      measurementUnit(
+        this.entity(id),
+        this.hass?.config?.unit_system?.temperature,
+      ) ?? ""
+    );
+  }
+  modeName(mode: string) {
+    return Object.hasOwn(modeNames, mode) ? this.t(modeNames[mode]) : mode;
   }
   num(x) {
     return finite(x)
@@ -233,27 +242,28 @@ class HarborlineClimate extends HarborlineCard {
     const step =
       finite(a.target_temp_step) && a.target_temp_step > 0
         ? a.target_temp_step
-        : this.unit() === "°C"
+        : this.unit(id) === "°C"
           ? 0.5
           : 1;
     const action = a.hvac_action;
     const display = !online
-      ? "Unavailable"
+      ? this.t("common.unavailable")
       : action === "heating"
-        ? "Heating"
+        ? this.t("thermostat.heating")
         : action === "cooling"
-          ? "Cooling"
+          ? this.t("thermostat.cooling")
           : action === "idle" && s !== "off"
-            ? getName(s) + " · Idle"
-            : getName(s);
+            ? this.t("thermostat.idle", { mode: this.modeName(s) })
+            : this.modeName(s);
     return { online, a, s, modes, range, adjustable, step, display, action };
   }
   tile(z: ResolvedZone) {
     const id = z.entity,
       x = this.zone(id),
-      u = this.unit(),
+      u = this.unit(id),
       p = this.pending.has(id);
-    const label = z.label || x.a.friendly_name || id || "Unassigned thermostat";
+    const label =
+      z.label || x.a.friendly_name || id || this.t("thermostat.unassigned");
     const icon =
       typeof z.icon === "string" && /^mdi:[a-z0-9-]+$/.test(z.icon)
         ? z.icon
@@ -273,7 +283,7 @@ class HarborlineClimate extends HarborlineCard {
         ? "<strong>" +
           h(this.num(x.a.current_temperature)) +
           "<small>" +
-          u +
+          h(u) +
           "</small></strong>"
         : "<strong>—</strong>";
     const name =
@@ -297,20 +307,20 @@ class HarborlineClimate extends HarborlineCard {
             : x.a.temperature <= x.a.min_temp),
       ).replace(
         "<button ",
-        '<button aria-label="' + word + " for " + h(label) + '" ',
+        '<button aria-label="' + h(this.t(word, { label })) + '" ',
       );
     let set =
       '<span class="desk-climate-blank">' +
-      (x.online && x.s === "off" ? "System off" : "—") +
+      (x.online && x.s === "off" ? h(this.t("thermostat.systemOff")) : "—") +
       "</span>";
     if (x.adjustable && z.controlAllowed)
       set =
         '<div class="desk-climate-stepper">' +
-        step("down", "Lower setpoint", "−") +
+        step("down", "thermostat.lower", "−") +
         "<strong>" +
         h(this.num(x.a.temperature)) +
         "°</strong>" +
-        step("up", "Raise setpoint", "+") +
+        step("up", "thermostat.raise", "+") +
         "</div>";
     if (x.range && z.controlAllowed)
       set = this.action(
@@ -320,14 +330,14 @@ class HarborlineClimate extends HarborlineCard {
               "°–" +
               h(this.num(x.a.target_temp_high)) +
               "°"
-          : "Adjust range",
+          : h(this.t("thermostat.adjustRange")),
         "desk-climate-range",
         p,
       );
     const mode =
       x.online && x.modes.length && z.controlAllowed
-        ? '<select aria-label="Mode for ' +
-          h(label) +
+        ? '<select aria-label="' +
+          h(this.t("thermostat.modeFor", { label })) +
           '" data-zone-mode="' +
           h(id) +
           '"' +
@@ -341,7 +351,7 @@ class HarborlineClimate extends HarborlineCard {
                 '"' +
                 (m === x.s ? " selected" : "") +
                 ">" +
-                h(modeNames[m]) +
+                h(this.modeName(m)) +
                 "</option>",
             )
             .join("") +
@@ -359,20 +369,32 @@ class HarborlineClimate extends HarborlineCard {
       "</div>" +
       '<div class="desk-climate-reading">' +
       measured +
-      "<span>Current</span></div>" +
-      '<div class="desk-climate-controls"><div><span class="desk-climate-label">Setpoint</span>' +
+      "<span>" +
+      h(this.t("thermostat.current")) +
+      "</span></div>" +
+      '<div class="desk-climate-controls"><div><span class="desk-climate-label">' +
+      h(this.t("thermostat.setpoint")) +
+      "</span>" +
       set +
       "</div>" +
-      '<div><span class="desk-climate-label">Mode</span>' +
+      '<div><span class="desk-climate-label">' +
+      h(this.t("thermostat.mode")) +
+      "</span>" +
       mode +
       "</div></div>" +
       '<small class="desk-climate-feedback" role="status">' +
-      h(p ? "Updating…" : this.feedback.get(id) || "") +
+      h(
+        p
+          ? this.t("thermostat.updating")
+          : this.feedback.has(id)
+            ? this.t(this.feedback.get(id)!)
+            : "",
+      ) +
       "</small></section>"
     );
   }
   render() {
-    const title = this.cfg.title || "Climate";
+    const title = this.cfg.title || this.t("thermostat.title");
     return renderCardShell(
       {
         className: "card desk-climate",
@@ -425,21 +447,21 @@ class HarborlineClimate extends HarborlineCard {
       value: string | number;
       timer?: ReturnType<typeof setTimeout>;
     } = { kind, value };
-    const stop = (message) => {
+    const stop = (message: TranslationKey) => {
       if (this.pending.get(id) !== marker) return;
       clearTimeout(marker.timer);
       this.pending.delete(id);
       this.feedback.set(id, message);
       this.update();
     };
-    marker.timer = setTimeout(() => stop("Change not confirmed"), sleepMs);
+    marker.timer = setTimeout(() => stop("thermostat.notConfirmed"), sleepMs);
     this.pending.set(id, marker);
     this.feedback.delete(id);
     this.update();
     try {
       await this.hass.callService("climate", service, data, { entity_id: id });
     } catch {
-      stop("Could not update");
+      stop("thermostat.updateFailed");
     }
   }
 }

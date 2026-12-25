@@ -94,6 +94,7 @@ export const weatherBrowserArtifacts = [
 
 // These feature modules already register exactly one tag.
 const sharedSecurityAssets = [
+  ...localizationFiles,
   "LICENSE",
   "assets/dashboard/styles/cards/base-refined.css",
   "styles/drawers.css",
@@ -127,7 +128,6 @@ export const activityArtifact = {
   ],
 } as const;
 const sharedDeviceAssets = [
-  ...localizationFiles,
   ...sharedSecurityAssets,
   "entity-id.mjs",
   "ui/lovelace-card.mjs",
@@ -237,6 +237,7 @@ export const headingArtifact = {
   file: "harborline-header.zip",
   files: [
     "LICENSE",
+    ...localizationFiles,
     "ui/page-heading.mjs",
     "ui/configurable-drawer.mjs",
     ...deviceDiscoveryFiles,
@@ -277,6 +278,7 @@ export const standaloneArtifacts = [
     file: "harborline-card.zip",
     files: [
       "LICENSE",
+      ...localizationFiles,
       "ui/embedded-card.mjs",
       "ui/responsive-presentation.mjs",
       "ui/configurable-drawer.mjs",

@@ -2,7 +2,7 @@
 
 # Harborline Air Quality
 
-Outdoor US AQI and optional pollutant concentration readings.
+Compact outdoor US AQI gauge and optional pollutant concentration readings.
 
 **Card type:** `custom:harborline-air-quality`.
 
@@ -12,7 +12,7 @@ Outdoor US AQI and optional pollutant concentration readings.
 
 ## Setup and behavior
 
-- Choose US EPA outdoor AQI explicitly and select a compatible AQI sensor. AirNow is one example; local or other regional sources may work if they provide the same standard. Do not use indoor relative indexes. The AQI timestamp is read from the sensor’s time attribute or an explicit timestamp sensor; absent, future or more than three-hour-old observations are unavailable. Optional pollutant sensors show only fresh observations in supported native concentration units.
+- Choose US EPA outdoor AQI explicitly and select a compatible AQI sensor. AirNow is one example; local or other regional sources may work if they provide the same standard. Do not use indoor relative indexes. The AQI timestamp is read from the sensor’s time attribute or an explicit timestamp sensor; absent, future or more than three-hour-old observations are unavailable. Optional pollutant sensors show only fresh observations in supported native concentration units. Set pollutants_estimated true if the provider derives concentrations from pollutant AQI, and observations_preliminary true for preliminary observations (including AirNow). show_source defaults true; set false to keep source attribution in the details drawer rather than the card. A reporting_station_entity sensor is optional. The compact gauge is scaled to the index range from 0–500; the drawer lists all six [EPA AQI categories](https://www.airnow.gov/aqi/aqi-basics/), highlights the current one, and shows available observations, concentrations and metadata. Follow the [AirNow data use guidelines](https://docs.airnowapi.org/docs/DataUseGuidelines.pdf) when publishing AirNow data.
 
 ## Visual examples
 
@@ -37,19 +37,26 @@ aqi_entity: sensor.harborline_example_outdoor_aqi
 pm25_entity: sensor.harborline_example_outdoor_pm25
 pm10_entity: sensor.harborline_example_outdoor_pm10
 ozone_entity: sensor.harborline_example_outdoor_ozone
+pollutants_estimated: true
+observations_preliminary: true
+show_source: false
 ```
 
 ## Configuration
 
 All fields below are derived from the native editor schema. Dot paths indicate nesting; `[]` denotes each list row. 'Not set' means no explicit editor default is injected; runtime fallbacks are described in Setup. Conditional fields may apply only to a selected presentation. Existing advanced YAML not represented in a form is retained on unrelated editor changes.
 
-| YAML key                | Type / accepted values | Editor default or requirement | What it does                             |
-| ----------------------- | ---------------------- | ----------------------------- | ---------------------------------------- |
-| `aqi_standard`          | choice: `us`           | Required in editor            | Air quality standard.                    |
-| `aqi_entity`            | entity ID (`sensor`)   | Required in editor            | Outdoor AQI sensor.                      |
-| `aq_observation_entity` | entity ID (`sensor`)   | Not set                       | Observation timestamp sensor (optional). |
-| `pm25_entity`           | entity ID (`sensor`)   | Not set                       | PM2.5 concentration sensor (optional).   |
-| `pm10_entity`           | entity ID (`sensor`)   | Not set                       | PM10 concentration sensor (optional).    |
-| `ozone_entity`          | entity ID (`sensor`)   | Not set                       | Ozone concentration sensor (optional).   |
+| YAML key                   | Type / accepted values | Editor default or requirement | What it does                             |
+| -------------------------- | ---------------------- | ----------------------------- | ---------------------------------------- |
+| `aqi_standard`             | choice: `us`           | Required in editor            | Air quality standard.                    |
+| `aqi_entity`               | entity ID (`sensor`)   | Required in editor            | Outdoor AQI sensor.                      |
+| `aq_observation_entity`    | entity ID (`sensor`)   | Not set                       | Observation timestamp sensor (optional). |
+| `pm25_entity`              | entity ID (`sensor`)   | Not set                       | PM2.5 concentration sensor (optional).   |
+| `pm10_entity`              | entity ID (`sensor`)   | Not set                       | PM10 concentration sensor (optional).    |
+| `ozone_entity`             | entity ID (`sensor`)   | Not set                       | Ozone concentration sensor (optional).   |
+| `reporting_station_entity` | entity ID (`sensor`)   | Not set                       | Reporting station sensor (optional).     |
+| `pollutants_estimated`     | boolean                | false                         | Pollutant concentrations are estimates.  |
+| `observations_preliminary` | boolean                | false                         | Observations are preliminary.            |
+| `show_source`              | boolean                | true                          | Show source on card (also in details).   |
 
 [All cards and installation](Home.md)

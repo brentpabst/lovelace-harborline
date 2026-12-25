@@ -1,3 +1,4 @@
+import { resolveLocale } from "../localization/locale.mjs";
 import {
   form,
   normalizedEditor,
@@ -747,6 +748,7 @@ export class HarborlineSecurityTimeline extends Base {
           this._detail,
           true,
           this._hass?.themes?.darkMode,
+          resolveLocale(this._hass),
         );
       });
     };

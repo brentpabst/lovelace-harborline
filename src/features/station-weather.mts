@@ -149,13 +149,17 @@ export function registerStationCards(
       '<path d="M18 10a5 5 0 0 1-4-6 5 5 0 0 0-2.5 6M6 19h12a3.5 3.5 0 0 0 .2-7A6 6 0 0 0 6 11a4 4 0 0 0 0 8Z"/>',
     "weather-partly-cloudy":
       '<path d="M17 10a3.5 3.5 0 1 0-5-4m4-4V1m4 3 2-1m0 6h1M6 19h12a3.5 3.5 0 0 0 .2-7A6 6 0 0 0 6 11a4 4 0 0 0 0 8Z"/>',
+    "weather-windy":
+      '<path d="M3 8h11a2 2 0 1 0-2-2M3 12h16a2 2 0 1 1-2 2M3 16h9a2 2 0 1 1-2 2"/>',
     "weather-rainy":
       '<path d="M6 15h12a3.5 3.5 0 0 0 .2-7A6 6 0 0 0 6 7a4 4 0 0 0 0 8Zm3 3-1 3m5-3-1 3m5-3-1 3"/>',
   };
   lineIcons["weather-sunny"] = lineIcons["white-balance-sunny"];
-  const mdi = (name) =>
+  const mdi = (name, iconClass = "wx-line-icon") =>
     Object.hasOwn(lineIcons, name)
-      ? '<svg width="18" height="18" class="wx-line-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' +
+      ? '<svg width="18" height="18" class="' +
+        iconClass +
+        '" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' +
         lineIcons[name] +
         "</svg>"
       : '<ha-icon aria-hidden="true" icon="mdi:' + name + '"></ha-icon>';
@@ -193,6 +197,10 @@ export function registerStationCards(
     hass: {
       connection?: object;
       callApi(method: string, path: string): Promise<unknown>;
+      states?: Record<
+        string,
+        { attributes?: { unit_of_measurement?: string } }
+      >;
     },
     ids: string[],
     hours: number,
@@ -203,7 +211,13 @@ export function registerStationCards(
       histCache = new Map();
       historyByClient.set(client, histCache);
     }
-    const key = hours + "|" + ids.join(","),
+    const key = JSON.stringify([
+        hours,
+        ids.map((id) => [
+          id,
+          hass.states?.[id]?.attributes?.unit_of_measurement,
+        ]),
+      ]),
       cached = histCache.get(key);
     if (cached?.until > Date.now()) return cached.request;
     const end = Date.now(),
@@ -374,13 +388,14 @@ export function registerStationCards(
     );
   }
   const cardCSS = "styles/cards/weather-station-tooltip-colors.css";
-  const decorate = (label, value, mark = "") =>
+  const decorate = (label, value, mark = "", trailing = "") =>
     '<div class="wx-reading">' +
     (mark ? mdi(mark) : "") +
     "<span>" +
     html(label) +
     "</span><strong>" +
     html(value) +
+    trailing +
     "</strong></div>";
   const shell = (card, title, sub, inside, cls = "") =>
     renderCardShell(
@@ -1193,6 +1208,108 @@ export function registerStationCards(
     }
   }
   class LocalConditions extends Weather {
+    private pressureRecord?: HistoryRecord;
+    private pressureKey?: string;
+    private pressureUntil = 0;
+    private pressureRequest?: symbol;
+
+    disconnectedCallback() {
+      super.disconnectedCallback();
+      this.pressureRequest = undefined;
+      this.pressureKey = undefined;
+      this.pressureRecord = undefined;
+      this.pressureUntil = 0;
+    }
+    async refresh() {
+      await Promise.all([super.refresh(), this.refreshPressure()]);
+    }
+    async refreshPressure() {
+      // Scope the shared Recorder cache to the same bound pressure entity as the
+      // reading; neither forecast nor current readings are used as history.
+      const id =
+        this.cfg &&
+        this.hass &&
+        this.cfg.show_attributes !== false &&
+        station(this, "sea_level_pressure");
+      const unit =
+        id &&
+        value(this, "sea_level_pressure")?.attributes?.unit_of_measurement;
+      const key = id && unit ? [id, unit].join("|") : undefined;
+      if (this.pressureKey !== key) {
+        this.pressureKey = key;
+        this.pressureRecord = undefined;
+        this.pressureRequest = undefined;
+        this.pressureUntil = 0;
+      }
+      if (
+        !this.isConnected ||
+        !key ||
+        !id ||
+        !this.hass?.callApi ||
+        this.pressureRequest ||
+        Date.now() < this.pressureUntil
+      )
+        return;
+      const token = Symbol();
+      this.pressureRequest = token;
+      const record = await observedHistory(this.hass, [id], 24);
+      if (!this.isConnected || this.pressureRequest !== token) return;
+      this.pressureRequest = undefined;
+      this.pressureRecord = record;
+      this.pressureUntil = Date.now() + (record.error ? 60000 : 300000);
+      this.update();
+    }
+    pressureSparkline() {
+      const id = station(this, "sea_level_pressure");
+      const unit = value(this, "sea_level_pressure")?.attributes
+        ?.unit_of_measurement;
+      const record = this.pressureRecord;
+      if (
+        !id ||
+        !unit ||
+        this.pressureKey !== [id, unit].join("|") ||
+        !record ||
+        record.error ||
+        record.end <= record.start ||
+        !(number(this, "sea_level_pressure") > 0)
+      )
+        return "";
+      const points = (record.all[id] ?? []).map(([t, v]): Point => [
+        t,
+        Number.isFinite(t) &&
+        t >= record.start &&
+        t <= record.end &&
+        v !== null &&
+        Number.isFinite(v) &&
+        v > 0
+          ? v
+          : null,
+      ]);
+      const values = points.filter(
+        ([t, v]) => Number.isFinite(t) && v !== null,
+      );
+      if (new Set(values.map(([t]) => t)).size < 2) return "";
+      const readings = values.map(([, v]) => v!);
+      const low = Math.min(...readings),
+        high = Math.max(...readings);
+      const path = linePaths(
+        points,
+        (t) =>
+          1 +
+          38 *
+            Math.max(
+              0,
+              Math.min(1, (t - record.start) / (record.end - record.start)),
+            ),
+        (v) => (high === low ? 8 : 14 - (12 * (v - low)) / (high - low)),
+      );
+      if (!path.includes("L")) return "";
+      return (
+        '<svg class="wx-pressure-sparkline" viewBox="0 0 40 16" role="img" aria-label="Sea-level pressure over 24 hours" preserveAspectRatio="none"><path d="' +
+        path +
+        '"/></svg>'
+      );
+    }
     static extraStylesheets = [...Weather.extraStylesheets, cardCSS];
     static getConfigElement() {
       return normalizedEditor(
@@ -1241,7 +1358,15 @@ export function registerStationCards(
       const temperature =
         offline || w.temp.value === null ? "—" : this.format(w.temp.value);
       const showApparent = this.hasDistinctApparentTemperature(w);
-      const rainContext = this.rainContext(w);
+      const rainParts: string[] = this.rainContextParts(w);
+      const rainContext = rainParts
+        .map(
+          (part, index) =>
+            (w.todayRain.value > 0 && index === rainParts.length - 1
+              ? mdi("weather-rainy", "wx-rain-icon")
+              : "") + html(part),
+        )
+        .join(" · ");
       const freezing =
         this.cfg.show_rain_indicator === true &&
         w.freezing &&
@@ -1292,8 +1417,11 @@ export function registerStationCards(
         html(calm ? "Wind: calm" : "Wind " + wind) +
         '">' +
         (windInMetrics
-          ? "<span>Wind</span><strong>" + html(wind) + "</strong>"
-          : html("Wind · " + wind)) +
+          ? mdi("weather-windy", "wx-wind-icon") +
+            "<strong>" +
+            html(wind) +
+            "</strong>"
+          : mdi("weather-windy", "wx-wind-icon") + html(wind)) +
         "</p>";
       const summary = windInMetrics
         ? ""
@@ -1370,7 +1498,7 @@ export function registerStationCards(
           '<div class="wx-condition-readings">' +
           (rainContext
             ? '<p class="micro wx-rain-context" role="group" aria-label="Local rain">' +
-              html(rainContext) +
+              rainContext +
               "</p>"
             : "") +
           summary +
@@ -1400,6 +1528,7 @@ export function registerStationCards(
                           ? " ↓"
                           : ""),
                 showMetricIcons ? "gauge" : "",
+                offline || p === "—" ? "" : this.pressureSparkline(),
               ) +
               "</div>"
             : "") +

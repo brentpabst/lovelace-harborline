@@ -367,7 +367,7 @@ export const wikiCards: DocCard[] = [
     [
       ...weatherNotes,
       ...stations,
-      "show_outlook and show_attributes default true. show_rain_indicator defaults false; enable it to include observed rain status in a single contextual line. Positive daily rainfall is shown regardless of this toggle; measured rate appears during active rain, and No rain detected is shown only when a wet provider condition differs from a positive local no-rain observation. Missing data is not zero. On narrow cards the rain line stays close to the condition and apparent-temperature text without reducing the illustration. show_details defaults true; disable it on a dedicated Weather view with no redundant details action. Set show_metric_icons true for optional attribute icons.",
+      "show_outlook and show_attributes default true. show_rain_indicator defaults false; enable it to include observed rain status in a single contextual line. Positive daily rainfall is shown regardless of this toggle; measured rate appears during active rain, and No rain detected is shown only when a wet provider condition differs from a positive local no-rain observation. Missing data is not zero. On narrow cards the rain line stays close to the condition and apparent-temperature text without reducing the illustration. show_details defaults true; disable it on a dedicated Weather view with no redundant details action. Set show_metric_icons true for optional attribute icons. Wind uses an accessible icon and positive daily rainfall is marked with a rain icon. When a sea-level pressure sensor and enough Recorder history are available, the pressure reading includes a compact 24-hour sparkline; unavailable history is omitted.",
     ],
     [
       shape("Current Weather", weatherConfig),
@@ -401,9 +401,9 @@ export const wikiCards: DocCard[] = [
     "air-quality",
     "Harborline Air Quality",
     "Weather",
-    "Outdoor US AQI and optional pollutant concentration readings.",
+    "Compact outdoor US AQI gauge and optional pollutant concentration readings.",
     [
-      "Choose US EPA outdoor AQI explicitly and select a compatible AQI sensor. AirNow is one example; local or other regional sources may work if they provide the same standard. Do not use indoor relative indexes. The AQI timestamp is read from the sensor’s time attribute or an explicit timestamp sensor; absent, future or more than three-hour-old observations are unavailable. Optional pollutant sensors show only fresh observations in supported native concentration units.",
+      "Choose US EPA outdoor AQI explicitly and select a compatible AQI sensor. AirNow is one example; local or other regional sources may work if they provide the same standard. Do not use indoor relative indexes. The AQI timestamp is read from the sensor’s time attribute or an explicit timestamp sensor; absent, future or more than three-hour-old observations are unavailable. Optional pollutant sensors show only fresh observations in supported native concentration units. Set pollutants_estimated true if the provider derives concentrations from pollutant AQI, and observations_preliminary true for preliminary observations (including AirNow). show_source defaults true; set false to keep source attribution in the details drawer rather than the card. A reporting_station_entity sensor is optional. The compact gauge is scaled to the index range from 0–500; the drawer lists all six [EPA AQI categories](https://www.airnow.gov/aqi/aqi-basics/), highlights the current one, and shows available observations, concentrations and metadata. Follow the [AirNow data use guidelines](https://docs.airnowapi.org/docs/DataUseGuidelines.pdf) when publishing AirNow data.",
     ],
     [
       shape("Outdoor air quality", {
@@ -412,6 +412,9 @@ export const wikiCards: DocCard[] = [
         pm25_entity: id("sensor", "outdoor_pm25"),
         pm10_entity: id("sensor", "outdoor_pm10"),
         ozone_entity: id("sensor", "outdoor_ozone"),
+        pollutants_estimated: true,
+        observations_preliminary: true,
+        show_source: false,
       }),
     ],
   ),
@@ -443,9 +446,9 @@ export const wikiCards: DocCard[] = [
     "moon",
     "Harborline Moon",
     "Weather",
-    "Compact lunar phase and approximate illumination, calculated locally.",
+    "Compact lunar phase, illumination and approximate local horizon with astronomy details.",
     [
-      "No entity or network service is required. Phase and illumination are approximate geocentric values, calculated from the current date using the SunCalc 1.9.0 equations (BSD-2-Clause). The icon uses conventional hemisphere orientation using HA latitude, defaulting north when unavailable. Moonrise, moonset and horizon angle are deliberately not inferred.",
+      "No entity or network service is required. Approximate illumination and coordinates use SunCalc 1.9.0 equations (BSD-2-Clause); primary phase timing uses the principal terms of Meeus, Astronomical Algorithms, chapter 49, checked against [US Naval Observatory phase times](https://aa.usno.navy.mil/data/MoonPhases). The icon uses conventional hemisphere orientation, defaulting north without latitude. HA latitude and longitude enable approximate local horizon, geometric altitude, next rise/set (within 48 hours), and the drawer shows lunar age, distance in the HA configured length unit, and the next full/new moon. Times use HA timezone when available. Horizon assumes sea level and standard refraction, not terrain or weather; missing coordinates or events are unavailable, never fabricated. Calculations are supported for 1900–2100.",
     ],
     [shape("Moon", {})],
   ),

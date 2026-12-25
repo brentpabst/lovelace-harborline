@@ -85,3 +85,161 @@ test("measurements preserve the bound entity unit over HA defaults", () => {
     undefined,
   );
 });
+
+const registered = new Map<string, CustomElementConstructor>();
+Object.defineProperties(globalThis, {
+  HTMLElement: { configurable: true, value: class {} },
+  customElements: {
+    configurable: true,
+    value: {
+      get: (tag: string) => registered.get(tag),
+      define: (tag: string, ctor: CustomElementConstructor) =>
+        registered.set(tag, ctor),
+    },
+  },
+  window: { configurable: true, value: {} },
+});
+const built = (file: string) =>
+  new URL("../dist/" + file, import.meta.url).href;
+await import(built("features/moon.mjs"));
+await import(built("features/climate.mjs"));
+const { registerAirQualityCard } = await import(
+  built("features/air-quality-card.mjs")
+);
+registerAirQualityCard();
+
+// Exercise render/details of actual emitted cards, without creating or controlling hardware.
+type LocalizedFixture = {
+  cfg: object;
+  _hass: {
+    locale: { language: string };
+    config?: object;
+    states?: Record<string, { attributes: Record<string, unknown> }>;
+  };
+  render(): string;
+  details(): { body: string };
+};
+function renderFixture(
+  tag: string,
+  cfg: object,
+  hass: object,
+): LocalizedFixture {
+  const card = Object.create(registered.get(tag)!.prototype);
+  Object.defineProperties(card, {
+    cfg: { value: cfg, writable: true },
+    _hass: { value: hass, writable: true },
+    pending: { value: new Map() },
+    feedback: { value: new Map() },
+  });
+  return card as LocalizedFixture;
+}
+test("Moon display uses Czech on HA locale change; title override remains data", () => {
+  const card = renderFixture(
+    "harborline-moon",
+    {},
+    {
+      locale: { language: "cs-CZ" },
+      config: { unit_system: { length: "km" } },
+    },
+  );
+  assert.match(card.render(), /Měsíc/);
+  assert.match(card.render(), /Osvětleno/);
+  assert.match(card.details().body, /Vzdálenost od Země/);
+  assert.match(card.details().body, /km \(přibližně\)/);
+  assert.match(card.details().body, /Poloha není dostupná/);
+  card.cfg = { title: "<Moon fixture>" };
+  assert.match(card.render(), /&lt;Moon fixture&gt;/);
+  card._hass = {
+    locale: { language: "en-US" },
+    config: { unit_system: { length: "mi" } },
+  };
+  assert.match(card.render(), /illuminated/);
+  assert.match(card.details().body, /mi \(approx\.\)/);
+});
+test("AQI localizes category, descriptions, accessible text but keeps provider metadata and physical units", () => {
+  const now = new Date().toISOString();
+  const card = renderFixture(
+    "harborline-air-quality",
+    {
+      aqi_standard: "us",
+      aqi_entity: "sensor.harborline_example_aqi",
+      pm25_entity: "sensor.harborline_example_pm",
+    },
+    {
+      locale: { language: "cs-CZ" },
+      states: {
+        "sensor.harborline_example_aqi": {
+          state: "51",
+          attributes: {
+            time: now,
+            device_class: "aqi",
+            attribution: "Provider <name>",
+          },
+        },
+        "sensor.harborline_example_pm": {
+          state: "7.5",
+          attributes: {
+            time: now,
+            device_class: "pm25",
+            unit_of_measurement: "µg/m³",
+          },
+        },
+      },
+    },
+  );
+  assert.match(card.render(), /Střední/);
+  assert.match(card.render(), /7,5 µg\/m³/);
+  assert.match(card.render(), /Provider &lt;name&gt;/);
+  assert.match(card.render(), /aria-label="Americký AQI 51, Střední"/);
+  assert.match(card.details().body, /Nezdravá pro citlivé skupiny/);
+  assert.match(card.details().body, /Jemné částice/);
+  card._hass = { locale: { language: "cs-CZ" }, states: {} };
+  assert.match(card.render(), /Nedostupné/);
+  assert(!card.render().includes("Dobrá"));
+  card._hass = { locale: { language: "en-US" }, states: {} };
+  assert.match(card.render(), /Unavailable/);
+});
+test("Climate localizes mode labels, retains mode option tokens, and respects source units", () => {
+  const id = "climate.harborline_example_zone";
+  const card = renderFixture(
+    "harborline-climate",
+    { zones: [{ entity: id, label: "Zone <fixture>" }] },
+    {
+      locale: { language: "cs-CZ" },
+      config: { unit_system: { temperature: "°F" } },
+      states: {
+        [id]: {
+          state: "cool",
+          attributes: {
+            friendly_name: "Fixture",
+            current_temperature: 24.5,
+            temperature: 23,
+            min_temp: 10,
+            max_temp: 35,
+            hvac_modes: ["heat", "cool", "off"],
+            supported_features: 1,
+            hvac_action: "cooling",
+            unit_of_measurement: "°C",
+          },
+        },
+      },
+    },
+  );
+  assert.match(card.render(), /Chladí/);
+  assert.match(
+    card.render(),
+    /<option value="cool" selected>Chlazení<\/option>/,
+  );
+  assert.match(card.render(), /24,5<small>°C<\/small>/);
+  assert.match(
+    card.render(),
+    /Snížit nastavenou teplotu: Zone &lt;fixture&gt;/,
+  );
+  assert(!card.render().includes("°F"));
+  delete card._hass.states![id].attributes.unit_of_measurement;
+  assert.match(card.render(), /24,5<small>°F<\/small>/);
+  delete card._hass.config;
+  assert(!card.render().includes("°F"));
+  card._hass.locale.language = "en-US";
+  assert.match(card.render(), /<option value="cool" selected>Cool<\/option>/);
+});

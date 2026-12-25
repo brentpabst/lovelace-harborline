@@ -727,7 +727,7 @@ export function createCurrentWeather(
         units,
       };
     }
-    rainContext(w) {
+    rainContextParts(w) {
       const includeStatus = this.cfg.show_rain_indicator === true;
       const active =
         w.rainObservation === "on" ||
@@ -754,7 +754,10 @@ export function createCurrentWeather(
       if (active && w.rain.value !== null && w.rain.value >= 0)
         parts.push(amount(w.rain));
       if (w.todayRain.value > 0) parts.push(amount(w.todayRain) + " today");
-      return parts.join(" · ");
+      return parts;
+    }
+    rainContext(w) {
+      return this.rainContextParts(w).join(" · ");
     }
     outlook(w) {
       const future = w.hourly.slice(0, 4);

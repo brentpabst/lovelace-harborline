@@ -1,5 +1,6 @@
 // Shared Lovelace rendering and focus behavior; importing this defines no cards.
 import { escapeHtml as html } from "./markup.mjs";
+import type { TranslationKey } from "../localization/catalogs.mjs";
 import { resolveLocale, translate } from "../localization/locale.mjs";
 import { isEntityId as entityId } from "../entity-id.mjs";
 import { asset, attachSectionsSpacing } from "./assets.mjs";
@@ -220,6 +221,12 @@ export class HarborlineCard extends HTMLElement {
   get locale() {
     return resolveLocale(this.hass);
   }
+  t(
+    key: TranslationKey,
+    substitutions?: Readonly<Record<string, string | number>>,
+  ) {
+    return translate(this.locale, key, substitutions);
+  }
   entity(id) {
     return entityId(id) ? this.hass?.states?.[id] : undefined;
   }
@@ -283,6 +290,7 @@ export class HarborlineCard extends HTMLElement {
         this.dialog,
         drawerAllowed,
         this.hass?.themes?.darkMode,
+        this.locale,
       );
       return;
     }
@@ -295,6 +303,7 @@ export class HarborlineCard extends HTMLElement {
         this.dialog,
         drawerAllowed,
         this.hass?.themes?.darkMode,
+        this.locale,
       );
     });
     if (hadFocus) {

@@ -1,3 +1,5 @@
+import { translate } from "../localization/locale.mjs";
+import type { TranslationKey } from "../localization/catalogs.mjs";
 import { drawer } from "./chrome.mjs";
 const harborlineDrawerStylesheet = new URL(
   "../styles/drawers.css",
@@ -253,7 +255,10 @@ function currentDrawerBody(dialog: HTMLDialogElement) {
  * Keep one scroll owner inside the existing native dialog. A feature may mark
  * an existing content node; otherwise adopt its data without replacing controls.
  */
-export function layoutDrawerBody(dialog: HTMLDialogElement): HTMLElement {
+export function layoutDrawerBody(
+  dialog: HTMLDialogElement,
+  locale = "en-US",
+): HTMLElement {
   let body = currentDrawerBody(dialog);
   if (!body) {
     body = document.createElement("div");
@@ -269,7 +274,7 @@ export function layoutDrawerBody(dialog: HTMLDialogElement): HTMLElement {
   dialog.dataset.harborlineDrawerScroll = "";
   body.tabIndex = 0;
   body.setAttribute("role", "region");
-  body.setAttribute("aria-label", "Details content");
+  body.setAttribute("aria-label", translate(locale, "drawer.content"));
   return body;
 }
 
@@ -312,14 +317,29 @@ export function optionalDrawerIcon(value: unknown): HTMLElement | null {
   return icon;
 }
 
-const detailDrawerKinds: Record<string, readonly [string | null, string]> = {
-  "harborline-weather": ["mdi:weather-partly-cloudy", "Current conditions"],
-  "harborline-weather-alerts": ["mdi:weather-lightning", "Weather alerts"],
-  "harborline-security-summary": ["mdi:shield-home-outline", "Entry points"],
-  "harborline-team-scoreboard": ["mdi:hockey-sticks", "Hockey"],
-  "harborline-security-timeline": [null, "Security activity"],
+const detailDrawerKinds: Record<
+  string,
+  readonly [string | null, TranslationKey]
+> = {
+  "harborline-weather": [
+    "mdi:weather-partly-cloudy",
+    "drawer.currentConditions",
+  ],
+  "harborline-weather-alerts": [
+    "mdi:weather-lightning",
+    "drawer.weatherAlerts",
+  ],
+  "harborline-security-summary": [
+    "mdi:shield-home-outline",
+    "drawer.entryPoints",
+  ],
+  "harborline-team-scoreboard": ["mdi:hockey-sticks", "drawer.hockey"],
+  "harborline-security-timeline": [null, "drawer.securityActivity"],
 };
-export const decorateDetailDrawer = (dialog: HTMLDialogElement): void => {
+export const decorateDetailDrawer = (
+  dialog: HTMLDialogElement,
+  locale = "en-US",
+): void => {
   if (!dialog.classList.contains("harborline-detail-drawer")) return;
   const kind =
     detailDrawerKinds[(dialog.getRootNode() as ShadowRoot)?.host?.localName];
@@ -330,10 +350,10 @@ export const decorateDetailDrawer = (dialog: HTMLDialogElement): void => {
   const subtitle = dialog.querySelector(":scope > p.micro");
   const label = subtitle ?? document.createElement("p");
   label.classList.remove("micro");
-  if (!subtitle) label.textContent = kind[1];
+  if (!subtitle) label.textContent = translate(locale, kind[1]);
   const icon = optionalDrawerIcon(kind[0]);
   close.classList.add("close-sheet");
-  close.setAttribute("aria-label", "Close details");
+  close.setAttribute("aria-label", translate(locale, "drawer.closeDetails"));
   top.classList.add("harborline-shared-drawer-head");
   makeDrawerHeader(top, icon, heading, label, close);
   dialog.dataset.harborlineSharedDrawer = "";
@@ -343,17 +363,18 @@ export function prepareHarborlineDrawer(
   dialog: HTMLDialogElement,
   enabled: boolean,
   dark?: boolean,
+  locale = "en-US",
 ): void {
-  drawer(dialog, enabled, dark, attachHarborlineSharedStyle);
+  drawer(dialog, enabled, dark, attachHarborlineSharedStyle, locale);
   if (!enabled) {
     delete dialog.dataset.harborlineDrawerScroll;
     delete dialog.dataset.harborlineSharedDrawer;
     releaseDrawerGestures(dialog);
     return;
   }
-  decorateDetailDrawer(dialog);
+  decorateDetailDrawer(dialog, locale);
   if (dialog.hasAttribute("data-harborline-shared-drawer"))
-    layoutDrawerBody(dialog);
+    layoutDrawerBody(dialog, locale);
 }
 
 /** Common opening path for drawer producers; callers still own rendering and safety. */

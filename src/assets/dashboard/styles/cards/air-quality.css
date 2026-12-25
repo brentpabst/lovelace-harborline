@@ -22,72 +22,81 @@
   min-width: 0;
   gap: 12px;
 }
-.wx-aq-heading {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.wx-aq-value {
-  font: 400 clamp(34px, 10cqw, 48px)/1 var(--wx-serif);
-}
-.wx-aq-heading > div {
+.wx-aq-summary {
   display: grid;
-  min-width: 0;
-  gap: 4px;
+  grid-template-columns: minmax(70px, 90px) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
 }
-.wx-aq-category {
-  font-size: 1.15rem;
+.wx-aq-summary:not(:has(.wx-aq-metric-group)) {
+  grid-template-columns: minmax(70px, 100px);
+}
+.wx-aq-heading {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  text-align: center;
 }
 .wx-aq-heading span,
 .wx-aq > span,
 .wx-aq small {
   color: var(--harborline-ui-muted);
 }
+.wx-aq-heading span {
+  font-size: 11px;
+}
+.wx-aq-value {
+  font: 400 30px/1 var(--wx-serif);
+  fill: currentColor;
+}
+.wx-aq-category {
+  font-size: 12px;
+}
 .wx-aq-unavailable {
   font: 400 1.6rem/1.2 var(--wx-serif);
 }
 .wx-aq-scale {
+  width: 100%;
+  max-width: 94px;
+  overflow: visible;
+}
+.wx-aq-scale circle {
+  fill: none;
+  stroke-width: 6px;
+  stroke-linecap: round;
+}
+.wx-aq-track {
+  stroke: var(--harborline-ui-line, var(--divider-color));
+}
+.wx-aq-progress {
+  stroke: currentColor;
+}
+.wx-aq-metric-group {
+  min-width: 0;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 4px;
-  padding-block: 4px;
+  gap: 8px;
 }
-.wx-aq-scale span {
-  height: 8px;
-  border-radius: 6px;
+.wx-aq-metric-group .wx-aq-reading {
+  background: var(--harborline-ui-tint, var(--secondary-background-color));
+  border: 1px solid var(--harborline-ui-line, var(--divider-color));
+  border-radius: 8px;
+  padding: 6px;
+  font-size: 12px;
 }
-.wx-aq-scale .wx-aq-selected {
-  position: relative;
-}
-.wx-aq-selected::after {
-  content: "";
-  position: absolute;
-  left: var(--wx-aq-marker, 50%);
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 13px;
-  height: 13px;
-  border: 2px solid var(--card-background-color, var(--ha-card-background));
-  border-radius: 50%;
-  background: currentColor;
-}
-.wx-aq-scale [data-aqi-level="0"] {
-  background: #398755;
-}
-.wx-aq-scale [data-aqi-level="1"] {
-  background: #d6b64f;
-}
-.wx-aq-scale [data-aqi-level="2"] {
-  background: #d78b4c;
-}
-.wx-aq-scale [data-aqi-level="3"] {
-  background: #ca535a;
-}
-.wx-aq-scale [data-aqi-level="4"] {
-  background: #925bb3;
-}
-.wx-aq-scale [data-aqi-level="5"] {
-  background: #8c4354;
+@container (max-width: 350px) {
+  .wx-aq-summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .wx-aq-heading {
+    grid-template-columns: 65px auto;
+    justify-content: center;
+    align-items: center;
+    text-align: start;
+  }
+  .wx-aq-heading .wx-aq-scale {
+    grid-row: span 2;
+  }
 }
 .wx-aq-pollutants {
   display: grid;
@@ -96,4 +105,82 @@
 }
 .wx-aq small {
   overflow-wrap: anywhere;
+}
+
+.wx-aq-estimate {
+  font-size: 12px;
+  color: var(--harborline-ui-muted);
+}
+.wx-aq-details {
+  display: grid;
+  gap: 12px;
+}
+.wx-aq-details p {
+  margin: 0;
+}
+.wx-aq-levels {
+  display: grid;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  gap: 6px;
+}
+.wx-aq-level {
+  padding: 8px 10px;
+  border-inline-start: 4px solid var(--wx-aq-category-color);
+  border-radius: 4px;
+}
+.wx-aq-level[aria-current="true"] {
+  outline: 1px solid var(--wx-aq-category-color);
+  background: var(--harborline-drawer-raised, var(--harborline-ui-tint));
+}
+.wx-aq-level > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  justify-content: space-between;
+}
+.wx-aq-level > p {
+  margin-block-start: 4px;
+}
+[data-aqi-level="0"] {
+  --wx-aq-category-color: #398755;
+}
+[data-aqi-level="1"] {
+  --wx-aq-category-color: #d6b64f;
+}
+[data-aqi-level="2"] {
+  --wx-aq-category-color: #d78b4c;
+}
+[data-aqi-level="3"] {
+  --wx-aq-category-color: #ca535a;
+}
+[data-aqi-level="4"] {
+  --wx-aq-category-color: #925bb3;
+}
+[data-aqi-level="5"] {
+  --wx-aq-category-color: #8c4354;
+}
+.wx-aq-metadata {
+  display: grid;
+  gap: 8px;
+}
+
+.wx-aq-scale [data-aqi-level] {
+  color: var(--wx-aq-category-color);
+}
+
+.wx-aq-metric-group .wx-aq-pollutants {
+  grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+  gap: 6px;
+}
+
+/* The category hue is retained, blended toward the active card text color
+   for the prominent number; never rely on the hue alone for meaning. */
+.wx-aq-scale .wx-aq-value[data-aqi-level] {
+  color: color-mix(
+    in srgb,
+    var(--wx-aq-category-color) 50%,
+    var(--harborline-ui-ink)
+  );
 }
