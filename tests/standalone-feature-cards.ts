@@ -236,7 +236,7 @@ for (const artifact of [
           const hass: HomeAssistant = {
             states,
             themes: { darkMode: dark },
-            config: { time_zone: "UTC" },
+            config: { time_zone: "UTC", latitude: 45, longitude: 0 },
             callApi: async <T>(_method: string, path: string) => {
               if (!path.startsWith("calendars/")) return {} as T;
               const now = Date.now();
@@ -288,7 +288,18 @@ for (const artifact of [
           "true",
         );
         const dimensions = await moon.locator(".moon-body").boundingBox();
-        assert(dimensions && dimensions.height < 90, "Compact Moon layout");
+        assert(dimensions && dimensions.height < 110, "Compact Moon layout");
+        await moon.getByText(/^(Above|Below) horizon$/).waitFor();
+        await moon.getByText(/^Next (full|new) moon ·/).waitFor();
+        const trigger = moon.getByRole("button", { name: "Moon details" });
+        if (width === 390) await trigger.tap();
+        else await trigger.click();
+        const dialog = page.getByRole("dialog", { name: "Moon details" });
+        await dialog.waitFor({ state: "visible" });
+        await dialog.getByText("Next moonrise", { exact: true }).waitFor();
+        await dialog.getByText("Next full moon", { exact: true }).waitFor();
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
       } else if (hockeyArtifacts.some(({ tag }) => tag === artifact.tag)) {
         const trigger = page.getByRole("button", {
           name: /open game details|EXA vs EXB/i,
