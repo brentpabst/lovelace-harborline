@@ -460,7 +460,7 @@ export const wikiCards: DocCard[] = [
     [
       ...stations,
       "Selecting Pressure shows the current station reading and the measured first-to-last Recorder change within the selected view. Missing or insufficient readings leave the trend unavailable.",
-      "History is retrieved through Home Assistant Recorder; disabled logging, permissions or unavailable readings can result in an empty graph.",
+      "History is retrieved through Home Assistant Recorder. Each plotted reading must carry its matching current entity unit; earlier different or unidentified units leave chart gaps. Shared comparison plots require one matching unit scale, and mixed rain totals retain their individual readings without comparison bars. Disabled logging, permissions or unavailable readings can result in an empty graph.",
     ],
     [shape("History", station), shape("Pressure", station)],
   ),

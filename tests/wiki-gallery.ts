@@ -696,6 +696,10 @@ export async function captureWikiGallery(
                         ? "on"
                         : "off"
                       : String(Math.round(reading * 10) / 10),
+                    attributes: {
+                      unit_of_measurement:
+                        states[entity]?.attributes?.unit_of_measurement,
+                    },
                     last_changed: times(-1440 + i * 30),
                     last_updated: times(-1440 + i * 30),
                   };

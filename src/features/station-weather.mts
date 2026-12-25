@@ -56,9 +56,84 @@ export function pressureHistoryChange(points: Point[] | undefined) {
     delta,
   } as const;
 }
+type ObservationUnits = Record<string, string | undefined>;
+type Observations = ReturnType<typeof recorderHistoryGroups>[number];
+const verifiedUnit = (unit: unknown): string | undefined =>
+  typeof unit === "string" && unit.trim() ? unit.trim() : undefined;
+
+/** Raw Recorder rows are measured in their historical unit, not necessarily
+ * today's preferred entity unit. Unknown or changed units must break a path,
+ * not silently alter its value. Retain every verified same-unit observation. */
+export function verifiedObservationSeries(
+  group: Observations,
+  unit: string | undefined,
+  start: number,
+  end: number,
+) {
+  const expected = verifiedUnit(unit);
+  const stride = Math.max(1, Math.ceil(group.length / 400));
+  const raw: Point[] = [],
+    points: Point[] = [];
+  let unverified = false;
+  for (let i = 0; i < group.length; i++) {
+    const row = group[i],
+      t = Date.parse(row.last_updated || row.last_changed);
+    if (!Number.isFinite(t) || t > end) continue;
+    let value = n(row.state);
+    if (
+      value !== null &&
+      (!expected ||
+        verifiedUnit(row.attributes?.unit_of_measurement) !== expected)
+    ) {
+      unverified = true;
+      value = null;
+    }
+    const point: Point = [Math.max(start, t), value];
+    raw.push(point);
+    if (i % stride === 0 || i === group.length - 1 || value === null)
+      points.push(point);
+  }
+  return { raw, points, unverified };
+}
+
+/** Comparisons are meaningful only on one verified unit scale. The individual
+ * values may still be displayed, with their own reported units. */
+export function comparableWeatherUnit(units: readonly unknown[]) {
+  const first = verifiedUnit(units[0]);
+  return first && units.every((unit) => verifiedUnit(unit) === first)
+    ? first
+    : undefined;
+}
+export function weatherObservationKey(hours: number, units: ObservationUnits) {
+  return JSON.stringify([hours, Object.entries(units)]);
+}
+export function matchingObservationUnits(
+  record: { units?: ObservationUnits } | undefined,
+  units: ObservationUnits,
+) {
+  return (
+    !!record?.units &&
+    weatherObservationKey(0, record.units) === weatherObservationKey(0, units)
+  );
+}
+function observationUnits(
+  ids: string[],
+  lookup: (
+    id: string,
+  ) => { attributes?: { unit_of_measurement?: string } } | undefined,
+): ObservationUnits {
+  return Object.fromEntries(
+    ids.map((id) => [
+      id,
+      verifiedUnit(lookup(id)?.attributes?.unit_of_measurement),
+    ]),
+  );
+}
 type HistoryRecord = {
   all: Record<string, Point[]>;
   rawById?: Record<string, Point[]>;
+  units: ObservationUnits;
+  unverified: string[];
   start: number;
   end: number;
   error: boolean;
@@ -213,53 +288,42 @@ export function registerStationCards(
       histCache = new Map();
       historyByClient.set(client, histCache);
     }
-    const key = JSON.stringify([
-        hours,
-        ids.map((id) => [
-          id,
-          hass.states?.[id]?.attributes?.unit_of_measurement,
-        ]),
-      ]),
+    const units = observationUnits(ids, (id) => hass.states?.[id]);
+    const key = weatherObservationKey(hours, units),
       cached = histCache.get(key);
     if (cached?.until > Date.now()) return cached.request;
     const end = Date.now(),
       start = end - hours * 3600000;
     const path = recorderHistoryPath(start, ids, {
       end,
-      minimalResponse: "",
-      noAttributes: "",
+      // Keep full row attributes to verify the unit at observation time.
+      // Keep HA's significant-changes default, window, and grouping unchanged.
       encodeStart: true,
     });
     const request = Promise.resolve()
       .then(() => hass.callApi("GET", path))
       .then((rows) => {
         const all: Record<string, Point[]> = {},
-          rawById: Record<string, Point[]> = {};
+          rawById: Record<string, Point[]> = {},
+          unverified: string[] = [];
         for (const group of recorderHistoryGroups(rows)) {
           const id = group?.[0]?.entity_id;
           if (!ids.includes(id)) continue;
-          const stride = Math.max(1, Math.ceil(group.length / 400)),
-            points = [],
-            raw = [];
-          for (let i = 0; i < group.length; i++) {
-            const r = group[i],
-              t = Date.parse(r.last_updated || r.last_changed),
-              value = n(r.state);
-            if (Number.isFinite(t) && t <= end) {
-              const p: Point = [Math.max(start, t), value];
-              raw.push(p);
-              if (i % stride === 0 || i === group.length - 1 || value === null)
-                points.push(p);
-            }
-          }
-          all[id] = points;
-          rawById[id] = raw;
+          const series = verifiedObservationSeries(
+            group,
+            units[id],
+            start,
+            end,
+          );
+          all[id] = series.points;
+          rawById[id] = series.raw;
+          if (series.unverified) unverified.push(id);
         }
-        return { all, rawById, start, end, error: false };
+        return { all, rawById, units, unverified, start, end, error: false };
       })
       .catch(() => {
         if (histCache.get(key)?.request === request) histCache.delete(key);
-        return { all: {}, start, end, error: true };
+        return { all: {}, units, unverified: [], start, end, error: true };
       });
     histCache.set(key, { until: Date.now() + 300000, request });
     const oldest = histCache.keys().next().value;
@@ -317,8 +381,13 @@ export function registerStationCards(
     if (!record) return '<p class="wx-empty">Loading station history…</p>';
     if (record.error)
       return '<p class="wx-empty">Station history is unavailable. Check Recorder and dashboard access.</p>';
+    const units = comparableWeatherUnit(rows.map((row) => row[2]));
+    if (!units)
+      return '<p class="wx-empty">History comparison unavailable for different or unknown units.</p>';
     if (!values.length)
-      return '<p class="wx-empty">No recorded readings in this time range.</p>';
+      return record.unverified.length
+        ? '<p class="wx-empty">No recorded readings with verified current units.</p>'
+        : '<p class="wx-empty">No recorded readings in this time range.</p>';
     const low = Math.min(...values),
       high = Math.max(...values),
       margin = (high - low) * 0.09 || Math.max(0.02, Math.abs(high) * 0.02);
@@ -361,8 +430,7 @@ export function registerStationCards(
         );
       })
       .join("");
-    const units = rows[0]?.[2] ?? "",
-      digitRange = ceil - floor < 1 ? 2 : ceil - floor < 10 ? 1 : 0;
+    const digitRange = ceil - floor < 1 ? 2 : ceil - floor < 10 ? 1 : 0;
     const t = Array.from(
       { length: 5 },
       (_, i) => record.start + ((record.end - record.start) * i) / 4,
@@ -898,7 +966,12 @@ export function registerStationCards(
         id = station(this, c.miniEntity),
         hours = c.miniHours;
       const g = c.miniEntity === "wind_speed" && station(this, "wind_gust");
-      const key = id ? [id, g || "", hours].join("|") : "";
+      const key = id
+        ? weatherObservationKey(
+            hours,
+            observationUnits(g ? [id, g] : [id], (id) => this.entity(id)),
+          )
+        : "";
       if (!this.isConnected || !id || !this.hass?.callApi) {
         this.miniKey = "";
         this.mini = null;
@@ -930,7 +1003,12 @@ export function registerStationCards(
     chartData() {
       const key = this.profile.miniEntity;
       return {
-        record: this.mini,
+        record: matchingObservationUnits(
+          this.mini,
+          observationUnits([station(this, key)], (id) => this.entity(id)),
+        )
+          ? this.mini
+          : undefined,
         keys: [
           [
             station(this, key),
@@ -942,7 +1020,7 @@ export function registerStationCards(
     }
     miniPlot(label) {
       const c = this.profile,
-        r = this.mini,
+        r = this.chartData().record,
         points = r?.all?.[station(this, c.miniEntity)] ?? [];
       const values = points.map((v) => v[1]).filter((v) => v !== null);
       if (!r || values.length < 2) return "";
@@ -1005,7 +1083,13 @@ export function registerStationCards(
             "NNW",
           ][Math.round(b / 22.5) % 16];
     const e = value(this, "wind_gust"),
-      rows = this.gust?.rawById?.[e?.entity_id],
+      rows =
+        matchingObservationUnits(
+          this.gust,
+          observationUnits([e?.entity_id], (id) => this.entity(id)),
+        ) && !this.gust?.unverified?.includes(e?.entity_id)
+          ? this.gust?.rawById?.[e?.entity_id]
+          : undefined,
       f = new Intl.DateTimeFormat("sv-SE", {
         timeZone: this.timezone,
         dateStyle: "short",
@@ -1071,6 +1155,21 @@ export function registerStationCards(
       const a = number(this, "precipitation_today"),
         b = number(this, "precipitation_yesterday"),
         max = Math.max(0.01, a ?? 0, b ?? 0);
+      const rainUnits = [
+        ...(a === null
+          ? []
+          : [
+              value(this, "precipitation_today")?.attributes
+                ?.unit_of_measurement,
+            ]),
+        ...(b === null
+          ? []
+          : [
+              value(this, "precipitation_yesterday")?.attributes
+                ?.unit_of_measurement,
+            ]),
+      ];
+      const comparable = comparableWeatherUnit(rainUnits);
       const bindings = stationBindings(this.hass, this.cfg);
       const unavailable =
         ["unavailable", "ambiguous", "invalid-override"].includes(
@@ -1127,23 +1226,27 @@ export function registerStationCards(
           '</strong><small>Yesterday</small></div><p class="wx-chip">' +
           html(first) +
           "</p></div>" +
-          '<div class="wx-rain-comparison">' +
-          [
-            ["Today", a, "precipitation_today"],
-            ["Yesterday", b, "precipitation_yesterday"],
-          ]
-            .map(
-              ([k, v, key]) =>
-                "<div><span>" +
-                k +
-                "</span>" +
-                rainBar(v, max) +
-                "<strong>" +
-                html(measure(this, key, 2)) +
-                "</strong></div>",
-            )
-            .join("") +
-          "</div>" +
+          (comparable
+            ? '<div class="wx-rain-comparison">' +
+              [
+                ["Today", a, "precipitation_today"],
+                ["Yesterday", b, "precipitation_yesterday"],
+              ]
+                .map(
+                  ([k, v, key]) =>
+                    "<div><span>" +
+                    k +
+                    "</span>" +
+                    rainBar(v, max) +
+                    "<strong>" +
+                    html(measure(this, key, 2)) +
+                    "</strong></div>",
+                )
+                .join("") +
+              "</div>"
+            : rainUnits.length > 1
+              ? '<p class="wx-empty">Rain comparison unavailable for different or unknown units.</p>'
+              : "") +
           '<div class="wx-strikes">' +
           mdi("lightning-bolt-outline") +
           "<div><strong>" +
@@ -1284,6 +1387,7 @@ export function registerStationCards(
         !unit ||
         this.pressureKey !== [id, unit].join("|") ||
         !record ||
+        !matchingObservationUnits(record, { [id]: unit }) ||
         record.error ||
         record.end <= record.start ||
         !(number(this, "sea_level_pressure") > 0)
@@ -1771,7 +1875,17 @@ export function registerStationCards(
       return stationEditorOptions(historyRoles, ["data_available"]);
     }
     chartData() {
-      return { record: this.record, keys: this.descriptors() };
+      const keys = this.descriptors();
+      const units = observationUnits(
+        keys.map((key) => key[0]),
+        (id) => this.entity(id),
+      );
+      return {
+        record: matchingObservationUnits(this.record, units)
+          ? this.record
+          : undefined,
+        keys,
+      };
     }
     constructor() {
       super();
@@ -1835,7 +1949,13 @@ export function registerStationCards(
         this.record = null;
         return;
       }
-      const key = this.tab + "|" + this.hours + "|" + ids.join(",");
+      const key =
+        this.tab +
+        "|" +
+        weatherObservationKey(
+          this.hours,
+          observationUnits(ids, (id) => this.entity(id)),
+        );
       if (
         this.activeKey === key &&
         (this.pending || Date.now() < (this.nextCheck ?? 0))
@@ -1865,11 +1985,14 @@ export function registerStationCards(
         current > 0 &&
         typeof unit === "string" &&
         unit.length > 0;
+      const record = this.chartData().record;
       const change =
-        available && id && this.record && !this.record.error
-          ? pressureHistoryChange(
-              this.record.rawById?.[id] ?? this.record.all?.[id],
-            )
+        available &&
+        id &&
+        record &&
+        !record.error &&
+        !record.unverified.includes(id)
+          ? pressureHistoryChange(record.rawById?.[id] ?? record.all?.[id])
           : null;
       const delta = change
         ? new Intl.NumberFormat(this.locale, {
@@ -1896,7 +2019,7 @@ export function registerStationCards(
       );
     }
     render() {
-      const keys = this.descriptors(),
+      const { record, keys } = this.chartData(),
         now = this.hours;
       const format = (v, d) =>
         d >= 0
@@ -1952,7 +2075,7 @@ export function registerStationCards(
           (this.tab === "pressure" ? this.pressureSummary() : "") +
           (keys.length
             ? graph(
-                this.record,
+                record,
                 keys,
                 format,
                 series[this.tab][0] + " · last " + now + " hours",

@@ -302,6 +302,11 @@ try {
                     (reading, index) => ({
                       entity_id,
                       state: String(reading),
+                      attributes: {
+                        unit_of_measurement: (
+                          states as HomeAssistant["states"]
+                        )[entity_id]?.attributes?.unit_of_measurement,
+                      },
                       last_changed: new Date(
                         index
                           ? Date.now() - 1000

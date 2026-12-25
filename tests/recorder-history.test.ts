@@ -7,11 +7,9 @@ const { recorderHistoryPath, recorderHistoryGroups } = await import(
 const start = Date.parse("2025-01-01T18:30:00-05:00");
 const end = Date.parse("2025-01-02T00:00:00Z");
 
-test("Station Weather Recorder path preserves grouped filters, UTC and bare flags", () => {
+test("Station Weather Recorder path preserves grouped filters and UTC, includes full observation metadata", () => {
   const path = recorderHistoryPath(start, ["sensor.wind", "sensor.gust"], {
     end,
-    minimalResponse: "",
-    noAttributes: "",
     encodeStart: true,
   });
   assert.match(path, /^history\/period\/2025-01-01T23%3A30%3A00.000Z\?/);
@@ -19,8 +17,6 @@ test("Station Weather Recorder path preserves grouped filters, UTC and bare flag
   assert.deepEqual(Object.fromEntries(fields), {
     filter_entity_id: "sensor.wind,sensor.gust",
     end_time: "2025-01-02T00:00:00.000Z",
-    minimal_response: "",
-    no_attributes: "",
   });
 });
 

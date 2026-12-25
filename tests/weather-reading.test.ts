@@ -231,7 +231,11 @@ test("daily Max Gust uses the largest actual observation today without rounding 
   ]);
   const series = Object.freeze({ [gust]: history, [speed]: history });
   const wind = Object.assign(Object.create(Wind.prototype), fixture, {
-    gust: Object.freeze({ rawById: series }),
+    gust: Object.freeze({
+      rawById: series,
+      units: { [gust]: "kn" },
+      unverified: [],
+    }),
   });
   const snapshot = JSON.stringify(wind);
   assert.match(wind.render(), /<span>Max Gust<\/span><strong>Calm<\/strong>/);
@@ -240,6 +244,8 @@ test("daily Max Gust uses the largest actual observation today without rounding 
     rawById: Object.freeze({
       [gust]: Object.freeze([Object.freeze([today, 3])]),
     }),
+    units: { [gust]: "kn" },
+    unverified: [],
   });
   assert.match(wind.render(), /<span>Max Gust<\/span><strong>3 kn<\/strong>/);
 });
@@ -332,6 +338,8 @@ test("inline pressure sparkline uses observed timestamps and omits unavailable o
   const set = (points: [number, number | null][], error = false) =>
     (local.pressureRecord = {
       all: { [pressure]: points },
+      units: { [pressure]: "inHg" },
+      unverified: [],
       start: 100,
       end: 300,
       error,
@@ -654,4 +662,167 @@ test("wind needle points toward its meteorological source with matching cardinal
     assert.doesNotMatch(wind.render(), /class="wx-needle"/);
     assert.match(wind.render(), /Direction unavailable/);
   }
+});
+
+test("Rain comparison preserves raw native labels but hides incompatible bars", () => {
+  const today = "sensor.fixture_today",
+    yesterday = "sensor.fixture_yesterday";
+  const Rain = registry.get("harborline-weather-rain") as unknown as {
+    prototype: { render(): string };
+  };
+  const rain = Object.assign(
+    Object.create(Rain.prototype),
+    new FixtureCard("10"),
+    {
+      cfg: {
+        entities: {
+          precipitation_today: today,
+          precipitation_yesterday: yesterday,
+        },
+      },
+      states: {
+        [today]: { state: "0.5", attributes: { unit_of_measurement: "in" } },
+        [yesterday]: {
+          state: "12.7",
+          attributes: { unit_of_measurement: "mm" },
+        },
+      },
+    },
+  );
+  assert.match(rain.render(), /0.50 in/);
+  assert.match(rain.render(), /12.70 mm/);
+  assert.match(rain.render(), /Rain comparison unavailable/);
+  assert.doesNotMatch(rain.render(), /wx-rain-fill/);
+  rain.states[yesterday] = {
+    state: "0.5",
+    attributes: { unit_of_measurement: "in" },
+  };
+  assert.equal((rain.render().match(/wx-rain-fill/g) ?? []).length, 2);
+  assert.doesNotMatch(rain.render(), /Rain comparison unavailable/);
+});
+
+test("Mixed history units never share a scale, and unit changes invalidate the displayed record", () => {
+  const temp = "sensor.fixture_temperature",
+    dew = "sensor.fixture_dew_point";
+  const History = registry.get("harborline-weather-history") as unknown as {
+    prototype: { render(): string };
+  };
+  const history = Object.assign(
+    Object.create(History.prototype),
+    new FixtureCard("10"),
+    {
+      tab: "thermals",
+      hours: 24,
+      cfg: { entities: { temperature: temp, dew_point: dew } },
+      states: {
+        [temp]: { state: "68", attributes: { unit_of_measurement: "°F" } },
+        [dew]: { state: "10", attributes: { unit_of_measurement: "°C" } },
+      },
+      record: {
+        all: {
+          [temp]: [
+            [0, 68],
+            [1000, 69],
+          ],
+          [dew]: [
+            [0, 10],
+            [1000, 11],
+          ],
+        },
+        units: { [temp]: "°F", [dew]: "°C" },
+        unverified: [],
+        start: 0,
+        end: 1000,
+        error: false,
+      },
+    },
+  );
+  assert.match(history.render(), /History comparison unavailable/);
+  assert.doesNotMatch(history.render(), /class="wx-plot"/);
+  assert.match(history.render(), /68.0°F/);
+  assert.match(history.render(), /10.0°C/);
+  history.states[dew] = {
+    state: "50",
+    attributes: { unit_of_measurement: "°F" },
+  };
+  assert.match(history.render(), /Loading station history/);
+  assert.doesNotMatch(history.render(), /class="wx-plot"/);
+  history.record.units[dew] = "°F";
+  history.record.all[dew] = [
+    [0, 50],
+    [1000, 51],
+  ];
+  assert.match(history.render(), /class="wx-plot"/);
+  assert.doesNotMatch(history.render(), /History comparison unavailable/);
+  assert.match(history.render(), /50.0°F/);
+});
+
+test("A pending Recorder request cannot repopulate a chart after a unit change", async () => {
+  const id = "sensor.fixture_pressure";
+  const History = registry.get("harborline-weather-history") as unknown as {
+    prototype: { refresh(): Promise<void> };
+  };
+  const pending: Array<(rows: unknown) => void> = [];
+  const requests: URLSearchParams[] = [];
+  const history = Object.assign(
+    Object.create(History.prototype),
+    new FixtureCard("10"),
+    {
+      tab: "pressure",
+      hours: 24,
+      isConnected: true,
+      cfg: { entities: { sea_level_pressure: id } },
+      states: {
+        [id]: { state: "30", attributes: { unit_of_measurement: "inHg" } },
+      },
+      update: () => {},
+    },
+  );
+  const connection = {};
+  const assign = (unit: string) => {
+    history.states = {
+      [id]: { state: "30", attributes: { unit_of_measurement: unit } },
+    };
+    history.hass = {
+      states: history.states,
+      connection,
+      callApi: (_: string, path: string) => {
+        requests.push(new URLSearchParams(path.split("?")[1]));
+        return new Promise((resolve) => pending.push(resolve));
+      },
+    };
+  };
+  assign("inHg");
+  const old = history.refresh();
+  await Promise.resolve();
+  assign("hPa");
+  const fresh = history.refresh();
+  await Promise.resolve();
+  assert.equal(
+    pending.length,
+    2,
+    "unit change should bypass cached/pending request",
+  );
+  for (const params of requests) {
+    assert.equal(params.get("filter_entity_id"), id);
+    assert(!params.has("minimal_response"));
+    assert(!params.has("no_attributes"));
+  }
+  const readings = (unit: string, value: string) => [
+    [
+      {
+        entity_id: id,
+        state: value,
+        attributes: { unit_of_measurement: unit },
+        last_changed: new Date(Date.now() - 1000).toISOString(),
+      },
+    ],
+  ];
+  pending[0](readings("inHg", "30"));
+  await old;
+  assert.equal(history.record, null);
+  pending[1](readings("hPa", "1016"));
+  await fresh;
+  assert.deepEqual(history.record.units, { [id]: "hPa" });
+  assert.equal(history.record.all[id][0][1], 1016);
 });
