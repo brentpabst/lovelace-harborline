@@ -209,7 +209,8 @@
   align-items: center;
   gap: 8px;
   border-top: 1px solid var(--wx-rule);
-  padding-top: 9px;
+  margin-block-start: 8px;
+  padding-block-start: 8px;
   font-size: 13px;
 }
 .wx-strikes ha-icon {
@@ -245,7 +246,8 @@
   flex-wrap: wrap;
   gap: 5px 8px;
   border-top: 1px solid var(--wx-rule);
-  padding-top: 6px;
+  margin-block-start: 8px;
+  padding-block-start: 8px;
 }
 .wx-solar {
   display: flex;
@@ -1057,7 +1059,8 @@
   display: grid;
   gap: 6px;
   border-top: 1px solid var(--wx-rule);
-  padding-top: 7px;
+  margin-block-start: 8px;
+  padding-block-start: 8px;
 }
 .wx-daylight .wx-solar {
   border-top: 0;
