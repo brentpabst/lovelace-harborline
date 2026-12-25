@@ -683,6 +683,14 @@ try {
             type: "custom:harborline-air-quality",
             aqi_standard: "us",
             aqi_entity: key,
+            pm25_entity: "sensor.harborline_example_pm25",
+            pm10_entity: "sensor.harborline_example_pm10",
+            ozone_entity: "sensor.harborline_example_ozone",
+            reporting_station_entity:
+              "sensor.harborline_example_reporting_station",
+            pollutants_estimated: true,
+            observations_preliminary: true,
+            show_source: false,
           });
           card.hass = {
             ...hass,
@@ -691,14 +699,80 @@ try {
               [key]: {
                 entity_id: key,
                 state: "42",
-                attributes: { device_class: "aqi", time: stamp },
+                attributes: {
+                  device_class: "aqi",
+                  time: stamp,
+                  attribution: "Example regional provider",
+                },
                 last_changed: stamp,
                 last_updated: stamp,
               },
+              ...Object.fromEntries(
+                [
+                  ["pm25", "2.7", "pm25", "µg/m³"],
+                  ["pm10", "5", "pm10", "µg/m³"],
+                  ["ozone", "0.028", "ozone", "ppm"],
+                  ["reporting_station", "Example County", "", ""],
+                ].map(([key, value, device_class, unit_of_measurement]) => {
+                  const entity_id = "sensor.harborline_example_" + key;
+                  return [
+                    entity_id,
+                    {
+                      entity_id,
+                      state: value,
+                      attributes: { device_class, unit_of_measurement },
+                      last_changed: stamp,
+                      last_updated: stamp,
+                    },
+                  ];
+                }),
+              ),
             },
           };
         });
         await page.getByRole("img", { name: "US AQI 42, Good" }).waitFor();
+        await page
+          .getByText("Estimated concentrations", { exact: true })
+          .waitFor();
+        for (const label of [
+          "Fine particles (PM2.5)",
+          "Inhalable particles (PM10)",
+          "Ozone (O₃)",
+        ])
+          await page.getByText(label, { exact: true }).waitFor();
+        for (const text of ["2.7 µg/m³", "5 µg/m³", "0.028 ppm"])
+          await page.getByText(text, { exact: true }).waitFor();
+        await page.getByText(/Preliminary · Observed/).waitFor();
+        assert.equal(
+          await page
+            .getByText("Example regional provider", { exact: true })
+            .count(),
+          0,
+        );
+        const details = page.getByRole("button", {
+          name: "Air quality details",
+        });
+        await details.press("Enter");
+        const drawer = page.getByRole("dialog");
+        await drawer.waitFor({ state: "visible" });
+        assert.equal(await drawer.locator(".wx-aq-level").count(), 6);
+        assert.equal(
+          await drawer
+            .locator(".wx-aq-level[aria-current=true]")
+            .getByText("Good", { exact: true })
+            .count(),
+          1,
+        );
+        await drawer
+          .getByText("Example regional provider", { exact: true })
+          .waitFor();
+        await drawer.getByText("Example County", { exact: true }).waitFor();
+        await page.keyboard.press("Escape");
+        await drawer.waitFor({ state: "hidden" });
+        await details.click();
+        await drawer.waitFor({ state: "visible" });
+        await page.keyboard.press("Escape");
+        await drawer.waitFor({ state: "hidden" });
         assert(
           await page
             .locator(".wx-aq")
@@ -729,6 +803,15 @@ try {
           .getByText("No recent verified US AQI observation", { exact: true })
           .waitFor();
         assert.equal(await page.locator(".wx-aq-scale").count(), 0);
+        await details.click();
+        await drawer.waitFor({ state: "visible" });
+        assert.equal(await drawer.locator(".wx-aq-level").count(), 6);
+        assert.equal(
+          await drawer.locator(".wx-aq-level[aria-current=true]").count(),
+          0,
+        );
+        await page.keyboard.press("Escape");
+        await drawer.waitFor({ state: "hidden" });
       } else if (artifact.tag === "harborline-weather-history") {
         await page
           .getByRole("button", { name: "Wind & gusts", exact: true })
