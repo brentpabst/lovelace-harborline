@@ -58,6 +58,8 @@
 .wx-aq-scale {
   width: 100%;
   max-width: 94px;
+  height: auto;
+  aspect-ratio: 100 / 90;
   overflow: visible;
 }
 .wx-aq-scale circle {

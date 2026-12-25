@@ -1032,6 +1032,11 @@ export async function captureWikiGallery(
           const gauge = surface.getByRole("img", { name: "US AQI 42, Good" });
           await gauge.waitFor({ state: "visible" });
           assert.equal(await gauge.locator(".wx-aq-progress").count(), 1);
+          const gaugeBox = await gauge.boundingBox();
+          assert(
+            gaugeBox && gaugeBox.height >= 55 && gaugeBox.width >= 60,
+            "AQI gauge must retain readable scale instead of the shared 20px icon size",
+          );
           for (const label of [
             "Fine particles (PM2.5)",
             "Inhalable particles (PM10)",
