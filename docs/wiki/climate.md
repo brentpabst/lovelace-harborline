@@ -12,7 +12,7 @@ Multi-zone thermostat readings, setpoints and HVAC modes.
 
 ## Setup and behavior
 
-- Add one or more climate zone rows, select a thermostat device per row, and verify the unique climate entity. An explicit entity override is available; controls must still belong to the selected device. Each label is optional.
+- Minimum to get started: add one or more thermostat zones, choosing a compatible device or an explicit climate entity per row. A unique device thermostat is discovered automatically; ambiguous devices need an explicit entity override. Controls must still belong to the selected device. Display labels default to the entity friendly name; the card title and labels are optional.
 - Mode and temperature support depend on HA capabilities. Unavailable or unknown values remain unavailable; the UI avoids inventing capabilities. A native Tile is a suitable alternative for a single thermostat or compact layouts.
 
 ## Visual examples
@@ -58,12 +58,12 @@ zones:
 
 All fields below are derived from the native editor schema. Dot paths indicate nesting; `[]` denotes each list row. 'Not set' means no explicit editor default is injected; runtime fallbacks are described in Setup. Conditional fields may apply only to a selected presentation. Existing advanced YAML not represented in a form is retained on unrelated editor changes.
 
-| YAML key         | Type / accepted values | Editor default or requirement | What it does                                                                                         |
-| ---------------- | ---------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `title`          | string                 | Not set                       | Display title for the card or heading.                                                               |
-| `zones`          | list of objects        | Required in editor            | Thermostat zone rows.                                                                                |
-| `zones[].device` | device ID              | Not set                       | Home Assistant device registry identifier; compatible entity roles resolve from the selected device. |
-| `zones[].entity` | entity ID (`climate`)  | Not set                       | Primary entity whose state or attributes provide this feature’s data.                                |
-| `zones[].label`  | string                 | Not set                       | Display text or source label.                                                                        |
+| YAML key         | Type / accepted values | Editor default or requirement | What it does                                                                                                                                                                                                                                                                          |
+| ---------------- | ---------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `zones`          | list of objects        | Required in editor            | Thermostat zone rows. Select one thermostat device or climate entity per zone. A unique thermostat on the device is selected automatically; if ambiguous, select its entity. The entity friendly name is the default label. Available controls depend on the thermostat capabilities. |
+| `zones[].device` | device ID              | Not set                       | Home Assistant device registry identifier; compatible entity roles resolve from the selected device.                                                                                                                                                                                  |
+| `zones[].entity` | entity ID (`climate`)  | Not set                       | Primary entity whose state or attributes provide this feature’s data.                                                                                                                                                                                                                 |
+| `zones[].label`  | string                 | Not set                       | Display text or source label.                                                                                                                                                                                                                                                         |
+| `title`          | string                 | Not set                       | Display title for the card or heading. Defaults to Climate.                                                                                                                                                                                                                           |
 
 [All cards and installation](Home.md)

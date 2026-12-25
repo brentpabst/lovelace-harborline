@@ -30,7 +30,7 @@ fallbacks:
 
 - Only `title` is needed. Without a nonblank title it shows **Dashboard**. Controls wrap below the title on narrow screens. The native Home Assistant dashboard navigation is not changed.
 - Both slots are optional and take one card config. `status` supports native `tile` or the already registered [Mushroom Entity Card](https://github.com/piitaya/lovelace-mushroom/blob/main/docs/cards/entity.md) (`custom:mushroom-entity-card`); `actions` supports native `button` or the optional Activity drawer below. Mushroom is never required or installed automatically. An unconfigured slot is omitted. If a configured card is invalid or unavailable, that slot uses its explicitly configured native fallback (the same native type allowed by the slot), or displays a quiet text message. The fallback label is plain text and optional; all other header content stays in place.
-- Add the Harborline Page Heading through **Add card → By card** and edit its Title in the standard visual editor. Use Lovelace YAML for subtitle, nested cards and fallbacks; this form does not edit children. Keep critical confirmations and entity-capability checks in the chosen child's configuration. The heading does not intercept native child actions or run device commands.
+- Add the Harborline Page Heading through **Add card → By card** and edit its Title in the standard visual editor. The optional clock, inline status readings, nested cards, drawer and advanced layout each have their own visual-editor section. Choose a nested card type first to show its relevant fields and fallback. Enable **Show clock** to use Home Assistant time without an entity; turn it off without discarding configured greeting, solar or quote settings. For arbitrary child YAML or additional native options use Lovelace YAML. Keep critical confirmations and entity-capability checks in the chosen child's configuration. The heading does not intercept native child actions or run device commands.
 
 ## Optional clock, greeting and quote
 
@@ -75,7 +75,7 @@ Set `sections_style: even-gutters` on the shared heading only when that native S
 
 ## Optional inline status and value readouts
 
-The heading can have a read-only inline strip without an extra dashboard card. Configure each item through the **Status items** visual editor or use YAML. Native Tile/Mushroom status slots can still be present alongside these readouts.
+The heading can have a read-only inline strip without an extra dashboard card. Configure each item through the **Optional inline status readings** visual editor or use YAML. Native Tile/Mushroom status slots can still be present alongside these readouts.
 
 ```yaml
 type: custom:harborline-header

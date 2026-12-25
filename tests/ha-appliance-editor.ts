@@ -27,8 +27,9 @@ export async function verifyApplianceEditor(page: Page, dashboardUrl: string) {
     .filter({ visible: true })
     .first();
   await dialog.waitFor({ state: "visible" });
-  await titleInput.fill(title);
   await editor.getByText("Washer", { exact: true }).click();
+  await editor.getByText("Display overrides", { exact: true }).click();
+  await titleInput.fill(title);
   const status = editor
     .locator("ha-selector-entity")
     .filter({ visible: true })
@@ -52,7 +53,7 @@ export async function verifyApplianceEditor(page: Page, dashboardUrl: string) {
     statusEntity,
   );
 
-  await editor.getByText("Cycle entities", { exact: true }).click();
+  await editor.getByText("Optional cycle overrides", { exact: true }).click();
   const phase = editor
     .locator("ha-selector-entity")
     .filter({ visible: true })
@@ -85,6 +86,8 @@ export async function verifyApplianceEditor(page: Page, dashboardUrl: string) {
     .last()
     .press("Space");
   await dialog.waitFor({ state: "visible" });
+  if (!(await titleInput.isVisible()))
+    await editor.getByText("Display overrides", { exact: true }).click();
   assert.equal(await titleInput.inputValue(), title);
   await titleInput.fill(changedTitle);
   await save();

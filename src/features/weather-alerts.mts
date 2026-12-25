@@ -46,41 +46,42 @@ export function registerWeatherAlert(
     static getConfigForm() {
       return form(
         [
+          entity("nws", ["sensor"]),
           device("station_device", [
             {
               domain: "sensor",
               device_class: ["temperature", "timestamp", "distance"],
             },
           ]),
-          entity("nws", ["sensor"]),
           section(
-            "reading_overrides",
-            "Local lightning readings",
+            "advanced_sources",
+            "Advanced lightning sources",
             [
               device("station_status_device", [{ domain: "binary_sensor" }]),
               entity("station_entity", ["sensor"]),
-              entity("is_lightning", ["binary_sensor"]),
-              entity("lightning_time", ["sensor"]),
-              entity("lightning_distance", ["sensor"]),
-              entity("data_available", ["binary_sensor"]),
+              section("entities", "Station reading overrides", [
+                entity("time_of_last_lightning_strike", ["sensor"]),
+                entity("distance_last_lightning_strike", ["sensor"]),
+              ]),
+              section("binary_entities", "Station status overrides", [
+                entity("data_available", ["binary_sensor"]),
+                entity("is_lightning", ["binary_sensor"]),
+              ]),
             ],
             true,
           ),
-          section("entities", "Station mappings", [
-            entity("time_of_last_lightning_strike", ["sensor"]),
-            entity("distance_last_lightning_strike", ["sensor"]),
-          ]),
-          section("binary_entities", "Station status mappings", [
-            entity("data_available", ["binary_sensor"]),
-            entity("is_lightning", ["binary_sensor"]),
-          ]),
         ],
         {
           station_device: "Weather station device",
           station_status_device: "Separate station status device (optional)",
           station_entity: "Legacy station anchor (optional)",
-          nws: "NWS alert sensor",
+          nws: "Weather alert sensor",
           is_lightning: "Local lightning sensor override",
+        },
+        {
+          nws: "Choose a sensor that provides NWS-style alerts, or select a station for local lightning alerts. No current warnings is normal.",
+          station_device:
+            "Optional local lightning readings; ambiguous roles can be overridden below.",
         },
       );
     }

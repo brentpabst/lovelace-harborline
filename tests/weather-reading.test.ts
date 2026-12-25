@@ -254,7 +254,11 @@ test("local station metric icons are opt-in without duplicating or changing read
   };
   const editor = Local.getConfigForm();
   assert.deepEqual(
-    editor.schema.find((field) => field.name === "show_metric_icons"),
+    editor.schema
+      .flatMap((field) =>
+        "schema" in field && field.name === "display" ? field.schema : [],
+      )
+      .find((field) => field.name === "show_metric_icons"),
     { name: "show_metric_icons", selector: { boolean: {} }, default: false },
   );
   const humidity = "sensor.harborline_example_humidity";

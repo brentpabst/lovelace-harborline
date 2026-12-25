@@ -10,7 +10,7 @@ export const weatherDeviceEditorCases: DeviceEditorCase[] = [
     tag: "harborline-weather",
     group: "weather-status",
     deviceField: "station_status_device",
-    devicePath: ["reading_overrides", "station_status_device"],
+    devicePath: ["advanced_sources", "station_status_device"],
     deviceConfigPath: ["station_status_device"],
   },
   {
@@ -22,7 +22,7 @@ export const weatherDeviceEditorCases: DeviceEditorCase[] = [
     tag: "harborline-weather-alerts",
     group: "weather-status",
     deviceField: "station_status_device",
-    devicePath: ["reading_overrides", "station_status_device"],
+    devicePath: ["advanced_sources", "station_status_device"],
     deviceConfigPath: ["station_status_device"],
   },
   {

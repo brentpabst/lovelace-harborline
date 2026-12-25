@@ -9,6 +9,7 @@ import {
   form,
   normalizedEditor,
   records,
+  section,
   text,
 } from "../ui/editor-schema.mjs";
 import {
@@ -191,7 +192,7 @@ class HarborlineSecurityCameras extends HTMLElement {
           : [],
     };
   }
-  static getConfigForm() {
+  static getConfigForm(config: Record<string, unknown> = {}) {
     const detection = records(
       "detections",
       {
@@ -204,6 +205,7 @@ class HarborlineSecurityCameras extends HTMLElement {
           choice("priority", [
             { value: "ring", label: "Doorbell ring" },
             { value: "detection", label: "Normal detection" },
+            { value: "motion", label: "Motion" },
           ]),
           "Priority",
         ),
@@ -229,7 +231,6 @@ class HarborlineSecurityCameras extends HTMLElement {
     );
     return form(
       [
-        text("title"),
         records(
           "cameras",
           {
@@ -237,30 +238,42 @@ class HarborlineSecurityCameras extends HTMLElement {
               device("device", [{ domain: "camera" }]),
               "Camera device",
             ),
+            name: asObjectField(text("name"), "Display name (optional)"),
             entity: asObjectField(
               entity("entity", ["camera"]),
-              "Camera entity override",
+              "Camera entity override (optional)",
             ),
-            name: asObjectField(text("name"), "Display name"),
             motion: asObjectField(
               entity("motion", ["binary_sensor"], false, true),
-              "Motion sensors",
+              "Advanced: motion sensors",
             ),
-            detections: asObjectField(detection, "Detection sources"),
+            detections: asObjectField(detection, "Advanced: detection sources"),
           },
           "entity",
           true,
         ),
+        text("title"),
         flag("auto_select", true),
-        field("event_hold_seconds", {
-          number: {
-            min: 5,
-            max: 300,
-            step: 1,
-            mode: "box",
-            unit_of_measurement: "s",
-          },
-        }),
+        section(
+          "advanced",
+          "Advanced display options",
+          [
+            ...(config.auto_select === false
+              ? []
+              : [
+                  field("event_hold_seconds", {
+                    number: {
+                      min: 5,
+                      max: 300,
+                      step: 1,
+                      mode: "box",
+                      unit_of_measurement: "s",
+                    },
+                  }),
+                ]),
+          ],
+          true,
+        ),
       ],
       {
         event_hold_seconds: "Detection hold time",
@@ -268,7 +281,11 @@ class HarborlineSecurityCameras extends HTMLElement {
       },
       {
         cameras:
-          "Choose each camera device. A unique stream is assigned automatically; select an entity override for multiple streams. Optional motion and known event detections are discovered from registry metadata where unambiguous.",
+          "Choose one device per feed. A unique stream is assigned automatically; choose an entity directly for multiple streams or when no device exists. Optional, unambiguous motion and known event detections are discovered from registry metadata. Explicit detection mappings override discovery.",
+        auto_select:
+          "Automatically prefer doorbell rings, then detections, then motion. Manual selection holds until Resume automatic.",
+        event_hold_seconds:
+          "How long to keep a detected camera selected (default 40 seconds).",
       },
     );
   }
@@ -335,48 +352,52 @@ class HarborlineSecurityCameras extends HTMLElement {
     ];
   }
   static getConfigElement() {
-    return normalizedEditor(this.getConfigForm(), this.getEditorAdapters(), {
-      describe(config, hass) {
-        return list(config.cameras).flatMap((row, index) => {
-          if (!row?.device) return [];
-          const stream = resolveDeviceRoles(hass, {
-            device: row.device,
-            roles: { camera: cameraRoles.camera },
-            overrides: { camera: row.entity },
-          });
-          const own =
-            stream.camera &&
-            deviceForEntity(hass, stream.camera) === row.device;
-          return describeDeviceRoles(
-            hass,
-            {
+    return normalizedEditor(
+      (config) => this.getConfigForm(config),
+      this.getEditorAdapters(),
+      {
+        describe(config, hass) {
+          return list(config.cameras).flatMap((row, index) => {
+            if (!row?.device) return [];
+            const stream = resolveDeviceRoles(hass, {
               device: row.device,
-              roles: {
-                camera: cameraRoles.camera,
-                ...(own && row.motion === undefined
-                  ? { motion: cameraRoles.motion }
-                  : {}),
-                ...(own && row.detections === undefined
-                  ? {
-                      ring: cameraRoles.ring,
-                      motionEvent: cameraRoles.motionEvent,
-                      smart: cameraRoles.smart,
-                    }
-                  : {}),
-              },
+              roles: { camera: cameraRoles.camera },
               overrides: { camera: row.entity },
-            },
-            {
-              camera: "Camera " + (index + 1),
-              motion: "Motion sensor",
-              ring: "Doorbell event",
-              motionEvent: "Motion event",
-              smart: "Smart detection",
-            },
-          );
-        });
+            });
+            const own =
+              stream.camera &&
+              deviceForEntity(hass, stream.camera) === row.device;
+            return describeDeviceRoles(
+              hass,
+              {
+                device: row.device,
+                roles: {
+                  camera: cameraRoles.camera,
+                  ...(own && row.motion === undefined
+                    ? { motion: cameraRoles.motion }
+                    : {}),
+                  ...(own && row.detections === undefined
+                    ? {
+                        ring: cameraRoles.ring,
+                        motionEvent: cameraRoles.motionEvent,
+                        smart: cameraRoles.smart,
+                      }
+                    : {}),
+                },
+                overrides: { camera: row.entity },
+              },
+              {
+                camera: "Camera " + (index + 1),
+                motion: "Motion sensor",
+                ring: "Doorbell event",
+                motionEvent: "Motion event",
+                smart: "Smart detection",
+              },
+            );
+          });
+        },
       },
-    });
+    );
   }
   setConfig(config: CameraConfig) {
     const assigned = discoverCameraEntries(config, this._hass);
