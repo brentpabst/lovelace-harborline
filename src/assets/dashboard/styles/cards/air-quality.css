@@ -42,21 +42,35 @@
 .wx-aq small {
   color: var(--harborline-ui-muted);
 }
-.wx-aq-heading span { font-size: 11px; }
+.wx-aq-heading span {
+  font-size: 11px;
+}
 .wx-aq-value {
   font: 400 30px/1 var(--wx-serif);
   fill: currentColor;
 }
-.wx-aq-category { font-size: 12px; }
-.wx-aq-unavailable { font: 400 1.6rem/1.2 var(--wx-serif); }
+.wx-aq-category {
+  font-size: 12px;
+}
+.wx-aq-unavailable {
+  font: 400 1.6rem/1.2 var(--wx-serif);
+}
 .wx-aq-scale {
   width: 100%;
   max-width: 94px;
   overflow: visible;
 }
-.wx-aq-scale circle { fill: none; stroke-width: 6px; stroke-linecap: round; }
-.wx-aq-track { stroke: var(--harborline-ui-line, var(--divider-color)); }
-.wx-aq-progress { stroke: currentColor; }
+.wx-aq-scale circle {
+  fill: none;
+  stroke-width: 6px;
+  stroke-linecap: round;
+}
+.wx-aq-track {
+  stroke: var(--harborline-ui-line, var(--divider-color));
+}
+.wx-aq-progress {
+  stroke: currentColor;
+}
 .wx-aq-metric-group {
   min-width: 0;
   display: grid;
@@ -70,9 +84,19 @@
   font-size: 12px;
 }
 @container (max-width: 350px) {
-  .wx-aq-summary { grid-template-columns: minmax(0,1fr); gap: 8px; }
-  .wx-aq-heading { grid-template-columns: 65px auto; justify-content: center; align-items: center; text-align: start; }
-  .wx-aq-heading .wx-aq-scale { grid-row: span 2; }
+  .wx-aq-summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .wx-aq-heading {
+    grid-template-columns: 65px auto;
+    justify-content: center;
+    align-items: center;
+    text-align: start;
+  }
+  .wx-aq-heading .wx-aq-scale {
+    grid-row: span 2;
+  }
 }
 .wx-aq-pollutants {
   display: grid;
@@ -86,7 +110,6 @@
 .wx-aq-estimate {
   font-size: 12px;
   color: var(--harborline-ui-muted);
-
 }
 .wx-aq-details {
   display: grid;
@@ -120,18 +143,32 @@
 .wx-aq-level > p {
   margin-block-start: 4px;
 }
-[data-aqi-level="0"] { --wx-aq-category-color: #398755; }
-[data-aqi-level="1"] { --wx-aq-category-color: #d6b64f; }
-[data-aqi-level="2"] { --wx-aq-category-color: #d78b4c; }
-[data-aqi-level="3"] { --wx-aq-category-color: #ca535a; }
-[data-aqi-level="4"] { --wx-aq-category-color: #925bb3; }
-[data-aqi-level="5"] { --wx-aq-category-color: #8c4354; }
+[data-aqi-level="0"] {
+  --wx-aq-category-color: #398755;
+}
+[data-aqi-level="1"] {
+  --wx-aq-category-color: #d6b64f;
+}
+[data-aqi-level="2"] {
+  --wx-aq-category-color: #d78b4c;
+}
+[data-aqi-level="3"] {
+  --wx-aq-category-color: #ca535a;
+}
+[data-aqi-level="4"] {
+  --wx-aq-category-color: #925bb3;
+}
+[data-aqi-level="5"] {
+  --wx-aq-category-color: #8c4354;
+}
 .wx-aq-metadata {
   display: grid;
   gap: 8px;
 }
 
-.wx-aq-scale [data-aqi-level] { color: var(--wx-aq-category-color); }
+.wx-aq-scale [data-aqi-level] {
+  color: var(--wx-aq-category-color);
+}
 
 .wx-aq-metric-group .wx-aq-pollutants {
   grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
@@ -141,5 +178,9 @@
 /* The category hue is retained, blended toward the active card text color
    for the prominent number; never rely on the hue alone for meaning. */
 .wx-aq-scale .wx-aq-value[data-aqi-level] {
-  color: color-mix(in srgb, var(--wx-aq-category-color) 50%, var(--harborline-ui-ink));
+  color: color-mix(
+    in srgb,
+    var(--wx-aq-category-color) 50%,
+    var(--harborline-ui-ink)
+  );
 }

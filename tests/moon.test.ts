@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { moonReading, moonSilhouette } from "../src/features/moon-reading.mts";
+import {
+  moonReading,
+  moonSilhouette,
+  moonLocal,
+} from "../src/features/moon-reading.mts";
 
 test("lunar illumination approximates known new, quarter and full phases", () => {
   for (const [date, name, min, max] of [
@@ -21,4 +25,59 @@ test("invalid dates fail closed and waxing/waning hemisphere silhouettes mirror"
   assert.equal(moon.name, "Waxing crescent");
   assert.notEqual(moonSilhouette(moon, 45), moonSilhouette(moon, -45));
   assert.equal(moonSilhouette(moon, undefined), moonSilhouette(moon, 45));
+});
+test("after USNO Dec 24 2026 full phase the moon is waning gibbous, not full", () => {
+  assert.equal(
+    moonReading(new Date("2026-12-25T06:57:00Z"))?.name,
+    "Waning gibbous",
+  );
+});
+
+test("next phase instants agree with USNO public Dec/Jan ephemeris within 10 minutes", () => {
+  const moon = moonReading(new Date("2026-12-25T06:57:00Z"))!;
+  assert(Math.abs(moon.nextNew - Date.parse("2027-01-07T20:24:00Z")) < 600000);
+  assert(Math.abs(moon.nextFull - Date.parse("2027-01-22T12:17:00Z")) < 600000);
+  assert.equal(
+    moonReading(new Date("2026-12-24T01:28:00Z"))?.name,
+    "Full moon",
+  );
+  assert.equal(
+    moonReading(new Date("2026-12-23T01:00:00Z"))?.name,
+    "Waxing gibbous",
+  );
+});
+test("local altitude and rise/set are finite and ordered; missing coordinates and polar non-events are unavailable", () => {
+  const date = new Date("2026-12-25T06:57:00Z");
+  for (const [lat, lon] of [
+    [undefined, 0],
+    [0, undefined],
+    [91, 0],
+    [0, 181],
+    [NaN, 0],
+    [0, "0"],
+  ]) {
+    assert.equal(moonLocal(date, lat, lon), undefined);
+  }
+  const local = moonLocal(date, 45, 0)!;
+  assert(local.above && local.altitude > 0);
+  assert(
+    local.rise &&
+      local.set &&
+      local.set > date.getTime() &&
+      local.rise > local.set,
+  );
+  const polar = moonLocal(date, 89, 0)!;
+  assert(polar.above);
+  assert.equal(polar.rise, undefined);
+  assert.equal(polar.set, undefined);
+});
+
+test("approximate horizon events agree with USNO Berlin public fixture within 15 minutes", () => {
+  // USNO 2026-12-24 (UTC+1): moonset 09:08, moonrise 16:03.
+  const local = moonLocal(new Date("2026-12-24T00:00:00Z"), 52.52, 13.405)!;
+  assert(local.set && local.rise);
+  assert(Math.abs(local.set - Date.parse("2026-12-24T08:08:00Z")) < 15 * 60000);
+  assert(
+    Math.abs(local.rise - Date.parse("2026-12-24T15:03:00Z")) < 15 * 60000,
+  );
 });

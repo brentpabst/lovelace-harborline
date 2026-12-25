@@ -1014,6 +1014,15 @@ export async function captureWikiGallery(
             .getByRole("img", { name: "Pressure · last 24 hours" })
             .waitFor({ state: "visible" });
         }
+        if (card.tag === "harborline-moon") {
+          await surface
+            .getByText(/^[0-9]+% illuminated$/)
+            .waitFor({ state: "visible" });
+          await surface
+            .getByText(/^Next (new|full) moon ·/)
+            .waitFor({ state: "visible" });
+          assert.equal(await surface.locator(".moon-disk").count(), 1);
+        }
         if (card.tag === "harborline-weather-forecast")
           await surface
             .getByText(example.label === "Hourly" ? /4\s*PM/i : /Tue.*1\/13/i)
