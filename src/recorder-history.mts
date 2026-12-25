@@ -2,6 +2,7 @@ type HistoryOptions = {
   end?: number;
   minimalResponse?: "" | "1";
   noAttributes?: "" | "1";
+  significantChangesOnly?: "0" | "1";
   includeStartTimeState?: "0";
   encodeStart?: boolean;
 };
@@ -28,6 +29,8 @@ export function recorderHistoryPath(
     params.set("minimal_response", options.minimalResponse);
   if (options.noAttributes !== undefined)
     params.set("no_attributes", options.noAttributes);
+  if (options.significantChangesOnly !== undefined)
+    params.set("significant_changes_only", options.significantChangesOnly);
   if (options.includeStartTimeState !== undefined)
     params.set("include_start_time_state", options.includeStartTimeState);
   return `history/period/${options.encodeStart ? encodeURIComponent(date) : date}?${params}`;
