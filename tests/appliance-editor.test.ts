@@ -202,14 +202,16 @@ test("vacuum editor selects vacuum devices and telemetry, not laundry commands",
 
 test("manual and device-first configurations expose identical kind-relevant mappings", () => {
   for (const kind of ["washer", "dryer", "dishwasher", "vacuum"]) {
-    const manual = card.getConfigForm({
-      kind,
-      entity: kind === "vacuum" ? "vacuum.example" : "sensor.example",
-    }).schema;
-    const assigned = card.getConfigForm({
-      kind,
-      device: "example-device",
-    }).schema;
+    const manual: ReturnType<ApplianceCardClass["getConfigForm"]>["schema"] =
+      card.getConfigForm({
+        kind,
+        entity: kind === "vacuum" ? "vacuum.example" : "sensor.example",
+      }).schema;
+    const assigned: ReturnType<ApplianceCardClass["getConfigForm"]>["schema"] =
+      card.getConfigForm({
+        kind,
+        device: "example-device",
+      }).schema;
     assert.deepEqual(
       manual.filter((field) => field.name !== "entity"),
       assigned.filter((field) => field.name !== "entity"),
