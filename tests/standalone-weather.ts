@@ -72,6 +72,7 @@ try {
   });
   for (const artifact of weatherBrowserArtifacts) {
     const affected =
+      artifact.tag === "harborline-weather-rain" ||
       artifact === stationWeatherArtifact ||
       artifact.tag === "harborline-weather-details" ||
       artifact.tag === "harborline-air-quality" ||
@@ -293,6 +294,35 @@ try {
         },
         { tag: artifact.tag, dark: colorScheme === "dark", themed, cardWidth },
       );
+      const checkDividerSpacing = async (selector: string) => {
+        const divider = page.locator(selector);
+        await divider.waitFor();
+        const gaps = await divider.evaluate((element) => {
+          const previous = element.previousElementSibling!;
+          const firstTop = Math.min(
+            ...Array.from(
+              element.children,
+              (child) => child.getBoundingClientRect().top,
+            ),
+          );
+          const rule = element.getBoundingClientRect();
+          return {
+            above: rule.top - previous.getBoundingClientRect().bottom,
+            below:
+              firstTop -
+              rule.top -
+              parseFloat(getComputedStyle(element).borderTopWidth),
+          };
+        });
+        assert(
+          gaps.above >= 6 &&
+            gaps.above <= 10 &&
+            gaps.below >= 6 &&
+            gaps.below <= 10 &&
+            Math.abs(gaps.above - gaps.below) <= 2,
+          selector + " balanced divider spacing: " + JSON.stringify(gaps),
+        );
+      };
       if (isCurrent) {
         const temp = page.locator(".wx-main-temp");
         await temp.waitFor({ state: "visible" });
@@ -549,11 +579,6 @@ try {
           ) as unknown as LovelaceCard;
           const sun = "sun.harborline_example_daylight";
           const illuminance = "sensor.harborline_example_illuminance";
-          card.setConfig({
-            presentation: "sky",
-            sun_entity: sun,
-            entities: { illuminance },
-          });
           const sunrise = "2026-12-24T12:21:00Z",
             sunset = "2026-12-24T22:08:00Z";
           card.hass = {
@@ -588,8 +613,28 @@ try {
                       },
                     ],
                   ]
-                : []) as T,
+                : path.includes(illuminance)
+                  ? [
+                      [
+                        {
+                          entity_id: illuminance,
+                          state: "50",
+                          last_updated: "2026-12-24T09:00:00Z",
+                        },
+                        {
+                          entity_id: illuminance,
+                          state: "500",
+                          last_updated: "2026-12-24T20:00:00Z",
+                        },
+                      ],
+                    ]
+                  : []) as T,
           };
+          card.setConfig({
+            presentation: "sky",
+            sun_entity: sun,
+            entities: { illuminance },
+          });
         });
         await page.getByText("Daylight · 9h 47m", { exact: true }).waitFor();
         await page.getByText("1h 23m remaining", { exact: true }).waitFor();
@@ -603,6 +648,11 @@ try {
             .locator(".wx-daylight")
             .evaluate((el) => el.scrollWidth <= el.clientWidth),
         );
+        await page
+          .getByRole("img", { name: "Illuminance over 24 hours" })
+          .waitFor();
+        await checkDividerSpacing(".wx-more-sky");
+        await checkDividerSpacing(".wx-daylight");
         // Native Recorder excludes Sun event attributes, even on a full
         // history request. Actual adjacent horizon transitions must still
         // yield today's daylight duration after sunset.
@@ -669,6 +719,10 @@ try {
         await page.getByText("After sunset", { exact: true }).waitFor();
         await page.getByText("Daylight · 9h 47m", { exact: true }).waitFor();
         assert.equal(await progress.getAttribute("aria-valuenow"), "100.00");
+        await checkDividerSpacing(".wx-more-sky");
+        await checkDividerSpacing(".wx-daylight");
+      } else if (artifact.tag === "harborline-weather-rain") {
+        await checkDividerSpacing(".wx-strikes");
       } else if (artifact.tag === "harborline-air-quality") {
         // Exercise the independent packaged AQI presentation without Recorder
         // or a real provider; missing/stale observations may not look Good.
