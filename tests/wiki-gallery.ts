@@ -696,6 +696,10 @@ export async function captureWikiGallery(
                         ? "on"
                         : "off"
                       : String(Math.round(reading * 10) / 10),
+                    attributes: {
+                      unit_of_measurement:
+                        states[entity]?.attributes?.unit_of_measurement,
+                    },
                     last_changed: times(-1440 + i * 30),
                     last_updated: times(-1440 + i * 30),
                   };
@@ -1406,6 +1410,66 @@ export async function captureWikiGallery(
           typography,
           loadedFonts,
         });
+        // The published Wiki remains English. Exercise selected live locale
+        // changes in the real component, both palettes and narrow phone width.
+        const czechProof = (
+          {
+            "harborline-weather":
+              example.config.compact === true ? "Počasí" : "Aktuální počasí",
+            "harborline-weather-rain": "Déšť a blesky",
+            "harborline-weather-history": "Historie stanice",
+            "harborline-air-quality": "Kvalita venkovního ovzduší",
+            "harborline-moon": "Měsíc",
+          } as Record<string, string>
+        )[card.tag];
+        if (native && !actualNativeScene && czechProof) {
+          await page.setViewportSize({ width: 390, height: 950 });
+          await surface.evaluate((host) => {
+            const target = host as LovelaceCard;
+            const hass = target.hass!;
+            target.hass = {
+              ...hass,
+              locale: { ...hass.locale, language: "cs-CZ", time_format: "24" },
+            };
+          });
+          await surface.getByText(czechProof, { exact: true }).first().waitFor({
+            state: "visible",
+          });
+          if (
+            card.tag === "harborline-weather" &&
+            example.config.compact === true
+          )
+            await surface
+              .getByText(/Polojasno/)
+              .first()
+              .waitFor({
+                state: "visible",
+              });
+          if (card.tag === "harborline-air-quality") {
+            const labelsFit = await surface
+              .locator(".wx-aq-reading span")
+              .evaluateAll((labels) =>
+                labels.every(
+                  (label) => label.scrollWidth <= label.clientWidth + 1,
+                ),
+              );
+            assert(
+              labelsFit,
+              "Czech AQI pollutant labels must not clip or overlap",
+            );
+          }
+          const bounds = await surface.boundingBox();
+          assert(
+            bounds && bounds.width <= 390 && bounds.height > 0,
+            "Czech mobile card must render within the viewport",
+          );
+          const proofDirectory = resolve(directory, "../../render-proof");
+          await mkdir(proofDirectory, { recursive: true });
+          await surface.screenshot({
+            path: resolve(proofDirectory, "czech-" + image.split("/").pop()!),
+            animations: "disabled",
+          });
+        }
         assert.deepEqual(errors, [], card.tag + " Wiki runtime errors");
         assert.deepEqual(missing, [], card.tag + " Wiki missing assets");
         await page.close();

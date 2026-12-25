@@ -4,6 +4,8 @@
  */
 import { isEntityId } from "./entity-id.mjs";
 import type { EntityState, HomeAssistant } from "./types.js";
+import { resolveLocale } from "./localization/locale.mjs";
+import { editorCopy, editorRoleCopy } from "./localization/editor-copy.mjs";
 
 export type DeviceEntry = {
   id: string;
@@ -242,12 +244,14 @@ export function describeDeviceRoles<R extends RoleMap>(
   hass: HomeAssistant | undefined,
   bindings: DeviceBindings<R>,
   labels: Partial<Record<RoleKey<R>, string>> = {},
+  literalLabels = false,
 ): string[] {
   if (!deviceId(bindings.device)) return [];
   return describeResolvedDeviceRoles(
     hass,
     discoverDeviceRoles(hass, bindings),
     labels,
+    literalLabels,
   );
 }
 
@@ -256,7 +260,15 @@ export function describeResolvedDeviceRoles<K extends string>(
   hass: HomeAssistant | undefined,
   results: Record<K, DeviceRoleResolution>,
   labels: Partial<Record<K, string>> = {},
+  literalLabels = false,
 ): string[] {
+  const locale = resolveLocale(hass);
+  const labelFor = (role: K) => {
+    const label = labels[role] ?? role.replace(/_/g, " ");
+    return literalLabels && labels[role] !== undefined
+      ? label
+      : editorRoleCopy(locale, label);
+  };
   const roles = Object.keys(results) as K[];
   const descriptions = roles.flatMap((role) => {
     const result = results[role];
@@ -264,10 +276,13 @@ export function describeResolvedDeviceRoles<K extends string>(
     const display = fromOwn(hass?.states, result.entity)?.attributes
       .friendly_name;
     return [
-      (labels[role] ?? role.replace(/_/g, " ")) +
+      labelFor(role) +
         ": " +
         (typeof display === "string" && display ? display : result.entity) +
-        (result.status === "explicit" ? " (override)" : " (from device)"),
+        editorCopy(
+          locale,
+          result.status === "explicit" ? " (override)" : " (from device)",
+        ),
     ];
   });
   const ambiguous = roles.filter(
@@ -275,21 +290,28 @@ export function describeResolvedDeviceRoles<K extends string>(
   );
   if (ambiguous.length)
     descriptions.push(
-      "Multiple matches: " +
-        ambiguous
-          .map((role) => labels[role] ?? role.replace(/_/g, " "))
-          .join(", ") +
-        ". Select an explicit entity in the editor to choose.",
+      editorCopy(locale, "Multiple matches: ") +
+        ambiguous.map(labelFor).join(", ") +
+        editorCopy(
+          locale,
+          ". Select an explicit entity in the editor to choose.",
+        ),
     );
   else if (
     roles.some((role) => results[role].status === "registry-unavailable")
   )
     descriptions.push(
-      "Device assignments are waiting for Home Assistant’s registry.",
+      editorCopy(
+        locale,
+        "Device assignments are waiting for Home Assistant’s registry.",
+      ),
     );
   else if (!descriptions.length)
     descriptions.push(
-      "No compatible available entities on this device. You can choose an explicit entity.",
+      editorCopy(
+        locale,
+        "No compatible available entities on this device. You can choose an explicit entity.",
+      ),
     );
   return descriptions;
 }

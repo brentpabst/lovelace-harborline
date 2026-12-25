@@ -1,3 +1,8 @@
+import {
+  formatNumber,
+  resolveLocale,
+  translate,
+} from "../localization/locale.mjs";
 import { isEntityId } from "../entity-id.mjs";
 import type { HomeAssistant } from "../types.js";
 
@@ -49,6 +54,7 @@ export function statusItems(input: unknown): HeadingStatusItem[] {
 }
 
 export function headingStatus(item: HeadingStatusItem, hass?: HomeAssistant) {
+  const locale = resolveLocale(hass);
   const state = hass?.states[item.entity];
   const label = text(item.label);
   const value = text(state?.state);
@@ -59,7 +65,9 @@ export function headingStatus(item: HeadingStatusItem, hass?: HomeAssistant) {
   if (unavailable || (binary && value !== "on" && value !== "off")) {
     const unavailableLabel = label || descriptor;
     return {
-      text: (unavailableLabel ? unavailableLabel + " " : "") + "unavailable",
+      text:
+        (unavailableLabel ? unavailableLabel + " " : "") +
+        translate(locale, "heading.unavailable"),
       tone: "unknown",
       binary,
     };
@@ -69,8 +77,8 @@ export function headingStatus(item: HeadingStatusItem, hass?: HomeAssistant) {
       text:
         prefix +
         (value === "on"
-          ? text(item.on_label) || "on"
-          : text(item.off_label) || "off"),
+          ? text(item.on_label) || translate(locale, "heading.on")
+          : text(item.off_label) || translate(locale, "heading.off")),
       tone: value === "on" ? "on" : "off",
       binary,
     };
@@ -84,7 +92,24 @@ export function headingStatus(item: HeadingStatusItem, hass?: HomeAssistant) {
         : value;
     const numeric = Number(raw);
     if (numericState.test(raw) && Number.isFinite(numeric))
-      display = numeric.toFixed(places);
+      display = formatNumber(locale, numeric, {
+        minimumFractionDigits: places,
+        maximumFractionDigits: places,
+        useGrouping: false,
+      });
+  }
+  if (
+    places === undefined &&
+    numericState.test(value) &&
+    Number.isFinite(Number(value))
+  ) {
+    const decimals = value.match(/\.(\d+)(?:$)/)?.[1]?.length;
+    if (decimals !== undefined && decimals <= 20)
+      display = formatNumber(locale, Number(value), {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+        useGrouping: false,
+      });
   }
   const unitSuffix =
     unit && !display.endsWith(unit) ? (unit === "%" ? "" : " ") + unit : "";
@@ -139,6 +164,10 @@ export class HeadingStatusContent {
   }
   set hass(hass: HomeAssistant) {
     this.#hass = hass;
+    this.element.setAttribute(
+      "aria-label",
+      translate(resolveLocale(hass), "heading.status"),
+    );
     this.#render();
   }
   #render(): void {

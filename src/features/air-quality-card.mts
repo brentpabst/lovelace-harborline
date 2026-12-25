@@ -1,3 +1,5 @@
+import { hourFormat } from "../localization/locale.mjs";
+import type { TranslationKey } from "../localization/catalogs.mjs";
 import { HarborlineCard, localDate } from "../ui/lovelace-card.mjs";
 import { renderCardShell } from "../ui/chrome.mjs";
 import { escapeHtml as html } from "../ui/markup.mjs";
@@ -12,6 +14,27 @@ import {
 } from "../ui/editor-schema.mjs";
 import { readOutdoorAqi } from "./outdoor-air-quality.mjs";
 
+const categoryKeys = [
+  "aq.good",
+  "aq.moderate",
+  "aq.sensitive",
+  "aq.unhealthy",
+  "aq.veryUnhealthy",
+  "aq.hazardous",
+] as const;
+const meaningKeys = [
+  "aq.goodMeaning",
+  "aq.moderateMeaning",
+  "aq.sensitiveMeaning",
+  "aq.unhealthyMeaning",
+  "aq.veryUnhealthyMeaning",
+  "aq.hazardousMeaning",
+] as const;
+const pollutantKeys: Readonly<Record<string, TranslationKey>> = {
+  "PM2.5": "aq.pm25",
+  PM10: "aq.pm10",
+  Ozone: "aq.ozone",
+};
 const decorate = (label: string, value: string) =>
   '<div class="wx-aq-reading"><span>' +
   html(label) +
@@ -33,7 +56,7 @@ const shell = (
         title,
         subtitle: sub,
         action: "air-quality",
-        actionLabel: "Air quality details",
+        actionLabel: card.t("aq.details"),
         popup: true,
       }),
       activation: "button",
@@ -130,8 +153,8 @@ class AirQualityCard extends HarborlineCard {
   observed(aq: ReturnType<typeof readOutdoorAqi>) {
     return aq.observedAt === null
       ? ""
-      : "Observed " +
-          localDate(
+      : this.t("aq.observed", {
+          date: localDate(
             new Date(aq.observedAt),
             this.timezone,
             {
@@ -139,24 +162,26 @@ class AirQualityCard extends HarborlineCard {
               day: "numeric",
               hour: "numeric",
               minute: "2-digit",
+              ...hourFormat(this.hass),
             },
             this.locale,
-          );
+          ),
+        });
   }
   readings(aq: ReturnType<typeof readOutdoorAqi>) {
     return aq.pollutants.length
       ? (this.cfg.pollutants_estimated === true
-          ? '<span class="wx-aq-estimate">Estimated concentrations</span>'
+          ? '<span class="wx-aq-estimate">' +
+            html(this.t("aq.estimated")) +
+            "</span>"
           : "") +
           '<div class="wx-aq-pollutants">' +
           aq.pollutants
             .map((p) =>
               decorate(
-                {
-                  "PM2.5": "Fine particles (PM2.5)",
-                  PM10: "Inhalable particles (PM10)",
-                  Ozone: "Ozone (O₃)",
-                }[p.label] ?? p.label,
+                Object.hasOwn(pollutantKeys, p.label)
+                  ? this.t(pollutantKeys[p.label])
+                  : p.label,
                 new Intl.NumberFormat(this.locale, {
                   maximumFractionDigits: 3,
                 }).format(p.value) +
@@ -173,80 +198,64 @@ class AirQualityCard extends HarborlineCard {
   }
   details() {
     const aq = readOutdoorAqi(this.cfg, this.hass);
-    const ranges = [
-      ["0–50", "Good", "Little or no health risk from air pollution."],
-      [
-        "51–100",
-        "Moderate",
-        "Generally acceptable; unusually sensitive people may be affected.",
-      ],
-      [
-        "101–150",
-        "Unhealthy for Sensitive Groups",
-        "Sensitive people may experience health effects.",
-      ],
-      [
-        "151–200",
-        "Unhealthy",
-        "Effects are possible for anyone and may be greater for sensitive groups.",
-      ],
-      [
-        "201–300",
-        "Very Unhealthy",
-        "Health alert: increased risk for everyone.",
-      ],
-      [
-        "301+",
-        "Hazardous",
-        "Emergency-level health concern for the entire population.",
-      ],
-    ];
+    const ranges = ["0–50", "51–100", "101–150", "151–200", "201–300", "301+"];
     const rows = ranges
       .map(
-        ([range, name, meaning], i) =>
+        (range, i) =>
           '<li class="wx-aq-level" data-aqi-level="' +
           i +
           '"' +
           (aq.level === i ? ' aria-current="true"' : "") +
           "><div><strong>" +
-          html(name) +
+          html(this.t(categoryKeys[i])) +
           "</strong><span>" +
           html(range) +
-          (aq.level === i ? " · Current" : "") +
+          (aq.level === i ? " · " + html(this.t("aq.current")) : "") +
           "</span></div><p>" +
-          html(meaning) +
+          html(this.t(meaningKeys[i])) +
           "</p></li>",
       )
       .join("");
     const metadata = [
-      ["Source", aq.source],
-      ["Reporting station", aq.reportingStation],
-      ["Observation", this.observed(aq)],
+      [this.t("aq.source"), aq.source],
+      [this.t("aq.station"), aq.reportingStation],
+      [this.t("aq.observation"), this.observed(aq)],
     ]
       .filter(([, value]) => value)
       .map(([key, value]) => decorate(key!, value!))
       .join("");
     return {
-      title: "Air quality details",
+      title: this.t("aq.details"),
       focusHeading: true,
       body:
         '<div class="wx-aq-details"><p>' +
         (aq.value === null
-          ? "Current AQI unavailable"
-          : "Current US AQI: " + html(aq.value) + " · " + html(aq.category)) +
-        '</p><ol class="wx-aq-levels" aria-label="US EPA AQI categories">' +
+          ? html(this.t("aq.currentUnavailable"))
+          : html(
+              this.t("aq.currentValue", {
+                value: aq.value,
+                category: this.t(categoryKeys[aq.level!]),
+              }),
+            )) +
+        '</p><ol class="wx-aq-levels" aria-label="' +
+        html(this.t("aq.categories")) +
+        '">' +
         rows +
         "</ol>" +
         this.readings(aq) +
-        "<p>PM2.5 measures fine airborne particles up to 2.5 µm across. PM10 includes inhalable particles up to 10 µm, including fine particles. Ground-level ozone is a gas that can irritate the airways.</p>" +
+        "<p>" +
+        html(this.t("aq.pollutantExplanation")) +
+        "</p>" +
         (this.cfg.pollutants_estimated === true && aq.pollutants.length
-          ? "<p>Estimated concentrations are derived from pollutant index values, not direct measurements.</p>"
+          ? "<p>" + html(this.t("aq.estimatedExplanation")) + "</p>"
           : "") +
         (metadata ? '<div class="wx-aq-metadata">' + metadata + "</div>" : "") +
         (this.cfg.observations_preliminary === true
-          ? "<p>Observations are preliminary and may change.</p>"
+          ? "<p>" + html(this.t("aq.preliminaryExplanation")) + "</p>"
           : "") +
-        "<p>Categories follow the US EPA AQI standard.</p></div>",
+        "<p>" +
+        html(this.t("aq.standardExplanation")) +
+        "</p></div>",
     };
   }
   render() {
@@ -255,7 +264,9 @@ class AirQualityCard extends HarborlineCard {
       ...(this.cfg.show_source !== false
         ? [aq.source, aq.reportingStation]
         : []),
-      this.cfg.observations_preliminary === true ? "Preliminary" : "",
+      this.cfg.observations_preliminary === true
+        ? this.t("aq.preliminary")
+        : "",
       this.observed(aq),
     ]
       .filter(Boolean)
@@ -264,21 +275,28 @@ class AirQualityCard extends HarborlineCard {
     if (aq.value === null || aq.level === null) {
       return shell(
         this,
-        "Outdoor air quality",
+        this.t("aq.title"),
         "",
-        '<div class="wx-aq"><strong class="wx-aq-unavailable">Unavailable</strong><span>No recent verified US AQI observation</span>' +
+        '<div class="wx-aq"><strong class="wx-aq-unavailable">' +
+          html(this.t("common.unavailable")) +
+          "</strong><span>" +
+          html(this.t("aq.noObservation")) +
+          "</span>" +
           (footer ? "<small>" + footer + "</small>" : "") +
           "</div>",
         "wx-aq-panel",
       );
     }
-    const category = html(aq.category);
+    const category = html(this.t(categoryKeys[aq.level]));
     const sweep = (aq.value / 500) * 75;
     const gauge =
-      '<div class="wx-aq-heading"><svg class="wx-aq-scale" viewBox="0 0 100 90" role="img" aria-label="US AQI ' +
-      html(aq.value) +
-      ", " +
-      category +
+      '<div class="wx-aq-heading"><svg class="wx-aq-scale" viewBox="0 0 100 90" role="img" aria-label="' +
+      html(
+        this.t("aq.gaugeName", {
+          value: aq.value,
+          category: this.t(categoryKeys[aq.level]),
+        }),
+      ) +
       '"><circle class="wx-aq-track" cx="50" cy="48" r="39" pathLength="100" stroke-dasharray="75 25" transform="rotate(135 50 48)"/><circle class="wx-aq-progress" data-aqi-level="' +
       aq.level +
       '" cx="50" cy="48" r="39" pathLength="100" stroke-dasharray="' +
@@ -289,10 +307,12 @@ class AirQualityCard extends HarborlineCard {
       html(aq.value) +
       '</text></svg><strong class="wx-aq-category">' +
       category +
-      "</strong><span>US AQI</span></div>";
+      "</strong><span>" +
+      html(this.t("aq.usAqi")) +
+      "</span></div>";
     return shell(
       this,
-      "Outdoor air quality",
+      this.t("aq.title"),
       "",
       '<div class="wx-aq"><div class="wx-aq-summary">' +
         gauge +

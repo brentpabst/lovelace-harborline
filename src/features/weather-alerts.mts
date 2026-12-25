@@ -150,15 +150,13 @@ export function registerWeatherAlert(
         w,
         primary: w.alerts[0],
         official: w.alerts.length > 0 || w.unknownAlerts,
-        lightningLabel:
-          w.lightning?.label === "Nearby lightning detected"
-            ? "Lightning nearby"
-            : "Lightning detected",
+        lightningLabel: w.lightning?.nearby
+          ? this.tr("wx.lightningNearby")
+          : this.tr("wx.lightning"),
         lightning: w.lightning,
-        lightningText:
-          w.lightning?.detail === "WeatherFlow station"
-            ? ""
-            : w.lightning?.detail || "",
+        lightningText: w.lightning?.stationOnly
+          ? ""
+          : w.lightning?.detail || "",
       };
     }
     render() {
@@ -172,12 +170,16 @@ export function registerWeatherAlert(
       }
       const urgent = primary?.kind === "warning";
       const title = official
-        ? primary?.title || "NWS alert active"
+        ? primary?.title || this.tr("wx.nwsAlertActive")
         : lightningLabel;
       const more =
-        w.alerts.length > 1 ? "+" + (w.alerts.length - 1) + " more" : null;
+        w.alerts.length > 1
+          ? this.tr("wx.moreAlerts", {
+              count: this.format(w.alerts.length - 1, 0),
+            })
+          : null;
       const meta = official
-        ? [primary ? this.until(primary) : "", "National Weather Service", more]
+        ? [primary ? this.until(primary) : "", this.tr("wx.nws"), more]
             .filter(Boolean)
             .join(" · ")
         : lightningText;
@@ -226,7 +228,7 @@ export function registerWeatherAlert(
           "</section>"
         : "";
       return {
-        title: "Weather alerts",
+        title: this.tr("wx.alerts"),
         focusHeading: true,
         body: nws + observation,
       };

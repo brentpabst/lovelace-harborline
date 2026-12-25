@@ -1,3 +1,11 @@
+import { editorCopy } from "../localization/editor-copy.mjs";
+import {
+  translate,
+  resolveLocale,
+  formatNumber,
+  hourFormat,
+} from "../localization/locale.mjs";
+import type { TranslationKey } from "../localization/catalogs.mjs";
 import {
   choice,
   device,
@@ -51,7 +59,10 @@ import type {
   SheetAction,
   SheetControls,
 } from "./appliance-types.js";
-interface ApplianceHass extends Pick<HomeAssistant, "config" | "themes"> {
+interface ApplianceHass extends Pick<
+  HomeAssistant,
+  "config" | "themes" | "locale" | "language"
+> {
   states: ApplianceStates;
   callApi?(method: "GET", path: string): Promise<unknown>;
   callService(
@@ -81,6 +92,141 @@ interface PhaseRecord {
   queried?: boolean;
 }
 type Stage = [phase: string, label: string, icon: string];
+
+const copyKeys: Readonly<Record<string, TranslationKey>> = {
+  Washer: "appliance.washer",
+  Dryer: "appliance.dryer",
+  Dishwasher: "appliance.dishwasher",
+  Vacuum: "appliance.vacuum",
+  Off: "appliance.off",
+  Unavailable: "appliance.unavailable",
+  Done: "appliance.done",
+  Paused: "appliance.paused",
+  Idle: "appliance.idle",
+  "Delayed start": "appliance.delayedStart",
+  Running: "appliance.running",
+  Sensing: "appliance.sensing",
+  "Pre-Wash": "appliance.preWash",
+  Cleaning: "appliance.cleaning",
+  Rinsing: "appliance.rinsing",
+  "Interim Rinse": "appliance.interimRinse",
+  "Final Rinse": "appliance.finalRinse",
+  Drying: "appliance.drying",
+  Reactivating: "appliance.reactivating",
+  Wash: "appliance.wash",
+  Rinse: "appliance.rinse",
+  Spin: "appliance.spin",
+  Dry: "appliance.dry",
+  Cool: "appliance.cool",
+  Washing: "appliance.washing",
+  Spinning: "appliance.spinning",
+  Cooling: "appliance.cooling",
+  Started: "appliance.started",
+  Elapsed: "appliance.elapsed",
+  Water: "appliance.water",
+  "Spin speed": "appliance.spinSpeed",
+  "Dry level": "appliance.dryLevel",
+  Heat: "appliance.heat",
+  Used: "appliance.used",
+  "Est. start": "appliance.estStart",
+  "Est. finish": "appliance.estFinish",
+  "Awaiting washer": "appliance.awaitingWasher",
+  "Not reported": "appliance.notReported",
+  TurboWash: "appliance.turboWash",
+  On: "appliance.on",
+  "Pre-wash": "appliance.preWashSetting",
+  Steam: "appliance.steam",
+  Finishing: "appliance.finishing",
+  Docked: "appliance.docked",
+  Charging: "appliance.charging",
+  "Returning to dock": "appliance.returningToDock",
+  Error: "appliance.error",
+  "Status unknown": "appliance.statusUnknown",
+  "Cleaning time": "appliance.cleaningTime",
+  "Area cleaned": "appliance.areaCleaned",
+  "Mop attached": "appliance.mopAttached",
+  "Emptying dustbin": "appliance.emptyingDustbin",
+  "Washing mop": "appliance.washingMop",
+  "Drying mop": "appliance.dryingMop",
+  Suction: "appliance.suction",
+  Station: "appliance.station",
+  Battery: "appliance.battery",
+  "Battery level": "appliance.batteryLevel",
+  "Active map": "appliance.activeMap",
+  "Mop attachment": "appliance.mopAttachment",
+  Attached: "appliance.attached",
+  "Not attached": "appliance.notAttached",
+  "Water flow": "appliance.waterFlow",
+  "Main brush life": "appliance.mainBrushLife",
+  "Side brush life": "appliance.sideBrushLife",
+  "Filter life": "appliance.filterLife",
+  "Cleaning solution": "appliance.cleaningSolution",
+  "Dust bag": "appliance.dustBag",
+  "Mop life": "appliance.mopLife",
+  "Unit care": "appliance.unitCare",
+  "Start cycle": "appliance.startCycle",
+  "Resume cycle": "appliance.resumeCycle",
+  "Pause cycle": "appliance.pauseCycle",
+  "Sending request…": "appliance.sendingRequest",
+  "Cycle selection sent.": "appliance.cycleSelectionSent",
+  "Request sent. Waiting for the appliance to update.":
+    "appliance.requestSentWaitingForTheApplianceToUpdate",
+  "Couldn’t send the request. Check the appliance and try again.":
+    "appliance.couldnTSendTheRequestCheckTheApplianceAndTryAgain",
+  "Last cycle finished": "appliance.lastCycleFinished",
+  "Rinse aid": "appliance.rinseAid",
+  PowerDisk: "appliance.powerdisk",
+  "Cycle details": "appliance.cycleDetails",
+  "Close appliance details": "appliance.closeApplianceDetails",
+  Scheduled: "appliance.scheduled",
+  "Cycle paused": "appliance.cyclePaused",
+  "Cycle complete": "appliance.cycleComplete",
+  "Time not available": "appliance.timeNotAvailable",
+  Ready: "appliance.ready",
+  "Waiting for the scheduled start": "appliance.waitingForTheScheduledStart",
+  "Cycle progress": "appliance.cycleProgress",
+  "Cycle stages": "appliance.cycleStages",
+  Controls: "appliance.controls",
+  Cycle: "appliance.cycle",
+  "Read-only in Home Assistant": "appliance.readOnlyInHomeAssistant",
+  "Controls locked during delayed start":
+    "appliance.controlsLockedDuringDelayedStart",
+  "Turn on the appliance to use remote controls":
+    "appliance.turnOnTheApplianceToUseRemoteControls",
+  "No remote controls available in this state":
+    "appliance.noRemoteControlsAvailableInThisState",
+  "View device history": "appliance.viewDeviceHistory",
+  "Request sent. Waiting for the station to update.":
+    "appliance.requestSentWaitingForTheStationToUpdate",
+  "Station state could not be confirmed or request failed.":
+    "appliance.stationStateCouldNotBeConfirmedOrRequestFailed",
+  "Device details": "appliance.deviceDetails",
+  "Cleaning controls": "appliance.cleaningControls",
+  "Open in Home Assistant to access native controls.":
+    "appliance.openInHomeAssistantToAccessNativeControls",
+  "Dock maintenance": "appliance.dockMaintenance",
+  "Empty dustbin": "appliance.emptyDustbin",
+  "Wash mop": "appliance.washMop",
+  "Dry mop": "appliance.dryMop",
+  Cancel: "appliance.cancel",
+  "Reported readings": "appliance.reportedReadings",
+  "View in Home Assistant": "appliance.viewInHomeAssistant",
+  Status: "appliance.status",
+  "Estimated schedule": "appliance.estimatedSchedule",
+  "Cycle settings": "appliance.cycleSettings",
+  "Countdown resumes when the appliance does":
+    "appliance.countdownResumesWhenTheApplianceDoes",
+  "Waiting for an appliance update": "appliance.waitingForAnApplianceUpdate",
+  "Estimated cycle time remaining": "appliance.estimatedCycleTimeRemaining",
+};
+/** Translate only an explicitly known Harborline label. Raw configured names,
+ * map names, program options, service values and state tokens stay unchanged. */
+export function applianceCopy(locale: string, copy: string): string {
+  return Object.hasOwn(copyKeys, copy)
+    ? translate(locale, copyKeys[copy])
+    : copy;
+}
+type LocaleSource = Pick<HomeAssistant, "locale" | "language">;
 
 const applianceNames = {
   washer: "Washer",
@@ -383,7 +529,10 @@ export function describeApplianceConfig(
   });
   if (c.controls && !resolveApplianceConfig(c, hass).controls)
     descriptions.push(
-      "Remote controls need verified bindings on the selected device.",
+      editorCopy(
+        resolveLocale(hass),
+        "Remote controls need verified bindings on the selected device.",
+      ),
     );
   return descriptions;
 }
@@ -576,11 +725,19 @@ const msOfDuration = (s: unknown) => {
 };
 const number = (s: unknown) =>
   fine(s) && Number.isFinite(Number(s)) ? Number(s) : NaN;
-const fmt = (ms: number) => {
+const fmt = (ms: number, locale = "en-US") => {
   const m = Math.max(1, Math.ceil(ms / 60000));
   return m >= 60
-    ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`
-    : `${m} min`;
+    ? translate(locale, "appliance.hoursMinutes", {
+        hours: formatNumber(locale, Math.floor(m / 60)),
+        minutes: formatNumber(locale, m % 60, {
+          minimumIntegerDigits: 2,
+          useGrouping: false,
+        }),
+      })
+    : translate(locale, "appliance.minutes", {
+        minutes: formatNumber(locale, m),
+      });
 };
 // Fraction of the latest estimated running window that is still left.
 export function countdownFraction(remaining: number, total: number) {
@@ -597,7 +754,9 @@ export function applianceState(
   now = Date.now(),
   waterFromCycle = "",
   recordedEnd = NaN,
+  localeSource?: LocaleSource,
 ) {
+  const locale = resolveLocale(localeSource);
   const get = (id?: string): ApplianceEntity => states[id] || {};
   const unit = get(c.entity),
     a = unit.attributes || {};
@@ -677,7 +836,7 @@ export function applianceState(
   const anc = Date.parse(
     dishwasher ? remaining.last_changed : unit.last_updated,
   );
-  const remainingUnit = remaining.attributes?.unit_of_measurement ?? "min";
+  const remainingUnit = remaining.attributes?.unit_of_measurement;
   const duration = dishwasher
     ? ["min", "h", "s"].includes(remainingUnit)
       ? number(remaining.state) *
@@ -690,14 +849,15 @@ export function applianceState(
       ? anc + duration
       : NaN;
   const timeZone = c.time_zone;
-  const clock = new Intl.DateTimeFormat(undefined, {
+  const clock = new Intl.DateTimeFormat(locale, {
     hour: "numeric",
     minute: "2-digit",
+    ...hourFormat(localeSource),
     ...(timeZone ? { timeZone } : {}),
   });
   const hasEta =
     active && Number.isFinite(end) && end > now && end - now <= 21600000;
-  const eta = hasEta ? fmt(end - now) : "";
+  const eta = hasEta ? fmt(end - now, locale) : "";
   const finish = hasEta ? clock.format(new Date(end)) : "";
   const flow =
     (active || paused) &&
@@ -747,7 +907,9 @@ export function applianceState(
       const elapsedMinutes = Math.floor(runElapsed / 60000);
       detail(
         "Elapsed",
-        elapsedMinutes > 0 ? fmt(elapsedMinutes * 60000) : "0 min",
+        elapsedMinutes > 0
+          ? fmt(elapsedMinutes * 60000, locale)
+          : translate(locale, "appliance.minutes", { minutes: 0 }),
       );
     }
     if (c.kind === "washer") {
@@ -762,9 +924,7 @@ export function applianceState(
           unit = sensor.attributes?.unit_of_measurement;
         const value = number(sensor.state);
         return units.includes(unit) && value > 0
-          ? new Intl.NumberFormat(undefined, {
-              maximumFractionDigits: digits,
-            }).format(value) +
+          ? formatNumber(locale, value, { maximumFractionDigits: digits }) +
               " " +
               unit
           : "";
@@ -776,7 +936,7 @@ export function applianceState(
     }
   }
   const last = hasFinish && ["off", "idle", "finished"].includes(mode);
-  const dateFormat = new Intl.DateTimeFormat(undefined, {
+  const dateFormat = new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "numeric",
     ...(timeZone ? { timeZone } : {}),
@@ -797,9 +957,12 @@ export function applianceState(
         ? anc + reserve
         : NaN;
     const formatSchedule = (t: number) =>
-      (dateKey.format(t) === dateKey.format(now)
-        ? ""
-        : dateFormat.format(t) + " at ") + clock.format(t);
+      dateKey.format(t) === dateKey.format(now)
+        ? clock.format(t)
+        : translate(locale, "appliance.dateAt", {
+            date: dateFormat.format(t),
+            time: clock.format(t),
+          });
     if (Number.isFinite(start) && start > now) {
       detail("Est. start", formatSchedule(start));
       const estimatedFinish =
@@ -823,9 +986,12 @@ export function applianceState(
     if (a.steam === "on") detail("Steam", "On");
   }
   const finishedAt = last
-    ? (dateKey.format(endedAt) === dateKey.format(now)
-        ? ""
-        : dateFormat.format(endedAt) + " at ") + clock.format(endedAt)
+    ? dateKey.format(endedAt) === dateKey.format(now)
+      ? clock.format(endedAt)
+      : translate(locale, "appliance.dateAt", {
+          date: dateFormat.format(endedAt),
+          time: clock.format(endedAt),
+        })
     : "";
   return {
     next,
@@ -1028,27 +1194,47 @@ let sheetCounter = 0;
 function cycleTimebar(
   view: ReturnType<typeof applianceState>,
   className: "cycle-countdown-bar" | "sheet-timebar",
+  locale = "en-US",
 ) {
   if (view.progress === null) return null;
   const meter = el("div");
   meter.dataset.harborlinePattern = "countdown";
   const labels = el("div", "countdown-labels");
   const elapsed = view.runningDetails.find((fact) => fact.label === "Elapsed");
-  if (elapsed) labels.append(el("span", null, elapsed.value + " elapsed"));
+  if (elapsed)
+    labels.append(
+      el(
+        "span",
+        null,
+        translate(locale, "appliance.elapsedValue", { value: elapsed.value }),
+      ),
+    );
   const remaining = el("span", "countdown-remaining");
   // On the cycle card the meter holds the single visible remaining-time
   // readout. The detail drawer keeps its established summary and meter labels.
   if (className === "cycle-countdown-bar") {
-    remaining.append(el("strong", "countdown", view.eta), " left");
-  } else remaining.textContent = view.eta + " remaining";
+    remaining.append(
+      el("strong", "countdown", view.eta),
+      translate(locale, "appliance.leftSuffix"),
+    );
+  } else
+    remaining.textContent = translate(locale, "appliance.remainingValue", {
+      value: view.eta,
+    });
   remaining.setAttribute("aria-hidden", "true"); // conveyed by the progress value
   labels.append(remaining);
   const bar = el("progress", className);
   bar.dataset.harborlinePattern = "progress";
   bar.max = 1000;
   bar.value = view.progress;
-  bar.setAttribute("aria-label", "Estimated cycle time remaining");
-  bar.setAttribute("aria-valuetext", view.eta + " remaining");
+  bar.setAttribute(
+    "aria-label",
+    applianceCopy(locale, "Estimated cycle time remaining"),
+  );
+  bar.setAttribute(
+    "aria-valuetext",
+    translate(locale, "appliance.remainingValue", { value: view.eta }),
+  );
   meter.append(labels, bar);
   return meter;
 }
@@ -1059,6 +1245,7 @@ export function vacuumPresentation(
   c: ApplianceConfig,
   h: ApplianceStates,
   units?: Record<string, string>,
+  locale = "en-US",
 ) {
   const machine = h[c.entity];
   const raw = lower(machine?.state);
@@ -1125,14 +1312,16 @@ export function vacuumPresentation(
   }
   const metrics: { label: string; value: string }[] = [];
   const formatted = (n: number) =>
-    new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(n);
+    formatNumber(locale, n, { maximumFractionDigits: 0 });
   // The integration may retain a previous job's counters when idle or docked.
   // Only call the figures cycle telemetry while actively cleaning/paused/returning.
   if (["cleaning", "paused", "returning"].includes(raw)) {
     if (durationMinutes !== undefined)
       metrics.push({
         label: "Cleaning time",
-        value: formatted(durationMinutes) + " min",
+        value: translate(locale, "appliance.minutes", {
+          minutes: formatted(durationMinutes),
+        }),
       });
     if (areaValue !== undefined && ["m²", "ft²"].includes(areaUnit))
       metrics.push({
@@ -1142,7 +1331,10 @@ export function vacuumPresentation(
   }
   const map = validValue(c.map_entity);
   const mop = validValue(c.mop_entity);
-  const caption = [map, mop === "on" ? "Mop attached" : ""]
+  const caption = [
+    map,
+    mop === "on" ? applianceCopy(locale, "Mop attached") : "",
+  ]
     .filter(Boolean)
     .join(" · ");
   const suction =
@@ -1160,16 +1352,24 @@ export function vacuumPresentation(
     : "";
   const context = [
     ...(suction ? [{ label: "Suction", value: suction }] : []),
-    ...(stationStatus ? [{ label: "Station", value: stationStatus }] : []),
+    ...(stationStatus
+      ? [{ label: "Station", value: applianceCopy(locale, stationStatus) }]
+      : []),
   ];
   const details = [...metrics, ...context];
   if (battery !== undefined)
-    details.push({ label: "Battery", value: formatted(battery) + "%" });
+    details.push({
+      label: "Battery",
+      value: formatNumber(locale, battery / 100, {
+        style: "percent",
+        maximumFractionDigits: 0,
+      }),
+    });
   if (map) details.push({ label: "Active map", value: map });
   if (["on", "off"].includes(mop))
     details.push({
       label: "Mop attachment",
-      value: mop === "on" ? "Attached" : "Not attached",
+      value: applianceCopy(locale, mop === "on" ? "Attached" : "Not attached"),
     });
   const water = measure(c.water_flow_entity);
   if (water)
@@ -1188,9 +1388,23 @@ export function vacuumPresentation(
   ] as const) {
     const value = pct(c[key]);
     if (value !== undefined)
-      details.push({ label: vacuumLabels[key], value: formatted(value) + "%" });
+      details.push({
+        label: vacuumLabels[key],
+        value: formatNumber(locale, value / 100, {
+          style: "percent",
+          maximumFractionDigits: 0,
+        }),
+      });
   }
-  return { status, raw, battery, caption, metrics, context, details };
+  return {
+    status: applianceCopy(locale, status),
+    raw,
+    battery,
+    caption,
+    metrics,
+    context,
+    details,
+  };
 }
 
 class HarborlineApplianceCycleCard extends HTMLElement {
@@ -1512,6 +1726,8 @@ class HarborlineApplianceCycleCard extends HTMLElement {
         this._hass as unknown as HomeAssistant,
       ),
     );
+    if (!this.authoredConfig.title)
+      c.title = applianceCopy(this.locale, applianceNames[c.kind]);
     if (JSON.stringify(c) === JSON.stringify(this.config)) return;
     if (this.config) {
       if (
@@ -1531,6 +1747,28 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     }
     this.sig = "";
     this.config = c;
+  }
+  private get locale() {
+    return resolveLocale(this._hass);
+  }
+  private copy(copy: string) {
+    return applianceCopy(this.locale, copy);
+  }
+  private phaseCopy(copy: string) {
+    if (this.config?.kind === "dishwasher") {
+      if (copy === "Pre-Wash")
+        return translate(this.locale, "appliance.preDishwash");
+      if (copy === "Rinsing")
+        return translate(this.locale, "appliance.dishwasherRinsing");
+    }
+    return this.copy(copy);
+  }
+  private factValue(label: string, value: string) {
+    // These status/settings values were supplied by Harborline, not a user
+    // or integration. Leave unknown and all other arbitrary data as authored.
+    return ["Est. start", "TurboWash", "Pre-wash", "Steam"].includes(label)
+      ? this.copy(value)
+      : value;
   }
   set hass(h: ApplianceHass) {
     this._hass = h;
@@ -1770,8 +2008,19 @@ class HarborlineApplianceCycleCard extends HTMLElement {
           continue;
         const s = h[id],
           n = number(s?.state);
-        if (Number.isFinite(n) && n >= 0 && n <= 100)
-          extras.push({ label, value: n + "%" });
+        if (
+          s?.attributes?.unit_of_measurement === "%" &&
+          Number.isFinite(n) &&
+          n >= 0 &&
+          n <= 100
+        )
+          extras.push({
+            label,
+            value: formatNumber(this.locale, n / 100, {
+              style: "percent",
+              maximumFractionDigits: 1,
+            }),
+          });
       }
     }
     if (
@@ -1791,6 +2040,8 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       lock,
       extras,
       this.sheetToast,
+      this.locale,
+      c.title,
     ]);
     if (sig === this.sheetSig) return;
     const focusedElement = this.shadowRoot.activeElement;
@@ -1813,10 +2064,10 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     const header = el("header", "sheet-head"),
       title = el("h2", null, c.title);
     title.id = this.sheetTitleId;
-    const caption = el("p", null, "Cycle details"),
+    const caption = el("p", null, this.copy("Cycle details")),
       device = modalIcon(c.icon, "sheet-device");
     const close = dialogButton("close-sheet", "×");
-    close.setAttribute("aria-label", "Close appliance details");
+    close.setAttribute("aria-label", this.copy("Close appliance details"));
     close.onclick = () => dlg.close();
     makeDrawerHeader(header, device, title, caption, close);
     const summary = el("section", "sheet-summary");
@@ -1827,71 +2078,81 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       active >= 0 &&
       active < count &&
       v.mode === "running";
-    const phase = v.mode === "running" ? v.phase : v.status;
+    const phase = v.mode === "running" ? v.phase : this.copy(v.status);
     if (!["off", "idle", "unavailable"].includes(v.mode))
       summary.append(
         el(
           "div",
           "sheet-status",
-          phase +
+          this.phaseCopy(phase) +
             (numbered && phase !== "Finishing"
               ? ` ${active + 1}/${count}`
               : ""),
         ),
       );
     const main = v.eta
-      ? v.eta + " left"
+      ? translate(this.locale, "appliance.leftValue", { value: v.eta })
       : v.mode === "delayed"
-        ? v.course || "Scheduled"
+        ? v.course || this.copy("Scheduled")
         : v.mode === "paused"
           ? context.course && fine(context.course)
             ? readable(context.course)
-            : "Cycle paused"
+            : this.copy("Cycle paused")
           : v.mode === "finished"
-            ? "Cycle complete"
+            ? this.copy("Cycle complete")
             : v.mode === "running"
-              ? "Time not available"
+              ? this.copy("Time not available")
               : controls.course || controls.target
-                ? "Ready"
-                : v.status;
+                ? this.copy("Ready")
+                : this.copy(v.status);
     summary.append(el("div", "sheet-countdown", main));
     if (v.mode === "delayed")
       summary.append(
-        el("div", "sheet-caption", "Waiting for the scheduled start"),
+        el(
+          "div",
+          "sheet-caption",
+          this.copy("Waiting for the scheduled start"),
+        ),
       );
     else if (v.course && !["paused", "finished"].includes(v.mode))
       summary.append(el("div", "sheet-caption", v.course));
-    const meter = cycleTimebar(v, "sheet-timebar");
+    const meter = cycleTimebar(v, "sheet-timebar", this.locale);
     if (meter) summary.append(meter);
     content.append(summary);
     if (steps.length) {
       const timeline = el("section", "sheet-section");
-      timeline.append(el("h3", null, "Cycle progress"));
+      timeline.append(el("h3", null, this.copy("Cycle progress")));
       const list = el("ol", "sheet-timeline");
-      list.setAttribute("aria-label", "Cycle stages");
+      list.setAttribute("aria-label", this.copy("Cycle stages"));
       for (const step of steps) {
         const li = el(
           "li",
           step.active ? "is-current" : step.done ? "is-done" : "",
         );
         if (step.active) li.setAttribute("aria-current", "step");
-        if (step.done) li.setAttribute("aria-label", step.label + " complete");
+        if (step.done)
+          li.setAttribute(
+            "aria-label",
+            translate(this.locale, "appliance.phaseComplete", {
+              phase: this.phaseCopy(step.label),
+            }),
+          );
         const badge = el("span", "step-icon");
         badge.append(modalIcon(step.done ? "mdi:check" : step.icon));
-        li.append(badge, el("span", "step-label", step.label));
+        li.append(badge, el("span", "step-label", this.phaseCopy(step.label)));
         list.append(li);
       }
       timeline.append(list);
       content.append(timeline);
     }
     const control = el("section", "sheet-section");
-    control.append(el("h3", null, "Controls"));
+    control.append(el("h3", null, this.copy("Controls")));
     const row = el("div", "sheet-controls");
     if (controls.course) {
       const label = el("label", "sheet-picker");
-      label.append(el("span", null, "Cycle"));
+      label.append(el("span", null, this.copy("Cycle")));
       const select = el("select");
-      select.setAttribute("aria-label", "Cycle");
+      select.setAttribute("aria-label", this.copy("Cycle"));
       select.dataset.focusKey = "cycle-picker";
       select.disabled = !!lock;
       for (const o of controls.options) {
@@ -1906,7 +2167,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       row.append(label);
     }
     if (controls.target) {
-      const button = dialogButton("sheet-action", controls.action);
+      const button = dialogButton("sheet-action", this.copy(controls.action));
       button.disabled = !!lock;
       button.onclick = () => this.sendSheetAction(controls.action);
       row.append(button);
@@ -1917,17 +2178,17 @@ class HarborlineApplianceCycleCard extends HTMLElement {
           "p",
           "sheet-unavailable",
           c.kind === "dishwasher"
-            ? "Read-only in Home Assistant"
+            ? this.copy("Read-only in Home Assistant")
             : v.mode === "delayed"
-              ? "Controls locked during delayed start"
+              ? this.copy("Controls locked during delayed start")
               : v.mode === "off"
-                ? "Turn on the appliance to use remote controls"
-                : "No remote controls available in this state",
+                ? this.copy("Turn on the appliance to use remote controls")
+                : this.copy("No remote controls available in this state"),
         ),
       );
     control.append(row);
     if (this.sheetToast) {
-      const msg = el("p", "sheet-note", this.sheetToast);
+      const msg = el("p", "sheet-note", this.copy(this.sheetToast));
       msg.setAttribute("role", "status");
       control.append(msg);
     }
@@ -1938,18 +2199,24 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     else content.append(control);
     if (extras.length) {
       const details = el("section", "sheet-section");
-      details.append(el("h3", null, "Cycle details"));
+      details.append(el("h3", null, this.copy("Cycle details")));
       const facts = el("dl", "sheet-facts");
       facts.dataset.harborlinePattern = "metric-list";
       for (const { label, value } of extras) {
         const fact = el("div", label === "Last cycle finished" ? "wide" : "");
-        fact.append(el("dt", null, label), el("dd", null, value));
+        fact.append(
+          el("dt", null, this.copy(label)),
+          el("dd", null, this.factValue(label, value)),
+        );
         facts.append(fact);
       }
       details.append(facts);
       content.append(details);
     }
-    const history = dialogButton("sheet-history", "View device history");
+    const history = dialogButton(
+      "sheet-history",
+      this.copy("View device history"),
+    );
     history.append(el("span", null, "›"));
     history.onclick = () => this.openHistory();
     content.append(history);
@@ -1970,7 +2237,10 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     facts.dataset.harborlinePattern = "metric-list";
     for (const { label, value } of items) {
       const cell = el("div");
-      cell.append(el("dt", null, label), el("dd", null, value));
+      cell.append(
+        el("dt", null, this.copy(label)),
+        el("dd", null, this.factValue(label, value)),
+      );
       facts.append(cell);
     }
     return facts;
@@ -1981,9 +2251,10 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       c,
       this._hass.states,
       this._hass.config?.unit_system,
+      this.locale,
     );
     if (this.sheet) this.updateVacuumSheet();
-    const sig = JSON.stringify([c.title, c.icon, c.entity, v]);
+    const sig = JSON.stringify([c.title, c.icon, c.entity, v, this.locale]);
     if (this.sig === sig) return;
     this.sig = sig;
     this.root.setAttribute("aria-label", c.title);
@@ -1993,6 +2264,9 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     const head = makeCardHeader({
       title: c.title,
       icon: c.icon,
+      detailsLabel: translate(this.locale, "appliance.openDetails", {
+        title: c.title,
+      }),
       onDetails: c.entity ? () => this.openDetails() : undefined,
     });
     const body = el("div", "body vacuum-body");
@@ -2002,11 +2276,22 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     body.append(left);
     if (v.battery !== undefined) {
       const gauge = el("div", "vacuum-battery");
-      gauge.append(el("div", null, `Battery ${Math.round(v.battery)}%`));
+      gauge.append(
+        el(
+          "div",
+          null,
+          translate(this.locale, "appliance.batteryValue", {
+            value: formatNumber(this.locale, v.battery / 100, {
+              style: "percent",
+              maximumFractionDigits: 0,
+            }),
+          }),
+        ),
+      );
       const meter = el("progress");
       meter.max = 100;
       meter.value = v.battery;
-      meter.setAttribute("aria-label", "Battery level");
+      meter.setAttribute("aria-label", this.copy("Battery level"));
       gauge.append(meter);
       body.append(gauge);
     }
@@ -2075,6 +2360,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       c,
       this._hass.states,
       this._hass.config?.unit_system,
+      this.locale,
     );
     const dark = this._hass.themes?.darkMode;
     if (typeof dark === "boolean")
@@ -2095,6 +2381,8 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       this.sheetBusy,
       Date.now() < this.dockLockUntil,
       this.sheetToast,
+      this.locale,
+      c.title,
     ]);
     if (this.sheetSig === sig) return;
     this.vacuumTile?.clear();
@@ -2106,13 +2394,13 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     const title = el("h2", null, c.title);
     title.id = this.sheetTitleId;
     const close = dialogButton("close-sheet", "×");
-    close.setAttribute("aria-label", "Close appliance details");
+    close.setAttribute("aria-label", this.copy("Close appliance details"));
     close.onclick = () => dlg.close();
     makeDrawerHeader(
       header,
       modalIcon(c.icon, "sheet-device"),
       title,
-      el("p", null, "Device details"),
+      el("p", null, this.copy("Device details")),
       close,
     );
     const summary = el("section", "sheet-summary");
@@ -2121,7 +2409,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     if (controls.features.length) {
       const group = el("section", "sheet-section");
       const tile = el("div");
-      group.append(el("h3", null, "Cleaning controls"), tile);
+      group.append(el("h3", null, this.copy("Cleaning controls")), tile);
       content.append(group);
       this.vacuumTile = new ChildCardHost(tile, ["tile"]);
       this.vacuumTile.hass = hass;
@@ -2129,7 +2417,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
         .setConfig({
           type: "tile",
           entity: c.entity,
-          name: "Vacuum",
+          name: c.title,
           features: controls.features,
           tap_action: { action: "none" },
           icon_tap_action: { action: "none" },
@@ -2140,7 +2428,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
               el(
                 "p",
                 "sheet-note",
-                "Open in Home Assistant to access native controls.",
+                this.copy("Open in Home Assistant to access native controls."),
               ),
             );
         });
@@ -2148,13 +2436,20 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     if (controls.dock.length) {
       const group = el("section", "sheet-section");
       const row = el("div", "sheet-controls");
-      group.append(el("h3", null, "Dock maintenance"), row);
+      group.append(el("h3", null, this.copy("Dock maintenance")), row);
       for (const action of controls.dock) {
         const button = dialogButton(
           "sheet-action",
           this.dockConfirm?.entity === action.entity
-            ? "Confirm " + action.label.toLowerCase()
-            : action.label,
+            ? translate(
+                this.locale,
+                {
+                  empty_dustbin: "appliance.confirmEmpty",
+                  wash_mop: "appliance.confirmWash",
+                  dry_mop: "appliance.confirmDry",
+                }[action.key] as TranslationKey,
+              )
+            : this.copy(action.label),
         );
         button.dataset.focusKey = action.key;
         button.disabled = !!this.sheetBusy || Date.now() < this.dockLockUntil;
@@ -2169,7 +2464,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
         row.append(button);
       }
       if (this.dockConfirm) {
-        const cancel = dialogButton("sheet-history", "Cancel");
+        const cancel = dialogButton("sheet-history", this.copy("Cancel"));
         cancel.onclick = () => {
           this.dockConfirm = undefined;
           this.updateVacuumSheet();
@@ -2179,20 +2474,23 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       content.append(group);
     } else this.dockConfirm = undefined;
     if (this.sheetToast) {
-      const message = el("p", "sheet-note", this.sheetToast);
+      const message = el("p", "sheet-note", this.copy(this.sheetToast));
       message.setAttribute("role", "status");
       content.append(message);
     }
     if (v.details.length) {
       const section = el("section", "sheet-section");
       section.append(
-        el("h3", null, "Reported readings"),
+        el("h3", null, this.copy("Reported readings")),
         this.vacuumFacts(v.details, "sheet-facts"),
       );
       content.append(section);
     }
     // Native more-info remains available independently of the opt-in controls.
-    const history = dialogButton("sheet-history", "View in Home Assistant");
+    const history = dialogButton(
+      "sheet-history",
+      this.copy("View in Home Assistant"),
+    );
     history.append(el("span", null, "›"));
     history.onclick = () => this.openHistory();
     content.append(history);
@@ -2255,11 +2553,12 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       Date.now(),
       water?.value,
       this.recordedEnd,
+      this._hass,
     );
     this.latest = v;
     if (this.sheet) this.updateSheet(v);
     else this.phaseInfo(v);
-    const sig = JSON.stringify(v);
+    const sig = JSON.stringify([v, this.locale, c.title, c.icon]);
     if (this.sig === sig) return;
     this.sig = sig;
     this.root.setAttribute("aria-label", c.title);
@@ -2268,14 +2567,18 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     const head = makeCardHeader({
       title: c.title,
       icon: c.icon,
+      detailsLabel: translate(this.locale, "appliance.openDetails", {
+        title: c.title,
+      }),
       onDetails: c.entity ? () => this.openDetails() : undefined,
     });
     const open = head?.querySelector("button");
     const body = el("div", "body");
     const left = el("div", "status");
     const quiet = ["off", "idle", "finished"].includes(v.mode);
-    if (!quiet) left.append(el("div", "eyebrow", v.course || "Status"));
-    left.append(el("div", "phase", v.phase));
+    if (!quiet)
+      left.append(el("div", "eyebrow", v.course || this.copy("Status")));
+    left.append(el("div", "phase", this.phaseCopy(v.phase)));
     if (quiet) {
       left.dataset.harborlineCardReadout = "";
       if (v.finishedAt)
@@ -2283,22 +2586,39 @@ class HarborlineApplianceCycleCard extends HTMLElement {
           el(
             "p",
             "harborline-card-caption",
-            "Last cycle finished " + v.finishedAt,
+            translate(this.locale, "appliance.finishedAt", {
+              value: v.finishedAt,
+            }),
           ),
         );
     }
-    if (v.next) left.append(el("div", "next-stage", `Next: ${v.next}`));
+    if (v.next)
+      left.append(
+        el(
+          "div",
+          "next-stage",
+          translate(this.locale, "appliance.next", {
+            value: this.copy(v.next),
+          }),
+        ),
+      );
     body.append(left);
     if (v.eta) {
       const time = el("div", "time");
       // Without a usable total, retain the estimate in the status row.
       // Otherwise the progress label presents the same estimate once.
       if (v.progress === null) time.append(el("div", "countdown", v.eta));
-      time.append(el("div", "finish", `Est. ${v.finish}`));
+      time.append(
+        el(
+          "div",
+          "finish",
+          translate(this.locale, "appliance.estimated", { value: v.finish }),
+        ),
+      );
       body.append(time);
     }
     const foot = el("div", "foot");
-    const meter = cycleTimebar(v, "cycle-countdown-bar");
+    const meter = cycleTimebar(v, "cycle-countdown-bar", this.locale);
     if (meter) foot.append(meter);
     const facts = el("dl", "cycle-facts");
     facts.dataset.harborlinePattern = "metric-list";
@@ -2307,14 +2627,17 @@ class HarborlineApplianceCycleCard extends HTMLElement {
         ? el("dl", "cycle-facts cycle-facts-settings")
         : null;
     if (delayedSettings) {
-      facts.setAttribute("aria-label", "Estimated schedule");
+      facts.setAttribute("aria-label", this.copy("Estimated schedule"));
       delayedSettings.dataset.harborlinePattern = "metric-list";
-      delayedSettings.setAttribute("aria-label", "Cycle settings");
+      delayedSettings.setAttribute("aria-label", this.copy("Cycle settings"));
     }
     for (const { label, value } of v.runningDetails) {
       if (meter && label === "Elapsed") continue;
       const pair = el("div", "cycle-fact");
-      pair.append(el("dt", null, label), el("dd", null, value));
+      pair.append(
+        el("dt", null, this.copy(label)),
+        el("dd", null, this.factValue(label, value)),
+      );
       // Scheduled times and cycle settings use distinct rows. Keep a single
       // shared metric list for every other cycle mode.
       const destination =
@@ -2327,15 +2650,21 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     if (delayedSettings?.childElementCount) foot.append(delayedSettings);
     if (v.flow) {
       const track = el("ol", "track");
-      track.setAttribute("aria-label", "Cycle stages");
+      track.setAttribute("aria-label", this.copy("Cycle stages"));
       v.flow.names.forEach((s, i) => {
         const step = el(
           "li",
           i < v.flow.index ? "complete" : i === v.flow.index ? "active" : "",
-          s,
+          this.copy(s),
         );
         if (i === v.flow.index) step.setAttribute("aria-current", "step");
-        if (i < v.flow.index) step.setAttribute("aria-label", s + " complete");
+        if (i < v.flow.index)
+          step.setAttribute(
+            "aria-label",
+            translate(this.locale, "appliance.phaseComplete", {
+              phase: this.copy(s),
+            }),
+          );
         track.append(step);
       });
       foot.append(track);
@@ -2343,11 +2672,13 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       const copy =
         v.delayedCopy ||
         (v.finishedAt && !quiet
-          ? "Last cycle finished " + v.finishedAt
+          ? translate(this.locale, "appliance.finishedAt", {
+              value: v.finishedAt,
+            })
           : v.mode === "paused"
-            ? "Countdown resumes when the appliance does"
+            ? this.copy("Countdown resumes when the appliance does")
             : v.mode === "unavailable"
-              ? "Waiting for an appliance update"
+              ? this.copy("Waiting for an appliance update")
               : "");
       if (copy) foot.append(el("div", "hint", copy));
     }

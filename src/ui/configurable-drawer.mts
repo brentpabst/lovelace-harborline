@@ -1,3 +1,4 @@
+import { resolveLocale, translate } from "../localization/locale.mjs";
 import type { HomeAssistant } from "../types.js";
 import { ChildCardHost, nativeLeafCardTypes } from "./child-card-host.mjs";
 import { cardChevron, drawer, styles } from "./chrome.mjs";
@@ -124,7 +125,10 @@ export class ConfiguredDrawer {
 
   get triggerLabel(): string | undefined {
     return this.#config
-      ? this.#config.trigger_label || "Open " + this.#config.title + " details"
+      ? this.#config.trigger_label ||
+          translate(resolveLocale(this.#hass), "generic.openTitleDetails", {
+            title: this.#config.title,
+          })
       : undefined;
   }
 
@@ -194,6 +198,16 @@ export class ConfiguredDrawer {
   set hass(value: HomeAssistant) {
     this.#hass = value;
     this.#nested.hass = value;
+    if (this.#dialog.open) {
+      const locale = resolveLocale(value);
+      this.#dialog
+        .querySelector(".harborline-drawer-dismiss")
+        ?.setAttribute("aria-label", translate(locale, "drawer.closeDetails"));
+      layoutDrawerBody(this.#dialog, locale);
+      this.#fallback.textContent =
+        this.#config?.unavailable_text ||
+        translate(locale, "drawer.unavailable");
+    }
     this.#dialog.dataset.harborlinePalette = value.themes?.darkMode
       ? "dark"
       : "light";
@@ -290,6 +304,7 @@ export class ConfiguredDrawer {
         true,
         Boolean(this.#hass?.themes?.darkMode),
         attachHarborlineSharedStyle,
+        resolveLocale(this.#hass),
       );
       const head = this.#dialog.querySelector(".harborline-drawer-top");
       const close = head?.querySelector<HTMLButtonElement>(
@@ -318,9 +333,13 @@ export class ConfiguredDrawer {
         close,
       );
       this.#fallback.textContent =
-        config.unavailable_text || "Drawer content unavailable";
+        config.unavailable_text ||
+        translate(resolveLocale(this.#hass), "drawer.unavailable");
       this.#fallback.hidden = true;
-      layoutDrawerBody(this.#dialog).append(this.#body, this.#fallback);
+      layoutDrawerBody(this.#dialog, resolveLocale(this.#hass)).append(
+        this.#body,
+        this.#fallback,
+      );
       const opened = await this.#controller.open({
         focus: close,
         current: () =>

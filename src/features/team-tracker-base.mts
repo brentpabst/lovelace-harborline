@@ -1,3 +1,4 @@
+import { hourFormat, translate } from "../localization/locale.mjs";
 // Shared Team Tracker behavior. Importing this does not register picker entries or public tags.
 import { escapeHtml as html } from "../ui/markup.mjs";
 import { isEntityId as entityId } from "../entity-id.mjs";
@@ -6,6 +7,8 @@ import {
   hockeyDetails,
   hockeyStylesheet,
   liveStatusLabel,
+  localizedGameLabel,
+  localizedClockLabel,
 } from "./hockey-presentation.mjs";
 import {
   HarborlineCard,
@@ -149,7 +152,10 @@ export class HarborlineTeamPresentation extends HarborlineCard {
       : null;
     const a = state?.attributes ?? {};
     const title =
-      this.cfg?.title || a.team_name || a.team_abbr || "Team Tracker";
+      this.cfg?.title ||
+      a.team_name ||
+      a.team_abbr ||
+      translate(this.locale, "scoreboard.title");
     const fallback = (subtitle) => ({
       title,
       subtitle,
@@ -158,22 +164,25 @@ export class HarborlineTeamPresentation extends HarborlineCard {
       venue: "",
       network: "",
     });
-    if (!this.cfg?.entity) return fallback("Choose a Team Tracker sensor");
-    if (unavailable(state?.state)) return fallback("Scores unavailable");
+    if (!this.cfg?.entity)
+      return fallback(translate(this.locale, "scoreboard.choose"));
+    if (unavailable(state?.state))
+      return fallback(translate(this.locale, "scoreboard.unavailable"));
     if (state.state === "NOT_FOUND") {
       const message = String(a.api_message ?? "");
       return fallback(
         /error|failed|timeout|exception|invalid|unavailable|unable|connection|non-?200/i.test(
           message,
         )
-          ? "Scores unavailable"
-          : "No game listed",
+          ? translate(this.locale, "scoreboard.unavailable")
+          : translate(this.locale, "scoreboard.noGame"),
       );
     }
-    if (state.state === "BYE") return fallback("Off this week");
+    if (state.state === "BYE")
+      return fallback(translate(this.locale, "scoreboard.bye"));
     const id = state.state;
     if (!["PRE", "IN", "POST"].includes(id))
-      return fallback("Scores unavailable");
+      return fallback(translate(this.locale, "scoreboard.unavailable"));
 
     const role = (value: unknown) =>
       value === "home" ? "Home" : value === "away" ? "Away" : undefined;
@@ -229,7 +238,7 @@ export class HarborlineTeamPresentation extends HarborlineCard {
       const hour = localDate(
         date,
         this.timezone,
-        { hour: "numeric", minute: "2-digit" },
+        { hour: "numeric", minute: "2-digit", ...hourFormat(this.hass) },
         this.locale,
       );
       shortTime =
@@ -245,6 +254,7 @@ export class HarborlineTeamPresentation extends HarborlineCard {
           day: "numeric",
           hour: "numeric",
           minute: "2-digit",
+          ...hourFormat(this.hass),
         },
         this.locale,
       );
@@ -270,16 +280,20 @@ export class HarborlineTeamPresentation extends HarborlineCard {
             /^[0-9]{1,2}:[0-9]{2}$/.test(clockText) &&
             Number.isInteger(quarter) &&
             quarter > 0
-          ? (["", "1st", "2nd", "3rd"][quarter] ||
-              (quarter === 4 ? "OT" : quarter - 3 + "OT")) +
+          ? ([
+              "",
+              translate(this.locale, "scoreboard.first"),
+              translate(this.locale, "scoreboard.second"),
+              translate(this.locale, "scoreboard.third"),
+            ][quarter] || (quarter === 4 ? "OT" : quarter - 3 + "OT")) +
             " " +
             clockText
           : clockText;
     const label = id === "IN" ? "Live" : id === "POST" ? "Final" : "Upcoming";
     const subtitle =
       id === "PRE"
-        ? shortTime || "Time TBD"
-        : label + (score ? " · " + score : "");
+        ? shortTime || translate(this.locale, "scoreboard.timeTbd")
+        : localizedGameLabel(this, label) + (score ? " · " + score : "");
     return {
       title: matchup,
       subtitle,
@@ -315,7 +329,11 @@ export class HarborlineTeamPresentation extends HarborlineCard {
       : null;
     const attributes = this.entity(this.cfg.entity)?.attributes ?? {};
     const status = liveStatusLabel(this, game, attributes);
-    const subtitle = [game.subtitle, game.clock, status]
+    const subtitle = [
+      game.subtitle,
+      game.clock,
+      localizedClockLabel(this, status),
+    ]
       .filter(Boolean)
       .join(" · ");
     return this.homeStatusPill("team-tracker", {
@@ -359,12 +377,14 @@ export class HarborlineTeamPresentation extends HarborlineCard {
       }
       return modal;
     }
-    const status = [g.label, g.score, g.clock].filter(Boolean).join(" · ");
+    const status = [localizedGameLabel(this, g.label), g.score, g.clock]
+      .filter(Boolean)
+      .join(" · ");
     const rows = [
       [null, status || g.subtitle],
-      ["Start", g.when],
-      ["Venue", g.venue],
-      ["Watch", g.network],
+      [translate(this.locale, "scoreboard.start"), g.when],
+      [translate(this.locale, "scoreboard.venue"), g.venue],
+      [translate(this.locale, "scoreboard.watch"), g.network],
     ];
     return {
       title: g.matchup || g.title,

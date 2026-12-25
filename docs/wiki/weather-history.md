@@ -15,7 +15,7 @@ Station metric history and chart interaction.
 - Choose a weather station device first, or use explicit readings in Advanced station assignments. A uniquely compatible registry sensor is discovered without saving guessed entity IDs. Optional explicit entities and binary_entities override the derived readings; the advanced example shows those mappings. WeatherFlow Forecast can resolve binary roles on its verified companion registry device; ambiguous or missing roles remain unavailable. A separate station_status_device explicitly selects the status scope.
 - Legacy station_entity still identifies its own valid reading or registry device, but no longer fabricates sibling IDs from a suffix. If a device exposes multiple compatible readings or registry metadata is missing, leave the role unavailable or choose an explicit override. This does not install a station integration.
 - Selecting Pressure shows the current station reading and the measured first-to-last Recorder change within the selected view. Missing or insufficient readings leave the trend unavailable.
-- History is retrieved through Home Assistant Recorder; disabled logging, permissions or unavailable readings can result in an empty graph.
+- History is retrieved through Home Assistant Recorder. Each plotted reading must carry its matching current entity unit; earlier different or unidentified units leave chart gaps. Shared comparison plots require one matching unit scale, and mixed rain totals retain their individual readings without comparison bars. Disabled logging, permissions or unavailable readings can result in an empty graph.
 
 ## Visual examples
 

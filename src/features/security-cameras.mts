@@ -1,3 +1,5 @@
+import { translate, resolveLocale } from "../localization/locale.mjs";
+import type { TranslationKey } from "../localization/catalogs.mjs";
 import type { EditorAdapter } from "../ui/editor-schema.mjs";
 import {
   asObjectField,
@@ -104,19 +106,22 @@ export function discoverCameraEntries(
           detected.ring && { entity: detected.ring, priority: "ring" },
           detected.motionEvent && {
             entity: detected.motionEvent,
-            label: "Motion",
+            defaultLabel: "cameras.motion",
             priority: "motion",
           },
           detected.smart && { entity: detected.smart },
         ].filter(Boolean) as CameraDetection[]);
     const detections = list(x.detections ?? implicit)
       .map((d) =>
-        typeof d === "string" ? { entity: d, label: "Detection" } : d,
+        typeof d === "string"
+          ? { entity: d, defaultLabel: "cameras.detection" }
+          : d,
       )
       .filter((d) => id(d?.entity, "binary_sensor") || id(d?.entity, "event"))
       .map((d) => ({
         entity: d.entity,
         label: d.label,
+        defaultLabel: d.defaultLabel,
         labels: d.labels,
         priority: d.priority === "ring" ? 3 : d.priority === "motion" ? 1 : 2,
       }));
@@ -421,7 +426,11 @@ class HarborlineSecurityCameras extends HTMLElement {
   getGridOptions() {
     return { columns: 12, min_columns: 6, rows: "auto" };
   }
+  get locale() {
+    return resolveLocale(this._hass);
+  }
   set hass(value: HomeAssistant) {
+    const priorLocale = this.locale;
     this._hass = value;
     this.toggleAttribute(
       "harborline-ui-dark",
@@ -441,6 +450,7 @@ class HarborlineSecurityCameras extends HTMLElement {
         return;
       }
     }
+    if (priorLocale !== this.locale && this.entries) this.build();
     this.update();
   }
   connectedCallback() {
@@ -468,10 +478,10 @@ class HarborlineSecurityCameras extends HTMLElement {
     style.href = cssUrl;
     const card = createCardShell({
       className: "shell",
-      label: this.config.title || "Exterior cameras",
+      label: this.config.title || translate(this.locale, "cameras.title"),
     });
     const head = makeCardHeader({
-      title: this.config.title || "Exterior cameras",
+      title: this.config.title || translate(this.locale, "cameras.title"),
     });
     const feature = el("div", "feature");
     feature.tabIndex = -1;
@@ -482,7 +492,10 @@ class HarborlineSecurityCameras extends HTMLElement {
     this.featureName = el("p", "name");
     feature.append(this.feedMount, this.featureStatus, this.featureName);
     const choices = el("div", "choices");
-    choices.setAttribute("aria-label", "Choose a camera");
+    choices.setAttribute(
+      "aria-label",
+      translate(this.locale, "cameras.choose"),
+    );
     choices.setAttribute("role", "group");
     this.views = new Map();
     for (const camera of this.entries) {
@@ -501,7 +514,11 @@ class HarborlineSecurityCameras extends HTMLElement {
       this.views.set(camera.entity, { option, image, label, status });
       choices.append(option);
     }
-    this.resume = el("button", "resume", "Resume automatic selection");
+    this.resume = el(
+      "button",
+      "resume",
+      translate(this.locale, "cameras.resume"),
+    );
     this.resume.type = "button";
     this.resume.addEventListener("click", () => {
       this.manual = false;
@@ -513,8 +530,8 @@ class HarborlineSecurityCameras extends HTMLElement {
         "span",
         "",
         this.unresolvedCameras
-          ? "Some camera devices need a compatible camera entity override."
-          : "Choose a camera to open its live feed",
+          ? translate(this.locale, "cameras.overrides")
+          : translate(this.locale, "cameras.openFeed"),
       ),
       this.resume,
     );
@@ -523,8 +540,14 @@ class HarborlineSecurityCameras extends HTMLElement {
     base.rel = "stylesheet";
     base.href = asset("dashboard/styles/cards/base-refined.css");
     if (!this.entries.length) {
-      this.featureStatus.textContent = "Camera unavailable";
-      this.featureName.textContent = "Select a compatible camera entity.";
+      this.featureStatus.textContent = translate(
+        this.locale,
+        "cameras.unavailable",
+      );
+      this.featureName.textContent = translate(
+        this.locale,
+        "cameras.selectEntity",
+      );
       this.resume.hidden = true;
     }
     this.shadowRoot.replaceChildren(base, style, card);
@@ -564,11 +587,29 @@ class HarborlineSecurityCameras extends HTMLElement {
           d.labels && Object.hasOwn(d.labels, kind)
             ? d.labels[kind]
             : undefined;
-        const word = /^[a-z][a-z0-9_ -]{0,24}$/i.test(kind)
-          ? kind[0].toUpperCase() + kind.slice(1).replaceAll("_", " ")
-          : "Detection";
+        const kinds: Record<string, TranslationKey> = {
+          person: "cameras.person",
+          vehicle: "cameras.vehicle",
+          car: "cameras.vehicle",
+          animal: "cameras.animal",
+          pet: "cameras.animal",
+          package: "cameras.package",
+          motion: "cameras.motion",
+          ring: "cameras.ring",
+        };
+        const word = Object.hasOwn(kinds, kind)
+          ? translate(this.locale, kinds[kind])
+          : /^[a-z][a-z0-9_ -]{0,24}$/i.test(kind)
+            ? kind[0].toUpperCase() + kind.slice(1).replaceAll("_", " ")
+            : translate(this.locale, "cameras.detection");
         return {
-          label: mapped || d.label || (ring ? "Doorbell rang" : word),
+          label:
+            mapped ||
+            d.label ||
+            (d.defaultLabel
+              ? translate(this.locale, d.defaultLabel)
+              : undefined) ||
+            (ring ? translate(this.locale, "cameras.ring") : word),
           time,
           priority: ring ? 3 : d.priority === 1 ? 1 : 2,
           expires: time + eventWindow,
@@ -576,7 +617,11 @@ class HarborlineSecurityCameras extends HTMLElement {
       }
       return s?.state === "on"
         ? {
-            label: d.label || "Detection",
+            label:
+              d.label ||
+              (d.defaultLabel
+                ? translate(this.locale, d.defaultLabel)
+                : translate(this.locale, "cameras.detection")),
             time: Date.parse(s.last_changed) || 0,
             priority: d.priority,
           }
@@ -588,7 +633,7 @@ class HarborlineSecurityCameras extends HTMLElement {
           ...c.detections,
           ...c.motion.map((entity) => ({
             entity,
-            label: "Motion",
+            label: translate(this.locale, "cameras.motion"),
             priority: 1,
           })),
         ]
@@ -699,7 +744,9 @@ class HarborlineSecurityCameras extends HTMLElement {
       option.setAttribute("aria-pressed", String(isActive));
       label.textContent = this.label(r.c);
       const canView = available(this.state(r.c.entity));
-      status.textContent = canView ? r.label : "Unavailable";
+      status.textContent = canView
+        ? r.label
+        : translate(this.locale, "cameras.offline");
       this.snapshot(r.c, image);
     }
     this.featureName.textContent = this.label(selected.c);
@@ -708,9 +755,11 @@ class HarborlineSecurityCameras extends HTMLElement {
       ? selected.label
         ? selected.priority === 3
           ? selected.label
-          : selected.label + " detected"
-        : "Camera view"
-      : "Camera unavailable";
+          : translate(this.locale, "cameras.detected", {
+              label: selected.label,
+            })
+        : translate(this.locale, "cameras.view")
+      : translate(this.locale, "cameras.unavailable");
     this.resume.hidden = !manual || !automatic;
     if (this.isConnected)
       this.setFeed(
@@ -771,6 +820,7 @@ if (
 interface CameraDetection {
   entity: string;
   label?: string;
+  defaultLabel?: "cameras.motion" | "cameras.detection";
   labels?: Record<string, string>;
   priority?: string;
 }

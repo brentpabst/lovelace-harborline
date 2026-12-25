@@ -1,4 +1,6 @@
 import type { HomeAssistant } from "../types.js";
+import { resolveLocale, catalogLanguage } from "../localization/locale.mjs";
+import { editorCopy } from "../localization/editor-copy.mjs";
 
 /** Small declarative helpers for HA's native Lovelace config form.
  * Feature modules own their field list and runtime validation; shared selectors do not
@@ -91,7 +93,8 @@ export function form(
     computeLabel: ({ name }: { name: string }) =>
       labels[name] ??
       name.replace(/_/g, " ").replace(/^[a-z]/, (first) => first.toUpperCase()),
-    computeHelper: ({ name }: { name: string }) => helpers[name],
+    computeHelper: ({ name }: { name: string }): string | undefined =>
+      helpers[name],
   };
 }
 
@@ -133,6 +136,70 @@ export type EditorAdapter = {
   restore?(value: unknown): unknown;
 };
 type EditorDefinition = ReturnType<typeof form>;
+
+/** Translate only schema presentation metadata. Config names, native selector
+ * tokens/filters, option values, and user data never traverse this boundary. */
+export function localizeEditorDefinition(
+  definition: EditorDefinition,
+  locale: string,
+): EditorDefinition {
+  if (catalogLanguage(locale) === "en") return definition;
+  const localizedSelector = (selector: Selector): Selector => {
+    const result = { ...selector };
+    if (own(selector.select) && Array.isArray(selector.select.options)) {
+      result.select = {
+        ...selector.select,
+        options: selector.select.options.map((option) =>
+          own(option) && typeof option.label === "string"
+            ? { ...option, label: editorCopy(locale, option.label) }
+            : option,
+        ),
+      };
+    }
+    if (own(selector.object) && own(selector.object.fields)) {
+      result.object = {
+        ...selector.object,
+        fields: Object.fromEntries(
+          Object.entries(selector.object.fields).map(([name, item]) => {
+            if (!own(item)) return [name, item];
+            return [
+              name,
+              {
+                ...item,
+                ...(typeof item.label === "string"
+                  ? { label: editorCopy(locale, item.label) }
+                  : {}),
+                ...(own(item.selector)
+                  ? { selector: localizedSelector(item.selector) }
+                  : {}),
+              },
+            ];
+          }),
+        ),
+      };
+    }
+    return result;
+  };
+  const localizedNodes = (schema: EditorNode[]): EditorNode[] =>
+    schema.map((node) =>
+      "schema" in node
+        ? {
+            ...node,
+            title: editorCopy(locale, node.title),
+            schema: localizedNodes(node.schema),
+          }
+        : { ...node, selector: localizedSelector(node.selector) },
+    );
+  return {
+    schema: localizedNodes(definition.schema),
+    computeLabel: (node) => editorCopy(locale, definition.computeLabel(node)),
+    computeHelper: (node) => {
+      const copy = definition.computeHelper(node);
+      return copy && editorCopy(locale, copy);
+    },
+  };
+}
+
 export type EditorCommit = (context: {
   original: ConfigObject;
   next: ConfigObject;
@@ -272,6 +339,7 @@ export function normalizedEditor(
     private original: ConfigObject = {};
     private projected: ConfigObject = {};
     private definition?: EditorDefinition;
+    private editorLocale = "en-US";
     private definitionSource?:
       EditorDefinition | ((config: ConfigObject) => EditorDefinition);
     private adapterSource:
@@ -347,9 +415,7 @@ export function normalizedEditor(
           : this.adapterSource;
       if (definition && definition !== this.definition) {
         this.definition = definition;
-        this.fieldForm.schema = definition.schema;
-        this.fieldForm.computeLabel = definition.computeLabel;
-        this.fieldForm.computeHelper = definition.computeHelper;
+        this.renderDefinition();
       }
       this.projected = projectEditorConfig(config, this.adapters);
       if (this.options.project)
@@ -362,7 +428,26 @@ export function normalizedEditor(
     set hass(value: HomeAssistant | undefined) {
       this.hassValue = value;
       this.fieldForm.hass = value;
+      const locale = resolveLocale(value);
+      if (locale !== this.editorLocale) {
+        this.editorLocale = locale;
+        this.renderDefinition();
+      }
       this.renderStatus();
+    }
+    private renderDefinition() {
+      if (!this.definition) return;
+      const localized = localizeEditorDefinition(
+        this.definition,
+        this.editorLocale,
+      );
+      this.fieldForm.schema = localized.schema;
+      this.fieldForm.computeLabel = localized.computeLabel;
+      this.fieldForm.computeHelper = localized.computeHelper;
+      this.status.setAttribute(
+        "aria-label",
+        editorCopy(this.editorLocale, "Device assignments"),
+      );
     }
     private renderStatus() {
       const messages =

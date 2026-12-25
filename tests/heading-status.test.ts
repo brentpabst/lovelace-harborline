@@ -91,3 +91,32 @@ test("explicit precision and suffix preserve raw default, unit and unavailable v
     "Precision leaves nonnumeric values untouched",
   );
 });
+
+test("Czech heading states, numerics and explicit wording remain independent", () => {
+  const hass = {
+    locale: { language: "cs-CZ" },
+    states: {
+      "sensor.fixture_battery": {
+        state: "57.25",
+        attributes: { unit_of_measurement: "%" },
+      },
+      "binary_sensor.fixture_available": { state: "on", attributes: {} },
+    },
+  };
+  const [battery, binary, custom] = statusItems([
+    { entity: "sensor.fixture_battery", precision: 2, label: "Battery" },
+    { entity: "binary_sensor.fixture_available", presentation: "binary" },
+    {
+      entity: "binary_sensor.fixture_available",
+      presentation: "binary",
+      on_label: "Online",
+    },
+  ]);
+  assert.equal(headingStatus(battery, hass).text, "Battery 57,25%");
+  assert.equal(headingStatus(binary, hass).text, "zapnuto");
+  assert.equal(headingStatus(custom, hass).text, "Online");
+  hass.states["binary_sensor.fixture_available"].state = "off";
+  assert.equal(headingStatus(binary, hass).text, "vypnuto");
+  hass.states["binary_sensor.fixture_available"].state = "unavailable";
+  assert.equal(headingStatus(binary, hass).text, "nedostupné");
+});
