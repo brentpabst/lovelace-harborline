@@ -39,7 +39,7 @@ This guide follows the per-card reference format of [Mushroom](https://github.co
 - [Harborline Air Quality](air-quality.md) — Outdoor US AQI and optional pollutant concentration readings.
 - [Harborline Weather Forecast](weather-forecast.md) — Dedicated hourly or daily forecast from an HA weather provider.
 - [Harborline Weather Rain & Lightning](weather-rain.md) — Local rainfall, rain rate and lightning observations.
-- [Harborline Moon](moon.md) — Compact lunar phase and approximate illumination, calculated locally.
+- [Harborline Moon](moon.md) — Compact lunar phase, illumination and approximate local horizon with astronomy details.
 - [Harborline Weather History](weather-history.md) — Station metric history and chart interaction.
 - [Harborline Weather Alerts](weather-alerts.md) — Conditional banner for a configured alert feed and/or local lightning observations.
 

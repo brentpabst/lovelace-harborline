@@ -2,7 +2,7 @@
 
 # Harborline Moon
 
-Compact lunar phase and approximate illumination, calculated locally.
+Compact lunar phase, illumination and approximate local horizon with astronomy details.
 
 **Card type:** `custom:harborline-moon`.
 
@@ -12,7 +12,7 @@ Compact lunar phase and approximate illumination, calculated locally.
 
 ## Setup and behavior
 
-- No entity or network service is required. Phase and illumination are approximate geocentric values, calculated from the current date using the SunCalc 1.9.0 equations (BSD-2-Clause). The icon uses conventional hemisphere orientation using HA latitude, defaulting north when unavailable. Moonrise, moonset and horizon angle are deliberately not inferred.
+- No entity or network service is required. Approximate illumination and coordinates use SunCalc 1.9.0 equations (BSD-2-Clause); primary phase timing uses the principal terms of Meeus, Astronomical Algorithms, chapter 49, checked against [US Naval Observatory phase times](https://aa.usno.navy.mil/data/MoonPhases). The icon uses conventional hemisphere orientation, defaulting north without latitude. HA latitude and longitude enable approximate local horizon, geometric altitude, next rise/set (within 48 hours), and the drawer shows lunar age, distance and the next full/new moon. Times use HA timezone when available. Horizon assumes sea level and standard refraction, not terrain or weather; missing coordinates or events are unavailable, never fabricated. Calculations are supported for 1900–2100.
 
 ## Visual examples
 

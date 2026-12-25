@@ -71,3 +71,13 @@ test("local altitude and rise/set are finite and ordered; missing coordinates an
   assert.equal(polar.rise, undefined);
   assert.equal(polar.set, undefined);
 });
+
+test("approximate horizon events agree with USNO Berlin public fixture within 15 minutes", () => {
+  // USNO 2026-12-24 (UTC+1): moonset 09:08, moonrise 16:03.
+  const local = moonLocal(new Date("2026-12-24T00:00:00Z"), 52.52, 13.405)!;
+  assert(local.set && local.rise);
+  assert(Math.abs(local.set - Date.parse("2026-12-24T08:08:00Z")) < 15 * 60000);
+  assert(
+    Math.abs(local.rise - Date.parse("2026-12-24T15:03:00Z")) < 15 * 60000,
+  );
+});

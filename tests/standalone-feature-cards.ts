@@ -236,7 +236,7 @@ for (const artifact of [
           const hass: HomeAssistant = {
             states,
             themes: { darkMode: dark },
-            config: { time_zone: "UTC", latitude: 45, longitude: 0 },
+            config: { time_zone: "UTC", ...{ latitude: 45, longitude: 0 } },
             callApi: async <T>(_method: string, path: string) => {
               if (!path.startsWith("calendars/")) return {} as T;
               const now = Date.now();
