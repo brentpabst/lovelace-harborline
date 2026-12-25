@@ -603,6 +603,69 @@ try {
             .locator(".wx-daylight")
             .evaluate((el) => el.scrollWidth <= el.clientWidth),
         );
+        // Native Recorder excludes Sun event attributes, even on a full
+        // history request. Actual adjacent horizon transitions must still
+        // yield today's daylight duration after sunset.
+        await page.clock.setFixedTime(new Date("2026-12-24T23:30:00Z"));
+        await page.evaluate(() => {
+          const card = document.querySelector(
+            "harborline-weather-details",
+          ) as unknown as LovelaceCard;
+          const hass = card.hass!;
+          const sun = "sun.harborline_example_daylight";
+          const sunrise = "2026-12-24T12:21:00Z";
+          const sunset = "2026-12-24T22:08:00Z";
+          card.hass = {
+            ...hass,
+            states: {
+              ...hass.states,
+              [sun]: {
+                state: "below_horizon",
+                attributes: {
+                  next_rising: "2026-12-25T12:22:00Z",
+                  next_setting: "2026-12-25T22:08:00Z",
+                },
+              },
+            },
+            callApi: async <T>(_method: string, path: string) =>
+              (path.includes(sun) || path.includes(encodeURIComponent(sun))
+                ? [
+                    [
+                      {
+                        entity_id: sun,
+                        state: "below_horizon",
+                        last_updated: "2026-12-24T12:14:00Z",
+                        attributes: { friendly_name: "Sun" },
+                      },
+                      {
+                        entity_id: sun,
+                        state: "above_horizon",
+                        last_changed: sunrise,
+                        last_updated: sunrise,
+                        attributes: { friendly_name: "Sun" },
+                      },
+                      {
+                        entity_id: sun,
+                        state: "above_horizon",
+                        last_changed: sunrise,
+                        last_updated: "2026-12-24T22:01:00Z",
+                        attributes: { friendly_name: "Sun" },
+                      },
+                      {
+                        entity_id: sun,
+                        state: "below_horizon",
+                        last_changed: sunset,
+                        last_updated: sunset,
+                        attributes: { friendly_name: "Sun" },
+                      },
+                    ],
+                  ]
+                : []) as T,
+          };
+        });
+        await page.getByText("After sunset", { exact: true }).waitFor();
+        await page.getByText("Daylight · 9h 47m", { exact: true }).waitFor();
+        assert.equal(await progress.getAttribute("aria-valuenow"), "100.00");
       } else if (artifact.tag === "harborline-air-quality") {
         // Exercise the independent packaged AQI presentation without Recorder
         // or a real provider; missing/stale observations may not look Good.

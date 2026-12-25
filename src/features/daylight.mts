@@ -7,7 +7,8 @@ type SunObservation = {
 
 // Only use today's event instants provided by HA. Once an event passes,
 // next_rising/next_setting refer to a later day; recover the previous scheduled
-// instant from Recorder's actual Sun attributes, not by subtracting 24 hours.
+// instant from Recorder's actual Sun attributes or a witnessed horizon transition,
+// not by subtracting 24 hours.
 export function daylightWindow(
   now: number,
   timezone: string,
@@ -51,7 +52,37 @@ export function daylightWindow(
         newest = reported;
       }
     }
-    return selected;
+    if (Number.isFinite(selected)) return selected;
+    // Native Sun excludes next_* attributes from Recorder. A transition
+    // can supply the actual event, but an initial snapshot or a gap around
+    // an unavailable state/restart cannot. Sun normally reports frequently;
+    // require consecutive opposite states with a bounded observation gap.
+    const target = key === "next_rising" ? "above_horizon" : "below_horizon";
+    const opposite =
+      target === "above_horizon" ? "below_horizon" : "above_horizon";
+    const candidates = new Set<number>();
+    for (let i = 1; i < history.length; i++) {
+      const previous = history[i - 1],
+        row = history[i];
+      if (previous.state !== opposite || row.state !== target) continue;
+      const previousReport = date(
+        previous.last_updated ?? previous.last_changed,
+      );
+      const report = date(row.last_updated ?? row.last_changed);
+      const changed = date(row.last_changed ?? row.last_updated);
+      if (
+        Number.isFinite(previousReport) &&
+        Number.isFinite(report) &&
+        Number.isFinite(changed) &&
+        previousReport < changed &&
+        changed <= report &&
+        report <= now &&
+        report - previousReport <= 3600000 &&
+        formatter.format(changed) === today
+      )
+        candidates.add(changed);
+    }
+    return candidates.size === 1 ? [...candidates][0] : NaN;
   };
   const rise = event("next_rising"),
     set = event("next_setting");

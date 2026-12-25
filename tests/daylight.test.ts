@@ -104,3 +104,75 @@ test("DST day uses actual event instants and local calendar date", () => {
     705,
   );
 });
+
+test("Recorder state transitions recover daylight when native Sun attributes are excluded", () => {
+  const nativeHistory = [
+    {
+      state: "below_horizon",
+      last_updated: "2026-12-24T12:14:00Z",
+      attributes: { friendly_name: "Sun" },
+    },
+    {
+      state: "above_horizon",
+      last_changed: sunrise,
+      last_updated: sunrise,
+      attributes: { friendly_name: "Sun" },
+    },
+    {
+      state: "above_horizon",
+      last_changed: sunrise,
+      last_updated: "2026-12-24T22:01:00Z",
+      attributes: { friendly_name: "Sun" },
+    },
+    {
+      state: "below_horizon",
+      last_changed: sunset,
+      last_updated: sunset,
+      attributes: { friendly_name: "Sun" },
+    },
+  ];
+  const active = daylightWindow(
+    Date.parse("2026-12-24T20:45:00Z"),
+    zone,
+    daytime,
+    nativeHistory.slice(0, 2),
+  );
+  assert.equal(active?.rise, Date.parse(sunrise));
+  assert.equal(active?.remainingMinutes, 83);
+  const dark = daylightWindow(
+    Date.parse("2026-12-24T23:30:00Z"),
+    zone,
+    afterDark,
+    nativeHistory,
+  );
+  assert.equal(dark?.totalMinutes, 587);
+  assert.equal(dark?.phase, "after");
+  assert.equal(dark?.progress, 100);
+  // A leading window snapshot or a missing/unavailable previous state may
+  // not be mistaken for a witnessed transition.
+  assert.equal(
+    daylightWindow(
+      Date.parse("2026-12-24T23:30:00Z"),
+      zone,
+      afterDark,
+      nativeHistory.slice(1),
+    ),
+    null,
+  );
+  assert.equal(
+    daylightWindow(Date.parse("2026-12-24T23:30:00Z"), zone, afterDark, [
+      nativeHistory[0],
+      { state: "unavailable", last_updated: "2026-12-24T12:19:00Z" },
+      ...nativeHistory.slice(1),
+    ]),
+    null,
+  );
+  // A long gap around a restart cannot establish the moment of sunrise.
+  assert.equal(
+    daylightWindow(Date.parse("2026-12-24T23:30:00Z"), zone, afterDark, [
+      { ...nativeHistory[0], last_updated: "2026-12-24T06:00:00Z" },
+      ...nativeHistory.slice(1),
+    ]),
+    null,
+  );
+});
