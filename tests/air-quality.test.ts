@@ -27,7 +27,7 @@ const state = (
 const read = (
   sensor: ReturnType<typeof state> | undefined,
   extra = {},
-  cfg = config,
+  cfg: typeof config & { reporting_station_entity?: string } = config,
 ) =>
   readOutdoorAqi(
     cfg,
@@ -97,5 +97,28 @@ test("invalid, stale, future, missing, unverified or indoor values never imply G
       }),
     }).pollutants.length,
     0,
+  );
+});
+
+test("optional reporting-station entity supplies regional metadata without replacing observation time", () => {
+  const station = "sensor.demo_reporting_station";
+  const reading = read(
+    state("26"),
+    {
+      [station]: state("Example County"),
+    },
+    { ...config, reporting_station_entity: station },
+  );
+  assert.equal(reading.reportingStation, "Example County");
+  assert.equal(reading.observedAt, Date.parse(observed));
+  assert.equal(
+    read(
+      state("26"),
+      {
+        [station]: state("unavailable"),
+      },
+      { ...config, reporting_station_entity: station },
+    ).reportingStation,
+    null,
   );
 });

@@ -1019,6 +1019,22 @@ export async function captureWikiGallery(
             .getByText(example.label === "Hourly" ? /4\s*PM/i : /Tue.*1\/13/i)
             .first()
             .waitFor({ state: "visible" });
+        if (card.tag === "harborline-air-quality") {
+          const gauge = surface.getByRole("img", { name: "US AQI 42, Good" });
+          await gauge.waitFor({ state: "visible" });
+          assert.equal(await gauge.locator(".wx-aq-progress").count(), 1);
+          for (const label of [
+            "Fine particles (PM2.5)",
+            "Inhalable particles (PM10)",
+            "Ozone (O₃)",
+          ])
+            await surface
+              .getByText(label, { exact: true })
+              .waitFor({ state: "visible" });
+          await surface
+            .getByText("Estimated concentrations", { exact: true })
+            .waitFor({ state: "visible" });
+        }
         if (
           native &&
           card.tag === "harborline-card" &&

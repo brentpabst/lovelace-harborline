@@ -21,6 +21,7 @@ type AqConfig = {
   pm25_entity?: string;
   pm10_entity?: string;
   ozone_entity?: string;
+  reporting_station_entity?: string;
 };
 type AqClient = {
   states?: Record<string, ReadingState | undefined>;
@@ -65,11 +66,13 @@ export function readOutdoorAqi(
   const level =
     value === null ? null : levels.findIndex(([max]) => value <= max);
   const source = aqi?.attributes?.attribution ?? aqi?.attributes?.friendly_name;
-  const reportingStation = aqi?.attributes?.reporting_station;
+  const reportingStation = cfg.reporting_station_entity
+    ? sensor(hass, cfg.reporting_station_entity)?.state
+    : aqi?.attributes?.reporting_station;
   const pollutants: { label: string; value: number; unit: string }[] = [];
   for (const [id, label, deviceClass, units] of [
-    [cfg.pm25_entity, "PM2.5", "pm25", ["µg/m³", "μg/m³"]],
     [cfg.pm10_entity, "PM10", "pm10", ["µg/m³", "μg/m³"]],
+    [cfg.pm25_entity, "PM2.5", "pm25", ["µg/m³", "μg/m³"]],
     [cfg.ozone_entity, "Ozone", "ozone", ["ppm", "ppb", "µg/m³", "μg/m³"]],
   ] as const) {
     const s = sensor(hass, id);
@@ -103,7 +106,13 @@ export function readOutdoorAqi(
     observedAt: Number.isFinite(observedAt) ? observedAt : null,
     source: typeof source === "string" ? source : null,
     reportingStation:
-      typeof reportingStation === "string" ? reportingStation : null,
+      typeof reportingStation === "string" &&
+      reportingStation.trim() &&
+      !["unavailable", "unknown"].includes(
+        reportingStation.trim().toLowerCase(),
+      )
+        ? reportingStation
+        : null,
     pollutants,
   };
 }
