@@ -79,15 +79,64 @@ export async function prepareEditorFormBatch(
       );
       const count = schema.length;
       assert(count > 0, "Missing editable native form for " + card.type);
-      const title = schema.find((field) => field.name === "title");
+      const titleSection = schema.find(
+        (field) =>
+          field.name === "display" &&
+          (field.schema as { name: string }[] | undefined)?.some(
+            (child) => child.name === "title",
+          ),
+      );
+      const title =
+        schema.find((field) => field.name === "title") ??
+        (titleSection?.schema as { name: string }[] | undefined)?.find(
+          (field) => field.name === "title",
+        );
 
       const fixtureTitle = "Editor round trip " + index;
+      // Minimum source contracts for the finishing-polish cards. Climate's
+      // actual device picker and Scoreboard's empty entity picker are also
+      // exercised by the dedicated native editor suites.
+      if (card.type === "custom:harborline-climate")
+        assert.equal(schema[0].name, "zones");
+      if (card.type === "custom:harborline-moon")
+        assert.deepEqual(
+          schema.map(({ name }) => name),
+          ["title"],
+        );
+      if (card.type === "custom:harborline-team-scoreboard") {
+        const presentation = card.presentation ?? "card";
+        assert.equal(schema[0].name, "entity");
+        const display = schema.find(({ name }) => name === "display_options");
+        assert.equal(Boolean(display), presentation !== "details");
+        const names = (
+          (display?.schema as Array<{ name: string }> | undefined) ?? []
+        ).map(({ name }) => name);
+        assert.equal(
+          names.includes("compact_max_width"),
+          presentation === "auto",
+        );
+        assert.equal(
+          names.includes("show_details"),
+          presentation !== "details",
+        );
+        assert(
+          schema.some(
+            ({ name, type }) => name === "appearance" && type === "expandable",
+          ),
+        );
+      }
       const genericPill =
         card.type === "custom:harborline-card" && card.variant === "pill";
       if (card.type === "custom:harborline-card")
         for (const name of ["pill_entity", "wide_card", "compact_max_width"])
           assert.equal(
-            schema.some((field) => field.name === name),
+            schema.some(
+              (field) =>
+                field.name === name ||
+                (field.schema as Array<{ name: string }> | undefined)?.some(
+                  (child) => child.name === name,
+                ),
+            ),
             genericPill,
             "Pill-only editor field " + name,
           );
@@ -96,8 +145,18 @@ export async function prepareEditorFormBatch(
         content: "Saved wide presentation",
       };
       async function wideObject() {
+        const presentation = native
+          .locator("ha-form-expandable")
+          .filter({ hasText: "Optional wide presentation" })
+          .first();
+        if (!(await presentation.locator("ha-form").first().isVisible()))
+          await presentation
+            .getByText("Optional wide presentation", { exact: true })
+            .first()
+            .click();
+        const advanced = presentation.locator("ha-form").first();
         assert(
-          await native.evaluate((element) => {
+          await advanced.evaluate((element) => {
             const form = element as HTMLElement & {
               schema?: Array<{ name: string }>;
             };
@@ -121,14 +180,17 @@ export async function prepareEditorFormBatch(
           }),
           "Native wide_card editor missing",
         );
-        return native.locator(
+        return advanced.locator(
           "[data-fixture-wide-card-field] ha-selector-object",
         );
       }
       const stationMetrics = card.type === "custom:harborline-weather";
       if (stationMetrics)
         assert(
-          schema.some((field) => field.name === "show_metric_icons"),
+          (
+            schema.find((field) => field.name === "display")?.schema as
+              { name: string }[] | undefined
+          )?.some((field) => field.name === "show_metric_icons"),
           "Station metric icon toggle must be available in the native editor",
         );
       const metricSwitch = native
@@ -151,9 +213,18 @@ export async function prepareEditorFormBatch(
       const observationEntity =
         "sensor.harborline_example_outdoor_aqi_observed";
       const observation = native
+        .locator("ha-form-expandable")
+        .filter({ hasText: "Advanced observations and pollutants" })
         .locator("ha-selector-entity")
-        .filter({ visible: true })
-        .nth(1);
+        .first();
+      const expandAdvanced = async (
+        sectionTitle: string,
+        control: import("playwright").Locator,
+      ) => {
+        if (!(await control.isVisible()))
+          await native.getByText(sectionTitle, { exact: true }).first().click();
+        await control.waitFor({ state: "visible" });
+      };
       const readObservation = () =>
         observation.evaluate(
           (el) => (el as HTMLElement & { value: string }).value,
@@ -162,19 +233,34 @@ export async function prepareEditorFormBatch(
       // The alert banner has no title; its NWS binding already has a dedicated
       // native picker round-trip in verifyReadOnlyEditors.
       if (title || airQuality) {
-        const textInput = native
+        const displayTitle = native
+          .locator("ha-form-expandable")
+          .filter({ hasText: "Display overrides" })
           .locator("ha-selector-text input")
-          .filter({ visible: true })
           .first();
+        const textInput = titleSection
+          ? displayTitle
+          : native
+              .locator("ha-selector-text input")
+              .filter({ visible: true })
+              .first();
+        const expandTitle = async () => {
+          if (titleSection)
+            await expandAdvanced("Display overrides", displayTitle);
+        };
         if (airQuality) {
           assert.equal(title, undefined, "AQI uses a fixed outdoor heading");
           assert.deepEqual(
             schema
               .filter((field) => "entity" in (field.selector ?? {}))
-              .slice(0, 2)
               .map((field) => field.name),
-            ["aqi_entity", "aq_observation_entity"],
-            "Expected the native observation selector after the AQI selector",
+            ["aqi_entity"],
+            "Only the AQI source should be visible without Advanced",
+          );
+          assert.equal(await observation.isVisible(), false);
+          await expandAdvanced(
+            "Advanced observations and pollutants",
+            observation,
           );
           assert.equal(card.aq_observation_entity, undefined);
           await observation.locator("ha-entity-picker").click();
@@ -189,12 +275,17 @@ export async function prepareEditorFormBatch(
             .last()
             .click();
           await search.waitFor({ state: "hidden" });
+          await expandAdvanced(
+            "Advanced observations and pollutants",
+            observation,
+          );
           assert.equal(await readObservation(), observationEntity);
         } else {
+          await expandTitle();
           await textInput.fill(fixtureTitle);
         }
         if (stationMetrics) {
-          await metricSwitch.waitFor({ state: "visible" });
+          await expandAdvanced("Display", metricSwitch);
           assert.equal(
             await metricSwitch.evaluate(
               (node) => (node as HTMLElement & { checked: boolean }).checked,
@@ -202,6 +293,62 @@ export async function prepareEditorFormBatch(
             false,
           );
           await metricSwitch.getByRole("switch").press("Space");
+        }
+        if (
+          genericPill &&
+          (card.tap_action as Config | undefined)?.action === "assist"
+        ) {
+          const actionSection = native
+            .locator("ha-form-expandable")
+            .filter({ hasText: "Card action" })
+            .first();
+          if (!(await actionSection.locator("ha-form").first().isVisible()))
+            await actionSection
+              .getByText("Card action", { exact: true })
+              .first()
+              .click();
+          const actionForm = actionSection.locator("ha-form").first();
+          const actionNames = () =>
+            actionForm.evaluate((form) =>
+              (
+                form as HTMLElement & { schema: Array<{ name: string }> }
+              ).schema.map(({ name }) => name),
+            );
+          assert.deepEqual(await actionNames(), [
+            "action",
+            "pipeline_id",
+            "start_listening",
+          ]);
+          const selectAction = async (value: string) => {
+            await actionForm
+              .locator("ha-selector-select")
+              .first()
+              .evaluate(
+                (selector, value) =>
+                  selector.dispatchEvent(
+                    new CustomEvent("value-changed", {
+                      detail: { value },
+                      bubbles: true,
+                      composed: true,
+                    }),
+                  ),
+                value,
+              );
+          };
+          await selectAction("navigate");
+          await actionForm
+            .locator("ha-selector-text")
+            .waitFor({ state: "visible" });
+          assert.deepEqual(await actionNames(), ["action", "navigation_path"]);
+          await selectAction("assist");
+          await actionForm
+            .locator("ha-selector-boolean")
+            .waitFor({ state: "visible" });
+          assert.deepEqual(await actionNames(), [
+            "action",
+            "pipeline_id",
+            "start_listening",
+          ]);
         }
         if (genericPill)
           await (
@@ -259,18 +406,24 @@ export async function prepareEditorFormBatch(
         }
         await controls.first().press("Space");
         await dialog.waitFor({ state: "visible" });
-        if (airQuality)
+        if (airQuality) {
+          await expandAdvanced(
+            "Advanced observations and pollutants",
+            observation,
+          );
           assert.equal(
             await readObservation(),
             observationEntity,
             "Saved AQI observation binding did not reopen",
           );
-        else
+        } else {
+          await expandTitle();
           assert.equal(
             await textInput.inputValue(),
             fixtureTitle,
             "Saved text did not reopen: " + card.type,
           );
+        }
         if (genericPill)
           assert.deepEqual(
             await (
@@ -279,13 +432,15 @@ export async function prepareEditorFormBatch(
             genericWideConfig,
             "Wide configuration must reopen",
           );
-        if (stationMetrics)
+        if (stationMetrics) {
+          await expandAdvanced("Display", metricSwitch);
           assert.equal(
             await metricSwitch.evaluate(
               (node) => (node as HTMLElement & { checked: boolean }).checked,
             ),
             true,
           );
+        }
         console.log(
           "PASS native save and reopen",
           card.type,

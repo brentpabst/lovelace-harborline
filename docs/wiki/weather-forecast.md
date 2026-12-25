@@ -12,7 +12,7 @@ Dedicated hourly or daily forecast from an HA weather provider.
 
 ## Setup and behavior
 
-- Select a weather source with forecast support. period defaults to daily; choose hourly for short-range conditions. forecast_entity may override the forecast source; no forecast is synthesized if the provider is unavailable. The compact hourly strip shows temperature trends and precipitation chance bars; daily shows separate high and low trend lines on a shared scale. Scroll the strip horizontally at narrow widths with touch or keyboard. Missing readings appear as a dash and are not connected across gaps.
+- Select one weather source with forecast support. period defaults to daily; choose hourly for short-range conditions. forecast_entity under Advanced may override the forecast source; no forecast is synthesized if the provider is unavailable. The compact hourly strip shows temperature trends and precipitation chance bars; daily shows separate high and low trend lines on a shared scale. Scroll the strip horizontally at narrow widths with touch or keyboard. Missing readings appear as a dash and are not connected across gaps.
 
 ## Visual examples
 
@@ -54,11 +54,11 @@ period: daily
 
 All fields below are derived from the native editor schema. Dot paths indicate nesting; `[]` denotes each list row. 'Not set' means no explicit editor default is injected; runtime fallbacks are described in Setup. Conditional fields may apply only to a selected presentation. Existing advanced YAML not represented in a form is retained on unrelated editor changes.
 
-| YAML key          | Type / accepted values    | Editor default or requirement | What it does                                                          |
-| ----------------- | ------------------------- | ----------------------------- | --------------------------------------------------------------------- |
-| `period`          | choice: `hourly`, `daily` | daily                         | Select hourly or daily forecast presentation.                         |
-| `entity`          | entity ID (`weather`)     | Required in editor            | Primary entity whose state or attributes provide this feature’s data. |
-| `forecast_entity` | entity ID (`weather`)     | Not set                       | Optional separate HA weather forecast source.                         |
-| `title`           | string                    | Not set                       | Display title for the card or heading.                                |
+| YAML key          | Type / accepted values    | Editor default or requirement | What it does                                                                                                                              |
+| ----------------- | ------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `entity`          | entity ID (`weather`)     | Required in editor            | Primary entity whose state or attributes provide this feature’s data. Select a weather entity that supplies the selected forecast period. |
+| `period`          | choice: `daily`, `hourly` | daily                         | Select hourly or daily forecast presentation.                                                                                             |
+| `title`           | string                    | Not set                       | Display title for the card or heading.                                                                                                    |
+| `forecast_entity` | entity ID (`weather`)     | Not set                       | Optional separate HA weather forecast source. Only override if the forecast provider differs from the primary source.                     |
 
 [All cards and installation](Home.md)

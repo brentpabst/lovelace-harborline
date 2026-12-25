@@ -118,17 +118,17 @@ const card = (
   ...(alias ? { alias } : {}),
 });
 const weatherNotes = [
-  "Select a Home Assistant weather entity for conditions and a local station device for additional readings; use a separate forecast entity only if the provider differs. The visual editor resolves unambiguous compatible device roles; use explicit overrides only when needed. Forecasts require the provider to supply the requested period.",
+  "Start with one Home Assistant weather entity for conditions and forecast, or one compatible local station device for a station-only view. Advanced sources expose optional additional providers and a single override per local reading or status. Use a separate forecast entity only if the provider differs. The visual editor resolves unambiguous compatible device roles; use explicit overrides only when needed. Forecasts require the provider to supply the requested period.",
   "Individual local-station readings override/fill weather data. Displayed units come from the selected entity; unavailable readings stay unavailable rather than becoming zero.",
   "Weather visuals depend on supplied data. Weather cards never change equipment.",
   "With a known supported unit, wind less than 3 knots (or its exact equivalent in mph, km/h or m/s) is Calm; exactly 3 knots is not calm. Unknown or invalid readings are never treated as calm. Direction is hidden only for calm wind. On the Wind card the bearing is displayed beneath the compass, not appended redundantly to speed.",
 ];
 const stations = [
-  "Choose a weather station device first. A uniquely compatible registry sensor is discovered without saving guessed entity IDs. Optional explicit entities and binary_entities override the derived readings; the advanced example shows those mappings. WeatherFlow Forecast can resolve binary roles on its verified companion registry device; ambiguous or missing roles remain unavailable. A separate station_status_device explicitly selects the status scope.",
+  "Choose a weather station device first, or use explicit readings in Advanced station assignments. A uniquely compatible registry sensor is discovered without saving guessed entity IDs. Optional explicit entities and binary_entities override the derived readings; the advanced example shows those mappings. WeatherFlow Forecast can resolve binary roles on its verified companion registry device; ambiguous or missing roles remain unavailable. A separate station_status_device explicitly selects the status scope.",
   "Legacy station_entity still identifies its own valid reading or registry device, but no longer fabricates sibling IDs from a suffix. If a device exposes multiple compatible readings or registry metadata is missing, leave the role unavailable or choose an explicit override. This does not install a station integration.",
 ];
 const controlNotes = [
-  "Start with read_only: true. Device selection discovers a uniquely compatible monitored entity, but security control commands require deliberate same-device actuator overrides plus availability, capabilities and confirmation. Unsupported controls are not offered.",
+  "Choose an alarm device for monitoring (optional for entry-only summaries) and one compatible physical device per lock, door or window. Use Advanced for a manual alarm entity or optional explicit command settings; entry rows include optional override and guard mappings. Device selection alone never grants security commands: explicit same-device actuator bindings, availability, capabilities and confirmation remain required. Unsupported controls are not offered.",
   "Locks require confirmation and recheck explicitly paired contact and sensor health before dispatch; ambiguous, open or unavailable contact guards block the command. Cover closing requires an explicitly configured obstruction sensor with a known clear state. Never substitute a sensor for an obstruction guard or infer a garage lock.",
   "Alarm commands use Home Assistant's native PIN UI when supported. The card does not store or infer a PIN.",
 ];
@@ -139,12 +139,12 @@ export const wikiCards: DocCard[] = [
     "Layout and Home",
     "A reusable standard, accent, or pill surface for native and supported installed cards.",
     [
-      "Choose a title, optional details/icon and the nested card configuration. The nested card owns its controls and data; the shell does not execute service calls or toggle entities.",
+      "Choose a surface and optional title. A static card requires no entity or child. Supply details/icon or a pill content entity only where useful; nested cards, wider presentation and drawers are optional editor sections. The child owns its controls and data; the shell does not execute service calls or toggle entities.",
       "Supported native child types include Picture Entity, Tile, Button, Markdown, Entities, Entity, History Graph, Statistic, Sensor and Gauge. Installed custom child cards are optional, including Calendar Card Pro for the accent calendar; Harborline children are rejected in the ordinary nested card slot to avoid recursion. Optional wide_card on a generic pill can mount a registered native/custom leaf without an extra surface. Configure a full presentation explicitly; generic wrapper/header recursion remains blocked. This does not install any dependency.",
       "The default padded content inset is suitable for most controls. Full-bleed retains header padding but extends the child to the shell edges. For example, Mini Graph Card can be installed separately and configured with group: false. See the [embedded-card guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/embedded-card.md) for the full example. If a child cannot load, the shell preserves its header and shows unavailable_text.",
       "Configure the optional drawer to show a native, installed custom or registered Harborline leaf card. Generic Card and Header wrappers are rejected to avoid recursion. A feature child can retain its ordinary controls and safeguards. An optional compact trigger uses the drawer icon and shared theme controls. See the [configurable drawer guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/configurable-drawer.md).",
       "Bind pill_entity to a native HA template/helper entity: its state is subtitle; optional title, icon, compact_subtitle, tone, badge and logos attributes are generic presentation. Two paired logos follow title-label order and may specify exact label; the configured leading icon retains standard spacing and each image has a visible gap before its label. Narrow paired titles can wrap rather than clip; compact_subtitle retains full state access. wide_card mounts one full child above compact_max_width (default 280px), falling back to the pill if unavailable.",
-      "Use details_entity for native more-info, or tap_action for native Assist, same-origin navigation, more-info, or none; show_chevron: false places the action on the title. Critical-action confirmations belong to the child. The editor accepts the nested YAML object, not the child’s own visual editor.",
+      "Choose tap_action for native Assist, same-origin navigation, more-info, or none; the editor displays only the chosen action's relevant inputs. Existing details_entity remains a legacy more-info fallback. Explicit actions take precedence over whole-card drawer activation. Advanced show_chevron: false places the action on the title. Critical-action confirmations belong to the child. The editor accepts the nested YAML object, not the child’s own visual editor.",
     ],
     [
       shape("Native tile", {
@@ -225,7 +225,7 @@ export const wikiCards: DocCard[] = [
     "Layout and Home",
     "Reusable view heading with optional clock, greeting, and native status/action slots.",
     [
-      "Use the same heading on different views. Omit clock for a title-only heading; add clock.greeting to enable the clock and greeting. Title and subtitle are plain text.",
+      "Start with an optional title and subtitle, or enable the optional Clock and greeting section without selecting an entity. Inline readouts, nested status/action cards, drawer and advanced layout are optional editor sections. Configure a nested child type first; its fallback options appear only after selection. Title and subtitle are plain text.",
       "Optional status_items renders read-only binary status and entity value readouts inline; unavailable or unknown values remain unavailable. For a value item, precision is optional (0–6 decimal places); omit it to preserve the raw state. A suffix adds a descriptor after the value and unit: precision: 0 and suffix: battery displays 57.0% as 57% battery. The descriptor names an unavailable value if no label is supplied. For binary status, color_state: true opts into the same semantic on/off colors as the status dot; omit to keep the muted label. Plain desktop headings can set status_alignment: baseline to align their status text with the title baseline; center is the existing default, and rich clock headings and mobile reflow are unchanged. Optional slots.status accepts a native Tile or Mushroom Entity Card. slots.actions accepts a native Button or Harborline Security Timeline. More-info, navigation and none are supported native actions; choose a fallback native child or a subdued fallback label if an optional resource is unavailable.",
       "Use an optional drawer with a native, installed custom or registered Harborline leaf child, its themed filled or inline trigger, a native action, or a direct URL fragment to open more content without another grid card. Generic Card and Header wrappers are rejected as drawer children. A rich clock heading spaces a visible inline trigger as supporting content. See the [drawer guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/configurable-drawer.md).",
       "Mushroom is optional; install only the chosen external card. Do not install a second Harborline resource for an already registered timeline.",
@@ -256,7 +256,7 @@ export const wikiCards: DocCard[] = [
     "Layout and Home",
     "Multi-zone thermostat readings, setpoints and HVAC modes.",
     [
-      "Add one or more climate zone rows, select a thermostat device per row, and verify the unique climate entity. An explicit entity override is available; controls must still belong to the selected device. Each label is optional.",
+      "Minimum to get started: add one or more thermostat zones, choosing a compatible device or an explicit climate entity per row. A unique device thermostat is discovered automatically; ambiguous devices need an explicit entity override. Controls must still belong to the selected device. Display labels default to the entity friendly name; the card title and labels are optional.",
       "Mode and temperature support depend on HA capabilities. Unavailable or unknown values remain unavailable; the UI avoids inventing capabilities. A native Tile is a suitable alternative for a single thermostat or compact layouts.",
     ],
     [
@@ -322,7 +322,7 @@ export const wikiCards: DocCard[] = [
     "Security",
     "Read-only, filtered Recorder timeline with event detail drawer.",
     [
-      "Choose an event role first and then a source device or explicit entity override for each row. Only uniquely compatible roles are resolved, and the Recorder query is scoped to resolved IDs; optional labels and points describe event grouping.",
+      "Choose one physical device or explicit entity for each source row. A single uniquely compatible role/entity pair is inferred; choose a role and/or entity override when ambiguous. Recorder queries are scoped to resolved IDs; optional labels (defaulting to the entity name) and points describe event grouping. Page size and history range are Advanced options.",
       "range_hours supports 6, 12, 24 or 48 hours (default 24). page_size controls lazy loading (4–30, default 12). Recorder retention and source history determine available events; no events or unavailable is not evidence of a secure home.",
     ],
     [shape("Timeline", { title: "Recent activity", ...activity })],
@@ -334,7 +334,7 @@ export const wikiCards: DocCard[] = [
     "Multi-camera selector with optional automatic motion/detection priority.",
     [
       "Add ordered camera device rows (legacy string entity IDs also work). A unique camera is resolved from its device; explicit entity and signal overrides remain available. Per camera you may add motion sensors and detection sources. Priority ring is preferred to regular detections; labels customize event types.",
-      "auto_select defaults on. Manual selection and Resume automatic controls affect the displayed feed only, not hardware. event_hold_seconds is bounded from 5–300 seconds and defaults to 40.",
+      "auto_select defaults on and prioritizes rings, then detections, then motion. Manual selection and Resume automatic controls affect the displayed feed only, not hardware. The Advanced hold time is shown only with automatic selection; event_hold_seconds is bounded from 5–300 seconds and defaults to 40.",
       "Camera stream availability, stream codecs and authorization are HA/provider/browser concerns. Missing integrations or unsupported playback produce the unavailable view; no credentials or camera URLs are required here.",
     ],
     [
@@ -403,7 +403,7 @@ export const wikiCards: DocCard[] = [
     "Weather",
     "Compact outdoor US AQI gauge and optional pollutant concentration readings.",
     [
-      "Choose US EPA outdoor AQI explicitly and select a compatible AQI sensor. AirNow is one example; local or other regional sources may work if they provide the same standard. Do not use indoor relative indexes. The AQI timestamp is read from the sensor’s time attribute or an explicit timestamp sensor; absent, future or more than three-hour-old observations are unavailable. Optional pollutant sensors show only fresh observations in supported native concentration units. Set pollutants_estimated true if the provider derives concentrations from pollutant AQI, and observations_preliminary true for preliminary observations (including AirNow). show_source defaults true; set false to keep source attribution in the details drawer rather than the card. A reporting_station_entity sensor is optional. The compact gauge is scaled to the index range from 0–500; the drawer lists all six [EPA AQI categories](https://www.airnow.gov/aqi/aqi-basics/), highlights the current one, and shows available observations, concentrations and metadata. Follow the [AirNow data use guidelines](https://docs.airnowapi.org/docs/DataUseGuidelines.pdf) when publishing AirNow data.",
+      "Select one compatible outdoor US EPA AQI sensor; fresh visual-editor configurations save the US standard automatically. Advanced observations and pollutants expose optional timestamp, concentration, and metadata overrides. AirNow is one example; local or other regional sources may work if they provide the same standard. Do not use indoor relative indexes. The AQI timestamp is read from the sensor’s time attribute or an explicit timestamp sensor; absent, future or more than three-hour-old observations are unavailable. Optional pollutant sensors show only fresh observations in supported native concentration units. Set pollutants_estimated true if the provider derives concentrations from pollutant AQI, and observations_preliminary true for preliminary observations (including AirNow). show_source defaults true; set false to keep source attribution in the details drawer rather than the card. A reporting_station_entity sensor is optional. The compact gauge is scaled to the index range from 0–500; the drawer lists all six [EPA AQI categories](https://www.airnow.gov/aqi/aqi-basics/), highlights the current one, and shows available observations, concentrations and metadata. Follow the [AirNow data use guidelines](https://docs.airnowapi.org/docs/DataUseGuidelines.pdf) when publishing AirNow data.",
     ],
     [
       shape("Outdoor air quality", {
@@ -424,7 +424,7 @@ export const wikiCards: DocCard[] = [
     "Weather",
     "Dedicated hourly or daily forecast from an HA weather provider.",
     [
-      "Select a weather source with forecast support. period defaults to daily; choose hourly for short-range conditions. forecast_entity may override the forecast source; no forecast is synthesized if the provider is unavailable. The compact hourly strip shows temperature trends and precipitation chance bars; daily shows separate high and low trend lines on a shared scale. Scroll the strip horizontally at narrow widths with touch or keyboard. Missing readings appear as a dash and are not connected across gaps.",
+      "Select one weather source with forecast support. period defaults to daily; choose hourly for short-range conditions. forecast_entity under Advanced may override the forecast source; no forecast is synthesized if the provider is unavailable. The compact hourly strip shows temperature trends and precipitation chance bars; daily shows separate high and low trend lines on a shared scale. Scroll the strip horizontally at narrow widths with touch or keyboard. Missing readings appear as a dash and are not connected across gaps.",
     ],
     [
       shape("Hourly", { entity: weather, period: "hourly" }),
@@ -448,7 +448,7 @@ export const wikiCards: DocCard[] = [
     "Weather",
     "Compact lunar phase, illumination and approximate local horizon with astronomy details.",
     [
-      "No entity or network service is required. Approximate illumination and coordinates use SunCalc 1.9.0 equations (BSD-2-Clause); primary phase timing uses the principal terms of Meeus, Astronomical Algorithms, chapter 49, checked against [US Naval Observatory phase times](https://aa.usno.navy.mil/data/MoonPhases). The icon uses conventional hemisphere orientation, defaulting north without latitude. HA latitude and longitude enable approximate local horizon, geometric altitude, next rise/set (within 48 hours), and the drawer shows lunar age, distance in the HA configured length unit, and the next full/new moon. Times use HA timezone when available. Horizon assumes sea level and standard refraction, not terrain or weather; missing coordinates or events are unavailable, never fabricated. Calculations are supported for 1900–2100.",
+      "Minimum to get started: add the card; no entity or network service is required. Title is optional. Approximate illumination and coordinates use SunCalc 1.9.0 equations (BSD-2-Clause); primary phase timing uses the principal terms of Meeus, Astronomical Algorithms, chapter 49, checked against [US Naval Observatory phase times](https://aa.usno.navy.mil/data/MoonPhases). The icon uses conventional hemisphere orientation, defaulting north without latitude. HA latitude and longitude enable approximate local horizon, geometric altitude, next rise/set (within 48 hours), and the drawer shows lunar age, distance in the HA configured length unit, and the next full/new moon. Times use HA timezone when available. Horizon assumes sea level and standard refraction, not terrain or weather; missing coordinates or events are unavailable, never fabricated. Calculations are supported for 1900–2100.",
     ],
     [shape("Moon", {})],
   ),
@@ -470,7 +470,7 @@ export const wikiCards: DocCard[] = [
     "Weather",
     "Conditional banner for a configured alert feed and/or local lightning observations.",
     [
-      "Choose an independent alert feed sensor (NWS-style alert attributes) and/or a local weather station or station-status device for lightning. Optional explicit lightning/last-strike/distance overrides remain available. It is hidden when there is no warning, not an always-visible card.",
+      "Choose an alert feed sensor (NWS-style alert attributes) and/or a local weather station for lightning. Advanced lightning sources includes the optional station-status device. Optional explicit lightning/last-strike/distance overrides remain available. It is hidden when there is no warning, not an always-visible card.",
       "Alerts are displayed from the provider's state. This card does not send notifications, determine personal location, or replace official weather warning services.",
     ],
     [
@@ -486,9 +486,9 @@ export const wikiCards: DocCard[] = [
     "Sports",
     "Responsive Team Tracker scoreboard with card, pill, auto or embedded details presentation.",
     [
-      "Requires a compatible Team Tracker sensor. The card does not install the feed. Artwork and watch links depend on the configured feed and supported origins.",
+      "Minimum to get started: select a compatible Team Tracker sensor with team_abbr, opponent_abbr and status data. Full scoreboard is the default; choose another presentation only when needed. The card does not install the feed. Artwork and watch links depend on the configured feed and supported origins.",
       "When home/away metadata identifies the venue roles, every presentation displays Away @ Home, with scores, team colors and shots belonging to the matching team. Unknown or contradictory roles retain the feed order with an unlabelled versus matchup.",
-      "presentation: details renders the complete game details without a second header or disclosure, suitable for an existing generic pill drawer. See the configurable drawer guide. show_details toggles the supplemental action in card, pill and auto; team_colors and color_overrides adjust accent colors. The visual editor presents map entries as rows.",
+      "presentation: details renders the complete game details without a second header or disclosure, suitable for an existing generic pill drawer. See the configurable drawer guide. show_details toggles the supplemental action in card, pill and auto; team_colors and color_overrides adjust accent colors. The visual editor presents optional team-color map entries as rows under Team colors. Display options expose the allocated-width override only in Auto and do not offer a duplicate details action for Embedded game details. Start row is for Home Assistant Sections layouts.",
     ],
     [
       shape("Scoreboard", {
@@ -508,7 +508,7 @@ export const wikiCards: DocCard[] = [
     "Appliances",
     "One reusable card for washers, dryers, dishwashers and robot vacuums, with supported progress, telemetry and detail/history views.",
     [
-      "Choose kind first (washer, dryer, dishwasher or vacuum) and then the appliance device. Uniquely compatible status/phase/program/time readings are derived; optional explicit mappings override them. Entity-only Miele dishwasher configurations also discover compatible, unique read-only consumables on the verified status device; explicit supplies take priority, and controls are never inferred. Availability varies by integration. Unknown phases and inactive cycles are not fabricated.",
+      "Minimum setup: choose the appliance kind and one compatible device or explicit status entity (vacuum entity for vacuum). The title and icon default to the appliance kind; edit them under Display overrides. Only kind-relevant optional cycle or cleaning/maintenance telemetry is shown, regardless of source path. Miele dishwasher, compatible ThinQ aggregate and vacuum device readings are discovered only when uniquely supported; explicit mappings override them. For other dishwasher integrations, select a compatible status sensor and map optional phase, program, timing and supplies explicitly. Entity-only Miele dishwasher configurations also discover compatible, unique read-only consumables on the verified status device; explicit supplies take priority, and controls are never inferred. Availability varies by integration. Unknown phases and inactive cycles are not fabricated.",
       "Optional remote controls must be explicitly selected and remain subject to availability, capability and confirmation checks. Switching device or kind invalidates earlier remote setup; omit controls for read-only use and do not guess command button IDs. Dishwasher supply mappings are optional. Vacuum defaults to read-only. Optional vacuum_controls.cleaning: true enables only supported native cleaning commands and suction settings. Optional vacuum_controls.empty_dustbin, wash_mop and dry_mop accept explicitly selected same-device station buttons with positively verified station roles. Dock commands require docked plus idle, explicit confirmation and fresh HA state at dispatch; missing, disabled and unavailable bindings fail closed. The native more-info link remains available. Map-based cleaning and consumable resets are not provided.",
       "Completion and history require the appropriate status and Recorder data. After a detected completion, Done is held for up to 30 minutes; the washer delayed-start state shows available schedule and settings without claiming an active countdown. No notification or automation is installed by this card. Vacuum displays native vacuum status, battery, map, attached mop, reported cleaning time/area and optional suction, station and consumable readings when reported. No cycle progress, ETA, room or stage sequence is inferred.",
     ],

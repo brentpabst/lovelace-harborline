@@ -16,7 +16,14 @@ class HarborlineMoon extends HarborlineCard {
     latitude?: number;
   };
   static getConfigForm() {
-    return form([text("title")]);
+    return form(
+      [text("title")],
+      { title: "Title (optional)" },
+      {
+        title:
+          "No sensor or entity is required. Approximate moon phase and illumination are calculated locally; horizon and rise/set estimates use the Home Assistant location and time zone.",
+      },
+    );
   }
   static getStubConfig() {
     return { title: "Moon" };

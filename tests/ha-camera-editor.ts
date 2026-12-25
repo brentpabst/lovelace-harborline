@@ -207,7 +207,18 @@ try {
   // Locate the actual card body field, not an ordinal object selector.
   // The optional wide presentation and drawer have independent YAML fields.
   async function nestedObject() {
-    const embeddedForm = embeddedEditor.locator("ha-form").first();
+    const root = embeddedEditor.locator("ha-form").first();
+    const section = root
+      .locator("ha-form-expandable")
+      .filter({ hasText: "Optional embedded content" })
+      .first();
+    const embeddedForm = section.locator("ha-form").first();
+    if (!(await embeddedForm.isVisible()))
+      await section
+        .getByText("Optional embedded content", { exact: true })
+        .first()
+        .click();
+    await embeddedForm.waitFor({ state: "visible" });
     const embeddedCardField = await embeddedForm.evaluate((element) => {
       const form = element as HTMLElement & {
         schema?: Array<{ name: string }>;

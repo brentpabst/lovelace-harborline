@@ -103,22 +103,41 @@ export function securityEditorForm(
       key,
       {
         device: asObjectField(
-          device("device", [{ domain: domains }]),
+          device(
+            "device",
+            key === "doors"
+              ? [
+                  {
+                    domain: "binary_sensor",
+                    device_class: ["door", "opening", "garage_door"],
+                  },
+                  { domain: "cover", device_class: "garage" },
+                ]
+              : key === "windows"
+                ? [{ domain: "binary_sensor", device_class: "window" }]
+                : [{ domain: "lock" }],
+          ),
           "Device",
         ),
-        entity: asObjectField(entity("entity", domains), "Entity override"),
-        name: asObjectField(text("name"), "Display name"),
+        name: asObjectField(text("name"), "Display name (optional)"),
+        entity: asObjectField(
+          entity("entity", domains),
+          "Entity override / explicit control target (optional)",
+        ),
         health: asObjectField(
           entity("health", ["binary_sensor"], false, true),
-          "Health sensors",
+          "Advanced: health sensors",
         ),
         ...(key === "doors"
           ? {
               obstruction: asObjectField(
                 entity("obstruction", ["binary_sensor"]),
-                "Obstruction sensor",
+                "Advanced: obstruction sensor (required to close a cover)",
               ),
-              lock: asObjectField(entity("lock", ["lock"]), "Paired lock"),
+              lock: asObjectField(
+                entity("lock", ["lock"]),
+                "Advanced: paired lock (optional)",
+              ),
             }
           : {}),
       },
@@ -126,37 +145,61 @@ export function securityEditorForm(
     );
   return form(
     [
-      text("title"),
       ...(presentation !== "entries"
+        ? [device("alarm_device", [{ domain: "alarm_control_panel" }])]
+        : []),
+      section(
+        "groups",
+        presentation === "alarm"
+          ? "Optional entry point groups"
+          : "Entry point groups",
+        [
+          members("locks", ["lock"]),
+          members("doors", ["binary_sensor", "cover"]),
+          members("windows", ["binary_sensor"]),
+        ],
+      ),
+      text("title"),
+      section(
+        "commands",
+        "Advanced: explicit controls and safety",
+        [
+          ...(presentation !== "entries"
+            ? [entity("alarm", ["alarm_control_panel"])]
+            : []),
+          flag("read_only"),
+        ],
+        true,
+      ),
+      ...(presentation !== "alarm"
         ? [
-            device("alarm_device", [{ domain: "alarm_control_panel" }]),
-            entity("alarm", ["alarm_control_panel"]),
+            section(
+              "display",
+              "Display options",
+              [
+                ...(presentation === "summary"
+                  ? [flag("compact"), flag("responsive"), compactWidthField()]
+                  : []),
+                ...(presentation === "entries"
+                  ? [
+                      choice("default_filter", [
+                        { value: "attention", label: "Needs attention" },
+                        { value: "doors", label: "Doors" },
+                        { value: "locks", label: "Locks" },
+                        { value: "windows", label: "Windows" },
+                        { value: "all", label: "All" },
+                      ]),
+                    ]
+                  : []),
+              ],
+              true,
+            ),
           ]
         : []),
-      flag("read_only"),
-      ...(presentation === "summary"
-        ? [flag("compact"), flag("responsive"), compactWidthField()]
-        : []),
-      ...(presentation === "entries"
-        ? [
-            choice("default_filter", [
-              { value: "attention", label: "Needs attention" },
-              { value: "doors", label: "Doors" },
-              { value: "locks", label: "Locks" },
-              { value: "windows", label: "Windows" },
-              { value: "all", label: "All" },
-            ]),
-          ]
-        : []),
-      section("groups", "Entry point groups", [
-        members("locks", ["lock"]),
-        members("doors", ["binary_sensor", "cover"]),
-        members("windows", ["binary_sensor"]),
-      ]),
     ],
     {
       read_only: "Read-only",
-      alarm: "Alarm entity override",
+      alarm: "Alarm entity / explicit control target",
       alarm_device: "Alarm device",
       compact_max_width: "Compact maximum width (px)",
     },
@@ -165,9 +208,9 @@ export function securityEditorForm(
       read_only:
         "Disable remote actions. Device-only assignments monitor status; explicit entity overrides on the selected device are required for commands, along with existing capability checks and confirmations.",
       groups:
-        "Choose one device per monitored entry. If multiple entities match, select an override. Obstruction, health and paired locks remain explicit.",
+        "Choose one device per monitored entry. For unusual integrations, select the compatible entity directly instead. If multiple entities match, select an override. Selecting only a device monitors status; closing a cover requires an explicit obstruction sensor and a known clear state. Missing configured health sensors block applicable commands.",
       alarm_device:
-        "Choose the physical alarm device. Select the alarm entity override to enable the existing PIN flow.",
+        "Choose the physical alarm device for status. If there is no device, select the alarm entity under Advanced. Commands require an explicitly bound entity; existing native PIN and availability checks still apply.",
     },
   );
 }

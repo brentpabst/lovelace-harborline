@@ -137,8 +137,12 @@ export type EditorCommit = (context: {
   original: ConfigObject;
   next: ConfigObject;
   hass?: HomeAssistant;
+  projected?: ConfigObject;
+  changed?: ConfigObject;
 }) => ConfigObject;
 export type EditorOptions = {
+  /** Optional editor-only projection of legacy storage into logical fields. */
+  project?: (config: ConfigObject) => ConfigObject;
   commit?: EditorCommit;
   describe?: (config: ConfigObject, hass?: HomeAssistant) => readonly string[];
 };
@@ -291,11 +295,17 @@ export function normalizedEditor(
           this.definition.schema,
           this.adapters,
         );
-        if (this.options.commit && !equals(this.original, next))
+        if (
+          this.options.commit &&
+          (!equals(this.original, next) ||
+            (this.options.project && !equals(this.projected, data)))
+        )
           next = this.options.commit({
             original: this.original,
             next,
             hass: this.hassValue,
+            projected: this.projected,
+            changed: data,
           });
         if (equals(this.original, next)) return;
         this.setConfig(next);
@@ -342,6 +352,8 @@ export function normalizedEditor(
         this.fieldForm.computeHelper = definition.computeHelper;
       }
       this.projected = projectEditorConfig(config, this.adapters);
+      if (this.options.project)
+        this.projected = this.options.project(this.projected);
       if (this.definition)
         editorDefaults(this.projected, this.definition.schema);
       this.fieldForm.data = this.projected;
@@ -416,6 +428,26 @@ export const timelineEditorFields = () => [
   records(
     "sources",
     {
+      device: asObjectField(
+        device("device", [
+          { domain: "alarm_control_panel" },
+          { domain: "lock" },
+          { domain: "cover", device_class: "garage" },
+          {
+            domain: "binary_sensor",
+            device_class: [
+              "door",
+              "opening",
+              "garage_door",
+              "window",
+              "motion",
+              "doorbell",
+            ],
+          },
+          { domain: "event" },
+        ]),
+        "Source device",
+      ),
       role: asObjectField(
         choice(
           "role",
@@ -423,24 +455,17 @@ export const timelineEditorFields = () => [
             value,
             label: value[0].toUpperCase() + value.slice(1),
           })),
-          true,
         ),
-        "Event role",
-      ),
-      device: asObjectField(
-        device("device", [
-          { domain: [...new Set(Object.values(timelineRoleDomains).flat())] },
-        ]),
-        "Device",
+        "Event role (when not uniquely identified)",
       ),
       entity: asObjectField(
         entity("entity", [
           ...new Set(Object.values(timelineRoleDomains).flat()),
         ]),
-        "Entity override",
+        "Entity override (optional)",
       ),
-      label: asObjectField(text("label"), "Display label"),
-      point: asObjectField(text("point"), "Related location"),
+      label: asObjectField(text("label"), "Display label (optional)"),
+      point: asObjectField(text("point"), "Related location (optional)"),
     },
     "label",
     true,

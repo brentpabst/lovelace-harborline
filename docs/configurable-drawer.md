@@ -32,7 +32,7 @@ Harborline Card can also set `tap_action: { action: navigate, navigation_path:
 
 IDs must start with a lowercase letter and contain at most 64 lowercase
 letters, digits, underscores, or hyphens. Give each visible drawer a distinct
-ID. If two visible owners share an ID, the first registered active owner wins.
+ID. Keep an existing ID unchanged when editing its contents so links and notifications continue to work. If two visible owners share an ID, the first registered active owner wins.
 The native dialog supports Escape, an accessible close control, contained
 scrolling, and focus restoration on the same view. The shared drawer uses inset content and mobile viewport safe areas, so the header, focus ring, scroll region and last body row stay clear of device cutouts and system controls. Closing clears the
 matching URL fragment. Changing views or disconnecting cleans up the modal.

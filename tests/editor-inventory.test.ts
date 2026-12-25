@@ -87,10 +87,35 @@ test("every registered Harborline card and compatibility presentation has a visu
       );
     if (type.getConfigForm)
       assert(type.getConfigForm().schema.length > 0, "Empty editor: " + tag);
+    if (tag === "harborline-air-quality") {
+      assert.equal(type.getConfigForm!().schema[0].name, "aqi_entity");
+      assert.deepEqual(
+        type.getConfigForm!().schema.map((node) => node.name),
+        ["aqi_entity", "advanced"],
+      );
+      const { airQualityEditorCommit } = await import(
+        new URL("../dist/features/air-quality-card.mjs", import.meta.url).href
+      );
+      assert.deepEqual(
+        airQualityEditorCommit({
+          original: {},
+          next: { aqi_entity: "sensor.fixture_aqi" },
+        }),
+        { aqi_entity: "sensor.fixture_aqi", aqi_standard: "us" },
+      );
+      assert.deepEqual(
+        airQualityEditorCommit({
+          original: { aqi_entity: "sensor.fixture_aqi" },
+          next: { aqi_entity: "sensor.fixture_aqi", show_source: false },
+        }),
+        { aqi_entity: "sensor.fixture_aqi", show_source: false },
+      );
+    }
     if (tag === "harborline-header") {
-      const alignment = type.getConfigForm!().schema.find(
-        ({ name }) => name === "status_alignment",
-      )!;
+      const schema = type.getConfigForm!().schema.flatMap(
+        (node) => node.schema ?? [node],
+      ) as ReturnType<NonNullable<Editable["getConfigForm"]>>["schema"];
+      const alignment = schema.find(({ name }) => name === "status_alignment")!;
       const alignmentChoices = (
         alignment.selector as { select: { options: { value: string }[] } }
       ).select.options.map(({ value }) => value);
@@ -101,9 +126,7 @@ test("every registered Harborline card and compatibility presentation has a visu
         "Center remains runtime default",
       );
 
-      const status = type.getConfigForm!().schema.find(
-        ({ name }) => name === "status_items",
-      )!;
+      const status = schema.find(({ name }) => name === "status_items")!;
       const fields = (
         status.selector as {
           object: {

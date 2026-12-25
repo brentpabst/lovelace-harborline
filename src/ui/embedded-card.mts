@@ -620,7 +620,12 @@ export class HarborlineCard extends HTMLElement {
     if (result === "unavailable") this.#showUnavailable();
   }
 
-  static getConfigForm(config: { variant?: unknown } = {}) {
+  static getConfigForm(config: Partial<Config> = {}) {
+    const action =
+      config.tap_action?.action ??
+      (config.tap_action?.entity || config.details_entity
+        ? "more-info"
+        : "none");
     return form(
       [
         choice("variant", [
@@ -631,16 +636,18 @@ export class HarborlineCard extends HTMLElement {
         text("title"),
         text("details"),
         field("icon", { icon: {} }),
-        entity("details_entity"),
+        ...(config.variant === "pill" ? [entity("pill_entity")] : []),
         ...(config.variant === "pill"
           ? [
-              entity("pill_entity"),
-              compactWidthField(),
-              field("wide_card", { object: {} }),
+              section(
+                "pill_display",
+                "Optional wide presentation",
+                [compactWidthField(), field("wide_card", { object: {} })],
+                true,
+              ),
             ]
           : []),
-        flag("show_chevron", true),
-        flag("whole_card_action", false),
+
         section("tap_action", "Card action", [
           choice("action", [
             { value: "none", label: "None" },
@@ -648,25 +655,48 @@ export class HarborlineCard extends HTMLElement {
             { value: "navigate", label: "Internal navigation" },
             { value: "assist", label: "Home Assistant Assist" },
           ]),
-          entity("entity"),
-          text("navigation_path"),
-          field("pipeline_id", {
-            assist_pipeline: { include_last_used: true },
-          }),
-          flag("start_listening", false),
+          ...(action === "more-info" ? [entity("entity")] : []),
+          ...(action === "navigate" ? [text("navigation_path")] : []),
+          ...(action === "assist"
+            ? [
+                field("pipeline_id", {
+                  assist_pipeline: { include_last_used: true },
+                }),
+                flag("start_listening", false),
+              ]
+            : []),
         ]),
-        choice("content_inset", [
-          { value: "padded", label: "Padded" },
-          { value: "full-bleed", label: "Full bleed" },
-        ]),
-        field("card", { object: {} }),
-        text("unavailable_text"),
+        section(
+          "embedded_content",
+          "Optional embedded content",
+          [
+            field("card", { object: {} }),
+            choice("content_inset", [
+              { value: "padded", label: "Padded" },
+              { value: "full-bleed", label: "Full bleed" },
+            ]),
+            text("unavailable_text"),
+          ],
+          true,
+        ),
         drawerFields(),
+        section(
+          "display_options",
+          "Advanced interaction options",
+          [
+            flag("show_chevron", true),
+            ...(action === "none" ? [flag("whole_card_action", false)] : []),
+            ...(config.details_entity ? [entity("details_entity")] : []),
+          ],
+          true,
+        ),
       ],
       {
         card: "Nested card configuration",
         unavailable_text: "Unavailable message",
-        details_entity: "Details entity (optional)",
+        details_entity: "Legacy details entity (optional)",
+        entity: "Entity for more info",
+        navigation_path: "Internal dashboard path",
         pill_entity: "Pill content entity (optional)",
         wide_card: "Full presentation at wider card widths",
         compact_max_width: "Compact maximum width (px)",
@@ -676,7 +706,13 @@ export class HarborlineCard extends HTMLElement {
           "Template/helper state supplies the subtitle; optional title, icon, tone, badge and logos attributes supply presentation.",
         wide_card:
           "Optional full native or supported installed card at wider allocated widths. The compact pill is the fallback.",
-        card: "Paste the configuration for one supported native or installed custom card.",
+        card: "Paste one supported native or installed custom card configuration. A static Harborline card needs no child or entity.",
+        action:
+          "Select one card action. If an explicit action is set it takes precedence over the drawer's whole-card action; choose None to use the latter.",
+        entity:
+          "An explicit entity takes precedence over a previously configured legacy details entity.",
+        navigation_path:
+          "Use a relative Home Assistant path such as /lovelace/home.",
         whole_card_action:
           "Open the configured drawer from the card and its header instead of a separate trigger when no other card action is selected.",
       },

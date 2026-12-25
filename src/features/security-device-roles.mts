@@ -1,6 +1,8 @@
 /** Shared security role metadata and editor description without timeline registration. */
 import {
   describeDeviceRoles,
+  deviceEntityCandidates,
+  deviceForEntity,
   type DeviceCandidate,
   type DeviceRole,
 } from "../device-entities.mjs";
@@ -54,26 +56,47 @@ export const activityDeviceRoles: Record<string, DeviceRole> = {
   package: { domains: ["event"], match: eventTypes(["package"]) },
 };
 
+/** Infer only one role/entity pair, including offline candidates in ambiguity checks.
+ * An ambiguous device must be explicitly scoped rather than querying all its history. */
+export function inferActivityRole(
+  row: { device?: string; entity?: string; role?: string },
+  hass?: HomeAssistant,
+): string | undefined {
+  const device = row.device || deviceForEntity(hass, row.entity);
+  if (!device) return;
+  const matches = Object.entries(activityDeviceRoles).flatMap(
+    ([role, definition]) =>
+      deviceEntityCandidates(hass, device, definition)
+        .filter((candidate) => !row.entity || row.entity === candidate)
+        .map(() => role),
+  );
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
 export function describeActivityDevices(
   items: unknown,
   hass?: HomeAssistant,
 ): string[] {
   if (!Array.isArray(items)) return [];
-  return items.flatMap((row, index) =>
-    row?.device &&
-    typeof row.role === "string" &&
-    Object.hasOwn(activityDeviceRoles, row.role)
-      ? describeDeviceRoles(
-          hass,
-          {
-            device: row.device,
-            roles: { entity: activityDeviceRoles[row.role] },
-            overrides: { entity: row.entity },
-          },
-          { entity: row.role + " " + (index + 1) },
-        )
-      : [],
-  );
+  return items.flatMap((row, index) => {
+    if (!row?.device && !row?.entity) return [];
+    const role = row.role || inferActivityRole(row, hass);
+    if (typeof role !== "string" || !Object.hasOwn(activityDeviceRoles, role))
+      return [
+        "Source " +
+          (index + 1) +
+          ": select a compatible event role or entity override.",
+      ];
+    return describeDeviceRoles(
+      hass,
+      {
+        device: row.device,
+        roles: { entity: activityDeviceRoles[role] },
+        overrides: { entity: row.entity },
+      },
+      { entity: role + " " + (index + 1) },
+    );
+  });
 }
 export function describeActivitySlot(
   config: unknown,

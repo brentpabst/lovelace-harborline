@@ -78,25 +78,33 @@ class HarborlineClimate extends HarborlineCard {
   static stylesheet = "__HARBORLINE_CSS__climate-01.css__";
   static rows = 3;
   static getConfigForm() {
-    return form([
-      text("title"),
-      records(
-        "zones",
-        {
-          device: asObjectField(
-            device("device", [{ domain: "climate" }]),
-            "Thermostat device",
-          ),
-          entity: asObjectField(
-            entity("entity", ["climate"]),
-            "Thermostat entity override (optional)",
-          ),
-          label: asObjectField(text("label"), "Display label"),
-        },
-        "label",
-        true,
-      ),
-    ]);
+    return form(
+      [
+        records(
+          "zones",
+          {
+            device: asObjectField(
+              device("device", [{ domain: "climate" }]),
+              "Thermostat device",
+            ),
+            entity: asObjectField(
+              entity("entity", ["climate"]),
+              "Thermostat entity (manual or override)",
+            ),
+            label: asObjectField(text("label"), "Display label (optional)"),
+          },
+          "label",
+          true,
+        ),
+        text("title"),
+      ],
+      { zones: "Thermostat zones", title: "Title (optional)" },
+      {
+        zones:
+          "Select one thermostat device or climate entity per zone. A unique thermostat on the device is selected automatically; if ambiguous, select its entity. The entity friendly name is the default label. Available controls depend on the thermostat capabilities.",
+        title: "Defaults to Climate.",
+      },
+    );
   }
   static getDeviceEditorOptions() {
     return {

@@ -12,7 +12,7 @@ Compact lunar phase, illumination and approximate local horizon with astronomy d
 
 ## Setup and behavior
 
-- No entity or network service is required. Approximate illumination and coordinates use SunCalc 1.9.0 equations (BSD-2-Clause); primary phase timing uses the principal terms of Meeus, Astronomical Algorithms, chapter 49, checked against [US Naval Observatory phase times](https://aa.usno.navy.mil/data/MoonPhases). The icon uses conventional hemisphere orientation, defaulting north without latitude. HA latitude and longitude enable approximate local horizon, geometric altitude, next rise/set (within 48 hours), and the drawer shows lunar age, distance in the HA configured length unit, and the next full/new moon. Times use HA timezone when available. Horizon assumes sea level and standard refraction, not terrain or weather; missing coordinates or events are unavailable, never fabricated. Calculations are supported for 1900–2100.
+- Minimum to get started: add the card; no entity or network service is required. Title is optional. Approximate illumination and coordinates use SunCalc 1.9.0 equations (BSD-2-Clause); primary phase timing uses the principal terms of Meeus, Astronomical Algorithms, chapter 49, checked against [US Naval Observatory phase times](https://aa.usno.navy.mil/data/MoonPhases). The icon uses conventional hemisphere orientation, defaulting north without latitude. HA latitude and longitude enable approximate local horizon, geometric altitude, next rise/set (within 48 hours), and the drawer shows lunar age, distance in the HA configured length unit, and the next full/new moon. Times use HA timezone when available. Horizon assumes sea level and standard refraction, not terrain or weather; missing coordinates or events are unavailable, never fabricated. Calculations are supported for 1900–2100.
 
 ## Visual examples
 
@@ -38,8 +38,8 @@ type: custom:harborline-moon
 
 All fields below are derived from the native editor schema. Dot paths indicate nesting; `[]` denotes each list row. 'Not set' means no explicit editor default is injected; runtime fallbacks are described in Setup. Conditional fields may apply only to a selected presentation. Existing advanced YAML not represented in a form is retained on unrelated editor changes.
 
-| YAML key | Type / accepted values | Editor default or requirement | What it does                           |
-| -------- | ---------------------- | ----------------------------- | -------------------------------------- |
-| `title`  | string                 | Not set                       | Display title for the card or heading. |
+| YAML key | Type / accepted values | Editor default or requirement | What it does                                                                                                                                                                                                          |
+| -------- | ---------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`  | string                 | Not set                       | Display title for the card or heading. No sensor or entity is required. Approximate moon phase and illumination are calculated locally; horizon and rise/set estimates use the Home Assistant location and time zone. |
 
 [All cards and installation](Home.md)

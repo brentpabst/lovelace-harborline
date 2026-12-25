@@ -57,7 +57,7 @@ type HeadingConfig = {
   drawer?: unknown;
   title?: string;
   subtitle?: string;
-  clock?: HeadingClockConfig;
+  clock?: HeadingClockConfig & { enabled?: boolean };
   sections_style?: "even-gutters";
   status_items?: unknown;
   status_alignment?: "center" | "baseline";
@@ -228,8 +228,13 @@ export class PageHeadingSurface extends HTMLElement {
     );
   }
 
-  #configureClock(config: HeadingClockConfig | undefined, title: string): void {
-    if (!config || typeof config !== "object" || Array.isArray(config)) {
+  #configureClock(config: HeadingConfig["clock"], title: string): void {
+    if (
+      !config ||
+      typeof config !== "object" ||
+      Array.isArray(config) ||
+      config.enabled === false
+    ) {
       if (this.#clock) {
         this.#clock.destroy();
         this.#clock = undefined;
@@ -363,82 +368,165 @@ export class PageHeadingSurface extends HTMLElement {
 }
 
 class HarborlinePageHeading extends PageHeadingSurface {
-  static getConfigForm() {
-    return form([
-      text("title"),
-      text("subtitle"),
-      choice("sections_style", [
-        { value: "even-gutters", label: "Even Sections gutters" },
-      ]),
-      drawerFields(),
-      choice("status_alignment", [
-        { value: "center", label: "Center status vertically" },
-        { value: "baseline", label: "Align status with title baseline" },
-      ]),
-      records(
-        "status_items",
-        {
-          entity: asObjectField(entity("entity", [], true), "Entity"),
-          presentation: asObjectField(
-            choice("presentation", [
-              { value: "value", label: "Value" },
-              { value: "binary", label: "Binary status" },
-            ]),
-            "Presentation",
+  static getConfigForm(
+    config: {
+      slots?: { status?: { type?: unknown }; actions?: { type?: unknown } };
+      clock?: { enabled?: boolean; quote_entity?: unknown };
+    } = {},
+  ) {
+    const statusType = config.slots?.status?.type;
+    const actionType = config.slots?.actions?.type;
+    const identityFields = (
+      fields: ReturnType<typeof statusCardFields>,
+      selected: unknown,
+    ) => (selected ? fields : fields.filter((field) => field.name === "type"));
+    return form(
+      [
+        text("title"),
+        text("subtitle"),
+        section("clock", "Optional clock and greeting", [
+          flag(
+            "enabled",
+            Boolean(config.clock && config.clock.enabled !== false),
           ),
-          label: asObjectField(text("label"), "Label"),
-          icon: asObjectField(field("icon", { icon: {} }), "Icon"),
-          on_label: asObjectField(text("on_label"), "On label"),
-          off_label: asObjectField(text("off_label"), "Off label"),
-          precision: asObjectField(
-            number("precision", 0, 6),
-            "Value decimal places (optional)",
-          ),
-          suffix: asObjectField(text("suffix"), "Value suffix/descriptor"),
-          color_state: asObjectField(
-            flag("color_state"),
-            "Color binary status text",
-          ),
-        },
-        "entity",
-      ),
-      section("clock", "Clock and greeting", headingClockFields()),
-      section("slots", "Optional nested cards", [
-        section("status", "Status card", statusCardFields()),
-        section("actions", "Actions card", actionCardFields()),
-      ]),
-      section("fallbacks", "Dependency fallbacks", [
-        section("status", "Status fallback", [
-          text("label"),
-          section(
-            "card",
-            "Native fallback",
-            statusCardFields()
-              .filter((item) => item.name !== "type")
-              .concat([
-                choice("type", [{ value: "tile", label: "Native Tile" }]),
-              ]),
-          ),
-        ]),
-        section("actions", "Actions fallback", [
-          text("label"),
-          section(
-            "card",
-            "Native fallback",
-            actionCardFields()
-              .filter(
-                (item) =>
-                  !["type", "sources", "page_size", "range_hours"].includes(
-                    item.name,
-                  ),
+          ...(config.clock && config.clock.enabled !== false
+            ? headingClockFields().filter(
+                (field) =>
+                  config.clock?.quote_entity ||
+                  !["quote_attribute", "author_attribute"].includes(field.name),
               )
-              .concat([
-                choice("type", [{ value: "button", label: "Native button" }]),
-              ]),
+            : []),
+        ]),
+        section(
+          "inline_status",
+          "Optional inline status readings",
+          [
+            records(
+              "status_items",
+              {
+                entity: asObjectField(entity("entity", [], true), "Entity"),
+                presentation: asObjectField(
+                  choice("presentation", [
+                    { value: "value", label: "Value" },
+                    { value: "binary", label: "Binary status" },
+                  ]),
+                  "Presentation",
+                ),
+                label: asObjectField(text("label"), "Label"),
+                icon: asObjectField(field("icon", { icon: {} }), "Icon"),
+                on_label: asObjectField(text("on_label"), "Binary: on label"),
+                off_label: asObjectField(
+                  text("off_label"),
+                  "Binary: off label",
+                ),
+                precision: asObjectField(
+                  number("precision", 0, 6),
+                  "Value decimal places (optional)",
+                ),
+                suffix: asObjectField(
+                  text("suffix"),
+                  "Value: suffix or descriptor",
+                ),
+                color_state: asObjectField(
+                  flag("color_state"),
+                  "Color binary status text",
+                ),
+              },
+              "entity",
+            ),
+          ],
+          true,
+        ),
+        section("slots", "Optional nested cards", [
+          section(
+            "status",
+            "Status card",
+            identityFields(statusCardFields(), statusType),
+          ),
+          section(
+            "actions",
+            "Actions card",
+            identityFields(actionCardFields(), actionType).filter(
+              (item) =>
+                actionType !== "button" ||
+                !["sources", "page_size", "range_hours"].includes(item.name),
+            ),
           ),
         ]),
-      ]),
-    ]);
+        ...(statusType || actionType
+          ? [
+              section("fallbacks", "Dependency fallbacks", [
+                ...(statusType
+                  ? [
+                      section("status", "Status fallback", [
+                        text("label"),
+                        section(
+                          "card",
+                          "Native fallback",
+                          statusCardFields()
+                            .filter((item) => item.name !== "type")
+                            .concat([
+                              choice("type", [
+                                { value: "tile", label: "Native Tile" },
+                              ]),
+                            ]),
+                        ),
+                      ]),
+                    ]
+                  : []),
+                ...(actionType
+                  ? [
+                      section("actions", "Actions fallback", [
+                        text("label"),
+                        section(
+                          "card",
+                          "Native fallback",
+                          actionCardFields()
+                            .filter(
+                              (item) =>
+                                ![
+                                  "type",
+                                  "sources",
+                                  "page_size",
+                                  "range_hours",
+                                ].includes(item.name),
+                            )
+                            .concat([
+                              choice("type", [
+                                { value: "button", label: "Native button" },
+                              ]),
+                            ]),
+                        ),
+                      ]),
+                    ]
+                  : []),
+              ]),
+            ]
+          : []),
+        drawerFields(),
+        section(
+          "layout",
+          "Advanced layout",
+          [
+            choice("sections_style", [
+              { value: "even-gutters", label: "Even Sections gutters" },
+            ]),
+            choice("status_alignment", [
+              { value: "center", label: "Center status vertically" },
+              { value: "baseline", label: "Align status with title baseline" },
+            ]),
+          ],
+          true,
+        ),
+      ],
+      { enabled: "Show clock" },
+      {
+        title:
+          "Optional for a clock-only header; no entity is needed to display a clock.",
+        status_items:
+          "Select an entity and presentation for each reading. Binary labels and color apply only to binary status; precision and suffix apply only to values.",
+      },
+    );
   }
   static getEditorAdapters() {
     return [timelineRangeAdapter(["slots", "actions", "range_hours"])];
@@ -454,7 +542,7 @@ class HarborlinePageHeading extends PageHeadingSurface {
   }
   static getConfigElement() {
     return normalizedEditor(
-      this.getConfigForm(),
+      (config) => this.getConfigForm(config),
       this.getEditorAdapters(),
       this.getDeviceEditorOptions(),
     );
