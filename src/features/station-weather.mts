@@ -1,11 +1,13 @@
 import { daylightWindow } from "./daylight.mjs";
 import { forecastPlot } from "./weather-forecast-plot.mjs";
-import { weatherEditorForm } from "./current-weather.mjs";
+import {
+  currentWeatherEditorOptions,
+  weatherEditorForm,
+} from "./current-weather.mjs";
 import {
   choice,
   device,
   entity,
-  flag,
   form,
   normalizedEditor,
   section,
@@ -511,37 +513,50 @@ export function registerStationCards(
           ...(statuses.length
             ? [device("station_status_device", [{ domain: "binary_sensor" }])]
             : []),
+          ...(readings.length
+            ? [
+                section(
+                  "entities",
+                  "Override station readings",
+                  readings.map((name) => entity(name, ["sensor"])),
+                ),
+              ]
+            : []),
+          ...(statuses.length
+            ? [
+                section(
+                  "binary_entities",
+                  "Override station status",
+                  statuses.map((name) => entity(name, ["binary_sensor"])),
+                ),
+              ]
+            : []),
+          ...(sun ? [entity("sun_entity", ["sun"])] : []),
         ],
         true,
       ),
-      ...(readings.length
-        ? [
-            section(
-              "entities",
-              "Override station readings",
-              readings.map((name) => entity(name, ["sensor"])),
-            ),
-          ]
-        : []),
-      ...(statuses.length
-        ? [
-            section(
-              "binary_entities",
-              "Override station status",
-              statuses.map((name) => entity(name, ["binary_sensor"])),
-            ),
-          ]
-        : []),
-      ...(sun ? [entity("sun_entity", ["sun"])] : []),
     ];
   };
   const stationForm = (schema) =>
-    form(schema, {
-      station_device: "Weather station device",
-      station_status_device: "Separate station status device (optional)",
-      station_entity: "Legacy station anchor (optional)",
-      presentation: "Details type",
-    });
+    form(
+      schema,
+      {
+        station_device: "Weather station device",
+        station_status_device: "Separate station status device (optional)",
+        station_entity: "Legacy station anchor (optional)",
+        presentation: "Details type",
+        precipitation_rate: "Measured rain rate",
+        precipitation_today: "Rain accumulated today",
+        precipitation_yesterday: "Rain accumulated yesterday",
+        is_raining: "Observed raining status",
+        sea_level_pressure: "Sea-level pressure (not station pressure)",
+        wind_direction: "Wind direction from",
+      },
+      {
+        station_device:
+          "Choose one station for compatible readings; expand Advanced station assignments for manual sources or ambiguous roles. History uses Home Assistant Recorder.",
+      },
+    );
   const windRoles = [
     "wind_speed",
     "wind_gust",
@@ -1313,43 +1328,35 @@ export function registerStationCards(
     static extraStylesheets = [...Weather.extraStylesheets, cardCSS];
     static getConfigElement() {
       return normalizedEditor(
-        this.getConfigForm(),
+        (config) => this.getConfigForm(config),
         [],
         this.getDeviceEditorOptions(),
       );
     }
     static getDeviceEditorOptions() {
-      return stationEditorOptions(
-        [
-          ...Object.values(currentWeatherRoleKeys),
-          "humidity",
-          "dew_point",
-          "sea_level_pressure",
-          "pressure_trend",
-          "visibility",
-          "cloud_base",
-        ],
-        allWeatherStatusRoles,
-        true,
-      );
-    }
-    static getConfigForm() {
-      const editor = weatherEditorForm([
-        "dew_point",
+      return currentWeatherEditorOptions([
+        ...Object.values(currentWeatherRoleKeys),
         "humidity",
+        "dew_point",
         "sea_level_pressure",
         "pressure_trend",
         "visibility",
         "cloud_base",
       ]);
-      return {
-        ...editor,
-        schema: [...editor.schema, flag("show_metric_icons", false)],
-        computeHelper: (field: { name: string }) =>
-          field.name === "show_metric_icons"
-            ? "Show decorative icons beside humidity, dew point and pressure."
-            : editor.computeHelper(field),
-      };
+    }
+    static getConfigForm(config = {}) {
+      return weatherEditorForm(
+        [
+          "dew_point",
+          "humidity",
+          "sea_level_pressure",
+          "pressure_trend",
+          "visibility",
+          "cloud_base",
+        ],
+        config,
+        true,
+      );
     }
     card(w, dialog = false) {
       if (!this.cfg) return "";
@@ -1543,15 +1550,35 @@ export function registerStationCards(
       return undefined;
     }
     static getConfigForm() {
-      return form([
-        choice("period", [
-          { value: "hourly", label: "Hourly" },
-          { value: "daily", label: "Daily" },
-        ]),
-        entity("entity", ["weather"], true),
-        entity("forecast_entity", ["weather"]),
-        text("title"),
-      ]);
+      return form(
+        [
+          entity("entity", ["weather"], true),
+          {
+            ...choice("period", [
+              { value: "daily", label: "Daily" },
+              { value: "hourly", label: "Hourly" },
+            ]),
+            default: "daily",
+          },
+          text("title"),
+          section(
+            "advanced",
+            "Advanced sources",
+            [entity("forecast_entity", ["weather"])],
+            true,
+          ),
+        ],
+        {
+          entity: "Forecast source",
+          forecast_entity: "Separate forecast source",
+        },
+        {
+          entity:
+            "Select a weather entity that supplies the selected forecast period.",
+          forecast_entity:
+            "Only override if the forecast provider differs from the primary source.",
+        },
+      );
     }
     render() {
       const now = Date.now(),

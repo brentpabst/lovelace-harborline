@@ -1,7 +1,15 @@
 import { HarborlineCard, localDate } from "../ui/lovelace-card.mjs";
 import { renderCardShell } from "../ui/chrome.mjs";
 import { escapeHtml as html } from "../ui/markup.mjs";
-import { choice, entity, field, flag, form } from "../ui/editor-schema.mjs";
+import {
+  choice,
+  entity,
+  field,
+  flag,
+  form,
+  normalizedEditor,
+  section,
+} from "../ui/editor-schema.mjs";
 import { readOutdoorAqi } from "./outdoor-air-quality.mjs";
 
 const decorate = (label: string, value: string) =>
@@ -39,32 +47,66 @@ const aqSelector = (name: string, deviceClass: string, required = false) =>
     required,
   );
 
+export function airQualityEditorCommit({
+  original,
+  next,
+}: {
+  original: Record<string, unknown>;
+  next: Record<string, unknown>;
+}) {
+  // Fresh setups persist the sole supported standard; do not silently
+  // bless a previously invalid or explicitly different legacy standard.
+  if (
+    original.aqi_standard === undefined &&
+    !original.aqi_entity &&
+    next.aqi_entity
+  )
+    next.aqi_standard = "us";
+  return next;
+}
 class AirQualityCard extends HarborlineCard {
   static stylesheet = "styles/cards/air-quality.css";
   static getStubConfig() {
     return { aqi_standard: "us" };
   }
-  static getConfigForm() {
+  static getConfigElement() {
+    return normalizedEditor((config) => this.getConfigForm(config), [], {
+      commit: airQualityEditorCommit,
+    });
+  }
+  static getConfigForm(config: Record<string, unknown> = {}) {
     return form(
       [
-        choice(
-          "aqi_standard",
-          [{ value: "us", label: "US EPA outdoor AQI" }],
+        aqSelector("aqi_entity", "aqi", true),
+        ...(config.aqi_entity && config.aqi_standard !== "us"
+          ? [
+              choice(
+                "aqi_standard",
+                [{ value: "us", label: "US EPA outdoor AQI" }],
+                true,
+              ),
+            ]
+          : []),
+        section(
+          "advanced",
+          "Advanced observations and pollutants",
+          [
+            entity("aq_observation_entity", ["sensor"]),
+            aqSelector("pm25_entity", "pm25"),
+            aqSelector("pm10_entity", "pm10"),
+            entity("ozone_entity", ["sensor"]),
+            entity("reporting_station_entity", ["sensor"]),
+            flag("pollutants_estimated", false),
+            flag("observations_preliminary", false),
+            flag("show_source", true),
+          ],
           true,
         ),
-        aqSelector("aqi_entity", "aqi", true),
-        entity("aq_observation_entity", ["sensor"]),
-        aqSelector("pm25_entity", "pm25"),
-        aqSelector("pm10_entity", "pm10"),
-        entity("ozone_entity", ["sensor"]),
-        entity("reporting_station_entity", ["sensor"]),
-        flag("pollutants_estimated", false),
-        flag("observations_preliminary", false),
-        flag("show_source", true),
       ],
       {
-        aqi_standard: "Air quality standard",
-        aqi_entity: "Outdoor AQI sensor",
+        aqi_entity: "Outdoor US EPA AQI sensor",
+        aqi_standard:
+          "Confirm the US EPA standard for this legacy configuration",
         aq_observation_entity: "Observation timestamp sensor (optional)",
         pm25_entity: "PM2.5 concentration sensor (optional)",
         pm10_entity: "PM10 concentration sensor (optional)",
@@ -73,6 +115,15 @@ class AirQualityCard extends HarborlineCard {
         pollutants_estimated: "Pollutant concentrations are estimates",
         observations_preliminary: "Observations are preliminary",
         show_source: "Show source on card (also in details)",
+      },
+      {
+        aqi_entity:
+          "Select an outdoor sensor using the US EPA AQI standard. Indoor relative indexes are not supported. The sensor must provide a fresh observation time, or configure its timestamp below.",
+        pm25_entity:
+          "Measured or provider-estimated concentration in µg/m³, not pollutant AQI.",
+        pm10_entity:
+          "Measured or provider-estimated concentration in µg/m³, not pollutant AQI.",
+        ozone_entity: "A compatible ozone concentration in ppm, ppb or µg/m³.",
       },
     );
   }

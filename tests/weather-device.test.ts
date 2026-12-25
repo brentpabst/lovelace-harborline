@@ -360,7 +360,7 @@ const card = (tag: string) =>
       schema: {
         name: string;
         selector?: Record<string, unknown>;
-        schema?: { name: string }[];
+        schema?: { name: string; schema?: { name: string }[] }[];
       }[];
     };
   };
@@ -376,7 +376,8 @@ test("Weather Details type precedes device and changes exposed readings", () => 
     assert.equal(schema[1].name, "station_device");
     assert.ok(schema[1].selector?.device);
     const fields = schema
-      .find((field) => field.name === "entities")
+      .find((field) => field.name === "station_advanced")
+      ?.schema?.find((field) => field.name === "entities")
       ?.schema?.map((field) => field.name);
     assert.ok(fields?.includes(included));
     assert.ok(!fields?.includes(excluded));
@@ -399,4 +400,138 @@ test("Current Weather's chosen station does not silently fall back to unrelated 
   );
   target.cfg = { entity: forecast };
   assert.equal(Weather.prototype.reading.call(target, "temperature").value, 88);
+});
+
+test("Current Weather exposes one logical mapping for each legacy role", async () => {
+  const { weatherEditorForm } = await import(
+    built("features/current-weather.mjs")
+  );
+  const paths = (
+    schema: Array<{ name: string; flatten?: boolean; schema?: typeof schema }>,
+    prefix = "",
+  ): string[] =>
+    schema.flatMap((f) =>
+      f.schema
+        ? paths(f.schema, f.flatten ? prefix : prefix + f.name + ".")
+        : [prefix + f.name],
+    );
+  const schema = weatherEditorForm().schema;
+  assert.equal(schema[0].name, "entity");
+  const fields = paths(schema);
+  assert.ok(fields.includes("entities.temperature"));
+  for (const alias of [
+    "temperature",
+    "rain",
+    "wind",
+    "lightning_time",
+    "is_raining",
+  ])
+    assert.ok(!fields.includes(alias), alias);
+  assert.ok(fields.includes("binary_entities.is_raining"));
+});
+
+test("Station editor projects effective legacy bindings without rewriting unrelated saves", async () => {
+  const { stationEditorOptions } = await import(
+    built("features/weather-device-roles.mjs")
+  );
+  const original = {
+    temperature: "sensor.fixture_legacy",
+    entities: {
+      temperature: "sensor.fixture_shadowed",
+      feels_like: "sensor.fixture_apparent",
+      custom: "keep",
+    },
+    binary_entities: { lightning: "binary_sensor.fixture_lightning" },
+    title: "Original",
+  };
+  const options = stationEditorOptions(
+    ["temperature", "apparent_temperature"],
+    ["is_lightning"],
+    true,
+  );
+  const projected = options.project!(structuredClone(original));
+  assert.equal(
+    (projected.entities as Record<string, unknown>).temperature,
+    original.temperature,
+  );
+  assert.equal(
+    (projected.entities as Record<string, unknown>).apparent_temperature,
+    original.entities.feels_like,
+  );
+  assert.equal(
+    (projected.binary_entities as Record<string, unknown>).is_lightning,
+    original.binary_entities.lightning,
+  );
+  assert.deepEqual(
+    options.commit!({
+      original,
+      next: { ...original, title: "New" },
+      projected,
+      changed: { ...projected, title: "New" },
+    }),
+    { ...original, title: "New" },
+  );
+  const changed = structuredClone(projected);
+  delete (changed.entities as Record<string, unknown>).temperature;
+  const next = structuredClone(original);
+  delete (next.entities as Record<string, unknown>).temperature;
+  const committed = options.commit!({ original, next, projected, changed });
+  assert.equal(committed.temperature, undefined);
+  assert.equal(
+    (committed.entities as Record<string, unknown>).temperature,
+    undefined,
+  );
+  assert.equal((committed.entities as Record<string, unknown>).custom, "keep");
+  assert.equal(
+    (committed.entities as Record<string, unknown>).feels_like,
+    original.entities.feels_like,
+  );
+});
+
+test("Presentation options collapse and persist legacy compact settings only when edited", async () => {
+  const { currentWeatherEditorOptions, weatherEditorForm } = await import(
+    built("features/current-weather.mjs")
+  );
+  const options = currentWeatherEditorOptions();
+  const original = {
+    responsive: true,
+    compact: false,
+    hide_forecast: true,
+    details_path: "/fixture",
+  };
+  const projected = options.project(original);
+  assert.equal(projected.editor_presentation, "standard");
+  assert.equal(projected.editor_show_forecast, false);
+  const next = options.commit({
+    original,
+    next: { ...original, title: "Renamed" },
+    projected,
+    changed: { ...projected, title: "Renamed" },
+  });
+  assert.deepEqual(next, { ...original, title: "Renamed" });
+  const changed = {
+    ...projected,
+    editor_presentation: "automatic",
+    editor_show_forecast: true,
+  };
+  assert.deepEqual(
+    options.commit({
+      original,
+      next: {
+        ...original,
+        editor_presentation: "automatic",
+        editor_show_forecast: true,
+      },
+      projected,
+      changed,
+    }),
+    { responsive: true, hide_forecast: false, details_path: "/fixture" },
+  );
+  const display = (config: Record<string, unknown>) =>
+    weatherEditorForm([], config)
+      .schema.find((field: { name: string }) => field.name === "display")
+      .schema.map((field: { name: string }) => field.name);
+  assert.ok(!display(original).includes("compact_max_width"));
+  assert.ok(display({ responsive: true }).includes("compact_max_width"));
+  assert.ok(!display({ show_details: false }).includes("details_path"));
 });

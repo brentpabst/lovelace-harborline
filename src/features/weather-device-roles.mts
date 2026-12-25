@@ -345,6 +345,63 @@ export function stationEditorOptions(
   flat = false,
 ) {
   return {
+    project: (config: StationConfig) => ({
+      ...config,
+      entities: configuredSensorIds(config, flat),
+      binary_entities: configuredStatusIds(config, flat),
+    }),
+    commit: ({
+      original,
+      next,
+      projected,
+      changed,
+    }: {
+      original: StationConfig;
+      next: StationConfig;
+      projected?: StationConfig;
+      changed?: StationConfig;
+    }) => {
+      // Unrelated edits leave both legacy and canonical mappings untouched.
+      // Editing a displayed role deliberately replaces its aliases, so clearing
+      // the field cannot expose a previously shadowed override.
+      if (!projected || !changed) return next;
+      const groups = [
+        {
+          key: "entities",
+          roles: readings,
+          aliases: { apparent_temperature: ["feels_like"] },
+        },
+        {
+          key: "binary_entities",
+          roles: statuses,
+          aliases: { is_lightning: ["lightning"] },
+        },
+      ];
+      for (const { key, roles, aliases } of groups) {
+        for (const role of roles) {
+          const before = object(projected[key])[role];
+          const after = object(changed[key])[role];
+          if (Object.is(before, after)) continue;
+          const mappings = { ...object(next[key]) };
+          for (const alias of aliases[role] ?? []) delete mappings[alias];
+          if (after === undefined || after === null || after === "")
+            delete mappings[role];
+          else mappings[role] = after;
+          if (flat) {
+            if (key === "binary_entities") delete next[role];
+            else
+              for (const [legacy, canonical] of Object.entries(
+                currentWeatherRoleKeys,
+              ))
+                if (canonical === role) delete next[legacy];
+          }
+          if (Object.keys(mappings).length || Object.hasOwn(original, key))
+            next[key] = mappings;
+          else delete next[key];
+        }
+      }
+      return next;
+    },
     describe: (config: StationConfig, hass: HomeAssistant | undefined) => {
       if (!stationConfigured(config) && !config.station_status_device)
         return [];

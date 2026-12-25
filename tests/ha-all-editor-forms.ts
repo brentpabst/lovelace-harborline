@@ -128,7 +128,10 @@ export async function prepareEditorFormBatch(
       const stationMetrics = card.type === "custom:harborline-weather";
       if (stationMetrics)
         assert(
-          schema.some((field) => field.name === "show_metric_icons"),
+          (
+            schema.find((field) => field.name === "display")?.schema as
+              { name: string }[] | undefined
+          )?.some((field) => field.name === "show_metric_icons"),
           "Station metric icon toggle must be available in the native editor",
         );
       const metricSwitch = native
@@ -151,9 +154,18 @@ export async function prepareEditorFormBatch(
       const observationEntity =
         "sensor.harborline_example_outdoor_aqi_observed";
       const observation = native
+        .locator("ha-form-expandable")
+        .filter({ hasText: "Advanced observations and pollutants" })
         .locator("ha-selector-entity")
-        .filter({ visible: true })
-        .nth(1);
+        .first();
+      const expandAdvanced = async (
+        sectionTitle: string,
+        control: import("playwright").Locator,
+      ) => {
+        if (!(await control.isVisible()))
+          await native.getByText(sectionTitle, { exact: true }).first().click();
+        await control.waitFor({ state: "visible" });
+      };
       const readObservation = () =>
         observation.evaluate(
           (el) => (el as HTMLElement & { value: string }).value,
@@ -171,10 +183,14 @@ export async function prepareEditorFormBatch(
           assert.deepEqual(
             schema
               .filter((field) => "entity" in (field.selector ?? {}))
-              .slice(0, 2)
               .map((field) => field.name),
-            ["aqi_entity", "aq_observation_entity"],
-            "Expected the native observation selector after the AQI selector",
+            ["aqi_entity"],
+            "Only the AQI source should be visible without Advanced",
+          );
+          assert.equal(await observation.isVisible(), false);
+          await expandAdvanced(
+            "Advanced observations and pollutants",
+            observation,
           );
           assert.equal(card.aq_observation_entity, undefined);
           await observation.locator("ha-entity-picker").click();
@@ -189,12 +205,16 @@ export async function prepareEditorFormBatch(
             .last()
             .click();
           await search.waitFor({ state: "hidden" });
+          await expandAdvanced(
+            "Advanced observations and pollutants",
+            observation,
+          );
           assert.equal(await readObservation(), observationEntity);
         } else {
           await textInput.fill(fixtureTitle);
         }
         if (stationMetrics) {
-          await metricSwitch.waitFor({ state: "visible" });
+          await expandAdvanced("Display", metricSwitch);
           assert.equal(
             await metricSwitch.evaluate(
               (node) => (node as HTMLElement & { checked: boolean }).checked,
@@ -259,13 +279,17 @@ export async function prepareEditorFormBatch(
         }
         await controls.first().press("Space");
         await dialog.waitFor({ state: "visible" });
-        if (airQuality)
+        if (airQuality) {
+          await expandAdvanced(
+            "Advanced observations and pollutants",
+            observation,
+          );
           assert.equal(
             await readObservation(),
             observationEntity,
             "Saved AQI observation binding did not reopen",
           );
-        else
+        } else
           assert.equal(
             await textInput.inputValue(),
             fixtureTitle,
@@ -279,13 +303,15 @@ export async function prepareEditorFormBatch(
             genericWideConfig,
             "Wide configuration must reopen",
           );
-        if (stationMetrics)
+        if (stationMetrics) {
+          await expandAdvanced("Display", metricSwitch);
           assert.equal(
             await metricSwitch.evaluate(
               (node) => (node as HTMLElement & { checked: boolean }).checked,
             ),
             true,
           );
+        }
         console.log(
           "PASS native save and reopen",
           card.type,

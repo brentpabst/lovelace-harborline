@@ -118,13 +118,13 @@ const card = (
   ...(alias ? { alias } : {}),
 });
 const weatherNotes = [
-  "Select a Home Assistant weather entity for conditions and a local station device for additional readings; use a separate forecast entity only if the provider differs. The visual editor resolves unambiguous compatible device roles; use explicit overrides only when needed. Forecasts require the provider to supply the requested period.",
+  "Start with one Home Assistant weather entity for conditions and forecast, or one compatible local station device for a station-only view. Advanced sources expose optional additional providers and a single override per local reading or status. Use a separate forecast entity only if the provider differs. The visual editor resolves unambiguous compatible device roles; use explicit overrides only when needed. Forecasts require the provider to supply the requested period.",
   "Individual local-station readings override/fill weather data. Displayed units come from the selected entity; unavailable readings stay unavailable rather than becoming zero.",
   "Weather visuals depend on supplied data. Weather cards never change equipment.",
   "With a known supported unit, wind less than 3 knots (or its exact equivalent in mph, km/h or m/s) is Calm; exactly 3 knots is not calm. Unknown or invalid readings are never treated as calm. Direction is hidden only for calm wind. On the Wind card the bearing is displayed beneath the compass, not appended redundantly to speed.",
 ];
 const stations = [
-  "Choose a weather station device first. A uniquely compatible registry sensor is discovered without saving guessed entity IDs. Optional explicit entities and binary_entities override the derived readings; the advanced example shows those mappings. WeatherFlow Forecast can resolve binary roles on its verified companion registry device; ambiguous or missing roles remain unavailable. A separate station_status_device explicitly selects the status scope.",
+  "Choose a weather station device first, or use explicit readings in Advanced station assignments. A uniquely compatible registry sensor is discovered without saving guessed entity IDs. Optional explicit entities and binary_entities override the derived readings; the advanced example shows those mappings. WeatherFlow Forecast can resolve binary roles on its verified companion registry device; ambiguous or missing roles remain unavailable. A separate station_status_device explicitly selects the status scope.",
   "Legacy station_entity still identifies its own valid reading or registry device, but no longer fabricates sibling IDs from a suffix. If a device exposes multiple compatible readings or registry metadata is missing, leave the role unavailable or choose an explicit override. This does not install a station integration.",
 ];
 const controlNotes = [
@@ -403,7 +403,7 @@ export const wikiCards: DocCard[] = [
     "Weather",
     "Compact outdoor US AQI gauge and optional pollutant concentration readings.",
     [
-      "Choose US EPA outdoor AQI explicitly and select a compatible AQI sensor. AirNow is one example; local or other regional sources may work if they provide the same standard. Do not use indoor relative indexes. The AQI timestamp is read from the sensor’s time attribute or an explicit timestamp sensor; absent, future or more than three-hour-old observations are unavailable. Optional pollutant sensors show only fresh observations in supported native concentration units. Set pollutants_estimated true if the provider derives concentrations from pollutant AQI, and observations_preliminary true for preliminary observations (including AirNow). show_source defaults true; set false to keep source attribution in the details drawer rather than the card. A reporting_station_entity sensor is optional. The compact gauge is scaled to the index range from 0–500; the drawer lists all six [EPA AQI categories](https://www.airnow.gov/aqi/aqi-basics/), highlights the current one, and shows available observations, concentrations and metadata. Follow the [AirNow data use guidelines](https://docs.airnowapi.org/docs/DataUseGuidelines.pdf) when publishing AirNow data.",
+      "Select one compatible outdoor US EPA AQI sensor; fresh visual-editor configurations save the US standard automatically. Advanced observations and pollutants expose optional timestamp, concentration, and metadata overrides. AirNow is one example; local or other regional sources may work if they provide the same standard. Do not use indoor relative indexes. The AQI timestamp is read from the sensor’s time attribute or an explicit timestamp sensor; absent, future or more than three-hour-old observations are unavailable. Optional pollutant sensors show only fresh observations in supported native concentration units. Set pollutants_estimated true if the provider derives concentrations from pollutant AQI, and observations_preliminary true for preliminary observations (including AirNow). show_source defaults true; set false to keep source attribution in the details drawer rather than the card. A reporting_station_entity sensor is optional. The compact gauge is scaled to the index range from 0–500; the drawer lists all six [EPA AQI categories](https://www.airnow.gov/aqi/aqi-basics/), highlights the current one, and shows available observations, concentrations and metadata. Follow the [AirNow data use guidelines](https://docs.airnowapi.org/docs/DataUseGuidelines.pdf) when publishing AirNow data.",
     ],
     [
       shape("Outdoor air quality", {
@@ -424,7 +424,7 @@ export const wikiCards: DocCard[] = [
     "Weather",
     "Dedicated hourly or daily forecast from an HA weather provider.",
     [
-      "Select a weather source with forecast support. period defaults to daily; choose hourly for short-range conditions. forecast_entity may override the forecast source; no forecast is synthesized if the provider is unavailable. The compact hourly strip shows temperature trends and precipitation chance bars; daily shows separate high and low trend lines on a shared scale. Scroll the strip horizontally at narrow widths with touch or keyboard. Missing readings appear as a dash and are not connected across gaps.",
+      "Select one weather source with forecast support. period defaults to daily; choose hourly for short-range conditions. forecast_entity under Advanced may override the forecast source; no forecast is synthesized if the provider is unavailable. The compact hourly strip shows temperature trends and precipitation chance bars; daily shows separate high and low trend lines on a shared scale. Scroll the strip horizontally at narrow widths with touch or keyboard. Missing readings appear as a dash and are not connected across gaps.",
     ],
     [
       shape("Hourly", { entity: weather, period: "hourly" }),
@@ -470,7 +470,7 @@ export const wikiCards: DocCard[] = [
     "Weather",
     "Conditional banner for a configured alert feed and/or local lightning observations.",
     [
-      "Choose an independent alert feed sensor (NWS-style alert attributes) and/or a local weather station or station-status device for lightning. Optional explicit lightning/last-strike/distance overrides remain available. It is hidden when there is no warning, not an always-visible card.",
+      "Choose an alert feed sensor (NWS-style alert attributes) and/or a local weather station for lightning. Advanced lightning sources includes the optional station-status device. Optional explicit lightning/last-strike/distance overrides remain available. It is hidden when there is no warning, not an always-visible card.",
       "Alerts are displayed from the provider's state. This card does not send notifications, determine personal location, or replace official weather warning services.",
     ],
     [

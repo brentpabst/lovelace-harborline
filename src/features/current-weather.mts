@@ -1,4 +1,6 @@
 import {
+  choice,
+  type EditorOptions,
   device,
   entity,
   field,
@@ -23,10 +25,18 @@ import {
   stationConfigured,
   stationEditorOptions,
   allWeatherStatusRoles,
+  type WeatherSensorRole,
   type WeatherStatusRole,
 } from "./weather-device-roles.mjs";
-export function weatherEditorFields(extraStation: string[] = []) {
+export function weatherEditorFields(
+  extraStation: string[] = [],
+  config: Record<string, unknown> = {},
+  metricIcons = false,
+) {
+  const automatic =
+    config.responsive === true && typeof config.compact !== "boolean";
   return [
+    entity("entity", ["weather"]),
     device("station_device", [
       {
         domain: "sensor",
@@ -39,44 +49,45 @@ export function weatherEditorFields(extraStation: string[] = []) {
       },
     ]),
     text("title"),
-    entity("entity", ["weather"]),
-    entity("forecast_entity", ["weather"]),
-    entity("nws", ["sensor"]),
-    entity("summary_entity", ["sensor"]),
-    entity("sun_entity", ["sun"]),
     section(
-      "reading_overrides",
-      "Individual reading entities",
+      "advanced_sources",
+      "Advanced sources and reading overrides",
       [
+        entity("forecast_entity", ["weather"]),
+        entity("nws", ["sensor"]),
+        entity("summary_entity", ["sensor"]),
+        entity("sun_entity", ["sun"]),
         entity("station_entity", ["sensor"]),
         device("station_status_device", [{ domain: "binary_sensor" }]),
-        ...Object.keys(stationFields).map((key) => entity(key, ["sensor"])),
-        ...["data_available", "is_raining", "is_freezing", "is_lightning"].map(
-          (key) => entity(key, ["binary_sensor"]),
+        section(
+          "entities",
+          "Station reading overrides",
+          [...new Set([...Object.values(stationFields), ...extraStation])].map(
+            (key) => entity(key, ["sensor"]),
+          ),
         ),
+        section("binary_entities", "Station status overrides", [
+          ...[
+            "data_available",
+            "is_raining",
+            "is_freezing",
+            "is_lightning",
+          ].map((key) => entity(key, ["binary_sensor"])),
+        ]),
       ],
       true,
     ),
     section(
-      "entities",
-      "Station entity mappings",
-      [...new Set([...Object.values(stationFields), ...extraStation])].map(
-        (key) => entity(key, ["sensor"]),
-      ),
-    ),
-    section("binary_entities", "Station status mappings", [
-      ...["data_available", "is_raining", "is_freezing", "is_lightning"].map(
-        (key) => entity(key, ["binary_sensor"]),
-      ),
-    ]),
-    section(
       "display",
       "Display",
       [
-        flag("compact"),
-        flag("responsive"),
-        compactWidthField(),
-        flag("hide_forecast"),
+        choice("editor_presentation", [
+          { value: "standard", label: "Standard" },
+          { value: "compact", label: "Compact" },
+          { value: "automatic", label: "Automatic" },
+        ]),
+        ...(automatic ? [compactWidthField()] : []),
+        flag("editor_show_forecast", true),
         flag("ambient_motion", true),
         flag("show_heading", true),
         flag("show_details", true),
@@ -84,34 +95,99 @@ export function weatherEditorFields(extraStation: string[] = []) {
         flag("show_attributes", true),
         flag("show_rain_indicator", false),
         flag("show_alert_badges", true),
-        flag("whole_card_action", false),
-        field("details_path", { navigation: {} }),
+        ...(config.show_details !== false
+          ? [
+              flag("whole_card_action", false),
+              field("details_path", { navigation: {} }),
+            ]
+          : []),
+        ...(metricIcons ? [flag("show_metric_icons", false)] : []),
       ],
       true,
     ),
   ];
 }
-export function weatherEditorForm(extraStation: string[] = []) {
+export function weatherEditorForm(
+  extraStation: string[] = [],
+  config: Record<string, unknown> = {},
+  metricIcons = false,
+) {
   return form(
-    weatherEditorFields(extraStation),
+    weatherEditorFields(extraStation, config, metricIcons),
     {
-      station_device: "Weather station device",
+      station_device: "Local weather station (optional)",
       station_status_device: "Separate station status device (optional)",
       station_entity: "Legacy station anchor (optional)",
       entity: "Current conditions source",
       forecast_entity: "Separate forecast source",
-      summary_entity: "AI outlook",
+      summary_entity: "Weather outlook text sensor",
       nws: "Weather alert entity",
       compact_max_width: "Compact maximum width (px)",
+      editor_presentation: "Presentation",
+      editor_show_forecast: "Show forecast",
       show_details: "Show details action",
       show_rain_indicator: "Show local rain status",
     },
     {
+      entity:
+        "One weather entity is enough for conditions and forecasts. Alternatively, configure only a local station with supported readings.",
+      station_device:
+        "Enrich weather conditions with uniquely matched local readings. Missing or ambiguous assignments can be overridden below.",
+      forecast_entity:
+        "Only choose a different entity if it provides the requested forecast instead.",
       compact_max_width: compactWidthHelper,
+      editor_presentation:
+        "Standard, Compact or Automatic. The editor saves this selection as the compact and responsive settings.",
+      editor_show_forecast:
+        "The editor saves this selection as the inverse hide_forecast setting.",
+      show_metric_icons:
+        "Show decorative icons beside humidity, dew point and pressure.",
       show_rain_indicator:
         "Include observed rain status when raining, or when a wet provider condition differs from the local observation. Measured rainfall remains visible when available.",
     },
   );
+}
+export function currentWeatherEditorOptions(
+  readings: WeatherSensorRole[] = Object.values(stationFields),
+) {
+  const stationOptions = stationEditorOptions(
+    readings,
+    allWeatherStatusRoles,
+    true,
+  );
+  return {
+    ...stationOptions,
+    project: (config: Record<string, unknown>) => ({
+      ...stationOptions.project(config),
+      editor_presentation:
+        config.compact === true
+          ? "compact"
+          : config.responsive === true && typeof config.compact !== "boolean"
+            ? "automatic"
+            : "standard",
+      editor_show_forecast: config.hide_forecast !== true,
+    }),
+    commit: (context: Parameters<typeof stationOptions.commit>[0]) => {
+      const next = stationOptions.commit(context);
+      const { original, projected, changed } = context;
+      if (!projected || !changed) return next;
+      if (projected.editor_presentation !== changed.editor_presentation) {
+        if (changed.editor_presentation === "automatic") {
+          delete next.compact;
+          next.responsive = true;
+        } else {
+          next.compact = changed.editor_presentation === "compact";
+          next.responsive = false;
+        }
+      }
+      if (projected.editor_show_forecast !== changed.editor_show_forecast)
+        next.hide_forecast = changed.editor_show_forecast === false;
+      for (const key of ["editor_presentation", "editor_show_forecast"])
+        if (Object.hasOwn(original, key)) next[key] = original[key];
+        else delete next[key];
+      return next;
+    },
+  };
 }
 const conditions = {
   "clear-night": ["Clear night", "moon"],
@@ -346,19 +422,15 @@ export function createCurrentWeather(
     declare next: number;
     static stylesheet = "styles/cards/current-weather-day-night.css";
     static extraStylesheets = ["styles/cards/weather-ambient-glimpse-hit.css"];
-    static getConfigForm() {
-      return weatherEditorForm();
+    static getConfigForm(config = {}) {
+      return weatherEditorForm([], config);
     }
-    static getDeviceEditorOptions() {
-      return stationEditorOptions(
-        Object.values(stationFields),
-        allWeatherStatusRoles,
-        true,
-      );
+    static getDeviceEditorOptions(): EditorOptions {
+      return currentWeatherEditorOptions();
     }
     static getConfigElement() {
       return normalizedEditor(
-        this.getConfigForm(),
+        (config) => this.getConfigForm(config),
         [],
         this.getDeviceEditorOptions(),
       );
