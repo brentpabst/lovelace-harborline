@@ -88,9 +88,10 @@ test("every registered Harborline card and compatibility presentation has a visu
     if (type.getConfigForm)
       assert(type.getConfigForm().schema.length > 0, "Empty editor: " + tag);
     if (tag === "harborline-header") {
-      const alignment = type.getConfigForm!().schema.find(
-        ({ name }) => name === "status_alignment",
-      )!;
+      const schema = type.getConfigForm!().schema.flatMap(
+        (node) => node.schema ?? [node],
+      ) as ReturnType<NonNullable<Editable["getConfigForm"]>>["schema"];
+      const alignment = schema.find(({ name }) => name === "status_alignment")!;
       const alignmentChoices = (
         alignment.selector as { select: { options: { value: string }[] } }
       ).select.options.map(({ value }) => value);
@@ -101,9 +102,7 @@ test("every registered Harborline card and compatibility presentation has a visu
         "Center remains runtime default",
       );
 
-      const status = type.getConfigForm!().schema.find(
-        ({ name }) => name === "status_items",
-      )!;
+      const status = schema.find(({ name }) => name === "status_items")!;
       const fields = (
         status.selector as {
           object: {

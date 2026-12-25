@@ -54,8 +54,12 @@ Harborline cards to avoid recursion. Not every third-party card honors Home
 Assistant's surface variables; the wrapper won't patch a child's shadow DOM.
 
 In the native editor, choose **Harborline Card**. Edit title/details normally
-and use **Nested card configuration** for the child's YAML object; this is not
-the child's own visual editor. Set critical-action confirmations in the
+and choose **Card action** to reveal only the necessary inputs for that action.
+A static card needs no entity. Open **Optional embedded content** for the child's
+configuration object (not the child's own visual editor), or **Optional wide
+presentation** for a wide child of a pill. Use **Advanced interaction options**
+for disclosure behavior and the legacy details entity. Explicit actions override
+whole-card drawer activation. Set critical-action confirmations in the
 child's configuration as you would if it were a standalone dashboard card.
 
 For calendar composition use an accent shell containing installed `custom:calendar-card-pro` in the preview `card` and agenda `drawer.card`. The shell and drawer preserve a local unavailable fallback if missing; no Harborline card requires the external resource.

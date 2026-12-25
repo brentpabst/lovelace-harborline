@@ -87,7 +87,13 @@ export async function prepareEditorFormBatch(
       if (card.type === "custom:harborline-card")
         for (const name of ["pill_entity", "wide_card", "compact_max_width"])
           assert.equal(
-            schema.some((field) => field.name === name),
+            schema.some(
+              (field) =>
+                field.name === name ||
+                (field.schema as Array<{ name: string }> | undefined)?.some(
+                  (child) => child.name === name,
+                ),
+            ),
             genericPill,
             "Pill-only editor field " + name,
           );
@@ -96,8 +102,18 @@ export async function prepareEditorFormBatch(
         content: "Saved wide presentation",
       };
       async function wideObject() {
+        const presentation = native
+          .locator("ha-form-expandable")
+          .filter({ hasText: "Optional wide presentation" })
+          .first();
+        if (!(await presentation.locator("ha-form").first().isVisible()))
+          await presentation
+            .getByText("Optional wide presentation", { exact: true })
+            .first()
+            .click();
+        const advanced = presentation.locator("ha-form").first();
         assert(
-          await native.evaluate((element) => {
+          await advanced.evaluate((element) => {
             const form = element as HTMLElement & {
               schema?: Array<{ name: string }>;
             };
@@ -121,7 +137,7 @@ export async function prepareEditorFormBatch(
           }),
           "Native wide_card editor missing",
         );
-        return native.locator(
+        return advanced.locator(
           "[data-fixture-wide-card-field] ha-selector-object",
         );
       }
@@ -202,6 +218,62 @@ export async function prepareEditorFormBatch(
             false,
           );
           await metricSwitch.getByRole("switch").press("Space");
+        }
+        if (
+          genericPill &&
+          (card.tap_action as Config | undefined)?.action === "assist"
+        ) {
+          const actionSection = native
+            .locator("ha-form-expandable")
+            .filter({ hasText: "Card action" })
+            .first();
+          if (!(await actionSection.locator("ha-form").first().isVisible()))
+            await actionSection
+              .getByText("Card action", { exact: true })
+              .first()
+              .click();
+          const actionForm = actionSection.locator("ha-form").first();
+          const actionNames = () =>
+            actionForm.evaluate((form) =>
+              (
+                form as HTMLElement & { schema: Array<{ name: string }> }
+              ).schema.map(({ name }) => name),
+            );
+          assert.deepEqual(await actionNames(), [
+            "action",
+            "pipeline_id",
+            "start_listening",
+          ]);
+          const selectAction = async (value: string) => {
+            await actionForm
+              .locator("ha-selector-select")
+              .first()
+              .evaluate(
+                (selector, value) =>
+                  selector.dispatchEvent(
+                    new CustomEvent("value-changed", {
+                      detail: { value },
+                      bubbles: true,
+                      composed: true,
+                    }),
+                  ),
+                value,
+              );
+          };
+          await selectAction("navigate");
+          await actionForm
+            .locator("ha-selector-text")
+            .waitFor({ state: "visible" });
+          assert.deepEqual(await actionNames(), ["action", "navigation_path"]);
+          await selectAction("assist");
+          await actionForm
+            .locator("ha-selector-boolean")
+            .waitFor({ state: "visible" });
+          assert.deepEqual(await actionNames(), [
+            "action",
+            "pipeline_id",
+            "start_listening",
+          ]);
         }
         if (genericPill)
           await (
