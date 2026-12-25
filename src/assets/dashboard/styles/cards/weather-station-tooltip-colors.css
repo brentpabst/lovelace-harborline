@@ -209,7 +209,8 @@
   align-items: center;
   gap: 8px;
   border-top: 1px solid var(--wx-rule);
-  padding-top: 9px;
+  margin-block-start: 8px;
+  padding-block-start: 8px;
   font-size: 13px;
 }
 .wx-strikes ha-icon {
@@ -245,7 +246,8 @@
   flex-wrap: wrap;
   gap: 5px 8px;
   border-top: 1px solid var(--wx-rule);
-  padding-top: 6px;
+  margin-block-start: 8px;
+  padding-block-start: 8px;
 }
 .wx-solar {
   display: flex;
@@ -1057,7 +1059,8 @@
   display: grid;
   gap: 6px;
   border-top: 1px solid var(--wx-rule);
-  padding-top: 7px;
+  margin-block-start: 8px;
+  padding-block-start: 8px;
 }
 .wx-daylight .wx-solar {
   border-top: 0;
@@ -1108,4 +1111,52 @@
 }
 .wx-pressure-summary > div:first-child > strong {
   font: 400 1.65rem/1.15 var(--wx-serif);
+}
+
+/* Context icons replace the wind label and mark only accumulated rain. */
+.wx-condition-wind .wx-wind-icon,
+.wx-rain-context .wx-rain-icon {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+  margin-inline-end: 4px;
+  color: var(--harborline-ui-muted);
+}
+.wx-condition-data-with-wind > .wx-condition-wind .wx-wind-icon {
+  height: 13px;
+  width: 13px;
+  margin: 0;
+}
+.wx-condition-data:has(.wx-pressure-sparkline) {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 1.55fr);
+}
+.wx-condition-data-with-wind:has(.wx-pressure-sparkline) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr);
+}
+@container (max-width:480px) {
+  .wx-condition-data-with-wind:has(.wx-pressure-sparkline) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.wx-condition-data .wx-reading strong:has(.wx-pressure-sparkline) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.wx-pressure-sparkline {
+  width: clamp(18px, 9cqw, 40px);
+  min-width: 14px;
+  height: 14px;
+  flex: 0 1 auto;
+  color: var(--harborline-ui-accent);
+}
+.wx-pressure-sparkline path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }

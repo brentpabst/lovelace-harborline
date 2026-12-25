@@ -982,10 +982,14 @@ export async function captureWikiGallery(
             { label: "FOX", visible: true, loaded: true, gap: "3px" },
           ]);
         }
-        if (!compact && card.tag === "harborline-weather")
+        if (!compact && card.tag === "harborline-weather") {
           await surface
             .getByText(/Tomorrow: sunny/i)
             .waitFor({ state: "visible" });
+          await surface
+            .getByRole("img", { name: "Sea-level pressure over 24 hours" })
+            .waitFor({ state: "visible" });
+        }
         if (
           card.tag === "harborline-weather-details" &&
           example.config.presentation === "sky"
