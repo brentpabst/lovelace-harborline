@@ -766,11 +766,14 @@ export function registerStationCards(
         return;
       if (daylightWindow(time, this.timezone, sun, [])) return;
       try {
-        // Full attributes are required to recover today's scheduled sunrise
-        // and sunset after those events have passed.
+        // Native Recorder omits Sun's schedule attributes; the REST API
+        // defaults to significant changes only, leaving long gaps between
+        // opposite horizon states. Request the full observations so the
+        // daylight fallback can establish an actual adjacent transition.
         const path = recorderHistoryPath(time - 36 * 3600000, [id], {
           end: time,
           encodeStart: true,
+          significantChangesOnly: "0",
         });
         const groups = recorderHistoryGroups(
           await this.hass.callApi("GET", path),

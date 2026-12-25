@@ -628,7 +628,10 @@ try {
               },
             },
             callApi: async <T>(_method: string, path: string) =>
-              (path.includes(sun) || path.includes(encodeURIComponent(sun))
+              ((path.includes(sun) || path.includes(encodeURIComponent(sun))) &&
+              new URLSearchParams(path.split("?")[1]).get(
+                "significant_changes_only",
+              ) === "0"
                 ? [
                     [
                       {

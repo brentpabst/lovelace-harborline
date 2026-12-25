@@ -24,6 +24,22 @@ test("Station Weather Recorder path preserves grouped filters, UTC and bare flag
   });
 });
 
+test("Sun Recorder opts out of the REST significant-only default", () => {
+  const path = recorderHistoryPath(start, ["sun.sun"], {
+    end,
+    encodeStart: true,
+    significantChangesOnly: "0",
+  });
+  assert.deepEqual(
+    Object.fromEntries(new URLSearchParams(path.split("?")[1])),
+    {
+      filter_entity_id: "sun.sun",
+      end_time: "2025-01-02T00:00:00.000Z",
+      significant_changes_only: "0",
+    },
+  );
+});
+
 test("Appliance Recorder paths preserve distinct phase, finish, and water queries", () => {
   const phase = recorderHistoryPath(start, ["sensor.phase"], {
     minimalResponse: "1",
