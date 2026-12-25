@@ -88,6 +88,21 @@ const applianceNames = {
   dishwasher: "Dishwasher",
   vacuum: "Vacuum",
 };
+const applianceIcons = {
+  washer: "mdi:washing-machine",
+  dryer: "mdi:tumble-dryer",
+  dishwasher: "mdi:dishwasher",
+  vacuum: "mdi:robot-vacuum",
+};
+export function applianceDisplayConfig(
+  config: ApplianceConfig,
+): ApplianceConfig {
+  return {
+    ...config,
+    title: config.title || applianceNames[config.kind],
+    icon: config.icon || applianceIcons[config.kind],
+  };
+}
 const dishwasherRoles = {
   // Miele core publishes these stable, translated role keys in its registry.
   // "start_time" is a duration; only "start" represents the timestamp.
@@ -1230,7 +1245,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
     const selectedKind = config.kind;
     const dishwasher = selectedKind === "dishwasher";
     const vacuum = selectedKind === "vacuum";
-    const kindKnown = ["washer", "dryer", "dishwasher"].includes(
+    const kindKnown = ["washer", "dryer", "dishwasher", "vacuum"].includes(
       String(selectedKind),
     );
     const phaseFields = [
@@ -1259,20 +1274,64 @@ class HarborlineApplianceCycleCard extends HTMLElement {
         ),
         device("device", [
           {
-            domain: vacuum ? "vacuum" : "sensor",
+            domain: vacuum
+              ? "vacuum"
+              : kindKnown
+                ? "sensor"
+                : ["sensor", "vacuum"],
             ...(dishwasher ? { integration: "miele" } : {}),
           },
         ]),
-        entity("entity", vacuum ? ["vacuum"] : [], !deviceFirst),
-        text("title"),
-        field("icon", { icon: {} }),
+        entity(
+          "entity",
+          vacuum ? ["vacuum"] : kindKnown ? ["sensor"] : ["sensor", "vacuum"],
+          !deviceFirst && kindKnown,
+        ),
+        ...(kindKnown
+          ? [
+              section(
+                "display",
+                "Display overrides",
+                [text("title"), field("icon", { icon: {} })],
+                true,
+              ),
+            ]
+          : []),
         ...(vacuum
           ? [
               section(
                 "vacuum_telemetry",
-                "Optional vacuum telemetry",
+                "Optional cleaning telemetry",
                 Object.entries(vacuumRoles)
-                  .filter(([key]) => key !== "entity")
+                  .filter(([key]) =>
+                    [
+                      "battery_entity",
+                      "cleaning_duration_entity",
+                      "area_entity",
+                      "map_entity",
+                      "mop_entity",
+                      "water_flow_entity",
+                    ].includes(key),
+                  )
+                  .map(([key, role]) => entity(key, [...role.domains])),
+                true,
+              ),
+              section(
+                "vacuum_maintenance",
+                "Optional dock and maintenance telemetry",
+                Object.entries(vacuumRoles)
+                  .filter(
+                    ([key]) =>
+                      ![
+                        "entity",
+                        "battery_entity",
+                        "cleaning_duration_entity",
+                        "area_entity",
+                        "map_entity",
+                        "mop_entity",
+                        "water_flow_entity",
+                      ].includes(key),
+                  )
                   .map(([key, role]) => entity(key, [...role.domains])),
                 true,
               ),
@@ -1283,24 +1342,29 @@ class HarborlineApplianceCycleCard extends HTMLElement {
                 entity("dry_mop", ["button"]),
               ]),
             ]
-          : [
-              section(
-                "cycle_mapping",
-                "Cycle entities",
-                [
-                  ...phaseFields,
-                  ...(!dishwasher || !deviceFirst
-                    ? [entity("completed_entity", ["binary_sensor", "sensor"])]
-                    : []),
-                  ...(!deviceFirst || dishwasher || !kindKnown
-                    ? timingFields
-                    : []),
-                  field("time_zone", { timezone: {} }),
-                ],
-                true,
-              ),
-            ]),
-        ...(!vacuum && (!deviceFirst || dishwasher || !kindKnown)
+          : kindKnown
+            ? [
+                section(
+                  "cycle_mapping",
+                  "Optional cycle overrides",
+                  [
+                    ...phaseFields,
+                    ...(!dishwasher
+                      ? [
+                          entity("completed_entity", [
+                            "binary_sensor",
+                            "sensor",
+                          ]),
+                        ]
+                      : []),
+                    ...(dishwasher ? timingFields : []),
+                    field("time_zone", { timezone: {} }),
+                  ],
+                  true,
+                ),
+              ]
+            : []),
+        ...(dishwasher
           ? [
               section("supplies", "Dishwasher supplies", [
                 entity("rinse_aid", ["sensor"]),
@@ -1308,7 +1372,7 @@ class HarborlineApplianceCycleCard extends HTMLElement {
               ]),
             ]
           : []),
-        ...(!vacuum && (!deviceFirst || !dishwasher)
+        ...(kindKnown && !vacuum && !dishwasher
           ? [
               section("controls", "Optional remote controls", [
                 entity("course", ["select"]),
@@ -1320,7 +1384,19 @@ class HarborlineApplianceCycleCard extends HTMLElement {
       ],
       {
         kind: "Appliance type",
-        device: "Appliance device",
+        device: "Appliance device (or choose a status entity)",
+        title: "Title override",
+        icon: "Icon override",
+        phase_entity: "Cycle phase",
+        program_entity: "Program or course",
+        completed_entity: "Cycle completed",
+        start_entity: "Start timestamp",
+        end_entity: "Estimated finish timestamp",
+        remaining_entity: "Remaining duration",
+        elapsed_entity: "Elapsed duration",
+        water_entity: "Water used",
+        energy_entity: "Energy used",
+        time_zone: "Time zone override",
         ...(vacuum ? vacuumLabels : {}),
         entity: vacuum
           ? deviceFirst
@@ -1336,10 +1412,28 @@ class HarborlineApplianceCycleCard extends HTMLElement {
         powerdisk: "PowerDisk",
       },
       {
-        device:
-          "Compatible readings are found from the selected device when available. Explicit mappings take priority.",
-        entity:
-          "Only set a status override if automatic selection is unavailable or unsuitable.",
+        device: dishwasher
+          ? "Choose a Miele dishwasher for automatic discovery. For another integration, use explicit compatible sensor mappings."
+          : "Choose one compatible device for automatic discovery; only unique, compatible readings are used. Explicit mappings take priority.",
+        entity: deviceFirst
+          ? "Only set an override when the device assignment is missing or unsuitable."
+          : vacuum
+            ? "Choose the vacuum entity if you are not using a device."
+            : dishwasher
+              ? "Choose a status sensor. Explicit phase and timing mappings may be necessary for a non-Miele integration."
+              : "Choose the appliance cycle aggregate sensor if you are not using a device. Additional mappings are optional.",
+        title: "Leave blank for the appliance kind name.",
+        icon: "Leave blank for the standard appliance icon.",
+        time_zone: "Leave blank to use the viewer’s local time zone.",
+        phase_entity: "Optional reported phase, not an estimated stage.",
+        program_entity: "Optional reported program or course.",
+        completed_entity: "Optional completion sensor for the Done state.",
+        water_entity:
+          "Optional cycle water consumption in the sensor’s configured unit.",
+        energy_entity:
+          "Optional cycle energy consumption in the sensor’s configured unit.",
+        course:
+          "Explicit optional remote selection; use only a compatible select entity.",
         start:
           "Optional explicit remote command. Existing availability, capability and confirmation checks still apply. With a device selected, all command bindings must belong to it.",
         pause: "Optional explicit remote command. No button is inferred.",
@@ -1412,9 +1506,11 @@ class HarborlineApplianceCycleCard extends HTMLElement {
   }
   private refreshBindings() {
     if (!this.authoredConfig) return;
-    const c = resolveApplianceConfig(
-      this.authoredConfig,
-      this._hass as unknown as HomeAssistant,
+    const c = applianceDisplayConfig(
+      resolveApplianceConfig(
+        this.authoredConfig,
+        this._hass as unknown as HomeAssistant,
+      ),
     );
     if (JSON.stringify(c) === JSON.stringify(this.config)) return;
     if (this.config) {
