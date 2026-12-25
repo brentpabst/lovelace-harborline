@@ -1,3 +1,4 @@
+import { resolveLocale, translate } from "../localization/locale.mjs";
 import { ConfiguredDrawer, drawerFields } from "./configurable-drawer.mjs";
 import {
   compactWidthField,
@@ -167,7 +168,10 @@ export class HarborlineCard extends HTMLElement {
     });
     this.#loading.className = "embedded-card-loading";
     this.#loading.setAttribute("role", "status");
-    this.#loading.textContent = "Loading card…";
+    this.#loading.textContent = translate(
+      resolveLocale(this.#hass),
+      "generic.loading",
+    );
     this.#surface.hidden = true;
     this.#wide.className = "embedded-card-wide";
     this.#wide.hidden = true;
@@ -282,7 +286,10 @@ export class HarborlineCard extends HTMLElement {
       title: variant === "accent" ? details : title,
       subtitle:
         variant === "pill"
-          ? details || (config.pill_entity ? "Unavailable" : "")
+          ? details ||
+            (config.pill_entity
+              ? translate(resolveLocale(this.#hass), "common.unavailable")
+              : "")
           : undefined,
       kind: variant === "accent" ? "eyebrow" : "section",
       icon:
@@ -294,7 +301,14 @@ export class HarborlineCard extends HTMLElement {
       detailPopup:
         Boolean(drawerLabel) || action === "more-info" || action === "assist",
       detailsLabel:
-        drawerLabel || (action === "assist" ? "Open " + title : undefined),
+        drawerLabel ||
+        (action === "assist"
+          ? translate(resolveLocale(this.#hass), "generic.openTitle", { title })
+          : title
+            ? translate(resolveLocale(this.#hass), "generic.openTitleDetails", {
+                title,
+              })
+            : translate(resolveLocale(this.#hass), "generic.openDetails")),
       onDetails: this.#activate,
     });
     this.#pillHeader = variant === "pill" ? header : null;
@@ -315,7 +329,8 @@ export class HarborlineCard extends HTMLElement {
       inset: config.content_inset === "full-bleed" ? "full-bleed" : "inset",
     });
     this.#message.textContent =
-      cleanText(config.unavailable_text) || "Embedded card unavailable";
+      cleanText(config.unavailable_text) ||
+      translate(resolveLocale(this.#hass), "generic.embeddedUnavailable");
     try {
       this.#childConfig = structuredClone(config.card);
     } catch {
@@ -330,8 +345,38 @@ export class HarborlineCard extends HTMLElement {
   }
 
   set hass(hass: HomeAssistant) {
+    const locale = resolveLocale(hass);
+    const changed = resolveLocale(this.#hass) !== locale;
     this.#hass = hass;
     this.#detailsDrawer.hass = hass;
+    if (changed) {
+      this.#loading.textContent = translate(locale, "generic.loading");
+      this.#message.textContent =
+        cleanText(this.#config?.unavailable_text) ||
+        translate(locale, "generic.embeddedUnavailable");
+      const title = cleanText(this.#config?.title);
+      const action =
+        this.#config?.tap_action?.action ??
+        (this.#config?.details_entity ? "more-info" : "none");
+      const trigger = this.#surface.querySelector(
+        "button[data-harborline-action]",
+      );
+      if (trigger) {
+        const drawerLabel =
+          this.#config?.whole_card_action && action === "none" && title
+            ? this.#detailsDrawer.triggerLabel
+            : undefined;
+        const label =
+          drawerLabel ||
+          (action === "assist"
+            ? translate(locale, "generic.openTitle", { title })
+            : title
+              ? translate(locale, "generic.openTitleDetails", { title })
+              : translate(locale, "generic.openDetails"));
+        trigger.setAttribute("aria-label", label);
+        trigger.setAttribute("title", label);
+      }
+    }
     this.#host.hass = hass;
     this.#wideHost.hass = hass;
     this.#updatePill();
@@ -399,7 +444,9 @@ export class HarborlineCard extends HTMLElement {
       state && state.state !== "unknown" && state.state !== "unavailable";
     const attrs = available ? state.attributes : {};
     const title = cleanText(attrs.title) || cleanText(this.#config.title);
-    const subtitle = available ? cleanText(state.state) : "Unavailable";
+    const subtitle = available
+      ? cleanText(state.state)
+      : translate(resolveLocale(this.#hass), "common.unavailable");
     const icon =
       cleanText(attrs.icon) ||
       cleanText(this.#config.icon) ||

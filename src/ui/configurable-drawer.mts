@@ -125,7 +125,10 @@ export class ConfiguredDrawer {
 
   get triggerLabel(): string | undefined {
     return this.#config
-      ? this.#config.trigger_label || "Open " + this.#config.title + " details"
+      ? this.#config.trigger_label ||
+          translate(resolveLocale(this.#hass), "generic.openTitleDetails", {
+            title: this.#config.title,
+          })
       : undefined;
   }
 

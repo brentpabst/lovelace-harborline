@@ -1,3 +1,4 @@
+import { resolveLocale, translate } from "../localization/locale.mjs";
 import { ConfiguredDrawer, drawerFields } from "./configurable-drawer.mjs";
 import {
   actionCardFields,
@@ -50,9 +51,9 @@ type Slot = {
   label: string;
 };
 const unavailableLabels = {
-  status: "Status unavailable",
-  actions: "Action unavailable",
-};
+  status: "heading.statusUnavailable",
+  actions: "heading.actionUnavailable",
+} as const;
 type HeadingConfig = {
   drawer?: unknown;
   title?: string;
@@ -82,7 +83,7 @@ function makeSlot(name: SlotName): Slot {
     host: new ChildCardHost(target, slotTypes[name]),
     config: undefined,
     fallback: undefined,
-    label: unavailableLabels[name],
+    label: "",
   };
 }
 
@@ -117,6 +118,7 @@ export class PageHeadingSurface extends HTMLElement {
   #explicitSpacing = false;
   #releaseSpacing?: () => void;
   #hass?: HomeAssistant;
+  #configuredTitle?: string;
   readonly #detailsDrawer: ConfiguredDrawer;
   readonly #drawerTrigger = document.createElement("div");
 
@@ -139,6 +141,7 @@ export class PageHeadingSurface extends HTMLElement {
     this.#clearActivity();
     this.#explicitSpacing = config.sections_style === "even-gutters";
     this.#syncSpacing();
+    this.#configuredTitle = config.title;
     const title = this.resolveHeadingTitle(config.title);
     const subtitle =
       typeof config.subtitle === "string" ? config.subtitle.trim() : "";
@@ -169,8 +172,7 @@ export class PageHeadingSurface extends HTMLElement {
           ? card
           : undefined;
       slot.label =
-        (typeof fallback?.label === "string" && fallback.label.trim()) ||
-        unavailableLabels[name];
+        (typeof fallback?.label === "string" && fallback.label.trim()) || "";
     }
     this.#syncAppearance();
     this.#syncStatusAlignment();
@@ -178,11 +180,26 @@ export class PageHeadingSurface extends HTMLElement {
   }
 
   protected resolveHeadingTitle(title?: string): string {
-    return typeof title === "string" && title.trim() ? title : "Dashboard";
+    return typeof title === "string" && title.trim()
+      ? title
+      : translate(resolveLocale(this.#hass), "heading.dashboard");
   }
 
   set hass(hass: HomeAssistant) {
+    const languageChanged = resolveLocale(this.#hass) !== resolveLocale(hass);
     this.#hass = hass;
+    if (languageChanged) {
+      const title = this.resolveHeadingTitle(this.#configuredTitle);
+      if (this.#clock) this.#clock.setTitle(title);
+      else this.#heading.textContent = title;
+      for (const name of names) {
+        const entry = this.#slots[name];
+        if (!entry.message.hidden)
+          entry.message.textContent =
+            entry.label ||
+            translate(resolveLocale(hass), unavailableLabels[name]);
+      }
+    }
     const darkMode = hass?.themes?.darkMode;
     if (typeof darkMode === "boolean")
       this.dataset.headingColorMode = darkMode ? "dark" : "light";
@@ -347,7 +364,14 @@ export class PageHeadingSurface extends HTMLElement {
     }
     if (result !== "mounted") {
       target.hidden = true;
-      message.textContent = label;
+      message.textContent =
+        label ||
+        translate(
+          resolveLocale(this.#hass),
+          unavailableLabels[
+            entry === this.#slots.actions ? "actions" : "status"
+          ],
+        );
       message.hidden = false;
     }
     slot.hidden = false;

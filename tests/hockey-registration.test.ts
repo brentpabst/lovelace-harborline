@@ -282,3 +282,51 @@ test("Confirmed away and home roles order the complete scoreboard consistently",
     }
   }
 });
+
+test("Czech scoreboard keeps game state, venue roles, teams and data intact in pill, card and details", async () => {
+  await import(built("features/hockey.mjs"));
+  const card = Object.create(
+    registry.get("harborline-team-scoreboard")!.prototype,
+  );
+  const attributes = {
+    sport: "hockey",
+    team_abbr: "EXA",
+    opponent_abbr: "EXB",
+    team_name: "Example A",
+    opponent_name: "Example B",
+    team_homeaway: "home",
+    opponent_homeaway: "away",
+    team_score: 1,
+    opponent_score: 4,
+    team_shots_on_target: 9,
+    opponent_shots_on_target: 23,
+    tv_network: "ESPN+",
+    venue: "Example arena",
+  };
+  Object.defineProperties(card, {
+    timezone: { value: "UTC" },
+    locale: { value: "cs-CZ" },
+    compact: { value: true },
+    scoreboardDetailsStyled: { value: true },
+    failedLogos: { value: new Set() },
+    entity: { value: () => ({ state: "POST", attributes }) },
+    cfg: {
+      value: { entity: "sensor.harborline_example_game", presentation: "pill" },
+    },
+  });
+  assert.equal(card.game().label, "Final");
+  assert.equal(card.game().title, "EXB @ EXA");
+  assert.equal(card.game().subtitle, "Konec · 4–1");
+  assert.match(card.render(), /Konec · 4–1/);
+  card.cfg.presentation = "card";
+  assert.match(card.render(), /Otevřít podrobnosti zápasu/);
+  card.cfg.presentation = "details";
+  const details = card.render();
+  assert.match(details, /Hosté/);
+  assert.match(details, /Domácí/);
+  assert.match(details, /Střely na branku: EXB 23, EXA 9/);
+  assert.match(details, /Example arena/);
+  assert.match(details, /ESPN\+/);
+  assert.match(details, /otevře se na nové kartě/);
+  assert.equal(card.details().title, "Podrobnosti zápasu");
+});
