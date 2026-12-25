@@ -82,6 +82,38 @@ export async function prepareEditorFormBatch(
       const title = schema.find((field) => field.name === "title");
 
       const fixtureTitle = "Editor round trip " + index;
+      // Minimum source contracts for the finishing-polish cards. Climate's
+      // actual device picker and Scoreboard's empty entity picker are also
+      // exercised by the dedicated native editor suites.
+      if (card.type === "custom:harborline-climate")
+        assert.equal(schema[0].name, "zones");
+      if (card.type === "custom:harborline-moon")
+        assert.deepEqual(
+          schema.map(({ name }) => name),
+          ["title"],
+        );
+      if (card.type === "custom:harborline-team-scoreboard") {
+        const presentation = card.presentation ?? "card";
+        assert.equal(schema[0].name, "entity");
+        const display = schema.find(({ name }) => name === "display_options");
+        assert.equal(Boolean(display), presentation !== "details");
+        const names = (
+          (display?.schema as Array<{ name: string }> | undefined) ?? []
+        ).map(({ name }) => name);
+        assert.equal(
+          names.includes("compact_max_width"),
+          presentation === "auto",
+        );
+        assert.equal(
+          names.includes("show_details"),
+          presentation !== "details",
+        );
+        assert(
+          schema.some(
+            ({ name, type }) => name === "appearance" && type === "expandable",
+          ),
+        );
+      }
       const genericPill =
         card.type === "custom:harborline-card" && card.variant === "pill";
       if (card.type === "custom:harborline-card")

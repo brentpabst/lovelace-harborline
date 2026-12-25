@@ -5,6 +5,7 @@ import {
   form,
   mapRows,
   normalizedEditor,
+  section,
   teamColorFields,
   text,
 } from "../ui/editor-schema.mjs";
@@ -43,30 +44,57 @@ class HarborlineTeamScoreboard extends TeamPresentation {
     return [mapRows(["color_overrides"], "abbreviation", "color")];
   }
   static getConfigElement() {
-    return normalizedEditor(this.getConfigForm(), this.getEditorAdapters());
+    return normalizedEditor(
+      (config) => this.getConfigForm(config),
+      this.getEditorAdapters(),
+    );
   }
-  static getConfigForm() {
+  static getConfigForm(config: Record<string, unknown> = {}) {
+    const presentation = config.presentation ?? "card";
     return form(
       [
-        text("title"),
         entity("entity", ["sensor"], true),
+        text("title"),
         choice("presentation", [
           { value: "card", label: "Full scoreboard" },
           { value: "pill", label: "Pill" },
           { value: "auto", label: "Auto (allocated width)" },
           { value: "details", label: "Embedded game details" },
         ]),
-        flag("show_details", true),
-        flag("start_row"),
-        compactWidthField(),
-        ...teamColorFields(),
+        ...(presentation !== "details"
+          ? [
+              section(
+                "display_options",
+                "Display options",
+                [
+                  flag("show_details", true),
+                  ...(presentation === "auto" ? [compactWidthField()] : []),
+                  flag("start_row"),
+                ],
+                true,
+              ),
+            ]
+          : []),
+        section("appearance", "Team colors", teamColorFields(), true),
       ],
       {
         entity: "Team Tracker sensor",
         compact_max_width: "Compact maximum width (px)",
-        show_details: "Show details action (card, pill and auto)",
+        title: "Title (optional)",
+        show_details: "Show game details action",
+        start_row: "Start a new Home Assistant Sections row",
+        team_colors: "Use team colors",
+        color_overrides: "Override team colors",
       },
-      { compact_max_width: compactWidthHelper },
+      {
+        entity:
+          "Select a Team Tracker sensor with team_abbr, opponent_abbr and game status attributes. Harborline does not install the feed.",
+        title: "Defaults to Team Tracker or the tracked team name in a pill.",
+        presentation:
+          "Full scoreboard is the default. Auto adapts to allocated width; Embedded game details belongs inside an existing drawer.",
+        compact_max_width: compactWidthHelper,
+        start_row: "Only applies to Home Assistant Sections layouts.",
+      },
     );
   }
   getCardSize() {

@@ -256,7 +256,7 @@ export const wikiCards: DocCard[] = [
     "Layout and Home",
     "Multi-zone thermostat readings, setpoints and HVAC modes.",
     [
-      "Add one or more climate zone rows, select a thermostat device per row, and verify the unique climate entity. An explicit entity override is available; controls must still belong to the selected device. Each label is optional.",
+      "Minimum to get started: add one or more thermostat zones, choosing a compatible device or an explicit climate entity per row. A unique device thermostat is discovered automatically; ambiguous devices need an explicit entity override. Controls must still belong to the selected device. Display labels default to the entity friendly name; the card title and labels are optional.",
       "Mode and temperature support depend on HA capabilities. Unavailable or unknown values remain unavailable; the UI avoids inventing capabilities. A native Tile is a suitable alternative for a single thermostat or compact layouts.",
     ],
     [
@@ -448,7 +448,7 @@ export const wikiCards: DocCard[] = [
     "Weather",
     "Compact lunar phase, illumination and approximate local horizon with astronomy details.",
     [
-      "No entity or network service is required. Approximate illumination and coordinates use SunCalc 1.9.0 equations (BSD-2-Clause); primary phase timing uses the principal terms of Meeus, Astronomical Algorithms, chapter 49, checked against [US Naval Observatory phase times](https://aa.usno.navy.mil/data/MoonPhases). The icon uses conventional hemisphere orientation, defaulting north without latitude. HA latitude and longitude enable approximate local horizon, geometric altitude, next rise/set (within 48 hours), and the drawer shows lunar age, distance in the HA configured length unit, and the next full/new moon. Times use HA timezone when available. Horizon assumes sea level and standard refraction, not terrain or weather; missing coordinates or events are unavailable, never fabricated. Calculations are supported for 1900–2100.",
+      "Minimum to get started: add the card; no entity or network service is required. Title is optional. Approximate illumination and coordinates use SunCalc 1.9.0 equations (BSD-2-Clause); primary phase timing uses the principal terms of Meeus, Astronomical Algorithms, chapter 49, checked against [US Naval Observatory phase times](https://aa.usno.navy.mil/data/MoonPhases). The icon uses conventional hemisphere orientation, defaulting north without latitude. HA latitude and longitude enable approximate local horizon, geometric altitude, next rise/set (within 48 hours), and the drawer shows lunar age, distance in the HA configured length unit, and the next full/new moon. Times use HA timezone when available. Horizon assumes sea level and standard refraction, not terrain or weather; missing coordinates or events are unavailable, never fabricated. Calculations are supported for 1900–2100.",
     ],
     [shape("Moon", {})],
   ),
@@ -486,9 +486,9 @@ export const wikiCards: DocCard[] = [
     "Sports",
     "Responsive Team Tracker scoreboard with card, pill, auto or embedded details presentation.",
     [
-      "Requires a compatible Team Tracker sensor. The card does not install the feed. Artwork and watch links depend on the configured feed and supported origins.",
+      "Minimum to get started: select a compatible Team Tracker sensor with team_abbr, opponent_abbr and status data. Full scoreboard is the default; choose another presentation only when needed. The card does not install the feed. Artwork and watch links depend on the configured feed and supported origins.",
       "When home/away metadata identifies the venue roles, every presentation displays Away @ Home, with scores, team colors and shots belonging to the matching team. Unknown or contradictory roles retain the feed order with an unlabelled versus matchup.",
-      "presentation: details renders the complete game details without a second header or disclosure, suitable for an existing generic pill drawer. See the configurable drawer guide. show_details toggles the supplemental action in card, pill and auto; team_colors and color_overrides adjust accent colors. The visual editor presents map entries as rows.",
+      "presentation: details renders the complete game details without a second header or disclosure, suitable for an existing generic pill drawer. See the configurable drawer guide. show_details toggles the supplemental action in card, pill and auto; team_colors and color_overrides adjust accent colors. The visual editor presents optional team-color map entries as rows under Team colors. Display options expose the allocated-width override only in Auto and do not offer a duplicate details action for Embedded game details. Start row is for Home Assistant Sections layouts.",
     ],
     [
       shape("Scoreboard", {
