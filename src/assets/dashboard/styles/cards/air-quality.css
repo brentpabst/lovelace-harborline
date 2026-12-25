@@ -11,6 +11,7 @@
 }
 .wx-aq-reading span {
   color: var(--harborline-ui-muted);
+  overflow-wrap: anywhere;
 }
 .wx-aq-reading strong {
   overflow-wrap: anywhere;
@@ -85,7 +86,7 @@
   padding: 6px;
   font-size: 12px;
 }
-@container (max-width: 350px) {
+@container (max-width: 420px) {
   .wx-aq-summary {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;

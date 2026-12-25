@@ -1445,6 +1445,19 @@ export async function captureWikiGallery(
               .waitFor({
                 state: "visible",
               });
+          if (card.tag === "harborline-air-quality") {
+            const labelsFit = await surface
+              .locator(".wx-aq-reading span")
+              .evaluateAll((labels) =>
+                labels.every(
+                  (label) => label.scrollWidth <= label.clientWidth + 1,
+                ),
+              );
+            assert(
+              labelsFit,
+              "Czech AQI pollutant labels must not clip or overlap",
+            );
+          }
           const bounds = await surface.boundingBox();
           assert(
             bounds && bounds.width <= 390 && bounds.height > 0,
