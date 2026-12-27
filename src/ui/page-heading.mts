@@ -303,7 +303,7 @@ export class PageHeadingSurface extends HTMLElement {
       this.isConnected &&
         !this.#clock &&
         this.#frame.hasAttribute("data-heading-status-baseline") &&
-        !this.#status.element.hidden,
+        this.#status.element.childElementCount > 0,
     );
   }
 
@@ -450,6 +450,15 @@ class HarborlinePageHeading extends PageHeadingSurface {
                 suffix: asObjectField(
                   text("suffix"),
                   "Value: suffix or descriptor",
+                ),
+                show_when: asObjectField(
+                  choice("show_when", [
+                    { value: "always", label: "Always show" },
+                    { value: "on", label: "Only when on" },
+                    { value: "off", label: "Only when off" },
+                    { value: "unavailable", label: "Only when unavailable" },
+                  ]),
+                  "Binary: show when",
                 ),
                 color_state: asObjectField(
                   flag("color_state"),

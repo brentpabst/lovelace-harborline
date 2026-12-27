@@ -93,3 +93,5 @@ status_items:
 ```
 
 An unspecified presentation shows the literal HA state and its unit. The binary presentation uses a status dot and the supplied on/off labels (defaults on/off). Missing, unknown and unavailable states are marked unavailable, never presented as online or zero. Both readouts wrap on narrow screens; the heading runs no device actions.
+
+Set `show_when: off` on a binary item to display it only while the HA state is explicitly off. Other options are `on`, `unavailable` (including unknown or absent), and `always` (default). Value items ignore this option. If no status item matches, the inline strip is hidden and reserves no space.

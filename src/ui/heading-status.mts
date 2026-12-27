@@ -16,6 +16,7 @@ export type HeadingStatusItem = {
   precision?: number;
   suffix?: string;
   color_state?: boolean;
+  show_when?: "always" | "on" | "off" | "unavailable";
 };
 
 const text = (value: unknown) =>
@@ -48,6 +49,11 @@ export function statusItems(input: unknown): HeadingStatusItem[] {
         precision: precision(raw.precision),
         suffix: text(raw.suffix),
         color_state: raw.color_state === true,
+        show_when:
+          raw.presentation === "binary" &&
+          ["on", "off", "unavailable"].includes(raw.show_when)
+            ? raw.show_when
+            : "always",
       },
     ];
   });
@@ -120,6 +126,19 @@ export function headingStatus(item: HeadingStatusItem, hass?: HomeAssistant) {
   };
 }
 
+export function headingStatusVisible(
+  item: HeadingStatusItem,
+  tone: string,
+): boolean {
+  const condition = item.show_when;
+  return (
+    item.presentation !== "binary" ||
+    !condition ||
+    condition === "always" ||
+    tone === (condition === "unavailable" ? "unknown" : condition)
+  );
+}
+
 export class HeadingStatusContent {
   readonly element = document.createElement("div");
   #items: HeadingStatusItem[] = [];
@@ -175,8 +194,10 @@ export class HeadingStatusContent {
       const { text, tone } = headingStatus(item, this.#hass);
       const { row, caption } = this.#rows[index];
       row.dataset.tone = tone;
+      row.hidden = !headingStatusVisible(item, tone);
       if (caption.textContent !== text) caption.textContent = text;
     });
+    this.element.hidden = !this.#rows.some(({ row }) => !row.hidden);
   }
 }
 
@@ -257,7 +278,7 @@ export class PlainHeadingStatusAlignment {
 
   #measure(): void {
     const caption = this.#status.querySelector(
-      ".page-heading-status-item > span:last-child",
+      ".page-heading-status-item:not([hidden]) > span:last-child",
     );
     if (
       !this.#active ||
