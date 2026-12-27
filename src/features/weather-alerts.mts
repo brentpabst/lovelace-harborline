@@ -6,13 +6,12 @@ import {
   section,
 } from "../ui/editor-schema.mjs";
 import { escapeHtml as html } from "../ui/markup.mjs";
+import { renderCardShell } from "../ui/chrome.mjs";
 import { stationEditorOptions } from "./weather-device-roles.mjs";
 import type {
   createCurrentWeather,
   WeatherConfig,
 } from "./current-weather.mjs";
-const icon = () =>
-  '<svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
 const homeAsset = (path) =>
   path.startsWith("data:") ? path : new URL(path, import.meta.url).href;
 
@@ -183,36 +182,35 @@ export function registerWeatherAlert(
             .filter(Boolean)
             .join(" · ")
         : lightningText;
-      const warn =
-        '<svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24"><path d="M11.1 4.8 3.2 19a1 1 0 0 0 .9 1.5h15.8a1 1 0 0 0 .9-1.5L12.9 4.8a1 1 0 0 0-1.8 0ZM12 9v4m0 3.5h.01"/></svg>';
-      const bolt =
-        '<svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24"><path d="m13 2-8 12h6l-1 8 9-12h-6z"/></svg>';
-      const body =
-        '<span class="mark">' +
-        (official ? warn : bolt) +
-        '</span><span class="copy"><strong>' +
-        html(title) +
-        "</strong>" +
-        (meta ? "<small>" + html(meta) + "</small>" : "") +
-        "</span>" +
-        '<span class="open" aria-hidden="true">' +
-        icon() +
-        "</span>" +
-        (official && lightning
-          ? '<span class="nearby"><span>' +
-            bolt +
-            "</span><span><b>" +
+      // The banner supplies weather-specific content and tone. The actual
+      // pill shell, header, action target and chevron belong to the shared base.
+      const header = this.cardHeader({
+        title,
+        subtitle: meta,
+        icon: official ? "mdi:alert-outline" : "mdi:weather-lightning",
+        action: "alert-banner",
+        actionLabel: this.tr("generic.openTitleDetails", { title }),
+        popup: true,
+      });
+      const observation =
+        official && lightning
+          ? '<span class="nearby"><ha-icon icon="mdi:weather-lightning" aria-hidden="true"></ha-icon><span><b>' +
             html(lightningLabel) +
             "</b>" +
             (lightningText
               ? " <small>· " + html(lightningText) + "</small>"
               : "") +
             "</span></span>"
-          : "");
-      return this.action(
-        "alert-banner",
-        body,
-        "alert-banner" + (urgent ? "" : " alert-lightning"),
+          : "";
+      return renderCardShell(
+        {
+          variant: "pill",
+          className: "alert-banner" + (urgent ? "" : " alert-lightning"),
+          label: title,
+          activation: "card",
+          header,
+        },
+        observation,
       );
     }
     details(key) {

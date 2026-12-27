@@ -25,7 +25,7 @@ export type CardHeaderDensity = "compact" | "roomy";
 export interface CardShellOptions {
   className?: string;
   label?: string;
-  variant?: "standard" | "hero" | "media";
+  variant?: "standard" | "hero" | "media" | "pill";
   activation?: CardActivation;
   inset?: CardInset;
   headerDensity?: CardHeaderDensity;
