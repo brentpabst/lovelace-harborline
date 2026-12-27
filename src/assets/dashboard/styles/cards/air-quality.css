@@ -94,7 +94,9 @@
   border-radius: 50%;
   background: var(--harborline-ui-ink);
 }
-:host-context([dir="rtl"]) .wx-aq-segment[aria-current="true"] .wx-aq-band::after {
+:host-context([dir="rtl"])
+  .wx-aq-segment[aria-current="true"]
+  .wx-aq-band::after {
   transform: translate(50%, -50%);
 }
 .wx-aq-range {
