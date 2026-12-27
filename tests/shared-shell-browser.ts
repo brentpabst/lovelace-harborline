@@ -101,6 +101,7 @@ export async function checkSharedShellStyles(
         headerBox: box(header),
         iconBox: box(header?.querySelector(".card-header__icon")),
         titleBox: box(title),
+        subtitleBox: box(header?.querySelector(".card-header__subtitle")),
         artwork: style.backgroundImage !== "none",
         compact: card.classList.contains("compact"),
         hostWidth: window.innerWidth,
@@ -194,12 +195,21 @@ export async function checkSharedShellStyles(
       !shape.iconBox &&
       shape.density === "compact"
     ) {
-      assert.equal(shape.headerBox[3], 20, name + ": compact title-only row");
-      assert.equal(
-        shape.titleBox[1],
-        shape.headerBox[1],
-        name + ": no spare vertical title inset",
-      );
+      if (shape.subtitleBox) {
+        assert(
+          shape.subtitleBox[1] >= shape.titleBox[1] + shape.titleBox[3] &&
+            shape.subtitleBox[1] + shape.subtitleBox[3] <=
+              shape.headerBox[1] + shape.headerBox[3] + 0.5,
+          name + ": subtitle follows title and fits shared header",
+        );
+      } else {
+        assert.equal(shape.headerBox[3], 20, name + ": compact title-only row");
+        assert.equal(
+          shape.titleBox[1],
+          shape.headerBox[1],
+          name + ": no spare vertical title inset",
+        );
+      }
       if (shape.coarse && shape.triggerHeight)
         assert(
           shape.triggerHeight >= 44,
