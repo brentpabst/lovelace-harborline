@@ -73,7 +73,7 @@ field edits the YAML object, not the child's own visual form.
 
 - Calendar, Weather, Hockey and the Security summary use the common Lovelace
   card drawer. Security alarm dialogs and confirmations retain their existing
-  dialog presentation and guards; they are not URL-addressable.
+  dialog presentation and guards; they are not URL-addressable. Current Weather can optionally open its existing alert drawer from a URL fragment using `alerts_drawer_id` (for example `weather-alerts`). The fragment opens only when a real active alert is available.
 - Appliance details, the Activity launcher, and Activity event details call
   the same controller with their existing focus, rendering, and backdrop
   rules. Native Home Assistant more-info windows remain native.

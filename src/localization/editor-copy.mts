@@ -323,6 +323,9 @@ export const editorCs = {
   Washer: "Pračka",
   "Water flow": "Průtok vody",
   "Water used": "Spotřebovaná voda",
+  "Alert drawer link ID": "ID odkazu na panel výstrah",
+  "Optional unique lowercase ID for opening the alert drawer from a URL fragment. Leave blank unless linking from a notification.":
+    "Volitelné jedinečné ID malými písmeny pro otevření panelu výstrah pomocí fragmentu URL. Pokud nepoužíváte odkaz v oznámení, ponechte prázdné.",
   "Weather alert entity": "Entita meteorologických výstrah",
   "Weather alert sensor": "Senzor meteorologických výstrah",
   "Weather outlook text sensor": "Textový senzor výhledu počasí",

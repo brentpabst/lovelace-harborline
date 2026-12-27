@@ -366,6 +366,7 @@ export const wikiCards: DocCard[] = [
     "Current conditions and local-station readings in one card, with independently configured outlook, attributes and contextual rain status.",
     [
       ...weatherNotes,
+      "Optional alerts_drawer_id (for example weather-alerts) enables a URL fragment on this Current Weather card: /lovelace/weather#weather-alerts opens the existing alert details once an actual alert is available. Use one unique ID per view. It is independent of show_details; closing clears only the matching fragment.",
       ...stations,
       "show_outlook and show_attributes default true. show_rain_indicator defaults false; enable it to include observed rain status in a single contextual line. Positive daily rainfall is shown regardless of this toggle; measured rate appears during active rain, and No rain detected is shown only when a wet provider condition differs from a positive local no-rain observation. Missing data is not zero. On narrow cards the rain line stays close to the condition and apparent-temperature text without reducing the illustration. show_details defaults true; disable it on a dedicated Weather view with no redundant details action. Set show_metric_icons true for optional attribute icons. Wind uses an accessible icon and positive daily rainfall is marked with a rain icon. When a sea-level pressure sensor and enough Recorder history are available, the pressure reading includes a compact 24-hour sparkline; unavailable history is omitted.",
     ],
