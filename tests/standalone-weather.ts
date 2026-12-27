@@ -970,6 +970,40 @@ try {
             "--wx-aq-marker:" + marker,
           );
         }
+        // A locale change retains the exact six ranges and selected category.
+        await page.evaluate(() => {
+          const card = document.querySelector(
+            "harborline-air-quality",
+          ) as LovelaceCard;
+          const hass = card.hass!;
+          card.hass = {
+            ...hass,
+            language: "cs",
+            locale: { ...hass.locale, language: "cs" },
+          };
+        });
+        const localizedScale = page.getByRole("img", {
+          name: "Americký AQI 500, Nebezpečná",
+        });
+        await localizedScale.waitFor();
+        assert.equal(
+          await localizedScale
+            .locator("[aria-current=true]")
+            .getAttribute("data-aqi-level"),
+          "5",
+        );
+        await page.getByText(/^Naměřeno /).waitFor();
+        await page.evaluate(() => {
+          const card = document.querySelector(
+            "harborline-air-quality",
+          ) as LovelaceCard;
+          const hass = card.hass!;
+          card.hass = {
+            ...hass,
+            language: "en",
+            locale: { ...hass.locale, language: "en" },
+          };
+        });
         await page.evaluate(() => {
           const card = document.querySelector(
             "harborline-air-quality",
