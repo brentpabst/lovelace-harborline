@@ -849,18 +849,27 @@ try {
         });
         const gauge = page.getByRole("img", { name: "US AQI 42, Good" });
         await gauge.waitFor();
-        assert.equal(await gauge.locator(".wx-aq-progress").count(), 1);
+        assert.equal(await gauge.locator("[data-aqi-level]").count(), 6);
         const gaugeBox = await gauge.boundingBox();
         assert(
-          gaugeBox && gaugeBox.height >= 55 && gaugeBox.width >= 60,
-          "AQI gauge must retain readable scale instead of the shared 20px icon size",
+          gaugeBox && gaugeBox.height >= 24 && gaugeBox.width >= 200,
+          "AQI scale spans the card rather than a compact circular gauge",
         );
+        const levels = gauge.locator("[data-aqi-level]");
+        assert.equal(await levels.nth(0).getAttribute("aria-current"), "true");
         assert.equal(
-          await gauge
-            .locator(".wx-aq-progress")
-            .getAttribute("stroke-dasharray"),
-          "6.30 100",
+          await levels.nth(0).getAttribute("style"),
+          "--wx-aq-marker:84.00%",
         );
+        const opacity = await levels.evaluateAll((segments) =>
+          segments.map((segment) =>
+            Number(
+              getComputedStyle(segment.querySelector(".wx-aq-band")!).opacity,
+            ),
+          ),
+        );
+        assert.equal(opacity[0], 1);
+        assert(opacity.slice(1).every((o) => o > 0 && o < 1));
         await page
           .getByText("Estimated concentrations", { exact: true })
           .waitFor();
@@ -872,7 +881,11 @@ try {
           await page.getByText(label, { exact: true }).waitFor();
         for (const text of ["2.7 µg/m³", "5 µg/m³", "0.028 ppm"])
           await page.getByText(text, { exact: true }).waitFor();
-        await page.getByText(/Preliminary · Observed/).waitFor();
+        await page.getByText(/^Observed /).waitFor();
+        assert.equal(
+          await page.getByText("Preliminary", { exact: true }).count(),
+          0,
+        );
         assert.equal(
           await page
             .getByText("Example regional provider", { exact: true })
@@ -897,6 +910,11 @@ try {
           .getByText("Example regional provider", { exact: true })
           .waitFor();
         await drawer.getByText("Example County", { exact: true }).waitFor();
+        await drawer
+          .getByText("Observations are preliminary and may change.", {
+            exact: true,
+          })
+          .waitFor();
         await page.keyboard.press("Escape");
         await drawer.waitFor({ state: "hidden" });
         if (width <= 390) await details.tap();
@@ -909,6 +927,49 @@ try {
             .locator(".wx-aq")
             .evaluate((el) => el.scrollWidth <= el.clientWidth),
         );
+        for (const [value, category, level, marker] of [
+          [0, "Good", 0, "0.00%"],
+          [50, "Good", 0, "100.00%"],
+          [51, "Moderate", 1, "0.00%"],
+          [100, "Moderate", 1, "100.00%"],
+          [101, "Unhealthy for Sensitive Groups", 2, "0.00%"],
+          [150, "Unhealthy for Sensitive Groups", 2, "100.00%"],
+          [151, "Unhealthy", 3, "0.00%"],
+          [200, "Unhealthy", 3, "100.00%"],
+          [201, "Very Unhealthy", 4, "0.00%"],
+          [300, "Very Unhealthy", 4, "100.00%"],
+          [301, "Hazardous", 5, "0.00%"],
+          [500, "Hazardous", 5, "100.00%"],
+        ] as const) {
+          await page.evaluate((value) => {
+            const card = document.querySelector(
+              "harborline-air-quality",
+            ) as LovelaceCard;
+            const hass = card.hass!;
+            const key = "sensor.harborline_example_outdoor_aqi";
+            card.hass = {
+              ...hass,
+              states: {
+                ...hass.states,
+                [key]: { ...hass.states[key]!, state: String(value) },
+              },
+            };
+          }, value);
+          const scale = page.getByRole("img", {
+            name: `US AQI ${value}, ${category}`,
+          });
+          await scale.waitFor();
+          assert.equal(await scale.locator("[aria-current=true]").count(), 1);
+          const selected = scale.locator("[aria-current=true]");
+          assert.equal(
+            await selected.getAttribute("data-aqi-level"),
+            String(level),
+          );
+          assert.equal(
+            await selected.getAttribute("style"),
+            "--wx-aq-marker:" + marker,
+          );
+        }
         await page.evaluate(() => {
           const card = document.querySelector(
             "harborline-air-quality",

@@ -2,7 +2,7 @@
 
 # Harborline Air Quality
 
-Compact outdoor US AQI gauge and optional pollutant concentration readings.
+Compact outdoor US AQI category scale and optional pollutant concentration readings.
 
 **Card type:** `custom:harborline-air-quality`.
 
@@ -12,7 +12,7 @@ Compact outdoor US AQI gauge and optional pollutant concentration readings.
 
 ## Setup and behavior
 
-- Select one compatible outdoor US EPA AQI sensor; fresh visual-editor configurations save the US standard automatically. Advanced observations and pollutants expose optional timestamp, concentration, and metadata overrides. AirNow is one example; local or other regional sources may work if they provide the same standard. Do not use indoor relative indexes. The AQI timestamp is read from the sensor’s time attribute or an explicit timestamp sensor; absent, future or more than three-hour-old observations are unavailable. Optional pollutant sensors show only fresh observations in supported native concentration units. Set pollutants_estimated true if the provider derives concentrations from pollutant AQI, and observations_preliminary true for preliminary observations (including AirNow). show_source defaults true; set false to keep source attribution in the details drawer rather than the card. A reporting_station_entity sensor is optional. The compact gauge is scaled to the index range from 0–500; the drawer lists all six [EPA AQI categories](https://www.airnow.gov/aqi/aqi-basics/), highlights the current one, and shows available observations, concentrations and metadata. Follow the [AirNow data use guidelines](https://docs.airnowapi.org/docs/DataUseGuidelines.pdf) when publishing AirNow data.
+- Select one compatible outdoor US EPA AQI sensor; fresh visual-editor configurations save the US standard automatically. Advanced observations and pollutants expose optional timestamp, concentration, and metadata overrides. AirNow is one example; local or other regional sources may work if they provide the same standard. Do not use indoor relative indexes. The AQI timestamp is read from the sensor’s time attribute or an explicit timestamp sensor; absent, future or more than three-hour-old observations are unavailable. Optional pollutant sensors show only fresh observations in supported native concentration units. Set pollutants_estimated true if the provider derives concentrations from pollutant AQI, and observations_preliminary true for preliminary observations (including AirNow); this is explained in the details drawer. Observation time is displayed compactly beneath the card title. show_source defaults true; set false to keep source attribution in the details drawer rather than the card. A reporting_station_entity sensor is optional. The horizontal scale has six color-coded category ranges; the active range is emphasized and marked at the current value, with inactive ranges faded. The drawer lists all six [EPA AQI categories](https://www.airnow.gov/aqi/aqi-basics/), highlights the current one, and shows available observations, concentrations and metadata. Follow the [AirNow data use guidelines](https://docs.airnowapi.org/docs/DataUseGuidelines.pdf) when publishing AirNow data.
 
 ## Visual examples
 
