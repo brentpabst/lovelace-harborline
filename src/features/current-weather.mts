@@ -102,6 +102,7 @@ export function weatherEditorFields(
         flag("show_attributes", true),
         flag("show_rain_indicator", false),
         flag("show_alert_badges", true),
+        text("alerts_drawer_id"),
         ...(config.show_details !== false
           ? [
               flag("whole_card_action", false),
@@ -133,6 +134,7 @@ export function weatherEditorForm(
       editor_presentation: "Presentation",
       editor_show_forecast: "Show forecast",
       show_details: "Show details action",
+      alerts_drawer_id: "Alert drawer link ID",
       show_rain_indicator: "Show local rain status",
     },
     {
@@ -147,6 +149,8 @@ export function weatherEditorForm(
         "Standard, Compact or Automatic. The editor saves this selection as the compact and responsive settings.",
       editor_show_forecast:
         "The editor saves this selection as the inverse hide_forecast setting.",
+      alerts_drawer_id:
+        "Optional unique lowercase ID for opening the alert drawer from a URL fragment. Leave blank unless linking from a notification.",
       show_metric_icons:
         "Show decorative icons beside humidity, dew point and pressure.",
       show_rain_indicator:
@@ -349,6 +353,7 @@ export interface WeatherConfig {
   station_device?: string;
   station_status_device?: string;
   nws?: string;
+  alerts_drawer_id?: string;
   outlook_entity?: string;
   presentation?: string;
   hide_forecast?: boolean;
@@ -422,6 +427,24 @@ function currentConditionOf(value, sunState, locale: string) {
   };
   return [name, nightGlyphs[glyph] ?? glyph];
 }
+const alertLinkEvents = ["hashchange", "popstate", "location-changed"] as const;
+type AlertLinkOwner = HTMLElement & {
+  alertDrawerId: string | undefined;
+  alertLinkPath?: string;
+};
+const alertLinkRegistryKey = Symbol.for(
+  "harborline.weather-alert-link.registry",
+);
+type AlertLinkRegistry = Document & {
+  [alertLinkRegistryKey]?: Set<AlertLinkOwner>;
+};
+const alertLinkRegistry = () =>
+  ((document as AlertLinkRegistry)[alertLinkRegistryKey] ??= new Set());
+const validAlertLink = (value: unknown): string | undefined =>
+  typeof value === "string" && /^[a-z][a-z0-9_-]{0,63}$/.test(value)
+    ? value
+    : undefined;
+
 export function createCurrentWeather(
   Base: new () => any,
   { html, localDate, entityId }: WeatherDependencies,
@@ -435,6 +458,96 @@ export function createCurrentWeather(
     declare request: symbol;
     declare timer: ReturnType<typeof setInterval>;
     declare next: number;
+    declare alertLinkPath?: string;
+    declare alertLinkObserver?: ResizeObserver;
+    declare alertLinkSession?: { id: string; path: string };
+    get alertDrawerId() {
+      // This optional route is for Current Weather, not the separate banner.
+      return this.localName === "harborline-weather"
+        ? validAlertLink(this.cfg?.alerts_drawer_id)
+        : undefined;
+    }
+    connectAlertLink() {
+      if (!this.isConnected || !this.alertDrawerId || this.alertLinkPath)
+        return;
+      this.alertLinkPath = location.pathname;
+      alertLinkRegistry().add(this as unknown as AlertLinkOwner);
+      for (const event of alertLinkEvents)
+        window.addEventListener(event, this.syncAlertLink);
+      if (typeof ResizeObserver === "function") {
+        this.alertLinkObserver = new ResizeObserver(this.syncAlertLink);
+        this.alertLinkObserver.observe(this as unknown as Element);
+      }
+      queueMicrotask(this.syncAlertLink);
+    }
+    disconnectAlertLink() {
+      if (!this.alertLinkPath) return;
+      const session = this.alertLinkSession;
+      this.alertLinkSession = undefined;
+      this.alertLinkPath = undefined;
+      alertLinkRegistry().delete(this as unknown as AlertLinkOwner);
+      for (const event of alertLinkEvents)
+        window.removeEventListener(event, this.syncAlertLink);
+      this.alertLinkObserver?.disconnect();
+      this.alertLinkObserver = undefined;
+      if (session && this.dialog.open) this.dialog.close();
+      queueMicrotask(() => window.dispatchEvent(new Event("location-changed")));
+    }
+    ownsAlertLink() {
+      const id = this.alertDrawerId;
+      return Boolean(
+        id &&
+        this.alertLinkPath === location.pathname &&
+        location.hash === "#" + id &&
+        [...alertLinkRegistry()].find(
+          (card) =>
+            card.alertDrawerId === id &&
+            card.alertLinkPath === location.pathname &&
+            card.isConnected &&
+            card.getClientRects().length > 0,
+        ) === (this as unknown as AlertLinkOwner),
+      );
+    }
+    hasLinkedAlerts() {
+      return Boolean(
+        this.hass &&
+        available(this.state(this.cfg?.nws)) &&
+        alertsFrom(this.entity(this.cfg?.nws), Date.now(), this.locale).length,
+      );
+    }
+    syncAlertLink = () => {
+      if (!this.alertLinkPath) return;
+      const owns = this.ownsAlertLink();
+      const session = this.alertLinkSession;
+      if (session) {
+        if (!owns) {
+          this.alertLinkSession = undefined;
+          if (this.dialog.open) this.dialog.close();
+        } else if (this.dialog.open && !this.hasLinkedAlerts()) {
+          this.dialog.close();
+        }
+        return;
+      }
+      if (
+        !owns ||
+        this.dialog.open ||
+        !this.content?.children.length ||
+        !this.hasLinkedAlerts()
+      )
+        return;
+      const next = { id: this.alertDrawerId!, path: location.pathname };
+      this.alertLinkSession = next;
+      void this.open(
+        "alerts",
+        () =>
+          this.alertLinkSession === next &&
+          this.ownsAlertLink() &&
+          this.hasLinkedAlerts(),
+      ).then((opened: boolean) => {
+        if (!opened && this.alertLinkSession === next)
+          this.alertLinkSession = undefined;
+      });
+    };
     static stylesheet = "styles/cards/current-weather-day-night.css";
     static extraStylesheets = ["styles/cards/weather-ambient-glimpse-hit.css"];
     static getConfigForm(config = {}) {
@@ -454,6 +567,8 @@ export function createCurrentWeather(
       return {};
     }
     setConfig(cfg) {
+      if (this.alertDrawerId !== validAlertLink(cfg.alerts_drawer_id))
+        this.disconnectAlertLink();
       const forecast =
         cfg.hide_forecast === true
           ? null
@@ -464,6 +579,7 @@ export function createCurrentWeather(
         this.next = 0;
       }
       super.setConfig({ ...cfg, forecast_entity: forecast });
+      this.connectAlertLink();
       void this.refresh();
     }
     set hass(h) {
@@ -475,6 +591,7 @@ export function createCurrentWeather(
     }
     connectedCallback() {
       super.connectedCallback();
+      this.connectAlertLink();
       void this.refresh();
       this.timer ??= setInterval(() => {
         this.update();
@@ -482,6 +599,7 @@ export function createCurrentWeather(
       }, 45000);
     }
     disconnectedCallback() {
+      this.disconnectAlertLink();
       super.disconnectedCallback();
       clearInterval(this.timer);
       this.timer = null;
@@ -1031,6 +1149,7 @@ export function createCurrentWeather(
         ?.getAnimations({ subtree: true })
         .map((a) => a.currentTime);
       super.update();
+      this.syncAlertLink();
       const after = this.content?.querySelector("[data-ambient-key]");
       if (
         !time?.length ||
@@ -1234,6 +1353,26 @@ export function createCurrentWeather(
     }
     constructor() {
       super();
+      this.dialog.addEventListener("close", () => {
+        if (this.dialog.open) return;
+        const session = this.alertLinkSession;
+        this.alertLinkSession = undefined;
+        if (
+          session &&
+          session.path === location.pathname &&
+          location.hash === "#" + session.id &&
+          this.isConnected
+        ) {
+          history.replaceState(
+            history.state,
+            "",
+            location.pathname + location.search,
+          );
+          window.dispatchEvent(
+            new CustomEvent("location-changed", { detail: { replace: true } }),
+          );
+        }
+      });
       this.dialog.addEventListener("click", (e) => {
         const a = e.target.closest("button[data-action]");
         if (a?.dataset.action === "alerts") this.open("alerts");

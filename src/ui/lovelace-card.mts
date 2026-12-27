@@ -276,13 +276,13 @@ export class HarborlineCard extends HTMLElement {
   focusAction(key) {
     focusDrawerControl(this.actionButton(key));
   }
-  open(key) {
+  open(key, current = () => this.isConnected) {
     this.returnAction = key;
     this.syncDialog();
-    if (this.dialog.open || !this.isConnected) return;
-    void this.#drawerController.open({
+    if (this.dialog.open || !this.isConnected) return Promise.resolve(false);
+    return this.#drawerController.open({
       waitForStyles: this.dialog.classList.contains("harborline-detail-drawer"),
-      current: () => this.isConnected,
+      current: () => this.isConnected && current(),
     });
   }
   syncDialog() {

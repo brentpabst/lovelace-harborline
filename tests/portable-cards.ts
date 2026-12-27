@@ -12,6 +12,7 @@ import { verifyApplianceDeviceFixtures } from "./appliance-device-browser.ts";
 import { verifySecurityDeviceFixtures } from "./security-device-browser.ts";
 import { checkDrawerScrollFixtures } from "./drawer-scroll-fixtures.ts";
 import { checkWeatherAmbientFixtures } from "./weather-ambient-browser.ts";
+import { checkWeatherAlertLink } from "./weather-alert-link-browser.ts";
 import { checkWeatherRainTransitions } from "./weather-consolidation-browser.ts";
 import { checkVacuumAppliance } from "./vacuum-appliance-browser.ts";
 import {
@@ -173,6 +174,10 @@ async function runWebKitSuite() {
   try {
     const artifacts = visualProof ? resolve(visualProof, "webkit") : undefined;
     if (artifacts) await mkdir(artifacts, { recursive: true });
+    await checkWeatherAlertLink(
+      engine,
+      new URL("/ordinary-dashboard/alert-link", origin),
+    );
     await runPortableWebKitCases({
       scoreboard: () =>
         checkTeamScoreboard(
@@ -203,6 +208,10 @@ async function runWebKitSuite() {
   }
 }
 async function runChromiumSuite(browser: Browser) {
+  await checkWeatherAlertLink(
+    browser,
+    new URL("/ordinary-dashboard/alert-link", origin),
+  );
   if (archive) {
     const page = await browser.newPage();
     await page.goto(new URL("/cache-proof-old", origin).href);

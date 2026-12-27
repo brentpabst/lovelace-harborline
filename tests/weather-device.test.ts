@@ -534,4 +534,5 @@ test("Presentation options collapse and persist legacy compact settings only whe
   assert.ok(!display(original).includes("compact_max_width"));
   assert.ok(display({ responsive: true }).includes("compact_max_width"));
   assert.ok(!display({ show_details: false }).includes("details_path"));
+  assert.ok(display({ show_details: false }).includes("alerts_drawer_id"));
 });
