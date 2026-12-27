@@ -81,3 +81,24 @@ test("approximate horizon events agree with USNO Berlin public fixture within 15
     Math.abs(local.rise - Date.parse("2026-12-24T15:03:00Z")) < 15 * 60000,
   );
 });
+
+test("moon progress uses the contiguous above-horizon interval, including overnight", () => {
+  const start = new Date("2026-12-24T00:00:00Z");
+  const active = moonLocal(start, 52.52, 13.405)!;
+  assert(active.window);
+  assert(active.window.rise < start.getTime());
+  assert(active.window.set > start.getTime());
+  assert.equal(active.window.set, active.set);
+  assert(active.window.progress > 0 && active.window.progress < 100);
+  assert.equal(active.window.phase, "active");
+  const before = moonLocal(new Date("2026-12-24T12:00:00Z"), 52.52, 13.405)!;
+  assert(before.window);
+  assert.equal(before.window.rise, before.rise);
+  assert.equal(before.window.set, before.set);
+  assert.equal(before.window.phase, "before");
+  assert.equal(before.window.progress, 0);
+  assert(before.window.set > before.window.rise);
+  assert(before.window.totalMinutes > 0);
+  assert.equal(moonLocal(start, 89, 0)?.window, undefined);
+  assert.equal(moonLocal(start, -89, 0)?.window, undefined);
+});

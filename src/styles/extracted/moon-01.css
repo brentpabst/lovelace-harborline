@@ -60,3 +60,32 @@
   line-height: 1.45;
   color: var(--secondary-text-color, currentColor);
 }
+
+.moon-visibility {
+  display: grid;
+  gap: 6px;
+  border-top: 1px solid var(--harborline-ui-line, var(--divider-color));
+  margin-block-start: 8px;
+  padding-block-start: 8px;
+  font-size: 12px;
+  color: var(--harborline-ui-muted);
+}
+.moon-visibility-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+.moon-visibility-row strong {
+  color: var(--harborline-ui-ink);
+}
+.moon-visibility-events > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.moon-visibility-events ha-icon {
+  --mdc-icon-size: 18px;
+  color: var(--harborline-ui-accent);
+}
