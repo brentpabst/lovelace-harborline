@@ -1,55 +1,76 @@
-:host { display: block; }
-:host([data-alert-hidden]) { display: none; }
-button.alert-banner {
+:host {
+  display: block;
+}
+:host([data-alert-hidden]) {
+  display: none;
+}
+/* The shared pill owns height, radius, insets, header and disclosure geometry.
+   Only severity and the optional second observation row belong to this card. */
+ha-card[data-harborline-card][data-harborline-surface="pill"].alert-banner {
   --alert-color: #ffadad;
   --alert-surface: #39262f;
   --alert-border: #70454e;
-  box-sizing: border-box;
-  position: relative;
-  display: grid;
-  grid-template-columns: 32px minmax(0,1fr) 16px;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 12px 13px;
-  min-width: 0;
-  border: 1px solid var(--alert-border);
-  border-inline-start: 3px solid var(--alert-color);
-  border-radius: 14px;
+  --ds-ink: var(--alert-color);
   background: var(--alert-surface);
-  color: var(--alert-color);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
+  border-color: var(--alert-border);
+  box-shadow: inset 3px 0 var(--alert-color);
 }
-button.alert-banner.alert-lightning { --alert-color: #ffdb9b; --alert-surface: #382f27; --alert-border: #6d573b; }
+ha-card[data-harborline-card][data-harborline-surface="pill"].alert-lightning {
+  --alert-color: #ffdb9b;
+  --alert-surface: #382f27;
+  --alert-border: #6d573b;
+}
 @media (prefers-color-scheme: light) {
-  button.alert-banner { --alert-color: #9a2735; --alert-surface: #fff0f0; --alert-border: #e9aeb2; }
-  button.alert-banner.alert-lightning { --alert-color: #775006; --alert-surface: #fff3db; --alert-border: #dbbb77; }
+  ha-card[data-harborline-card][data-harborline-surface="pill"].alert-banner {
+    --alert-color: #9a2735;
+    --alert-surface: #fff0f0;
+    --alert-border: #e9aeb2;
+  }
+  ha-card[data-harborline-card][data-harborline-surface="pill"].alert-lightning {
+    --alert-color: #775006;
+    --alert-surface: #fff3db;
+    --alert-border: #dbbb77;
+  }
 }
-.alert-banner svg { display:block; width:20px;height:20px; fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
-.mark {
-  width:32px;height:32px;display:grid;place-items:center;
-  border-radius:9px;
-  background: color-mix(in srgb,currentColor 13%,transparent);
+ha-card[data-harborline-card][data-harborline-surface="pill"].alert-banner
+  .card-header__icon {
+  color: var(--alert-color);
 }
-.copy { display: grid; gap: 3px; }
-.copy strong { overflow-wrap:anywhere; font-size:16px; line-height:19px; font-weight:750; }
-.alert-banner small { font-size:11px; line-height:15px; color:var(--primary-text-color); opacity:.9; }
-.open svg { width:16px;height:16px; }
+/* Alerts can have long official names. Keep the complete title and metadata
+   visible while retaining the shared pill's font and spacing. */
+ha-card[data-harborline-card][data-harborline-surface="pill"].alert-banner
+  .card-header__title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+ha-card[data-harborline-card][data-harborline-surface="pill"].alert-banner
+  .card-header__subtitle {
+  color: var(--primary-text-color);
+  display: block;
+  overflow-wrap: anywhere;
+}
 .nearby {
-  grid-column:1/-1;
-  display:grid;
-  grid-template-columns:16px minmax(0,1fr);
-  align-items:center;
-  gap:8px;
-  padding:8px 0 0 7px;
-  border-top:1px solid var(--alert-border);
-  font-size:12px;
-  line-height:16px;
-  color:#ffdb9b;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding-block-start: 7px;
+  border-top: 1px solid var(--alert-border);
+  font-size: 12px;
+  line-height: 16px;
+  color: #ffdb9b;
 }
-.nearby svg { width:15px;height:15px; }
-@media(prefers-color-scheme:light){.nearby{color:#775006}}
-
-.alert-banner:focus-visible { outline: 2px solid var(--alert-color); outline-offset: 2px; }
+.nearby ha-icon {
+  --mdc-icon-size: 15px;
+  inline-size: 18px;
+  block-size: 15px;
+}
+.nearby small {
+  font-size: 11px;
+  color: var(--primary-text-color);
+}
+@media (prefers-color-scheme: light) {
+  .nearby {
+    color: #775006;
+  }
+}

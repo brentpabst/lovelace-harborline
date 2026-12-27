@@ -13,7 +13,7 @@ Conditional banner for a configured alert feed and/or local lightning observatio
 ## Setup and behavior
 
 - Choose an alert feed sensor (NWS-style alert attributes) and/or a local weather station for lightning. Advanced lightning sources includes the optional station-status device. Optional explicit lightning/last-strike/distance overrides remain available. It is hidden when there is no warning, not an always-visible card.
-- Alerts are displayed from the provider's state. This card does not send notifications, determine personal location, or replace official weather warning services.
+- Alerts are displayed from the provider's state. This card uses the shared Harborline pill layout and disclosure action, with alert-specific severity and an optional local lightning row. It does not send notifications, determine personal location, or replace official weather warning services.
 
 ## Visual examples
 
