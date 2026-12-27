@@ -81,6 +81,10 @@ export async function checkSharedShellStyles(
         ':scope > [data-harborline-pattern="card-header"]',
       );
       const title = header?.querySelector("[data-harborline-title]");
+      const trigger = header?.querySelector(
+        ".card-surface__trigger:not([data-harborline-action-text])",
+      );
+      const chevron = trigger?.querySelector("svg");
       const type = card.getAttribute("data-harborline-surface");
       const titleStyle = title && getComputedStyle(title);
       const children = Array.from(card.children);
@@ -99,6 +103,8 @@ export async function checkSharedShellStyles(
           ?.getBoundingClientRect().height,
         coarse: matchMedia("(pointer: coarse)").matches,
         headerBox: box(header),
+        triggerBox: box(trigger),
+        chevronBox: box(chevron),
         iconBox: box(header?.querySelector(".card-header__icon")),
         titleBox: box(title),
         artwork: style.backgroundImage !== "none",
@@ -167,6 +173,19 @@ export async function checkSharedShellStyles(
       );
       if (themedFonts)
         assert.match(shape.title.family ?? "", /Harborline Lato/, name);
+    }
+    if (shape.chevronBox && shape.triggerBox && shape.headerBox) {
+      const end = (rect: number[]) => rect[0] + rect[2];
+      assert(
+        Math.abs(end(shape.chevronBox) - end(shape.headerBox)) <= 1,
+        `${name}: disclosure glyph aligns with content end (glyph=${end(shape.chevronBox)}, header=${end(shape.headerBox)})`,
+      );
+      const hitSize = shape.coarse || shape.type === "pill" ? 44 : 34;
+      assert.deepEqual(
+        shape.triggerBox.slice(2),
+        [hitSize, hitSize],
+        name + ": disclosure hit area unchanged",
+      );
     }
     assert(shape.headerCount <= 1, name + ": only one shared header");
     assert.equal(shape.bodyCount, 1, name + ": one shared card-content slot");
