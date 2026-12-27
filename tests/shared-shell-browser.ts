@@ -81,6 +81,10 @@ export async function checkSharedShellStyles(
         ':scope > [data-harborline-pattern="card-header"]',
       );
       const title = header?.querySelector("[data-harborline-title]");
+      const trigger = header?.querySelector(
+        ".card-surface__trigger:not([data-harborline-action-text])",
+      );
+      const chevron = trigger?.querySelector("svg");
       const type = card.getAttribute("data-harborline-surface");
       const titleStyle = title && getComputedStyle(title);
       const children = Array.from(card.children);
@@ -99,8 +103,11 @@ export async function checkSharedShellStyles(
           ?.getBoundingClientRect().height,
         coarse: matchMedia("(pointer: coarse)").matches,
         headerBox: box(header),
+        triggerBox: box(trigger),
+        chevronBox: box(chevron),
         iconBox: box(header?.querySelector(".card-header__icon")),
         titleBox: box(title),
+        subtitleBox: box(header?.querySelector(".card-header__subtitle")),
         artwork: style.backgroundImage !== "none",
         compact: card.classList.contains("compact"),
         hostWidth: window.innerWidth,
@@ -168,6 +175,19 @@ export async function checkSharedShellStyles(
       if (themedFonts)
         assert.match(shape.title.family ?? "", /Harborline Lato/, name);
     }
+    if (shape.chevronBox && shape.triggerBox && shape.headerBox) {
+      const end = (rect: number[]) => rect[0] + rect[2];
+      assert(
+        Math.abs(end(shape.chevronBox) - end(shape.headerBox)) <= 1,
+        `${name}: disclosure glyph aligns with content end (glyph=${end(shape.chevronBox)}, header=${end(shape.headerBox)})`,
+      );
+      const hitSize = shape.coarse || shape.type === "pill" ? 44 : 34;
+      assert.deepEqual(
+        shape.triggerBox.slice(2),
+        [hitSize, hitSize],
+        name + ": disclosure hit area unchanged",
+      );
+    }
     assert(shape.headerCount <= 1, name + ": only one shared header");
     assert.equal(shape.bodyCount, 1, name + ": one shared card-content slot");
     assert(shape.headerBeforeBody, name + ": content follows header");
@@ -194,12 +214,21 @@ export async function checkSharedShellStyles(
       !shape.iconBox &&
       shape.density === "compact"
     ) {
-      assert.equal(shape.headerBox[3], 20, name + ": compact title-only row");
-      assert.equal(
-        shape.titleBox[1],
-        shape.headerBox[1],
-        name + ": no spare vertical title inset",
-      );
+      if (shape.subtitleBox) {
+        assert(
+          shape.subtitleBox[1] >= shape.titleBox[1] + shape.titleBox[3] &&
+            shape.subtitleBox[1] + shape.subtitleBox[3] <=
+              shape.headerBox[1] + shape.headerBox[3] + 0.5,
+          name + ": subtitle follows title and fits shared header",
+        );
+      } else {
+        assert.equal(shape.headerBox[3], 20, name + ": compact title-only row");
+        assert.equal(
+          shape.titleBox[1],
+          shape.headerBox[1],
+          name + ": no spare vertical title inset",
+        );
+      }
       if (shape.coarse && shape.triggerHeight)
         assert(
           shape.triggerHeight >= 44,

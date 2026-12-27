@@ -295,6 +295,20 @@ for (const artifact of [
         assert(dimensions && dimensions.height < 110, "Compact Moon layout");
         await moon.getByText(/^(Above|Below) horizon$/).waitFor();
         await moon.getByText(/^Next (full|new) moon ·/).waitFor();
+        const progress = moon.getByRole("progressbar", {
+          name: "Time above horizon elapsed",
+        });
+        await progress.waitFor({ state: "visible" });
+        const percentage = Number(await progress.getAttribute("value"));
+        assert(percentage >= 0 && percentage <= 100);
+        const track = await progress.boundingBox();
+        assert(track && track.height === 6 && track.width > 100);
+        const section = await moon.locator(".moon-visibility").boundingBox();
+        assert(section && section.height < 85, "Compact lower Moon progress");
+        assert.equal(
+          await moon.locator(".moon-visibility-events > span").count(),
+          2,
+        );
         const trigger = moon.getByRole("button", { name: "Moon details" });
         if (width === 390) await trigger.tap();
         else await trigger.click();

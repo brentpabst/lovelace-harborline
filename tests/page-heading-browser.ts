@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { createServer } from "node:http";
 import { unzipSync } from "fflate";
 import { chromium } from "playwright";
+import type { LovelaceCard } from "../src/types.js";
 import {
   verifyHeaderStatusAlignment,
   statusBaselineGeometry,
@@ -118,6 +119,10 @@ const fixture = `<!doctype html>
     const el=header({title:"Color roles",status_alignment:"baseline",status_items:[...items,{entity:"sensor.fixture_value",suffix:"battery",precision:0,color_state:true}]});
     el.dataset.colorFixture="";
     el.hass={themes:{darkMode:dark},states:{...Object.fromEntries(["on","off","unknown","unavailable"].map(state=>["binary_sensor.fixture_"+state,{state,attributes:{}}])),"sensor.fixture_value":{state:"57.0",attributes:{unit_of_measurement:"%"}}}};
+  }
+  if (location.pathname === "/conditional-status") {
+    const el=header({title:"Conditional status",status_alignment:"baseline",status_items:[{entity:"binary_sensor.fixture_station",presentation:"binary",label:"Station",off_label:"offline",show_when:"off"}]});
+    el.hass={states:{"binary_sensor.fixture_station":{state:"on",attributes:{}}}};
   }
   if (location.pathname === "/inline-status") {
     const heading = header({
@@ -519,6 +524,37 @@ try {
                 contrast(row.dot, actual.canvas) >= 4.5,
                 `${theme} ${colorScheme} ${row.text} dot contrast`,
               );
+          }
+        }
+        await page.goto(`http://127.0.0.1:${address.port}/conditional-status`);
+        const conditional = page.locator("harborline-header").filter({
+          has: page.getByRole("heading", { name: "Conditional status" }),
+        });
+        const statusGroup = conditional.locator(".page-heading-status-items");
+        await statusGroup.waitFor({ state: "attached" });
+        await statusGroup.waitFor({ state: "hidden" });
+        for (const state of ["off", "unknown", "unavailable", "off", "on"]) {
+          await conditional.evaluate((node, state) => {
+            (node as unknown as LovelaceCard).hass = {
+              states: {
+                "binary_sensor.fixture_station": { state, attributes: {} },
+              },
+            };
+          }, state);
+          await statusGroup.waitFor({
+            state: state === "off" ? "visible" : "hidden",
+          });
+          if (state === "off") {
+            await conditional
+              .getByText("Station offline", { exact: true })
+              .waitFor();
+          } else {
+            assert.equal(
+              await statusGroup.evaluate(
+                (node) => node.getBoundingClientRect().height,
+              ),
+              0,
+            );
           }
         }
         await page.goto(`http://127.0.0.1:${address.port}/inline-status`);

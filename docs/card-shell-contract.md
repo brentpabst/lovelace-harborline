@@ -32,7 +32,7 @@ A Harborline **surface card** renders one native Home Assistant `ha-card` using 
 
 See [component map](components.md) and [independent archives](standalone-dependency-map.md).
 
-The standard card shell uses a compact 20px visual title row for feature cards; the approved appliance and generic embedded-card shells explicitly use the 36px roomy header. An action's real hit area remains independent of this visual row; coarse-pointer corner controls retain the 44px target. The neutral alarm surface uses the same theme background as other standard cards; alarm-state colors remain in the existing content and controls.
+The standard card shell uses a compact 20px visual title row for feature cards; the approved appliance and generic embedded-card shells explicitly use the 36px roomy header. An action's real hit area remains independent of this visual row; coarse-pointer corner controls retain the 44px target. The disclosure glyph aligns to the header’s inline-end content edge independently of that target, consistently across standard, hero and pill surfaces. The neutral alarm surface uses the same theme background as other standard cards; alarm-state colors remain in the existing content and controls.
 
 ## Pointer and keyboard focus
 

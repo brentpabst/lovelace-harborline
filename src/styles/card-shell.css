@@ -176,7 +176,7 @@
     var(--harborline-font-body, Lato, system-ui, sans-serif);
   color: var(--secondary-text-color, currentColor);
 }
-.page-heading-status-item {
+.page-heading-status-item:not([hidden]) {
   display: inline-flex;
   align-items: center;
   min-inline-size: 0;

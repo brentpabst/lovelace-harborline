@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type * as Status from "../src/ui/heading-status.mjs";
 
-const { statusItems, headingStatus } = (await import(
+const { statusItems, headingStatus, headingStatusVisible } = (await import(
   new URL("../dist/ui/heading-status.mjs", import.meta.url).href
 )) as typeof Status;
 
@@ -119,4 +119,36 @@ test("Czech heading states, numerics and explicit wording remain independent", (
   assert.equal(headingStatus(binary, hass).text, "vypnuto");
   hass.states["binary_sensor.fixture_available"].state = "unavailable";
   assert.equal(headingStatus(binary, hass).text, "nedostupné");
+});
+
+test("explicit binary visibility never mistakes unknown for off", () => {
+  const [always, on, off, unavailable, invalid, value] = statusItems([
+    ...["always", "on", "off", "unavailable", "bogus"].map((show_when) => ({
+      entity: "binary_sensor.fixture_station",
+      presentation: "binary",
+      show_when,
+    })),
+    {
+      entity: "binary_sensor.fixture_station",
+      presentation: "value",
+      show_when: "off",
+    },
+  ]);
+  for (const [state, expected] of [
+    ["on", [true, true, false, false, true, true]],
+    ["off", [true, false, true, false, true, true]],
+    ["unavailable", [true, false, false, true, true, true]],
+    ["unknown", [true, false, false, true, true, true]],
+    ["", [true, false, false, true, true, true]],
+  ] as const) {
+    const hass = {
+      states: { "binary_sensor.fixture_station": { state, attributes: {} } },
+    };
+    assert.deepEqual(
+      [always, on, off, unavailable, invalid, value].map((item) =>
+        headingStatusVisible(item, headingStatus(item, hass).tone),
+      ),
+      expected,
+    );
+  }
 });

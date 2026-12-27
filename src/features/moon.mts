@@ -23,7 +23,7 @@ const phaseKeys: Record<
 class HarborlineMoon extends HarborlineCard {
   static stylesheet = "__HARBORLINE_CSS__moon-01.css__";
   static cardSurface = true;
-  static rows = 2;
+  static rows = 3;
   private refresh?: ReturnType<typeof setInterval>;
   private calculated?: {
     key: string;
@@ -89,6 +89,33 @@ class HarborlineMoon extends HarborlineCard {
         this.locale,
       )
     );
+  }
+  private visibility(local: ReturnType<typeof moonLocal>) {
+    const window = local?.window;
+    if (!window)
+      return (
+        '<div class="moon-visibility"><span>' +
+        h(
+          this.t(
+            local ? "moon.intervalUnavailable" : "moon.locationUnavailable",
+          ),
+        ) +
+        "</span></div>"
+      );
+    const duration = (minutes: number) =>
+      this.t("wx.daylightDuration", {
+        hours: new Intl.NumberFormat(this.locale).format(
+          Math.floor(minutes / 60),
+        ),
+        minutes: new Intl.NumberFormat(this.locale).format(minutes % 60),
+      });
+    const status =
+      window.phase === "before"
+        ? this.t("moon.beforeRise")
+        : this.t("wx.remaining", {
+            duration: duration(window.remainingMinutes),
+          });
+    return `<div class="moon-visibility"><div class="moon-visibility-row"><strong>${h(this.t("moon.visibilityDuration", { duration: duration(window.totalMinutes) }))}</strong><span>${h(status)}</span></div><progress data-harborline-pattern="progress" max="100" value="${window.progress.toFixed(2)}" aria-label="${h(this.t("moon.visibilityElapsed"))}"></progress><div class="moon-visibility-row moon-visibility-events"><span title="${h(this.t("moon.rise"))}"><ha-icon icon="mdi:arrow-up" aria-hidden="true"></ha-icon><span>${h(this.eventTime(window.rise))}</span></span><span title="${h(this.t("moon.set"))}"><ha-icon icon="mdi:arrow-down" aria-hidden="true"></ha-icon><span>${h(this.eventTime(window.set))}</span></span></div></div>`;
   }
   private decimal(value: number) {
     return new Intl.NumberFormat(this.locale, {
@@ -194,7 +221,8 @@ class HarborlineMoon extends HarborlineCard {
         activation: "button",
       },
       moon
-        ? `<div class="moon-body"><svg class="moon-disk" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" class="moon-shadow"/><path class="moon-lit" d="${moonSilhouette(moon, latitude)}"/><circle cx="26" cy="26" r="24" class="moon-outline"/></svg><div class="moon-copy"><strong>${h(this.t(phaseKeys[moon.name]))}</strong><span>${h(this.t("moon.illuminated", { percent: this.illumination(moon.percent) }))}</span><span>${h(horizon)}</span><span class="moon-next">${h(this.t(moon.nextNew < moon.nextFull ? "moon.nextNewDate" : "moon.nextFullDate", { date: localDate(new Date(next!), this.timezone || "UTC", { month: "short", day: "numeric" }, this.locale) }))}</span></div></div>`
+        ? `<div class="moon-body"><svg class="moon-disk" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" class="moon-shadow"/><path class="moon-lit" d="${moonSilhouette(moon, latitude)}"/><circle cx="26" cy="26" r="24" class="moon-outline"/></svg><div class="moon-copy"><strong>${h(this.t(phaseKeys[moon.name]))}</strong><span>${h(this.t("moon.illuminated", { percent: this.illumination(moon.percent) }))}</span><span>${h(horizon)}</span><span class="moon-next">${h(this.t(moon.nextNew < moon.nextFull ? "moon.nextNewDate" : "moon.nextFullDate", { date: localDate(new Date(next!), this.timezone || "UTC", { month: "short", day: "numeric" }, this.locale) }))}</span></div></div>` +
+            this.visibility(local)
         : '<div class="moon-body">' + h(this.t("moon.unavailable")) + "</div>",
     );
   }

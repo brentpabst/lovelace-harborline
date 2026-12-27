@@ -25,18 +25,18 @@
 }
 .wx-aq-summary {
   display: grid;
-  grid-template-columns: minmax(70px, 90px) minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+.wx-aq-heading {
+  display: flex;
   align-items: center;
   gap: 12px;
 }
-.wx-aq-summary:not(:has(.wx-aq-metric-group)) {
-  grid-template-columns: minmax(70px, 100px);
-}
-.wx-aq-heading {
+.wx-aq-heading > div {
   display: grid;
-  justify-items: center;
-  gap: 1px;
-  text-align: center;
+  min-width: 0;
+  gap: 3px;
 }
 .wx-aq-heading span,
 .wx-aq > span,
@@ -48,7 +48,11 @@
 }
 .wx-aq-value {
   font: 400 30px/1 var(--wx-serif);
-  fill: currentColor;
+  color: color-mix(
+    in srgb,
+    var(--wx-aq-category-color) 50%,
+    var(--harborline-ui-ink)
+  );
 }
 .wx-aq-category {
   font-size: 12px;
@@ -57,22 +61,52 @@
   font: 400 1.6rem/1.2 var(--wx-serif);
 }
 .wx-aq-scale {
-  width: 100%;
-  max-width: 94px;
-  height: auto;
-  aspect-ratio: 100 / 90;
-  overflow: visible;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  padding-block: 3px;
 }
-.wx-aq-scale circle {
-  fill: none;
-  stroke-width: 6px;
-  stroke-linecap: round;
+.wx-aq-segment {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  text-align: center;
 }
-.wx-aq-track {
-  stroke: var(--harborline-ui-line, var(--divider-color));
+.wx-aq-band {
+  position: relative;
+  height: 8px;
+  border-radius: 6px;
+  background: var(--wx-aq-category-color);
+  opacity: 0.38;
 }
-.wx-aq-progress {
-  stroke: currentColor;
+.wx-aq-segment[aria-current="true"] .wx-aq-band {
+  opacity: 1;
+}
+.wx-aq-segment[aria-current="true"] .wx-aq-band::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: clamp(6px, var(--wx-aq-marker), calc(100% - 6px));
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--card-background-color, var(--ha-card-background));
+  border-radius: 50%;
+  background: var(--harborline-ui-ink);
+}
+:host-context([dir="rtl"])
+  .wx-aq-segment[aria-current="true"]
+  .wx-aq-band::after {
+  transform: translate(50%, -50%);
+}
+.wx-aq-range {
+  font-size: clamp(8px, 2.5cqw, 11px);
+  white-space: nowrap;
+  color: var(--harborline-ui-muted);
+}
+.wx-aq-segment[aria-current="true"] .wx-aq-range {
+  color: var(--harborline-ui-ink);
+  font-weight: 700;
 }
 .wx-aq-metric-group {
   min-width: 0;
@@ -85,21 +119,6 @@
   border-radius: 8px;
   padding: 6px;
   font-size: 12px;
-}
-@container (max-width: 420px) {
-  .wx-aq-summary {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-  .wx-aq-heading {
-    grid-template-columns: 65px auto;
-    justify-content: center;
-    align-items: center;
-    text-align: start;
-  }
-  .wx-aq-heading .wx-aq-scale {
-    grid-row: span 2;
-  }
 }
 .wx-aq-pollutants {
   display: grid;
@@ -169,21 +188,7 @@
   gap: 8px;
 }
 
-.wx-aq-scale [data-aqi-level] {
-  color: var(--wx-aq-category-color);
-}
-
 .wx-aq-metric-group .wx-aq-pollutants {
   grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
   gap: 6px;
-}
-
-/* The category hue is retained, blended toward the active card text color
-   for the prominent number; never rely on the hue alone for meaning. */
-.wx-aq-scale .wx-aq-value[data-aqi-level] {
-  color: color-mix(
-    in srgb,
-    var(--wx-aq-category-color) 50%,
-    var(--harborline-ui-ink)
-  );
 }

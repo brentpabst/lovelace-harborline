@@ -363,6 +363,12 @@ ha-card[data-harborline-card][data-harborline-activation="header"]
   place-items: center;
   cursor: pointer;
 }
+/* The disclosure glyph follows the content inset, not the midpoint of its
+   larger hit area. Pills already use this same inline-end alignment. */
+[data-harborline-card]
+  .card-surface__trigger:not([data-harborline-action-text]) {
+  justify-items: end;
+}
 [data-harborline-card] [data-harborline-action-text] {
   inline-size: auto;
   max-inline-size: 100%;
