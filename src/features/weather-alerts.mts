@@ -189,7 +189,7 @@ export function registerWeatherAlert(
         subtitle: meta,
         icon: official ? "mdi:alert-outline" : "mdi:weather-lightning",
         action: "alert-banner",
-        actionLabel: this.tr("wx.alerts"),
+        actionLabel: this.tr("generic.openTitleDetails", { title }),
         popup: true,
       });
       const observation =
