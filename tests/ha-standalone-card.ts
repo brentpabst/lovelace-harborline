@@ -487,6 +487,7 @@ try {
         .locator("hui-tile-card")
         .first()
         .locator("style[data-harborline-native-controls]")
+        .first()
         .waitFor({ state: "attached" });
       const nativeTiles = shared.locator("hui-tile-card");
       assert.equal(await nativeTiles.count(), 3);
@@ -494,6 +495,7 @@ try {
       await selector
         .locator("ha-control-select")
         .locator("style[data-harborline-native-controls]")
+        .first()
         .waitFor({ state: "attached" });
       assert.equal(await selector.locator("ha-tile-info").isVisible(), false);
       assert.equal(
@@ -516,6 +518,7 @@ try {
       await shared
         .locator("ha-markdown")
         .locator("style[data-harborline-native-controls]")
+        .first()
         .waitFor({ state: "attached" });
       const bounds = await shared.boundingBox();
       const visibleTiles = await nativeTiles.all();

@@ -230,6 +230,7 @@ export async function checkNativeControlStyles(
   const first = styled.locator("hui-tile-card").first();
   await first
     .locator("style[data-harborline-native-controls]")
+    .first()
     .waitFor({ state: "attached" });
   const tiles = styled.locator("hui-tile-card");
   assert.equal(await tiles.count(), 6);
@@ -296,19 +297,8 @@ export async function checkNativeControlStyles(
   await conditional.getByText("New conditional").waitFor({ state: "visible" });
   await conditional
     .locator("style[data-harborline-native-controls]")
+    .first()
     .waitFor({ state: "attached" });
-  // Reconfiguration removes our opt-in; new native child remains untouched.
-  await styled.evaluate((el) => {
-    (el as HTMLElement & { setConfig(c: object): void }).setConfig({
-      title: "No style",
-      card: { type: "tile", name: "Reconfigured" },
-    });
-  });
-  await styled.getByText("Reconfigured").waitFor({ state: "visible" });
-  assert.equal(
-    await styled.locator("style[data-harborline-native-controls]").count(),
-    0,
-  );
   const paletteColors = ["#2048ae", "#c26714", "#b43838"];
   for (const [i, tone] of ["info", "warning", "danger"].entries()) {
     const host = page.locator("#tone-" + tone);
@@ -332,6 +322,18 @@ export async function checkNativeControlStyles(
     path: `.local/render-proof/native-controls-${width}-${palette}.png`,
     fullPage: true,
   });
+  // Reconfiguration removes our opt-in; new native child remains untouched.
+  await styled.evaluate((el) => {
+    (el as HTMLElement & { setConfig(c: object): void }).setConfig({
+      title: "No style",
+      card: { type: "tile", name: "Reconfigured" },
+    });
+  });
+  await styled.getByText("Reconfigured").waitFor({ state: "visible" });
+  assert.equal(
+    await styled.locator("style[data-harborline-native-controls]").count(),
+    0,
+  );
   await page.evaluate(() => {
     const globals = window as unknown as {
       loadCardHelpers: unknown;

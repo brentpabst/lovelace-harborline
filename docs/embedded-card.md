@@ -101,6 +101,7 @@ card:
   harborline_presentation: features-only
   features:
     - type: select-options
+      style: buttons
 ```
 
 For a static informational or alert card, set `tone: info`, `success`,

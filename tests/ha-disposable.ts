@@ -444,7 +444,12 @@ try {
                                   tap_action: { action: "none" },
                                   icon_tap_action: { action: "none" },
                                   harborline_presentation: "features-only",
-                                  features: [{ type: "select-options" }],
+                                  features: [
+                                    {
+                                      type: "select-options",
+                                      style: "buttons",
+                                    },
+                                  ],
                                 },
                                 {
                                   type: "tile",

@@ -79,21 +79,21 @@ const flatTile = `
 `;
 const selectOptions = `
   :host {
-    --control-select-color: var(--harborline-accent, var(--primary-color)) !important;
+    --control-select-color: var(--harborline-accent, var(--primary-color, var(--ds-ink))) !important;
     --control-select-background-opacity: 0 !important;
     --control-select-padding: 5px !important;
     --control-select-button-border-radius: calc(var(--harborline-radius-control, var(--harborline-ui-radius-control, 14px)) / 2) !important;
   }
   .container { padding: 0 !important; }
   .option {
-    border: 1px solid var(--harborline-line, var(--divider-color));
+    border: 1px solid var(--harborline-line, var(--divider-color, var(--ds-line)));
     box-sizing: border-box;
     min-height: 36px;
-    font: 600 12px/1.3 var(--harborline-font-ui, var(--ha-font-family-body, system-ui));
+    font: 600 12px/1.3 var(--ds-font-ui, var(--ha-font-family-body, system-ui));
   }
   .option.selected {
     color: var(--harborline-canvas, var(--text-primary-color, white)) !important;
-    border-color: var(--harborline-accent, var(--primary-color));
+    border-color: var(--harborline-accent, var(--primary-color, var(--ds-ink)));
   }
   .option:not(.selected):not(:focus-visible):not(:active)::before { opacity: 0; }
   .container[disabled] .option { color: var(--disabled-text-color) !important; }
@@ -102,7 +102,7 @@ const selectOptions = `
 const divider = `
   hr {
     border: 0;
-    border-top: 1px solid var(--harborline-line, var(--divider-color));
+    border-top: 1px solid var(--harborline-line, var(--divider-color, var(--ds-line)));
     margin: 0;
   }
 `;
