@@ -707,7 +707,7 @@ ha-card[data-harborline-card][data-harborline-surface="pill"]
 .embedded-pill-logo-group {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 5px;
   white-space: nowrap;
   vertical-align: middle;
 }
@@ -720,6 +720,6 @@ ha-card[data-harborline-card][data-harborline-surface="pill"]
 .embedded-pill-logo-separator {
   display: inline-block;
   white-space: normal;
-  margin-inline: 2px;
+  margin-inline: 4px;
   vertical-align: middle;
 }

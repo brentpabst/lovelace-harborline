@@ -342,9 +342,17 @@ export async function checkNativeComposition(
     );
   });
   assert.deepEqual(pairedGeometry, [
-    { label: "OWL", visible: true, image: true, gap: "3px" },
-    { label: "FOX", visible: true, image: true, gap: "3px" },
+    { label: "OWL", visible: true, image: true, gap: "5px" },
+    { label: "FOX", visible: true, image: true, gap: "5px" },
   ]);
+  const separator = pairedTitle.locator(".embedded-pill-logo-separator");
+  assert.deepEqual(
+    await separator.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return [style.marginInlineStart, style.marginInlineEnd];
+    }),
+    ["4px", "4px"],
+  );
   const genericGame = generic
     .nth(2)
     .getByRole("button", { name: "Open game details" });

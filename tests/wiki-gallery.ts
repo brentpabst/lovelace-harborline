@@ -381,7 +381,7 @@ export async function captureWikiGallery(
                 unit_of_measurement: "ppm",
               });
               state("sensor", "matchup_pill", "Sat 7 PM", {
-                title: "OWL vs FOX",
+                title: "OWL @ FOX",
                 logos: [
                   { url: "/wiki-fixture-owl.svg", alt: "Owl Club" },
                   { url: "/wiki-fixture-fox.svg", alt: "Fox Club" },
@@ -989,10 +989,18 @@ export async function captureWikiGallery(
               })),
             };
           });
+          const separator = surface.locator(".embedded-pill-logo-separator");
+          assert.deepEqual(
+            await separator.evaluate((element) => {
+              const style = getComputedStyle(element);
+              return [style.marginInlineStart, style.marginInlineEnd];
+            }),
+            ["4px", "4px"],
+          );
           assert(paired.iconBeforeTitle);
           assert.deepEqual(paired.pairs, [
-            { label: "OWL", visible: true, loaded: true, gap: "3px" },
-            { label: "FOX", visible: true, loaded: true, gap: "3px" },
+            { label: "OWL", visible: true, loaded: true, gap: "5px" },
+            { label: "FOX", visible: true, loaded: true, gap: "5px" },
           ]);
         }
         if (!compact && card.tag === "harborline-weather") {
