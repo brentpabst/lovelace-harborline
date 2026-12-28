@@ -733,3 +733,56 @@ ha-card[data-harborline-card][data-harborline-surface="pill"]
   margin-inline: 4px;
   vertical-align: middle;
 }
+
+/* Generic semantic surface treatments keep the shared palette and geometry.
+   A static configured tone is separate from template-driven pill subtitle color. */
+ha-card.embedded-card[data-harborline-tone="info"] {
+  --harborline-surface-tone: var(
+    --info-color,
+    var(--harborline-ui-accent, var(--primary-color))
+  );
+}
+ha-card.embedded-card[data-harborline-tone="success"] {
+  --harborline-surface-tone: var(
+    --success-color,
+    var(--harborline-ui-success, currentColor)
+  );
+}
+ha-card.embedded-card[data-harborline-tone="warning"] {
+  --harborline-surface-tone: var(
+    --warning-color,
+    var(--harborline-ui-warning, currentColor)
+  );
+}
+ha-card.embedded-card[data-harborline-tone="danger"] {
+  --harborline-surface-tone: var(
+    --error-color,
+    var(--harborline-ui-danger, currentColor)
+  );
+}
+ha-card.embedded-card:is(
+    [data-harborline-surface="standard"],
+    [data-harborline-surface="pill"]
+  ):not([data-harborline-tone="neutral"]) {
+  background: color-mix(
+    in srgb,
+    var(--harborline-surface-tone) 16%,
+    var(--ds-surface)
+  );
+  border-color: var(--harborline-surface-tone);
+}
+ha-card.embedded-card[data-harborline-surface="pill"]:not(
+    [data-harborline-tone="neutral"]
+  ) {
+  block-size: auto;
+}
+ha-card.embedded-card[data-harborline-surface="pill"]:not(
+    [data-harborline-tone="neutral"]
+  )
+  .card-header__title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+ha-card.embedded-card:not([data-harborline-tone="neutral"]) .card-header__icon {
+  color: var(--harborline-surface-tone);
+}

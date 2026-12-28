@@ -6,7 +6,12 @@ import {
 } from "./responsive-presentation.mjs";
 import { isEntityId } from "../entity-id.mjs";
 import type { HomeAssistant } from "../types.js";
-import { ChildCardHost, nativeLeafCardTypes } from "./child-card-host.mjs";
+import {
+  ChildCardHost,
+  nativeContainerCardTypes,
+  nativeLeafCardTypes,
+} from "./child-card-host.mjs";
+import { cardTone, NativeControlStyles } from "./native-control-styles.mjs";
 import {
   cardContent,
   createCardShell,
@@ -48,6 +53,8 @@ type Config = {
   show_chevron?: boolean;
   icon?: string;
   content_inset?: "padded" | "full-bleed";
+  native_controls?: boolean;
+  tone?: "neutral" | "info" | "success" | "warning" | "danger";
   card?: unknown;
   unavailable_text?: string;
 };
@@ -64,13 +71,15 @@ export class HarborlineCard extends HTMLElement {
   readonly #description = document.createElement("p");
   readonly #headline = document.createElement("h2");
   readonly #content = document.createElement("div");
+  readonly #nativeStyles = new NativeControlStyles(this.#content);
   readonly #message = document.createElement("p");
   readonly #host = new ChildCardHost(
     this.#content,
-    nativeLeafCardTypes,
+    [...nativeLeafCardTypes, ...nativeContainerCardTypes],
     globalThis,
     {
       allowInstalledCustom: true,
+      allowNativeContainers: true,
       onUnavailable: () => this.#showUnavailable(),
     },
   );
@@ -183,6 +192,8 @@ export class HarborlineCard extends HTMLElement {
 
   setConfig(config: Config): void {
     this.#config = config;
+    this.#nativeStyles.clear();
+    this.#nativeStyles.enabled = config.native_controls === true;
     this.#wideGeneration++;
     clearTimeout(this.#wideDeadline);
     this.#wideActive = false;
@@ -195,6 +206,7 @@ export class HarborlineCard extends HTMLElement {
       config.variant === "accent" || config.variant === "pill"
         ? config.variant
         : "standard";
+    this.#surface.dataset.harborlineTone = cardTone(config.tone);
     this.#surface.dataset.harborlineSurface =
       variant === "accent" ? "hero" : variant;
     this.#surface.dataset.harborlineHeaderDensity =
@@ -378,6 +390,7 @@ export class HarborlineCard extends HTMLElement {
       }
     }
     this.#host.hass = hass;
+    this.#nativeStyles.refresh();
     this.#wideHost.hass = hass;
     this.#updatePill();
   }
@@ -389,6 +402,8 @@ export class HarborlineCard extends HTMLElement {
       this.#styleDeadline = setTimeout(() => this.#finishStyle(false), 5000);
     this.#renderPresentation();
     this.#detailsDrawer.connect();
+    this.#nativeStyles.enabled = this.#config?.native_controls === true;
+    this.#nativeStyles.refresh();
     if (typeof ResizeObserver === "function") {
       this.#widthObserver = new ResizeObserver(() => {
         if (this.#widthFrame != null) return;
@@ -408,6 +423,7 @@ export class HarborlineCard extends HTMLElement {
 
   disconnectedCallback(): void {
     this.#detailsDrawer.disconnect();
+    this.#nativeStyles.clear();
     this.#generation++;
     this.#wideGeneration++;
     clearTimeout(this.#wideDeadline);
@@ -664,6 +680,7 @@ export class HarborlineCard extends HTMLElement {
     const result = await this.#host.setConfig(this.#childConfig);
     if (generation !== this.#generation) return;
     this.#content.hidden = result !== "mounted";
+    this.#nativeStyles.refresh();
     if (result === "unavailable") this.#showUnavailable();
   }
 
@@ -682,6 +699,19 @@ export class HarborlineCard extends HTMLElement {
         ]),
         text("title"),
         text("details"),
+        ...(config.variant === "pill" ||
+        config.variant === "standard" ||
+        !config.variant
+          ? [
+              choice("tone", [
+                { value: "neutral", label: "Neutral" },
+                { value: "info", label: "Information" },
+                { value: "success", label: "Success" },
+                { value: "warning", label: "Warning" },
+                { value: "danger", label: "Danger" },
+              ]),
+            ]
+          : []),
         field("icon", { icon: {} }),
         ...(config.variant === "pill" ? [entity("pill_entity")] : []),
         ...(config.variant === "pill"
@@ -718,6 +748,7 @@ export class HarborlineCard extends HTMLElement {
           "Optional embedded content",
           [
             field("card", { object: {} }),
+            flag("native_controls", false),
             choice("content_inset", [
               { value: "padded", label: "Padded" },
               { value: "full-bleed", label: "Full bleed" },
@@ -740,6 +771,8 @@ export class HarborlineCard extends HTMLElement {
       ],
       {
         card: "Nested card configuration",
+        native_controls: "Style native controls",
+        tone: "Surface tone",
         unavailable_text: "Unavailable message",
         details_entity: "Legacy details entity (optional)",
         entity: "Entity for more info",
@@ -753,6 +786,8 @@ export class HarborlineCard extends HTMLElement {
           "Template/helper state supplies the subtitle; optional title, icon, tone, badge and logos attributes supply presentation.",
         wide_card:
           "Optional full native or supported installed card at wider allocated widths. The compact pill is the fallback.",
+        native_controls:
+          "Apply Harborline styling to native tile controls and dividers within the embedded card.",
         card: "Paste one supported native or installed custom card configuration. A static Harborline card needs no child or entity.",
         action:
           "Select one card action. If an explicit action is set it takes precedence over the drawer's whole-card action; choose None to use the latter.",
@@ -771,7 +806,7 @@ export class HarborlineCard extends HTMLElement {
   }
 
   static getStubConfig() {
-    return { title: "Harborline card" };
+    return { title: "Harborline Card" };
   }
 }
 

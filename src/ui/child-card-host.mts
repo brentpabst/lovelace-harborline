@@ -28,6 +28,13 @@ export const nativeLeafCardTypes = [
   "picture-entity",
 ] as const;
 const nativeTypes = new Set<string>(nativeLeafCardTypes);
+export const nativeContainerCardTypes = [
+  "vertical-stack",
+  "horizontal-stack",
+  "grid",
+  "conditional",
+] as const;
+const nativeContainers = new Set<string>(nativeContainerCardTypes);
 const customCardType = /^custom:[a-z][a-z0-9-]*-[a-z0-9-]+$/;
 
 function allowedType(
@@ -35,18 +42,21 @@ function allowedType(
   types: ReadonlySet<string>,
   allowInstalledCustom: boolean,
   allowHarborlineLeaf: boolean,
+  allowNativeContainers: boolean,
 ): type is string {
   return (
     typeof type === "string" &&
     (nativeTypes.has(type)
       ? types.has(type) &&
         (allowInstalledCustom || type === "tile" || type === "button")
-      : customCardType.test(type) &&
-        (!type.startsWith("custom:harborline-") ||
-          (allowHarborlineLeaf &&
-            type !== "custom:harborline-card" &&
-            type !== "custom:harborline-header")) &&
-        (types.has(type) || allowInstalledCustom))
+      : nativeContainers.has(type)
+        ? allowNativeContainers && types.has(type)
+        : customCardType.test(type) &&
+          (!type.startsWith("custom:harborline-") ||
+            (allowHarborlineLeaf &&
+              type !== "custom:harborline-card" &&
+              type !== "custom:harborline-header")) &&
+          (types.has(type) || allowInstalledCustom))
   );
 }
 
@@ -61,6 +71,7 @@ export class ChildCardHost {
   readonly #options: {
     allowInstalledCustom?: boolean;
     allowHarborlineLeaf?: boolean;
+    allowNativeContainers?: boolean;
     onUnavailable?: () => void;
   };
   #child?: LovelaceCard<ChildConfig>;
@@ -74,6 +85,7 @@ export class ChildCardHost {
     options: {
       allowInstalledCustom?: boolean;
       allowHarborlineLeaf?: boolean;
+      allowNativeContainers?: boolean;
       onUnavailable?: () => void;
     } = {},
   ) {
@@ -131,6 +143,7 @@ export class ChildCardHost {
           this.#allowedTypes,
           Boolean(this.#options.allowInstalledCustom),
           Boolean(this.#options.allowHarborlineLeaf),
+          Boolean(this.#options.allowNativeContainers),
         )
       )
         return "unavailable";

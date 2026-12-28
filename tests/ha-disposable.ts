@@ -432,6 +432,54 @@ try {
                           },
                           {
                             type: "custom:harborline-card",
+                            title: "Fixture shared native controls",
+                            native_controls: true,
+                            card: {
+                              type: "vertical-stack",
+                              cards: [
+                                {
+                                  type: "tile",
+                                  entity:
+                                    "input_select.harborline_example_control_mode",
+                                  tap_action: { action: "none" },
+                                  icon_tap_action: { action: "none" },
+                                  harborline_presentation: "features-only",
+                                  features: [{ type: "select-options" }],
+                                },
+                                {
+                                  type: "tile",
+                                  entity: "climate.harborline_example_studio",
+                                  name: "Fixture Setpoint",
+                                  tap_action: { action: "none" },
+                                  icon_tap_action: { action: "none" },
+                                  features_position: "inline",
+                                  harborline_presentation: "inline",
+                                  features: [{ type: "target-temperature" }],
+                                },
+                                {
+                                  type: "conditional",
+                                  conditions: [
+                                    {
+                                      entity:
+                                        "binary_sensor.harborline_example_sample_contact",
+                                      state: "off",
+                                    },
+                                  ],
+                                  card: {
+                                    type: "tile",
+                                    entity:
+                                      "sensor.harborline_example_station_temperature",
+                                    harborline_presentation: "read-only",
+                                    tap_action: { action: "none" },
+                                    icon_tap_action: { action: "none" },
+                                  },
+                                },
+                                { type: "markdown", content: "---" },
+                              ],
+                            },
+                          },
+                          {
+                            type: "custom:harborline-card",
                             title: "Fixture unassigned camera",
                             unavailable_text: "Choose a camera entity.",
                             card: { type: "custom:fictional-camera-bridge" },

@@ -480,6 +480,55 @@ try {
         }
       });
       assert.equal(await native.locator("ha-camera-stream").count(), 0);
+      const shared = cards.filter({
+        hasText: "Fixture shared native controls",
+      });
+      await shared
+        .locator("hui-tile-card")
+        .first()
+        .locator("style[data-harborline-native-controls]")
+        .waitFor({ state: "attached" });
+      const nativeTiles = shared.locator("hui-tile-card");
+      assert.equal(await nativeTiles.count(), 3);
+      const selector = nativeTiles.nth(0);
+      await selector
+        .locator("ha-control-select")
+        .locator("style[data-harborline-native-controls]")
+        .waitFor({ state: "attached" });
+      assert.equal(await selector.locator("ha-tile-info").isVisible(), false);
+      assert.equal(
+        await selector.getByText("Pool", { exact: true }).isVisible(),
+        true,
+      );
+      const inline = nativeTiles.nth(1);
+      assert.equal(
+        await inline.getByText("Fixture Setpoint", { exact: true }).isVisible(),
+        true,
+      );
+      assert.equal(await inline.locator("ha-tile-icon").isVisible(), false);
+      const inactive = nativeTiles.nth(2);
+      assert.equal(
+        await inactive
+          .locator("ha-card")
+          .evaluate((element) => getComputedStyle(element).opacity),
+        "0.66",
+      );
+      await shared
+        .locator("ha-markdown")
+        .locator("style[data-harborline-native-controls]")
+        .waitFor({ state: "attached" });
+      const bounds = await shared.boundingBox();
+      const visibleTiles = await nativeTiles.all();
+      for (const visibleTile of visibleTiles) {
+        const tileBounds = await visibleTile.boundingBox();
+        assert.ok(
+          bounds &&
+            tileBounds &&
+            tileBounds.x >= bounds.x &&
+            tileBounds.x + tileBounds.width <= bounds.x + bounds.width + 1,
+          "Native controls stay within the shared shell",
+        );
+      }
       const missing = cards.filter({ hasText: "Fixture unassigned camera" });
       assert.equal(await missing.count(), 1);
       await missing.getByText("Choose a camera entity.").waitFor();

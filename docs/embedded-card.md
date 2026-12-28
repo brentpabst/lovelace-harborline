@@ -49,9 +49,9 @@ edges without an extra gap. The default `padded` retains consistent padding all 
 Omit `card` for a heading/details-only shell. For native history, use
 `type: history-graph` and retain your `entities` list. Supported native child
 types are Tile, Button, Markdown, Entities, Entity, History Graph, Statistic,
-Sensor, Gauge and Picture Entity. Other already registered custom cards can be nested, except
+Sensor, Gauge, Picture Entity, Vertical Stack, Horizontal Stack, Grid and Conditional. Other already registered custom cards can be nested, except
 Harborline cards to avoid recursion. Not every third-party card honors Home
-Assistant's surface variables; the wrapper won't patch a child's shadow DOM.
+Assistant's surface variables; the wrapper will not restyle them. Native controls have an explicit, scoped opt-in described below.
 
 In the native editor, choose **Harborline Card**. Edit title/details normally
 and choose **Card action** to reveal only the necessary inputs for that action.
@@ -67,6 +67,46 @@ For calendar composition use an accent shell containing installed `custom:calend
 Use the full Marketplace package or the versioned `harborline-card.zip`
 standalone archive. For the standalone archive, register only its stable
 `ui/embedded-card.mjs` entry and keep the extracted folders together.
+
+## Native control appearance
+
+Set `native_controls: true` on a standard shell to use theme-owned native tile,
+selector and divider styles within its nested card. The setting is off by
+default. It applies to native controls within supported native containers and
+layout-card wrappers, not arbitrary installed cards. Home Assistant still
+owns the native controls, actions, confirmation and conditional logic.
+
+For particular native tiles, optional `harborline_presentation` supports:
+
+- `read-only`: visibly de-emphasized, for a display-only tile without features.
+- `features-only`: compact select-options feature, with redundant tile identity hidden.
+- `inline`: inline target-temperature feature without the inner tile surface.
+
+These presentations require explicit `tap_action: { action: none }` and
+`icon_tap_action: { action: none }` with no additional active gesture actions.
+If the configuration does not meet the corresponding requirements, the native
+tile retains its full, tinted presentation. No service-call or action is added
+or changed. Use native conditional cards to switch between an actionable tile
+and a display-only one.
+
+```yaml
+type: custom:harborline-card
+title: Controls
+native_controls: true
+card:
+  type: tile
+  entity: input_select.example_mode
+  tap_action: { action: none }
+  icon_tap_action: { action: none }
+  harborline_presentation: features-only
+  features:
+    - type: select-options
+```
+
+For a static informational or alert card, set `tone: info`, `success`,
+`warning` or `danger` on a standard or pill shell. The default is `neutral`.
+Tone affects presentation only; it does not imply alert routing or change
+actions.
 
 ## Generic template-driven responsive pills
 

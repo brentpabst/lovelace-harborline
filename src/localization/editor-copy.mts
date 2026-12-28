@@ -77,6 +77,16 @@ export const editorCs = {
   Compact: "Kompaktní",
   "Compact maximum width (px)": "Maximální šířka kompaktního zobrazení (px)",
   "Content inset": "Odsazení obsahu",
+  Danger: "Nebezpečí",
+  Warning: "Varování",
+  Success: "Úspěch",
+  Information: "Informace",
+  Neutral: "Neutrální",
+  "Style native controls": "Stylovat nativní ovládání",
+  "Surface tone": "Barevný tón povrchu",
+  "Apply Harborline styling to native tile controls and dividers within the embedded card.":
+    "Použít styl Harborline pro nativní ovládací dlaždice a oddělovače ve vložené kartě.",
+
   Controls: "Ovládání",
   "Current conditions source": "Zdroj aktuálních podmínek",
   "Cycle completed": "Cyklus dokončen",

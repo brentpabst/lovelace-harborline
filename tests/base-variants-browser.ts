@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { mkdir, readFile } from "node:fs/promises";
 import { chromium, webkit } from "playwright";
 import { unzipSync } from "fflate";
+import { checkNativeControlStyles } from "./native-control-styles-browser.ts";
 
 const zip = process.argv[2]
   ? unzipSync(await readFile(process.argv[2]))
@@ -712,6 +713,8 @@ try {
             },
           ],
         );
+        await mkdir(".local/render-proof", { recursive: true });
+        await checkNativeControlStyles(page, width, colorScheme);
         await page.goto("http://127.0.0.1:" + address.port + "/?missing");
         await base
           .nth(1)
