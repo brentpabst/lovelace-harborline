@@ -104,11 +104,17 @@ try {
         .first()
         .waitFor();
     } else if (artifact.tag === "harborline-security-entry") {
+      await card.getByText("Fixture door", { exact: true }).first().waitFor();
+      await card.getByText("Unavailable", { exact: true }).first().waitFor();
+      const attention = card.getByRole("heading", { name: /^Needs attention/ });
+      if (await attention.isVisible()) {
+        await card
+          .getByRole("button", { name: "All entry points ›", exact: true })
+          .click();
+      }
       await card
         .getByRole("heading", { name: "Exterior Entry Points", exact: true })
         .waitFor();
-      await card.getByText("Fixture door", { exact: true }).first().waitFor();
-      await card.getByText("Unavailable", { exact: true }).first().waitFor();
       assert.equal(
         await card.locator(".entry-sensor-action button").count(),
         0,
