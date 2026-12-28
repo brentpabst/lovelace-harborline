@@ -748,6 +748,7 @@ try {
               setConfig(config: unknown): void;
               hass: unknown;
             };
+            host.dataset.fixtureMedia = config.card.type;
             host.setConfig(config);
             host.hass = { states: {} };
             document.querySelector("main")!.append(host);
@@ -756,7 +757,10 @@ try {
         const responsive = page
           .locator("harborline-card")
           .filter({ hasText: "Responsive camera" });
-        const radar = page.locator("weather-radar-card");
+        const radarHost = page.locator(
+          'harborline-card[data-fixture-media="custom:weather-radar-card"]',
+        );
+        const radar = radarHost.locator("weather-radar-card");
         const cameraControl = responsive.locator(
           "hui-picture-entity-card button",
         );
@@ -781,17 +785,19 @@ try {
           height: 900,
         });
         assert.equal(await radar.getAttribute("data-stable-fixture"), "yes");
+        await radarHost.evaluate((host) => {
+          (host as HTMLElement & { hass: unknown }).hass = { states: {} };
+        });
+        assert.equal(await radar.getAttribute("data-stable-fixture"), "yes");
         await page.setViewportSize({
           width: width <= 700 ? 1000 : 390,
           height: 900,
         });
-        await radar.evaluate(
+        await radarHost.evaluate(
           async (el, desired) => {
             const until = performance.now() + 3000;
             while (performance.now() < until) {
-              const radar = (el.getRootNode() as ShadowRoot).querySelector(
-                "weather-radar-card",
-              );
+              const radar = el.shadowRoot!.querySelector("weather-radar-card");
               if (radar?.getBoundingClientRect().height === desired) return;
               await new Promise(requestAnimationFrame);
             }
@@ -799,9 +805,9 @@ try {
           },
           width <= 700 ? 224 : 264,
         );
-        await cameraControl.evaluate(
+        await responsive.evaluate(
           async (el, desired) => {
-            const root = el.getRootNode() as ShadowRoot;
+            const root = el.shadowRoot!;
             const until = performance.now() + 3000;
             while (performance.now() < until) {
               const rect = root
