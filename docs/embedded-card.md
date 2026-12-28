@@ -113,7 +113,6 @@ generic contract rather than removing those configurations without review.
 
 Use the existing generic drawer with a native Markdown card for a one-tap game detail view, including templated score, shots on goal and schedule. Set whole_card_action: true, omit tap_action, and configure drawer.id, drawer.title and drawer.card. The native Markdown card can render Home Assistant templates on the server.
 
-
 ## Optional water conditions
 
 A standard or accent shell can add a read-only temperature hero above its existing

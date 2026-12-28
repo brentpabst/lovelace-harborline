@@ -769,7 +769,10 @@ ha-card[data-harborline-card][data-harborline-surface="pill"]
 .water-reading {
   white-space: nowrap;
   font: 400 var(--ds-temperature-size)/1
-    var(--harborline-font-display, var(--harborline-ui-font-display, Georgia, serif));
+    var(
+      --harborline-font-display,
+      var(--harborline-ui-font-display, Georgia, serif)
+    );
   letter-spacing: var(--ds-temperature-tracking);
   font-kerning: normal;
   font-variant-numeric: lining-nums tabular-nums;
@@ -803,13 +806,26 @@ ha-card[data-harborline-card][data-harborline-surface="pill"]
   pointer-events: none;
 }
 .water-conditions[data-water-tone="cool"] .water-art {
-  --water-tone: var(--harborline-water-cool, var(--info-color, var(--primary-color, currentColor)));
+  --water-tone: var(
+    --harborline-water-cool,
+    var(--info-color, var(--primary-color, currentColor))
+  );
 }
 .water-conditions[data-water-tone="moderate"] .water-art {
-  --water-tone: var(--harborline-water-moderate, color-mix(in srgb, var(--info-color, var(--primary-color, currentColor)) 53%, var(--success-color, var(--primary-color, currentColor))));
+  --water-tone: var(
+    --harborline-water-moderate,
+    color-mix(
+      in srgb,
+      var(--info-color, var(--primary-color, currentColor)) 53%,
+      var(--success-color, var(--primary-color, currentColor))
+    )
+  );
 }
 .water-conditions[data-water-tone="warm"] .water-art {
-  --water-tone: var(--harborline-water-warm, var(--warning-color, currentColor));
+  --water-tone: var(
+    --harborline-water-warm,
+    var(--warning-color, currentColor)
+  );
 }
 .water-art svg {
   display: block;
@@ -831,7 +847,8 @@ ha-card[data-harborline-card][data-harborline-surface="pill"]
   block-size: clamp(40px, 14cqw, 51px);
 }
 .water-conditions[data-water-presentation="flowing"] .water-wave-lines path {
-  animation: harborline-water-drift var(--wave-duration) ease-in-out infinite alternate;
+  animation: harborline-water-drift var(--wave-duration) ease-in-out infinite
+    alternate;
 }
 .water-wave-lines path:nth-child(1) {
   --wave-duration: 6.4s;
@@ -862,8 +879,12 @@ ha-card[data-harborline-card][data-harborline-surface="pill"]
   animation-delay: -1s;
 }
 @keyframes harborline-water-drift {
-  from { transform: translate(calc(-1 * var(--wave-x)), calc(-1 * var(--wave-y))); }
-  to { transform: translate(var(--wave-x), var(--wave-y)); }
+  from {
+    transform: translate(calc(-1 * var(--wave-x)), calc(-1 * var(--wave-y)));
+  }
+  to {
+    transform: translate(var(--wave-x), var(--wave-y));
+  }
 }
 .water-flat-lines {
   display: none;
@@ -890,9 +911,18 @@ ha-card[data-harborline-card][data-harborline-surface="pill"]
   animation-delay: -2.5s;
 }
 @keyframes harborline-water-rise {
-  0% { transform: translateY(8px); opacity: 0; }
-  24%, 68% { opacity: 0.85; }
-  100% { transform: translateY(-8px); opacity: 0; }
+  0% {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  24%,
+  68% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
 }
 @container (max-width: 230px) {
   .water-stage {
