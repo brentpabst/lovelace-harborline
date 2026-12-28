@@ -1,5 +1,5 @@
 .weather {
-  --wx-display-size: clamp(39px, 15cqw, 67px);
+  --wx-display-size: var(--ds-temperature-size, clamp(39px, 15cqw, 67px));
   min-width: 0;
 }
 .weather h3 {

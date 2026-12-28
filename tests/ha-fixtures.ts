@@ -160,6 +160,10 @@ export function fixtures(now = Date.now()): Record<string, State> {
       state: "disarmed",
       attributes: { friendly_name: "Demo alarm", supported_features: 0 },
     },
+    "input_select.harborline_example_control_mode": {
+      state: "Pool",
+      attributes: { options: ["Pool", "Spa"], friendly_name: "Fixture mode" },
+    },
     "climate.harborline_example_studio": {
       state: "heat",
       attributes: {

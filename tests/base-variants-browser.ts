@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { mkdir, readFile } from "node:fs/promises";
 import { chromium, webkit } from "playwright";
+import { verifyWaterConditions } from "./water-conditions-browser.ts";
 import { unzipSync } from "fflate";
+import { checkNativeControlStyles } from "./native-control-styles-browser.ts";
 
 const zip = process.argv[2]
   ? unzipSync(await readFile(process.argv[2]))
@@ -18,18 +20,23 @@ const fixture = `
       const image = document.createElement("button");
       image.textContent = c.entity;
       image.style.cssText = "height:160px;width:100%;background:lightgray;border:0";
+      if(c.aspect_ratio) { image.style.height="auto"; image.style.aspectRatio=c.aspect_ratio.replace(":","/"); image.style.display="block"; }
       image.addEventListener("click", () => window.childActions++);
       this.replaceChildren(image);
     }
   }
   customElements.define("hui-picture-entity-card",NativePicture);
+  class Radar extends HTMLElement {
+    setConfig(config) { this.config=config; this.style.display="block"; this.style.height=config.height; this.textContent="Fixture radar"; }
+  }
+  customElements.define("weather-radar-card", Radar);
   class CalendarPro extends HTMLElement {
     setConfig(config) { this.config = config; this.textContent = "Fixture calendar events"; }
   }
   if (location.search !== "?missing") customElements.define("calendar-card-pro",CalendarPro);
   window.loadCardHelpers = async () => ({
     createCardElement(config) {
-      const el = document.createElement(config.type === "custom:calendar-card-pro" ? "calendar-card-pro" : "hui-picture-entity-card");
+      const el = document.createElement(config.type === "custom:calendar-card-pro" ? "calendar-card-pro" : config.type === "custom:weather-radar-card" ? "weather-radar-card" : "hui-picture-entity-card");
       el.setConfig(config);
       return el;
     }
@@ -712,6 +719,9 @@ try {
             },
           ],
         );
+        await mkdir(".local/render-proof", { recursive: true });
+        await checkNativeControlStyles(page, width, colorScheme);
+        await verifyWaterConditions(page);
         await page.goto("http://127.0.0.1:" + address.port + "/?missing");
         await base
           .nth(1)
@@ -719,6 +729,103 @@ try {
           .getByText("Calendar Card Pro unavailable", { exact: true })
           .waitFor();
         assert.equal(await page.locator("calendar-card-pro").count(), 0);
+        await page.evaluate(() => {
+          for (const config of [
+            {
+              title: "Responsive camera",
+              content_inset: "full-bleed",
+              card: {
+                type: "picture-entity",
+                entity: "camera.fixture",
+                aspect_ratio: "1.1:1",
+              },
+              compact_media: { aspect_ratio: "4:3" },
+            },
+            {
+              content_inset: "full-bleed",
+              card: { type: "custom:weather-radar-card", height: "224px" },
+              compact_media: { height: "264px" },
+            },
+          ]) {
+            const host = document.createElement(
+              "harborline-card",
+            ) as HTMLElement & {
+              setConfig(config: unknown): void;
+              hass: unknown;
+            };
+            host.dataset.fixtureMedia = config.card.type;
+            host.setConfig(config);
+            host.hass = { states: {} };
+            document.querySelector("main")!.append(host);
+          }
+        });
+        const responsive = page
+          .locator("harborline-card")
+          .filter({ hasText: "Responsive camera" });
+        const radarHost = page.locator(
+          'harborline-card[data-fixture-media="custom:weather-radar-card"]',
+        );
+        const radar = radarHost.locator("weather-radar-card");
+        const cameraControl = responsive.locator(
+          "hui-picture-entity-card button",
+        );
+        await cameraControl.waitFor();
+        await radar.waitFor();
+        const ratio = () =>
+          cameraControl.evaluate(
+            (el) =>
+              el.getBoundingClientRect().width /
+              el.getBoundingClientRect().height,
+          );
+        assert(Math.abs((await ratio()) - (width <= 700 ? 4 / 3 : 1.1)) < 0.02);
+        assert.equal(
+          await radar.evaluate((el) => el.getBoundingClientRect().height),
+          width <= 700 ? 264 : 224,
+        );
+        await radar.evaluate((el) =>
+          el.setAttribute("data-stable-fixture", "yes"),
+        );
+        await page.setViewportSize({
+          width: width <= 700 ? 400 : 1300,
+          height: 900,
+        });
+        assert.equal(await radar.getAttribute("data-stable-fixture"), "yes");
+        await radarHost.evaluate((host) => {
+          (host as HTMLElement & { hass: unknown }).hass = { states: {} };
+        });
+        assert.equal(await radar.getAttribute("data-stable-fixture"), "yes");
+        await page.setViewportSize({
+          width: width <= 700 ? 1000 : 390,
+          height: 900,
+        });
+        await radarHost.evaluate(
+          async (el, desired) => {
+            const until = performance.now() + 3000;
+            while (performance.now() < until) {
+              const radar = el.shadowRoot!.querySelector("weather-radar-card");
+              if (radar?.getBoundingClientRect().height === desired) return;
+              await new Promise(requestAnimationFrame);
+            }
+            throw Error("Radar height did not respond");
+          },
+          width <= 700 ? 224 : 264,
+        );
+        await responsive.evaluate(
+          async (el, desired) => {
+            const root = el.shadowRoot!;
+            const until = performance.now() + 3000;
+            while (performance.now() < until) {
+              const rect = root
+                .querySelector("hui-picture-entity-card button")
+                ?.getBoundingClientRect();
+              if (rect && Math.abs(rect.width / rect.height - desired) < 0.02)
+                return;
+              await new Promise(requestAnimationFrame);
+            }
+            throw Error("Camera ratio did not respond");
+          },
+          width <= 700 ? 1.1 : 4 / 3,
+        );
         assert.deepEqual(errors, []);
         await page.close();
       }

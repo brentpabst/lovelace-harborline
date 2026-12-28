@@ -114,6 +114,15 @@ const descriptions: Record<string, string> = {
     "Entity opened by the more-info action; overrides the details entity when present.",
   "tap_action.navigation_path":
     "Same-origin dashboard route or fragment for navigation.",
+  "water_conditions.temperature_entity":
+    "Water temperature sensor and its actual unit of measurement.",
+  "water_conditions.circulating_entity":
+    "Optional on/off sensor for confirmed water circulation.",
+  "water_conditions.heating_entity":
+    "Optional heater on/off or climate hvac_action source.",
+  "water_conditions.status_entity": "Optional human-readable status source.",
+  "water_conditions.estimate_entity":
+    "Optional human-readable heating estimate source.",
   content_inset:
     "Padded child area or full bleed with preserved header padding.",
   show_chevron:
