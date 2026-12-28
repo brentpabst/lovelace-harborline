@@ -104,9 +104,9 @@ export async function checkWeatherAlertPill(browser: Browser, url: URL) {
           },
           { title, subtitle },
         );
-        const reference = page.locator(
-          "harborline-card ha-card[data-harborline-surface=pill]",
-        );
+        const reference = page
+          .locator("harborline-card ha-card[data-harborline-surface=pill]")
+          .first();
         await reference.locator(".card-surface__trigger").waitFor();
         const measure = async (locator: typeof surface) =>
           locator.evaluate(async (el) => {
