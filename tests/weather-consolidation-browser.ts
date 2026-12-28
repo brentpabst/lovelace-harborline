@@ -182,7 +182,7 @@ export async function checkWeatherConsolidation(
       assert.equal(await adaptive.locator(".wx-conditions").count(), 1);
       assert.equal(
         await adaptive
-          .getByRole("button", { name: "Weather details", exact: true })
+          .getByRole("button", { name: "Weather Details", exact: true })
           .count(),
         1,
       );

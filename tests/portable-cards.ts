@@ -127,7 +127,7 @@ const matrix = [
 const controls = [
   ["View calendar", "Calendar / Home"],
   ["Open security activity", "Activity / Security"],
-  ["Weather details", "Weather"],
+  ["Weather Details", "Weather"],
   ["Open Demo washer details", "Washer / Appliances"],
   ["Open Demo dryer details", "Dryer / Appliances"],
   ["Open Demo dishwasher details", "Dishwasher / Appliances"],
@@ -706,7 +706,7 @@ async function runChromiumSuite(browser: Browser) {
         if (brokenDrawerStyles) {
           assert(blockedStyles > 0, "The stylesheet failure must be injected");
           await dialog
-            .getByRole("list", { name: "Recorded events" })
+            .getByRole("list", { name: "Recorded Events" })
             .waitFor({ state: "visible" });
           await page.keyboard.press("Escape");
           await dialog.waitFor({ state: "hidden" });
@@ -870,7 +870,7 @@ async function runChromiumSuite(browser: Browser) {
         if (surface === "Activity / Security") {
           if (activityPaging) {
             const rows = dialog
-              .getByRole("list", { name: "Recorded events" })
+              .getByRole("list", { name: "Recorded Events" })
               .locator("li");
             await rows.nth(9).waitFor();
             const initial = await rows.count();
@@ -1714,7 +1714,7 @@ async function runChromiumSuite(browser: Browser) {
         const firstCard = page.locator("#weather-first");
         const secondCard = page.locator("#weather-second");
         const trigger = firstCard.getByRole("button", {
-          name: "Weather details",
+          name: "Weather Details",
           exact: true,
         });
         await trigger.click();

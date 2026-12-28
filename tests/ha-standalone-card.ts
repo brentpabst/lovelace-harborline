@@ -104,6 +104,9 @@ try {
         .first()
         .waitFor();
     } else if (artifact.tag === "harborline-security-entry") {
+      await card
+        .getByRole("heading", { name: "Exterior Entry Points", exact: true })
+        .waitFor();
       await card.getByText("Fixture door", { exact: true }).first().waitFor();
       await card.getByText("Unavailable", { exact: true }).first().waitFor();
       assert.equal(
@@ -114,7 +117,7 @@ try {
       await card
         .getByRole("button", { name: /open game details|EXA vs EXB/i })
         .click();
-      const drawer = card.getByRole("dialog", { name: "Game details" });
+      const drawer = card.getByRole("dialog", { name: "Game Details" });
       await drawer.getByText("EXA", { exact: true }).first().waitFor();
       await page.keyboard.press("Escape");
       await drawer.waitFor({ state: "hidden" });
@@ -140,7 +143,7 @@ try {
       assert.equal(await cards.count(), 1);
     } else if (artifact.tag === "harborline-weather-alerts") {
       await card.getByRole("button", { name: /NWS alert active/ }).click();
-      const drawer = card.getByRole("dialog", { name: "Weather alerts" });
+      const drawer = card.getByRole("dialog", { name: "Weather Alerts" });
       await drawer.waitFor();
       await page.keyboard.press("Escape");
       await drawer.waitFor({ state: "hidden" });
@@ -189,13 +192,16 @@ try {
         .getByRole("button", { name: /NWS alert active/ })
         .waitFor({ state: "visible" });
     } else if (artifact.tag === "harborline-weather-history") {
+      await card
+        .getByRole("heading", { name: "Station History", exact: true })
+        .waitFor();
       const chart = card.getByRole("img", {
-        name: "Temperature & dew point · last 24 hours",
+        name: "Temperature & Dew Point · last 24 hours",
       });
       await chart.waitFor();
       await card.getByRole("button", { name: "6h", exact: true }).click();
       await card
-        .getByRole("img", { name: "Temperature & dew point · last 6 hours" })
+        .getByRole("img", { name: "Temperature & Dew Point · last 6 hours" })
         .waitFor();
     } else if (artifact.tag === "harborline-weather-details") {
       const chart = card.getByRole("img", { name: "Wind speed over 6 hours" });
@@ -205,13 +211,23 @@ try {
         /L/,
       );
       assert.equal(await cards.count(), 2);
+      await cards
+        .nth(1)
+        .getByRole("heading", { name: "Sky & Sunlight", exact: true })
+        .waitFor();
       const sky = cards.nth(1).locator(".wx-sky-grid");
       await sky.getByText("125 lx", { exact: true }).waitFor();
     } else if (artifact.tag === "harborline-air-quality") {
+      await card
+        .getByRole("heading", { name: "Outdoor Air Quality", exact: true })
+        .waitFor();
       await card.getByRole("img", { name: "US AQI 42, Good" }).waitFor();
       await card.getByText("7.5 µg/m³", { exact: true }).waitFor();
       await card.getByText("0.032 ppm", { exact: true }).waitFor();
     } else if (artifact.tag === "harborline-weather-rain") {
+      await card
+        .getByRole("heading", { name: "Rain & Lightning", exact: true })
+        .waitFor();
       const today = card.locator(".wx-rain-pair").getByText(/0\.31/);
       await today.waitFor();
       await card.getByText("No last-strike reading available").waitFor();
@@ -219,7 +235,7 @@ try {
       await card.getByText(/^[0-9]+% illuminated$/).waitFor();
       assert.equal(await card.locator(".moon-disk").count(), 1);
     } else if (artifact.tag === "harborline-weather-forecast") {
-      await card.getByText("Next 24 hours", { exact: true }).waitFor();
+      await card.getByText("Next 24 Hours", { exact: true }).waitFor();
       const forecast = card.locator(".wx-fcast-hourly li");
       await forecast.first().waitFor();
       assert(
@@ -238,10 +254,16 @@ try {
         "Native forecast strip can receive keyboard focus",
       );
     } else if (artifact.tag === "harborline-security-cameras") {
+      await card
+        .getByRole("heading", { name: "Exterior Cameras", exact: true })
+        .waitFor();
       await card.getByText("Camera unavailable", { exact: true }).waitFor();
       assert.equal(await card.locator("ha-camera-stream").count(), 0);
     } else if (artifact.tag === "harborline-security-timeline") {
-      const events = card.getByRole("list", { name: "Recorded events" });
+      await card
+        .getByRole("heading", { name: "Recent Activity", exact: true })
+        .waitFor();
+      const events = card.getByRole("list", { name: "Recorded Events" });
       await events
         .getByText(/Standalone contact/)
         .first()
@@ -689,7 +711,7 @@ try {
     );
     if (artifact.tag === "harborline-weather") {
       await card
-        .getByRole("button", { name: "Weather details", exact: true })
+        .getByRole("button", { name: "Weather Details", exact: true })
         .click();
       const drawer = card.getByRole("dialog");
       await drawer.waitFor({ state: "visible" });

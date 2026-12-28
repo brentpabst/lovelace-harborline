@@ -403,7 +403,7 @@ try {
           "Sparkline fits inline at the allocated width",
         );
         const trigger = page.getByRole("button", {
-          name: "Weather details",
+          name: "Weather Details",
           exact: true,
         });
         await trigger.click();
@@ -935,7 +935,7 @@ try {
           0,
         );
         const details = page.getByRole("button", {
-          name: "Air quality details",
+          name: "Air Quality Details",
         });
         await details.press("Enter");
         const drawer = page.getByRole("dialog");
@@ -1082,7 +1082,7 @@ try {
         await drawer.waitFor({ state: "hidden" });
       } else if (artifact.tag === "harborline-weather-history") {
         await page
-          .getByRole("button", { name: "Wind & gusts", exact: true })
+          .getByRole("button", { name: "Wind & Gusts", exact: true })
           .click();
         await page
           .locator(".wx-legend-0")
@@ -1093,7 +1093,7 @@ try {
           .getByText("Calm", { exact: true })
           .waitFor();
         const chart = page.getByRole("img", {
-          name: "Wind & gusts · last 24 hours",
+          name: "Wind & Gusts · last 24 hours",
         });
         await chart.waitFor();
         await chart.press("End");
@@ -1124,7 +1124,7 @@ try {
           ),
         );
         await page
-          .getByRole("button", { name: "Wind & gusts", exact: true })
+          .getByRole("button", { name: "Wind & Gusts", exact: true })
           .click();
         assert.equal(await pressureSummary.count(), 0);
       }

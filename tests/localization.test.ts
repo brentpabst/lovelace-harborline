@@ -258,3 +258,69 @@ test("Climate localizes mode labels, retains mode option tokens, and respects so
   card._hass.locale.language = "en-US";
   assert.match(card.render(), /<option value="cool" selected>Cool<\/option>/);
 });
+
+test("Harborline-owned English card, entity, group, and drawer headings use title case", () => {
+  const headings = {
+    "security.selectedDevice": "Selected Device",
+    "security.alarmPanel": "Alarm Panel",
+    "security.exteriorEntries": "Exterior Entry Points",
+    "security.shortcuts": "Alarm Shortcuts",
+    "cameras.title": "Exterior Cameras",
+    "activity.title": "Recent Activity",
+    "activity.glance": "At a Glance",
+    "activity.entry": "Entry Points",
+    "activity.launcherSubtitle": "Security Activity",
+    "activity.recordedEvents": "Recorded Events",
+    "activity.feed": "Recorded Activity Feed",
+    "wx.nwsAlerts": "National Weather Service Alerts",
+    "wx.otherAlerts": "Other Alerts",
+    "wx.alerts": "Weather Alerts",
+    "wx.details": "Weather Details",
+    "wx.outlook": "What Changes Next",
+    "wx.extended": "Extended Outlook",
+    "wx.hourlyForecast": "Hourly Forecast",
+    "wx.tempDew": "Temperature & Dew Point",
+    "wx.windGusts": "Wind & Gusts",
+    "wx.rainLightning": "Rain & Lightning",
+    "wx.skySunlight": "Sky & Sunlight",
+    "wx.dailyForecast": "7-Day Outlook",
+    "wx.next24": "Next 24 Hours",
+    "wx.stationHistory": "Station History",
+    "scoreboard.details": "Game Details",
+    "scoreboard.latestPlay": "Latest Play",
+    "appliance.cycleDetails": "Cycle Details",
+    "appliance.cycleProgress": "Cycle Progress",
+    "appliance.cycleStages": "Cycle Stages",
+    "appliance.deviceDetails": "Device Details",
+    "appliance.cleaningControls": "Cleaning Controls",
+    "appliance.dockMaintenance": "Dock Maintenance",
+    "appliance.reportedReadings": "Reported Readings",
+    "appliance.estimatedSchedule": "Estimated Schedule",
+    "appliance.cycleSettings": "Cycle Settings",
+    "drawer.currentConditions": "Current Conditions",
+    "drawer.weatherAlerts": "Weather Alerts",
+    "drawer.entryPoints": "Entry Points",
+    "drawer.securityActivity": "Security Activity",
+    "moon.details": "Moon Details",
+    "aq.title": "Outdoor Air Quality",
+    "aq.details": "Air Quality Details",
+    "aq.categories": "US EPA AQI Categories",
+    "thermostat.unassigned": "Unassigned Thermostat",
+  } as const;
+  for (const [key, expected] of Object.entries(headings)) {
+    assert.equal(
+      translate("en-US", key as keyof typeof headings),
+      expected,
+      key,
+    );
+  }
+  assert.equal(translate("cs-CZ", "wx.next24"), "Příštích 24 hodin");
+  assert.equal(translate("cs-CZ", "security.alarmPanel"), "Panel alarmu");
+  assert.equal(translate("en-US", "security.armedAway"), "Armed away");
+  assert.equal(translate("en-US", "wx.dewPoint"), "Dew point");
+  assert.equal(translate("en-US", "appliance.cyclePaused"), "Cycle paused");
+  assert.equal(
+    translate("en-US", "wx.forecastUnavailable"),
+    "Forecast unavailable.",
+  );
+});

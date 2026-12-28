@@ -836,7 +836,7 @@ try {
     await wrong.locator(".card-surface__trigger").click();
     const wrongDrawer = wrong.locator("dialog[open]");
     await wrongDrawer
-      .getByText("Reported readings", { exact: true })
+      .getByText("Reported Readings", { exact: true })
       .waitFor({ state: "visible" });
     assert.equal(
       await wrongDrawer

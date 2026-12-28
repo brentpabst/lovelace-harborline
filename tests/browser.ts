@@ -258,7 +258,7 @@ async function checkSecurityActivity(
   await trigger.focus();
   await page.keyboard.press("Enter");
   const drawer = page.getByRole("dialog", {
-    name: "Recent activity",
+    name: "Recent Activity",
     exact: true,
   });
   await drawer.waitFor({ state: "visible" });
@@ -275,7 +275,7 @@ async function checkSecurityActivity(
   const range = drawer.getByRole("combobox", { name: "Activity time range" });
   await range.selectOption("6");
   const entries = drawer.getByRole("button", {
-    name: "Entry points",
+    name: "Entry Points",
     exact: true,
   });
   await entries.click();
