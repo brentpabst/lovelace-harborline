@@ -461,7 +461,7 @@ ha-card[data-harborline-card][data-harborline-activation="header"]
   outline: 2px solid currentColor;
   outline-offset: 1px;
 }
-[data-harborline-card]
+[data-harborline-card]:not([data-harborline-surface="pill"])
   .card-surface__trigger:is(
     :focus-visible:not([data-harborline-pointer-focus]),
     :active
@@ -477,13 +477,18 @@ ha-card[data-harborline-card][data-harborline-activation="header"]
   opacity: 1;
 }
 @media (hover: hover) {
-  ha-card[data-harborline-card][data-harborline-activation="card"]:hover
+  ha-card[data-harborline-card][data-harborline-activation="card"]:not(
+      [data-harborline-surface="pill"]
+    ):hover
     > [data-harborline-pattern="card-header"]
     .card-surface__trigger,
-  ha-card[data-harborline-card][data-harborline-activation="header"]
+  ha-card[data-harborline-card][data-harborline-activation="header"]:not(
+      [data-harborline-surface="pill"]
+    )
     > [data-harborline-pattern="card-header"]:hover
     .card-surface__trigger,
-  [data-harborline-card] .card-surface__trigger:hover {
+  [data-harborline-card]:not([data-harborline-surface="pill"])
+    .card-surface__trigger:hover {
     background: color-mix(in srgb, currentColor 12%, transparent);
   }
   ha-card[data-harborline-card][data-harborline-activation="card"]:hover
@@ -587,6 +592,26 @@ ha-card[data-harborline-card][data-harborline-surface="pill"] {
   );
   color: var(--ds-ink);
   box-shadow: none;
+}
+/* An actionable pill is one surface: paint feedback across its rounded
+   background, not the invisible 44px disclosure target. Keep any semantic
+   background color and alert stripe intact, and keep keyboard focus visible. */
+ha-card[data-harborline-card][data-harborline-surface="pill"][data-harborline-activation="card"] {
+  --harborline-pill-feedback: color-mix(in srgb, currentColor 7%, transparent);
+}
+@media (hover: hover) {
+  ha-card[data-harborline-card][data-harborline-surface="pill"][data-harborline-activation="card"]:hover {
+    background-image: linear-gradient(
+      var(--harborline-pill-feedback),
+      var(--harborline-pill-feedback)
+    );
+  }
+}
+ha-card[data-harborline-card][data-harborline-surface="pill"][data-harborline-activation="card"]:active {
+  background-image: linear-gradient(
+    var(--harborline-pill-feedback),
+    var(--harborline-pill-feedback)
+  );
 }
 [data-harborline-card][data-harborline-surface="pill"]
   > [data-harborline-pattern="card-header"] {
