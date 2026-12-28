@@ -112,7 +112,7 @@ registerAirQualityCard();
 type LocalizedFixture = {
   cfg: object;
   _hass: {
-    locale: { language: string };
+    locale: { language: string; time_format?: string };
     config?: object;
     states?: Record<string, { attributes: Record<string, unknown> }>;
   };
@@ -144,9 +144,19 @@ test("Moon display uses Czech on HA locale change; title override remains data",
   );
   assert.match(card.render(), /Měsíc/);
   assert.match(card.render(), /Osvětleno/);
+  assert.match(card.render(), /Poloha není dostupná/);
+  assert.doesNotMatch(card.render(), /<progress/);
   assert.match(card.details().body, /Vzdálenost od Země/);
   assert.match(card.details().body, /km \(přibližně\)/);
   assert.match(card.details().body, /Poloha není dostupná/);
+  card._hass = {
+    locale: { language: "cs-CZ", time_format: "24" },
+    config: { latitude: 45, longitude: 0, time_zone: "Europe/Prague" },
+  };
+  assert.match(card.render(), /Nad obzorem ·/);
+  assert.match(card.render(), /Uplynulá doba nad obzorem/);
+  assert.match(card.render(), /Východ Měsíce/);
+  assert.match(card.render(), /Západ Měsíce/);
   card.cfg = { title: "<Moon fixture>" };
   assert.match(card.render(), /&lt;Moon fixture&gt;/);
   card._hass = {

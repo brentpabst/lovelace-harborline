@@ -1035,11 +1035,17 @@ export async function captureWikiGallery(
         if (card.tag === "harborline-air-quality") {
           const gauge = surface.getByRole("img", { name: "US AQI 42, Good" });
           await gauge.waitFor({ state: "visible" });
-          assert.equal(await gauge.locator(".wx-aq-progress").count(), 1);
+          assert.equal(await gauge.locator("[data-aqi-level]").count(), 6);
+          assert.equal(
+            await gauge
+              .locator('[aria-current=true][data-aqi-level="0"]')
+              .count(),
+            1,
+          );
           const gaugeBox = await gauge.boundingBox();
           assert(
-            gaugeBox && gaugeBox.height >= 55 && gaugeBox.width >= 60,
-            "AQI gauge must retain readable scale instead of the shared 20px icon size",
+            gaugeBox && gaugeBox.height >= 24 && gaugeBox.width >= 200,
+            "AQI scale spans the card rather than a compact circular gauge",
           );
           for (const label of [
             "Fine particles (PM2.5)",

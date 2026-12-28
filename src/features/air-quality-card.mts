@@ -22,6 +22,14 @@ const categoryKeys = [
   "aq.veryUnhealthy",
   "aq.hazardous",
 ] as const;
+const categoryRanges = [
+  "0–50",
+  "51–100",
+  "101–150",
+  "151–200",
+  "201–300",
+  "301+",
+] as const;
 const meaningKeys = [
   "aq.goodMeaning",
   "aq.moderateMeaning",
@@ -198,8 +206,7 @@ class AirQualityCard extends HarborlineCard {
   }
   details() {
     const aq = readOutdoorAqi(this.cfg, this.hass);
-    const ranges = ["0–50", "51–100", "101–150", "151–200", "201–300", "301+"];
-    const rows = ranges
+    const rows = categoryRanges
       .map(
         (range, i) =>
           '<li class="wx-aq-level" data-aqi-level="' +
@@ -264,10 +271,6 @@ class AirQualityCard extends HarborlineCard {
       ...(this.cfg.show_source !== false
         ? [aq.source, aq.reportingStation]
         : []),
-      this.cfg.observations_preliminary === true
-        ? this.t("aq.preliminary")
-        : "",
-      this.observed(aq),
     ]
       .filter(Boolean)
       .map(html)
@@ -276,7 +279,7 @@ class AirQualityCard extends HarborlineCard {
       return shell(
         this,
         this.t("aq.title"),
-        "",
+        this.observed(aq),
         '<div class="wx-aq"><strong class="wx-aq-unavailable">' +
           html(this.t("common.unavailable")) +
           "</strong><span>" +
@@ -288,32 +291,50 @@ class AirQualityCard extends HarborlineCard {
       );
     }
     const category = html(this.t(categoryKeys[aq.level]));
-    const sweep = (aq.value / 500) * 75;
+    const lower = [0, 51, 101, 151, 201, 301][aq.level];
+    const upper = [50, 100, 150, 200, 300, 500][aq.level];
+    const marker = ((aq.value - lower) / (upper - lower)) * 100;
+    const band = categoryRanges
+      .map(
+        (range, i) =>
+          '<span class="wx-aq-segment" data-aqi-level="' +
+          i +
+          '" title="' +
+          html(this.t(categoryKeys[i]) + " · " + range) +
+          '"' +
+          (i === aq.level
+            ? ' aria-current="true" style="--wx-aq-marker:' +
+              marker.toFixed(2) +
+              '%"'
+            : "") +
+          '><span class="wx-aq-band"></span><span class="wx-aq-range">' +
+          html(range) +
+          "</span></span>",
+      )
+      .join("");
     const gauge =
-      '<div class="wx-aq-heading"><svg class="wx-aq-scale" viewBox="0 0 100 90" role="img" aria-label="' +
+      '<div class="wx-aq-heading"><strong class="wx-aq-value" data-aqi-level="' +
+      aq.level +
+      '">' +
+      html(aq.value) +
+      '</strong><div><strong class="wx-aq-category">' +
+      category +
+      "</strong><span>" +
+      html(this.t("aq.usAqi")) +
+      '</span></div></div><div class="wx-aq-scale" role="img" aria-label="' +
       html(
         this.t("aq.gaugeName", {
           value: aq.value,
           category: this.t(categoryKeys[aq.level]),
         }),
       ) +
-      '"><circle class="wx-aq-track" cx="50" cy="48" r="39" pathLength="100" stroke-dasharray="75 25" transform="rotate(135 50 48)"/><circle class="wx-aq-progress" data-aqi-level="' +
-      aq.level +
-      '" cx="50" cy="48" r="39" pathLength="100" stroke-dasharray="' +
-      sweep.toFixed(2) +
-      ' 100" transform="rotate(135 50 48)"/><text class="wx-aq-value" x="50" y="50" dominant-baseline="middle" text-anchor="middle" data-aqi-level="' +
-      aq.level +
       '">' +
-      html(aq.value) +
-      '</text></svg><strong class="wx-aq-category">' +
-      category +
-      "</strong><span>" +
-      html(this.t("aq.usAqi")) +
-      "</span></div>";
+      band +
+      "</div>";
     return shell(
       this,
       this.t("aq.title"),
-      "",
+      this.observed(aq),
       '<div class="wx-aq"><div class="wx-aq-summary">' +
         gauge +
         (aq.pollutants.length

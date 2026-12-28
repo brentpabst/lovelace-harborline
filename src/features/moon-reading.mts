@@ -288,5 +288,41 @@ export function moonLocal(date: Date, latitude: unknown, longitude: unknown) {
     lastAt = at;
     last = current;
   }
-  return { altitude, above: altitude >= threshold, rise, set };
+  const above = altitude >= threshold;
+  // Pair the current rise with its following set, never the next rise with
+  // the current set. When below the horizon, preview the next complete pass.
+  let intervalRise = rise;
+  if (above) {
+    intervalRise = undefined;
+    let hi = time;
+    for (let lo = hi - 600000; lo >= time - 48 * 3600000; lo -= 600000) {
+      if (altitudeAt(lo) < threshold) {
+        let left = lo,
+          right = hi;
+        while (right - left > 60000) {
+          const mid = Math.floor((left + right) / 2);
+          if (altitudeAt(mid) >= threshold) right = mid;
+          else left = mid;
+        }
+        intervalRise = Math.round((left + right) / 2);
+        break;
+      }
+      hi = lo;
+    }
+  }
+  const window =
+    intervalRise !== undefined && set !== undefined && set > intervalRise
+      ? {
+          rise: intervalRise,
+          set,
+          phase: above ? ("active" as const) : ("before" as const),
+          totalMinutes: Math.round((set - intervalRise) / 60000),
+          remainingMinutes: Math.max(0, Math.ceil((set - time) / 60000)),
+          progress: Math.max(
+            0,
+            Math.min(100, ((time - intervalRise) / (set - intervalRise)) * 100),
+          ),
+        }
+      : undefined;
+  return { altitude, above, rise, set, window };
 }
