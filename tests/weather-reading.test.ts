@@ -139,42 +139,44 @@ test("shared weather scalars reject missing and invalid observations", () => {
   }
 });
 
-test("Calm is strictly below three knots, before rounding, in each wind unit", () => {
+test("Calm is strictly below one knot, before rounding, in each wind unit", () => {
   for (const [unit, threshold] of [
-    ["kn", 3],
-    ["kt", 3],
-    ["kts", 3],
-    ["knots", 3],
-    ["mph", (3 * 1852) / 1609.344],
-    ["mi/h", (3 * 1852) / 1609.344],
-    ["km/h", 5.556],
-    ["m/s", (3 * 1852) / 3600],
+    ["kn", 1],
+    ["kt", 1],
+    ["kts", 1],
+    ["knot", 1],
+    ["knots", 1],
+    ["mph", 1852 / 1609.344],
+    ["mi/h", 1852 / 1609.344],
+    ["km/h", 1.852],
+    ["kph", 1.852],
+    ["m/s", 1852 / 3600],
   ] as const) {
     assert.equal(isCalmWind(0, unit), true, unit);
     assert.equal(isCalmWind(threshold - 0.000001, unit), true, unit);
     assert.equal(isCalmWind(threshold, unit), false, unit);
     assert.equal(isCalmWind(threshold + 0.000001, unit), false, unit);
   }
-  assert.equal(isCalmWind(3.45, " MPH "), true);
-  assert.equal(isCalmWind(3.46, "mph"), false);
+  assert.equal(isCalmWind(1.15, " MPH "), true);
+  assert.equal(isCalmWind(1.16, "mph"), false);
 });
 
 test("overview and station preserve station priority, display calm without direction, and leave observations immutable", () => {
   for (const [state, unit, reading, calm, rendered] of [
     ["0", "mph", 0, true, /<strong class="wx-mid">Calm<\/strong>/],
-    ["3.45", "mph", 3.45, true, /<strong class="wx-mid">Calm<\/strong>/],
-    ["3.46", "mph", 3.46, false, /<strong class="wx-mid">3\.5 mph<\/strong>/],
-    ["2.99", "kn", 2.99, true, /<strong class="wx-mid">Calm<\/strong>/],
-    ["3", "kn", 3, false, /<strong class="wx-mid">3\.0 kn<\/strong>/],
-    ["5.55", "km/h", 5.55, true, /<strong class="wx-mid">Calm<\/strong>/],
+    ["1.15", "mph", 1.15, true, /<strong class="wx-mid">Calm<\/strong>/],
+    ["1.16", "mph", 1.16, false, /<strong class="wx-mid">1\.2 mph<\/strong>/],
+    ["0.99", "kn", 0.99, true, /<strong class="wx-mid">Calm<\/strong>/],
+    ["1", "kn", 1, false, /<strong class="wx-mid">1\.0 kn<\/strong>/],
+    ["1.85", "km/h", 1.85, true, /<strong class="wx-mid">Calm<\/strong>/],
     [
-      "5.556",
+      "1.852",
       "km/h",
-      5.556,
+      1.852,
       false,
-      /<strong class="wx-mid">5\.6 km\/h<\/strong>/,
+      /<strong class="wx-mid">1\.9 km\/h<\/strong>/,
     ],
-    ["1.54", "m/s", 1.54, true, /<strong class="wx-mid">Calm<\/strong>/],
+    ["0.51", "m/s", 0.51, true, /<strong class="wx-mid">Calm<\/strong>/],
     ["unavailable", "mph", null, false, /<strong class="wx-mid">—<\/strong>/],
     ["0", "", 0, false, /<strong class="wx-mid">0\.0<\/strong>/],
   ] as const) {
@@ -222,13 +224,59 @@ test("overview and station preserve station priority, display calm without direc
   }
 });
 
+test("light southeast wind remains visible for local and forecast-only conditions", () => {
+  const fixture = new FixtureCard("2.4606299", "mph");
+  const states = Object.freeze({
+    ...fixture.states,
+    [bearing]: Object.freeze({ state: "130" }),
+    [cardinal]: Object.freeze({ state: "SE" }),
+    [forecast]: Object.freeze({
+      state: "sunny",
+      attributes: Object.freeze({
+        wind_speed: 2.4606299,
+        wind_speed_unit: "mph",
+        wind_bearing: 130,
+      }),
+    }),
+  });
+  const overview = Object.assign(Object.create(Overview.prototype), fixture, {
+    states,
+  });
+  const wind = Object.assign(Object.create(Wind.prototype), fixture, {
+    states,
+  });
+  for (const output of [overview.render(), overview.details("weather").body]) {
+    assert.match(output, /2\.5 mph SE/);
+    assert.doesNotMatch(output, /aria-label="Wind: calm"/);
+  }
+  assert.match(wind.render(), /<strong class="wx-mid">2\.5 mph<\/strong>/);
+  assert.match(wind.render(), /From SE · 130°/);
+  assert.match(wind.render(), /<span>Lull<\/span><strong>Calm<\/strong>/);
+  assert.match(wind.render(), /<span>Gust<\/span><strong>2\.5 mph<\/strong>/);
+  const forecastOnly = Object.assign(
+    Object.create(Overview.prototype),
+    fixture,
+    {
+      cfg: { entity: forecast, ambient_motion: false },
+      states: { [forecast]: states[forecast] },
+    },
+  );
+  for (const output of [
+    forecastOnly.render(),
+    forecastOnly.details("weather").body,
+  ]) {
+    assert.match(output, /2\.5 mph SE/);
+    assert.doesNotMatch(output, /aria-label="Wind: calm"/);
+  }
+});
+
 test("daily Max Gust uses the largest actual observation today without rounding or changing chart data", () => {
-  const fixture = new FixtureCard("2", "kn");
+  const fixture = new FixtureCard("0.8", "kn");
   const current = Date.now();
   const today = Date.parse(new Date(current).toISOString().slice(0, 10));
   const history = Object.freeze([
     Object.freeze([today - 1, 50]),
-    Object.freeze([today, 2.99]),
+    Object.freeze([today, 0.99]),
   ]);
   const series = Object.freeze({ [gust]: history, [speed]: history });
   const wind = Object.assign(Object.create(Wind.prototype), fixture, {
@@ -243,12 +291,12 @@ test("daily Max Gust uses the largest actual observation today without rounding 
   assert.equal(JSON.stringify(wind), snapshot);
   wind.gust = Object.freeze({
     rawById: Object.freeze({
-      [gust]: Object.freeze([Object.freeze([today, 3])]),
+      [gust]: Object.freeze([Object.freeze([today, 1])]),
     }),
     units: { [gust]: "kn" },
     unverified: [],
   });
-  assert.match(wind.render(), /<span>Max Gust<\/span><strong>3 kn<\/strong>/);
+  assert.match(wind.render(), /<span>Max Gust<\/span><strong>1 kn<\/strong>/);
 });
 
 test("local station metric icons are opt-in without duplicating or changing readings", () => {
