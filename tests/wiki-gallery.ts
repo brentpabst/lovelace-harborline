@@ -387,19 +387,27 @@ export async function captureWikiGallery(
                   { url: "/wiki-fixture-fox.svg", alt: "Fox Club" },
                 ],
               });
-              state("weather", "forecast", "partlycloudy", {
-                friendly_name: "Demo forecast",
-                temperature: 18,
-                temperature_unit: "°C",
-                humidity: 63,
-                pressure: 1015,
-                wind_speed: 12,
-                wind_speed_unit: "km/h",
-                wind_bearing: 240,
-              });
+              const wetStation =
+                tag === "harborline-weather" &&
+                config.show_rain_indicator === true;
+              state(
+                "weather",
+                "forecast",
+                wetStation ? "rainy" : "partlycloudy",
+                {
+                  friendly_name: "Demo forecast",
+                  temperature: 18,
+                  temperature_unit: "°C",
+                  humidity: 63,
+                  pressure: 1015,
+                  wind_speed: 12,
+                  wind_speed_unit: "km/h",
+                  wind_bearing: 240,
+                },
+              );
               for (const [name, value] of [
                 ["station_data", "on"],
-                ["station_rain", "off"],
+                ["station_rain", wetStation ? "on" : "off"],
                 ["station_freezing", "off"],
                 ["station_lightning", "off"],
               ])
@@ -425,7 +433,7 @@ export async function captureWikiGallery(
                 ["solar", 420, "W/m²"],
                 ["light", 48000, "lx"],
                 ["cloud_base", 830, "m"],
-                ["rain_rate", 0, "mm/h"],
+                ["rain_rate", wetStation ? 12.8 : 0, "mm/h"],
                 ["rain_today", 2.4, "mm"],
                 ["rain_yesterday", 1.8, "mm"],
                 ["station_battery", 91, "%"],
@@ -438,6 +446,7 @@ export async function captureWikiGallery(
                   friendly_name: String(name).replaceAll("_", " "),
                   unit_of_measurement: unit,
                 });
+              state("sensor", "rain_intensity", wetStation ? "heavy" : "none");
               state("sensor", "alert_feed", "1", {
                 Alerts: [
                   {
@@ -987,6 +996,11 @@ export async function captureWikiGallery(
           ]);
         }
         if (!compact && card.tag === "harborline-weather") {
+          if (example.config.show_rain_indicator === true) {
+            await surface
+              .getByText(/Heavy rain · 12\.80 mm\/h/)
+              .waitFor({ state: "visible" });
+          }
           await surface
             .getByText(/Tomorrow: sunny/i)
             .waitFor({ state: "visible" });
