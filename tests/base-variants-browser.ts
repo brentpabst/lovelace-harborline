@@ -333,7 +333,7 @@ try {
               "sensor.paired": {
                 state: "A long full subtitle which is accessible",
                 attributes: {
-                  title: "OWL vs FOX",
+                  title: "OWL @ FOX",
                   compact_subtitle: "Short status",
                   badge: "Live",
                   logos: [
@@ -385,6 +385,11 @@ try {
               const groups = Array.from(
                 title.querySelectorAll(".embedded-pill-logo-group"),
               );
+              const separator = title.querySelector(
+                ".embedded-pill-logo-separator",
+              )!;
+              const separatorStyle = getComputedStyle(separator);
+              const separatorBounds = separator.getBoundingClientRect();
               const trigger = root
                 .querySelector(".card-surface__trigger")!
                 .getBoundingClientRect();
@@ -423,6 +428,15 @@ try {
                 logoGaps: groups.map((group) =>
                   parseFloat(getComputedStyle(group).columnGap),
                 ),
+                separatorMargins: [
+                  separatorStyle.marginInlineStart,
+                  separatorStyle.marginInlineEnd,
+                ],
+                separatorVisible:
+                  separatorBounds.left >= bounds.left - 1 &&
+                  separatorBounds.right <= bounds.right + 1 &&
+                  separatorBounds.top >= bounds.top - 1 &&
+                  separatorBounds.bottom <= bounds.bottom + 1,
                 iconRect: [
                   iconRect.x,
                   iconRect.y,
@@ -477,9 +491,14 @@ try {
               "Paired icon uses ordinary pill spacing",
             );
             assert(
-              geometry.logoGaps.every((gap) => gap >= 3) &&
-                geometry.separation.every((gap) => gap >= 2.9),
+              geometry.logoGaps.every((gap) => gap === 5) &&
+                geometry.separation.every((gap) => gap >= 4.9),
               "Each logo and abbreviation is visibly separated",
+            );
+            assert.deepEqual(geometry.separatorMargins, ["4px", "4px"]);
+            assert(
+              geometry.separatorVisible,
+              JSON.stringify({ font, allocation, geometry }),
             );
             assert.deepEqual(
               geometry.groups,

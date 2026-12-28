@@ -119,3 +119,12 @@ test("standard shells opt into compact header rhythm while roomy shells keep the
     /\.entry-alarm-card\s*\{[^}]*background-image\s*:/,
   );
 });
+
+test("paired pills retain separate logo and matchup separator spacing", () => {
+  const css = read("src/styles/theme.css");
+  assert.match(css, /\.embedded-pill-logo-group\s*\{[^}]*\bgap:\s*5px;/);
+  assert.match(
+    css,
+    /\.embedded-pill-logo-separator\s*\{[^}]*margin-inline:\s*4px;/,
+  );
+});
