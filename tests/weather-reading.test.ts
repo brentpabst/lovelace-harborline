@@ -559,6 +559,149 @@ test("Current Weather keeps rain observation and accumulation in one contextual 
   }
 });
 
+test("Current Weather localizes station rain intensity only during observed rain", () => {
+  const rate = "sensor.harborline_example_rain_rate";
+  const total = "sensor.harborline_example_rain_today";
+  const intensity = "sensor.harborline_example_rain_intensity";
+  const active = "binary_sensor.harborline_example_raining";
+  for (const [raw, raining, online, showStatus, locale, unit, expected] of [
+    [
+      "very_light",
+      "on",
+      true,
+      true,
+      "en",
+      "in/h",
+      "Very light rain · 0.51 in/h · 0.45 in today",
+    ],
+    [
+      "light rain",
+      "on",
+      true,
+      true,
+      "en",
+      "in/h",
+      "Light rain · 0.51 in/h · 0.45 in today",
+    ],
+    [
+      "MODERATE",
+      "on",
+      true,
+      true,
+      "en",
+      "in/h",
+      "Moderate rain · 0.51 in/h · 0.45 in today",
+    ],
+    [
+      "heavy",
+      "on",
+      true,
+      true,
+      "en",
+      "in/h",
+      "Heavy rain · 0.51 in/h · 0.45 in today",
+    ],
+    [
+      "very-heavy-rain",
+      "on",
+      true,
+      true,
+      "en",
+      "in/h",
+      "Very heavy rain · 0.51 in/h · 0.45 in today",
+    ],
+    [
+      "extreme",
+      "on",
+      true,
+      true,
+      "en",
+      "mm/h",
+      "Extreme rain · 0.51 mm/h · 0.45 mm today",
+    ],
+    [
+      "heavy",
+      "on",
+      true,
+      true,
+      "cs",
+      "mm/h",
+      "Silný déšť · 0,51 mm/h · Dnes 0,45 mm",
+    ],
+    [
+      "unknown",
+      "on",
+      true,
+      true,
+      "en",
+      "in/h",
+      "Raining · 0.51 in/h · 0.45 in today",
+    ],
+    [
+      "unavailable",
+      "on",
+      true,
+      true,
+      "en",
+      "in/h",
+      "Raining · 0.51 in/h · 0.45 in today",
+    ],
+    [
+      "no_rain",
+      "on",
+      true,
+      true,
+      "en",
+      "in/h",
+      "Raining · 0.51 in/h · 0.45 in today",
+    ],
+    [
+      "heavy",
+      "off",
+      true,
+      true,
+      "en",
+      "in/h",
+      "No rain detected · 0.45 in today",
+    ],
+    ["heavy", "on", false, true, "en", "in/h", ""],
+    ["heavy", "on", true, false, "en", "in/h", "0.51 in/h · 0.45 in today"],
+  ] as const) {
+    const fixture = new FixtureCard("9");
+    const card = Object.assign(Object.create(Current.prototype), fixture, {
+      locale,
+      cfg: {
+        ...fixture.cfg,
+        rain: rate,
+        rain_today: total,
+        rain_intensity: intensity,
+        show_rain_indicator: showStatus,
+      },
+      states: {
+        ...fixture.states,
+        [forecast]: { ...fixture.states[forecast], state: "rainy" },
+        [rate]: { state: "0.51", attributes: { unit_of_measurement: unit } },
+        [total]: {
+          state: "0.45",
+          attributes: { unit_of_measurement: unit.split("/")[0] },
+        },
+        [intensity]: { state: raw },
+        [active]: { state: raining },
+      },
+      binaryId: (role: string) => (role === "is_raining" ? active : null),
+      stationOnline: () => online,
+    });
+    const row = card
+      .render()
+      .match(/<p class="micro wx-rain-context"[^>]*>(.*?)<\/p>/)?.[1];
+    assert.equal(
+      row?.replace(/<svg\b[^>]*>.*?<\/svg>/g, "") ?? "",
+      expected,
+      JSON.stringify([raw, raining, online, showStatus, locale, unit]),
+    );
+  }
+});
+
 test("apparent temperature is shown only when distinct at the displayed precision and compatible units", () => {
   const fixture = new FixtureCard("9");
   const card = Object.assign(Object.create(Current.prototype), fixture);

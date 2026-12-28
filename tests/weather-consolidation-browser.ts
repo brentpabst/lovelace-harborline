@@ -248,6 +248,7 @@ export async function checkWeatherRainTransitions(
             const apparent = "sensor.harborline_example_apparent";
             const rate = "sensor.harborline_example_rain_rate";
             const today = "sensor.harborline_example_rain_today";
+            const rainIntensity = "sensor.harborline_example_rain_intensity";
             const raining = "binary_sensor.harborline_example_raining";
             const online = "binary_sensor.harborline_example_station_online";
             const host = document.querySelector("main")!;
@@ -270,6 +271,7 @@ export async function checkWeatherRainTransitions(
               apparent_temperature: apparent,
               rain: rate,
               rain_today: today,
+              rain_intensity: rainIntensity,
               binary_entities: { is_raining: raining, data_available: online },
               show_rain_indicator: true,
               show_outlook: false,
@@ -294,6 +296,7 @@ export async function checkWeatherRainTransitions(
                   state: "0.12",
                   attributes: { unit_of_measurement: "in" },
                 },
+                [rainIntensity]: { state: "unknown", attributes: {} },
                 [raining]: { state: "on", attributes: {} },
                 [online]: { state: "on", attributes: {} },
                 "sun.sun": { state: "above_horizon", attributes: {} },
@@ -331,6 +334,7 @@ export async function checkWeatherRainTransitions(
           online,
           expected,
           apparent = "49.1",
+          intensity = "unknown",
         ] of [
           [
             "rainy",
@@ -368,6 +372,37 @@ export async function checkWeatherRainTransitions(
             "Raining · 0.04 in/h · 0.12 in today",
             "43.7",
           ],
+          [
+            "rainy",
+            "on",
+            "0.51",
+            "0.45",
+            "on",
+            "Heavy rain · 0.51 in/h · 0.45 in today",
+            "43.7",
+            "heavy",
+          ],
+          [
+            "rainy",
+            "on",
+            "0.04",
+            "0.45",
+            "on",
+            "Light rain · 0.04 in/h · 0.45 in today",
+            "49.1",
+            "light_rain",
+          ],
+          [
+            "rainy",
+            "off",
+            "0.51",
+            "0.45",
+            "on",
+            "No rain detected · 0.45 in today",
+            "49.1",
+            "heavy",
+          ],
+          ["rainy", "on", "0.51", "0.45", "off", "", "49.1", "heavy"],
           ["rainy", "off", "0.04", "0.12", "off", ""],
           ["sunny", "off", "0", "0", "on", ""],
         ]) {
@@ -375,21 +410,29 @@ export async function checkWeatherRainTransitions(
             (element, values) => {
               const widget = element as LovelaceCard;
               const hass = widget.hass!;
-              const [condition, raining, rate, today, online, apparent] =
-                values;
+              const [
+                condition,
+                raining,
+                rate,
+                today,
+                online,
+                apparent,
+                intensity,
+              ] = values;
               const states = { ...hass.states };
               for (const [id, state] of Object.entries({
                 "weather.harborline_example_conditions": condition,
                 "sensor.harborline_example_apparent": apparent,
                 "sensor.harborline_example_rain_rate": rate,
                 "sensor.harborline_example_rain_today": today,
+                "sensor.harborline_example_rain_intensity": intensity,
                 "binary_sensor.harborline_example_raining": raining,
                 "binary_sensor.harborline_example_station_online": online,
               }))
                 states[id] = { attributes: {}, ...states[id], state };
               widget.hass = { ...hass, states };
             },
-            [condition, raining, rate, today, online, apparent],
+            [condition, raining, rate, today, online, apparent, intensity],
           );
           const row = card.locator(".wx-rain-context");
           if (expected) {
@@ -438,9 +481,13 @@ export async function checkWeatherRainTransitions(
               );
             if (
               artifactDirectory &&
-              ["Raining ·", "No rain detected ·", "0.12 in today"].some(
-                (prefix) => expected.startsWith(prefix),
-              )
+              [
+                "Raining ·",
+                "Heavy rain ·",
+                "Light rain ·",
+                "No rain detected ·",
+                "0.12 in today",
+              ].some((prefix) => expected.startsWith(prefix))
             )
               await card.screenshot({
                 path:

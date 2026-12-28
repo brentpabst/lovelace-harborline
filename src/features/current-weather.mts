@@ -825,21 +825,37 @@ export function createCurrentWeather(
       const rain = this.reading("rain"),
         todayRain = this.reading("rain_today"),
         intensityRaw = this.state(this.sensorId("rain_intensity"));
+      // WeatherFlow supplies bare intensity tokens; other providers may append
+      // "rain". Keep classification independent of the rendered locale.
       const intensity =
+        stationOnline &&
+        rainObservation !== "off" &&
+        (raining || rain.value > 0) &&
         typeof intensityRaw === "string"
-          ? intensityRaw.toLowerCase().replace(/[_-]+/g, " ").trim()
+          ? intensityRaw
+              .toLowerCase()
+              .replace(/[\s_-]+/g, " ")
+              .trim()
+              .replace(/ rain$/, "")
           : "";
-      const rainLabel =
-        /^(very light|light|moderate|heavy|very heavy|extreme) rain$/.test(
-          intensity,
-        )
-          ? intensity[0].toUpperCase() + intensity.slice(1)
-          : "";
-      const rainGlyph = /heavy|extreme/.test(rainLabel.toLowerCase())
-        ? "heavy"
-        : /light/.test(rainLabel.toLowerCase())
-          ? "light"
-          : "rain";
+      const intensityKeys = {
+        "very light": "wx.veryLightRain",
+        light: "wx.lightRain",
+        moderate: "wx.moderateRain",
+        heavy: "wx.heavyRain",
+        "very heavy": "wx.veryHeavyRain",
+        extreme: "wx.extremeRain",
+      } satisfies Record<string, TranslationKey>;
+      const intensityKey = Object.hasOwn(intensityKeys, intensity)
+        ? intensityKeys[intensity]
+        : undefined;
+      const rainLabel = intensityKey ? this.tr(intensityKey) : "";
+      const rainGlyph =
+        /heavy|extreme/.test(intensity) && intensityKey
+          ? "heavy"
+          : /light/.test(intensity) && intensityKey
+            ? "light"
+            : "rain";
       const alerts = alertsFrom(this.entity(c.nws), now, this.locale);
       const alertCount = numeric(this.state(c.nws)) ?? 0;
       const unknownAlerts =
@@ -975,7 +991,8 @@ export function createCurrentWeather(
         return formatted + (unit ? " " + unit : "");
       };
       const parts = [];
-      if (includeStatus && active) parts.push(this.tr("wx.raining"));
+      if (includeStatus && active)
+        parts.push(w.rainLabel || this.tr("wx.raining"));
       else if (includeStatus && w.rainObservation === "off" && providerWet)
         parts.push(this.tr("wx.noRain"));
       if (active && w.rain.value !== null && w.rain.value >= 0)
