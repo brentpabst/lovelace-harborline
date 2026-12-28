@@ -39,6 +39,16 @@ test("six groups preserve every original standalone case and optional fixture ex
     ["harborline-card-themed"],
   );
   assert.equal(new Set(all.map((item) => item.id)).size, 20);
+  for (const scenario of all.filter(
+    (item) => item.card === "harborline-card",
+  )) {
+    assert.equal(
+      expectedScreens(scenario).filter((name) =>
+        name.startsWith("native-shared-controls-"),
+      ).length,
+      6,
+    );
+  }
   assert.equal(
     new Set(all.flatMap(legacyArtifacts).map((item) => item.name)).size,
     8,
