@@ -224,18 +224,18 @@ try {
               attributes: Object.freeze({
                 temperature: 20,
                 temperature_unit: "°C",
-                wind_speed: 2.99,
+                wind_speed: 0.99,
                 wind_speed_unit: "kn",
                 wind_bearing: 270,
               }),
             }),
             [speed]: Object.freeze({
-              state: "3.45",
+              state: "1.15",
               attributes: Object.freeze({ unit_of_measurement: "mph" }),
             }),
             [gust]: Object.freeze({
               entity_id: gust,
-              state: "3.45",
+              state: "1.15",
               last_updated: new Date().toISOString(),
               attributes: Object.freeze({ unit_of_measurement: "mph" }),
             }),
@@ -298,7 +298,7 @@ try {
                     ?.split(",") ?? [];
                 const today = Date.now() - 23 * 3600000;
                 return ids.map((entity_id) =>
-                  (entity_id === pressure ? [30.09, 30.12] : [1, 2]).map(
+                  (entity_id === pressure ? [30.09, 30.12] : [0.25, 0.75]).map(
                     (reading, index) => ({
                       entity_id,
                       state: String(reading),
@@ -423,13 +423,13 @@ try {
               ...hass.states,
               [id]: {
                 ...current,
-                attributes: { ...current.attributes, wind_speed: 3 },
+                attributes: { ...current.attributes, wind_speed: 1 },
               },
             },
           };
         }, artifact.tag);
         const atThreshold = page.locator(
-          '.wx-condition-wind[aria-label="Wind 3.0 kn W"]',
+          '.wx-condition-wind[aria-label="Wind 1.0 kn W"]',
         );
         await atThreshold.waitFor();
       }
@@ -607,12 +607,13 @@ try {
         );
         assert(calmLayout.elements[0]!.y < calmLayout.direction.y);
         for (const [state, cardinal, bearing, speedText, label] of [
-          ["3.46", "W", "270", "3.5 mph", "From W · 270°"],
+          ["1.16", "W", "270", "1.2 mph", "From W · 270°"],
+          ["2.4606299", "SE", "130", "2.5 mph", "From SE · 130°"],
           ["9.2", "WNW", "293", "9.2 mph", "From WNW · 293°"],
           ["4.3", "N", "354", "4.3 mph", "From N · 354°"],
           ["4.3", "N", "360", "4.3 mph", "From N · 0°"],
           ["4", "unknown", "unavailable", "4.0 mph", "Direction unavailable"],
-          ["3.45", "WNW", "293", "Calm", ""],
+          ["1.15", "WNW", "293", "Calm", ""],
         ] as const) {
           await updateWind(state, cardinal, bearing);
           await page

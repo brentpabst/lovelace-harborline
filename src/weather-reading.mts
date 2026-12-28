@@ -6,7 +6,7 @@ export function weatherNumber(value: unknown): number | null {
   return Number.isFinite(number) ? number : null;
 }
 
-// Compare the unrounded reading in its own unit against exactly three knots.
+// Compare the unrounded reading in its own unit against exactly one knot.
 // An unrecognized unit or invalid/negative reading is not evidence of calm.
 export function isCalmWind(value: unknown, unit: unknown): boolean {
   if (
@@ -16,14 +16,14 @@ export function isCalmWind(value: unknown, unit: unknown): boolean {
     typeof unit !== "string"
   )
     return false;
-  const metersPerHour = 3 * 1852;
+  const metersPerHour = 1852;
   switch (unit.trim().toLowerCase()) {
     case "kn":
     case "kt":
     case "kts":
     case "knot":
     case "knots":
-      return value < 3;
+      return value < 1;
     case "mph":
     case "mi/h":
       return value < metersPerHour / 1609.344;
