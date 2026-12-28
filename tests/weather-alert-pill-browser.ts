@@ -179,6 +179,106 @@ export async function checkWeatherAlertPill(browser: Browser, url: URL) {
         assert.equal(a.radius, b.radius);
         assert.deepEqual(a.padding, b.padding);
         assert(a.hit >= 44);
+        if (width === 1366) {
+          await page.route("**/example-*.svg", (route) =>
+            route.fulfill({
+              contentType: "image/svg+xml",
+              body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#678"/></svg>',
+            }),
+          );
+          await page.evaluate(() => {
+            const pair = document.createElement(
+              "harborline-card",
+            ) as LovelaceCard;
+            pair.setConfig({
+              variant: "pill",
+              title: "A @ B",
+              pill_entity: "sensor.example_pair",
+              tap_action: { action: "navigate", navigation_path: "/example" },
+            });
+            pair.hass = {
+              states: {
+                "sensor.example_pair": {
+                  state: "Scheduled",
+                  attributes: {
+                    logos: [
+                      { url: "/example-a.svg", alt: "A", label: "A" },
+                      { url: "/example-b.svg", alt: "B", label: "B" },
+                    ],
+                  },
+                },
+              },
+            } as unknown as HomeAssistant;
+            document.querySelector("main")!.append(pair);
+          });
+          const paired = page
+            .locator("harborline-card ha-card[data-harborline-surface=pill]")
+            .last();
+          await paired.locator("[data-pill-paired]").waitFor();
+          await measure(paired);
+          for (const themed of [false, true]) {
+            await page.evaluate((themed) => {
+              const root = document.documentElement;
+              if (themed) {
+                root.style.setProperty(
+                  "--harborline-ui-tint",
+                  "rgb(220, 235, 248)",
+                );
+                root.style.setProperty(
+                  "--harborline-ui-accent",
+                  "rgb(16, 53, 86)",
+                );
+              } else {
+                root.style.removeProperty("--harborline-ui-tint");
+                root.style.removeProperty("--harborline-ui-accent");
+              }
+            }, themed);
+            for (const pill of [reference, surface, paired]) {
+              await pill.scrollIntoViewIfNeeded();
+              await page.mouse.move(1000, 750);
+              const read = () =>
+                pill.evaluate((el) => {
+                  const button = el.querySelector(".card-surface__trigger")!;
+                  const glyph = button.querySelector("svg")!;
+                  return {
+                    surface: getComputedStyle(el).backgroundImage,
+                    trigger: getComputedStyle(button).backgroundColor,
+                    opacity: getComputedStyle(glyph).opacity,
+                    hit: button.getBoundingClientRect().width,
+                  };
+                });
+              const before = await read();
+              const box = (await pill.boundingBox())!;
+              await page.mouse.move(box.x + 15, box.y + box.height / 2);
+              const body = await read();
+              assert.equal(
+                body.trigger,
+                before.trigger,
+                "Pill body hover must not paint a detached disclosure rectangle",
+              );
+              assert.notEqual(
+                body.surface,
+                before.surface,
+                "Whole pill should visibly respond to hover",
+              );
+              assert.equal(body.opacity, "1");
+              assert.equal(body.hit, 44);
+              await pill.locator(".card-surface__trigger").hover();
+              const arrow = await read();
+              assert.deepEqual(
+                arrow,
+                body,
+                "Pill and chevron hover must share feedback",
+              );
+              await page.mouse.move(1000, 750);
+              assert.deepEqual(
+                await read(),
+                before,
+                "Pointer exit should clear hover",
+              );
+            }
+          }
+        }
         if (width === 390) await trigger.tap();
         else await trigger.click();
         const dialog = alert.locator("dialog[open]");
