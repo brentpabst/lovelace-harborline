@@ -284,6 +284,7 @@ export const standaloneArtifacts = [
       ...localizationFiles,
       "ui/embedded-card.mjs",
       "ui/responsive-presentation.mjs",
+      "ui/responsive-media.mjs",
       "ui/configurable-drawer.mjs",
       "ui/drawers.mjs",
       "styles/drawers.css",

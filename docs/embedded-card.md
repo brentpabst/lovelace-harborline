@@ -112,3 +112,62 @@ remain supported for backwards compatibility; migrate explicitly to the
 generic contract rather than removing those configurations without review.
 
 Use the existing generic drawer with a native Markdown card for a one-tap game detail view, including templated score, shots on goal and schedule. Set whole_card_action: true, omit tap_action, and configure drawer.id, drawer.title and drawer.card. The native Markdown card can render Home Assistant templates on the server.
+
+## Responsive media without card-mod
+
+Keep a single native camera or optional installed Weather Radar Card inside the
+existing full-bleed shell. Configure its usual desktop dimensions, then use
+`compact_media` for a native dimension override at the mobile viewport boundary
+(default 700 pixels, optionally 320–1600). This is independent of allocated card
+width and does not recreate the child during regular Home Assistant updates.
+The editor exposes only the applicable media option. The override is limited to
+the main `card` slot's native `picture-entity.aspect_ratio` or
+`custom:weather-radar-card.height`, not arbitrary CSS, other card properties,
+or drawer and wide-card slots.
+
+```yaml
+type: custom:harborline-card
+title: Station Camera
+content_inset: full-bleed
+card:
+  type: picture-entity
+  entity: camera.example_station
+  camera_view: live
+  show_name: false
+  show_state: false
+  aspect_ratio: "1.1:1"
+  fit_mode: cover
+compact_media:
+  aspect_ratio: "4:3"
+```
+
+For an installed Weather Radar Card, use the same full-bleed shell without a
+title, the optional external child's native `height: 224px`, and
+`compact_media: {height: 264px}`. Keep the child's own map configuration.
+Weather Radar Card v4 does not accept dynamic CSS functions as height;
+the wrapper switches the supported configuration only at the breakpoint.
+
+For native entity lists, put the title on the Harborline shell and retain the
+native entities card without a title:
+
+```yaml
+type: custom:harborline-card
+title: Refrigeration
+content_inset: full-bleed
+card:
+  type: entities
+  show_header_toggle: false
+  entities:
+    - entity: sensor.example_refrigerator_temperature
+      name: Refrigerator Temperature
+```
+
+This keeps native labels, values, actions and keyboard/touch controls without
+importing the legacy appliances polish stylesheet. Do not set a global Masonry
+margin token solely for third-party grid layouts. Layout-card's grid layout
+accepts margin, padding and grid-gap but does not currently implement the
+column layout's `card_margin` option; its child margin consumes the shared
+`--masonry-view-card-margin` token. If exact grid gutters require zero nested
+margins, an existing scoped layout-card host override of that token can remain
+until upstream supplies a grid-local native option. It is not required for
+native layouts or other cards.

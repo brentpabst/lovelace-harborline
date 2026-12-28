@@ -199,12 +199,15 @@ export const wikiCards: DocCard[] = [
       shape("Native camera", {
         title: "Station camera",
         content_inset: "full-bleed",
+        compact_media: { aspect_ratio: "4:3" },
         card: {
           type: "picture-entity",
           entity: id("camera", "station_unavailable"),
           show_name: false,
           show_state: false,
           camera_view: "live",
+          aspect_ratio: "1.1:1",
+          fit_mode: "cover",
         },
       }),
       shape("Missing optional child", {

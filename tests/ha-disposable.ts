@@ -421,6 +421,7 @@ try {
                             type: "custom:harborline-card",
                             title: "Standalone sky camera",
                             content_inset: "full-bleed",
+                            compact_media: { aspect_ratio: "4:3" },
                             card: {
                               type: "picture-entity",
                               entity:
@@ -428,6 +429,24 @@ try {
                               show_name: false,
                               show_state: false,
                               camera_view: "live",
+                              aspect_ratio: "1.1:1",
+                              fit_mode: "cover",
+                            },
+                          },
+                          {
+                            type: "custom:harborline-card",
+                            title: "Fixture Refrigeration",
+                            content_inset: "full-bleed",
+                            card: {
+                              type: "entities",
+                              show_header_toggle: false,
+                              entities: [
+                                {
+                                  entity:
+                                    "sensor.harborline_example_station_temperature",
+                                  name: "Fixture Temperature",
+                                },
+                              ],
                             },
                           },
                           {

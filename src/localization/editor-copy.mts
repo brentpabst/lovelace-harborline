@@ -196,6 +196,17 @@ export const editorCs = {
   "Optional dock and maintenance telemetry":
     "Volitelné údaje o dokovací stanici a údržbě",
   "Optional drawer": "Volitelný výsuvný panel",
+  "Compact media": "Kompaktní média",
+  "Optional compact media": "Volitelná kompaktní média",
+  "Compact viewport width (px)": "Kompaktní šířka zobrazení (px)",
+  "Compact camera aspect ratio": "Kompaktní poměr stran kamery",
+  "Compact radar height": "Kompaktní výška radaru",
+  "Defaults to 700 pixels. Uses the viewport, not the card width.":
+    "Výchozí hodnota 700 pixelů. Používá šířku zobrazení, nikoli karty.",
+  "Native camera ratio, such as 4:3.":
+    "Nativní poměr stran kamery, například 4:3.",
+  "Native radar height, such as 264px.":
+    "Nativní výška radaru, například 264px.",
   "Optional embedded content": "Volitelný vložený obsah",
   "Optional entry point groups": "Volitelné skupiny vstupů",
   "Optional inline status readings": "Volitelné stavy a hodnoty v řádku",

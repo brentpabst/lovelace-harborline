@@ -229,12 +229,16 @@ drawer:
 type: custom:harborline-card
 title: Station camera
 content_inset: full-bleed
+compact_media:
+  aspect_ratio: 4:3
 card:
   type: picture-entity
   entity: camera.harborline_example_station_unavailable
   show_name: false
   show_state: false
   camera_view: live
+  aspect_ratio: 1.1:1
+  fit_mode: cover
 ```
 
 ### Missing optional child
@@ -255,7 +259,7 @@ card:
 
 All fields below are derived from the native editor schema. Dot paths indicate nesting; `[]` denotes each list row. 'Not set' means no explicit editor default is injected; runtime fallbacks are described in Setup. Conditional fields may apply only to a selected presentation. Existing advanced YAML not represented in a form is retained on unrelated editor changes.
 
-### Default or legacy / Accent calendar / Native camera / Missing optional child
+### Default or legacy / Accent calendar / Missing optional child
 
 | YAML key                  | Type / accepted values                            | Editor default or requirement | What it does                                                                                                                                                                                                              |
 | ------------------------- | ------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -354,5 +358,30 @@ All fields below are derived from the native editor schema. Dot paths indicate n
 | `drawer.card`             | object                                            | Not set                       | Nested card configuration. Paste one supported native or installed custom card configuration. A static Harborline card needs no child or entity.                                                                          |
 | `drawer.unavailable_text` | string                                            | Not set                       | Message shown when the optional child cannot load.                                                                                                                                                                        |
 | `show_chevron`            | boolean                                           | true                          | Show the corner action; when false the title retains the configured action.                                                                                                                                               |
+
+### Native camera
+
+| YAML key                     | Type / accepted values                            | Editor default or requirement | What it does                                                                                                                                                                                                              |
+| ---------------------------- | ------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant`                    | choice: `standard`, `accent`, `pill`              | Not set                       | Variant.                                                                                                                                                                                                                  |
+| `title`                      | string                                            | Not set                       | Display title for the card or heading.                                                                                                                                                                                    |
+| `details`                    | string                                            | Not set                       | Optional explanatory text shown below the card title.                                                                                                                                                                     |
+| `icon`                       | icon ID                                           | Not set                       | Optional Material Design icon ID.                                                                                                                                                                                         |
+| `tap_action.action`          | choice: `none`, `more-info`, `navigate`, `assist` | Not set                       | Header or surface action: none, entity more-info, or same-origin navigation. Select one card action. If an explicit action is set it takes precedence over the drawer's whole-card action; choose None to use the latter. |
+| `card`                       | object                                            | Not set                       | Nested card configuration. Paste one supported native or installed custom card configuration. A static Harborline card needs no child or entity.                                                                          |
+| `content_inset`              | choice: `padded`, `full-bleed`                    | Not set                       | Padded child area or full bleed with preserved header padding.                                                                                                                                                            |
+| `unavailable_text`           | string                                            | Not set                       | Message shown when the optional child cannot load.                                                                                                                                                                        |
+| `compact_media.max_width`    | number (320–1600)                                 | Not set                       | Compact viewport width (px). Defaults to 700 pixels. Uses the viewport, not the card width.                                                                                                                               |
+| `compact_media.aspect_ratio` | string                                            | Not set                       | Compact camera aspect ratio. Native camera ratio, such as 4:3.                                                                                                                                                            |
+| `drawer.id`                  | string                                            | Not set                       | Id.                                                                                                                                                                                                                       |
+| `drawer.title`               | string                                            | Not set                       | Display title for the card or heading.                                                                                                                                                                                    |
+| `drawer.subtitle`            | string                                            | Not set                       | Optional secondary heading text.                                                                                                                                                                                          |
+| `drawer.trigger_label`       | string                                            | Not set                       | Trigger label.                                                                                                                                                                                                            |
+| `drawer.trigger_style`       | choice: `pill`, `inline`                          | Not set                       | Trigger style.                                                                                                                                                                                                            |
+| `drawer.icon`                | icon ID                                           | Not set                       | Optional Material Design icon ID.                                                                                                                                                                                         |
+| `drawer.card`                | object                                            | Not set                       | Nested card configuration. Paste one supported native or installed custom card configuration. A static Harborline card needs no child or entity.                                                                          |
+| `drawer.unavailable_text`    | string                                            | Not set                       | Message shown when the optional child cannot load.                                                                                                                                                                        |
+| `show_chevron`               | boolean                                           | true                          | Show the corner action; when false the title retains the configured action.                                                                                                                                               |
+| `whole_card_action`          | boolean                                           | false                         | Allow clicking the card surface to open details. Open the configured drawer from the card and its header instead of a separate trigger when no other card action is selected.                                             |
 
 [All cards and installation](Home.md)

@@ -432,54 +432,68 @@ try {
       const native = frame.locator("hui-picture-entity-card");
       const placeholder = native.locator("hui-image ha-camera-placeholder");
       await placeholder.waitFor({ state: "attached" });
-      await frame.evaluate(async (mount) => {
-        const deadline = performance.now() + 5_000;
-        const size = (box?: DOMRect) =>
-          box && { x: box.x, y: box.y, w: box.width, h: box.height };
-        while (true) {
-          const target = mount.getBoundingClientRect();
-          const image = mount
-            .querySelector("hui-picture-entity-card")
-            ?.shadowRoot?.querySelector("hui-image");
-          const fallback = image?.shadowRoot?.querySelector(
-            "ha-camera-placeholder",
-          );
-          const area = fallback?.getBoundingClientRect();
-          const glyph = fallback?.shadowRoot
-            ?.querySelector("ha-svg-icon")
-            ?.getBoundingClientRect();
-          if (
-            area &&
-            glyph &&
-            target.width >= 100 &&
-            target.height >= 70 &&
-            glyph.width > 0 &&
-            glyph.height > 0 &&
-            Math.abs(target.width - area.width) < 4 &&
-            Math.abs(target.height - area.height) < 4 &&
-            Math.abs(target.x + target.width / 2 - glyph.x - glyph.width / 2) <
-              4 &&
-            Math.abs(
-              target.y + target.height / 2 - glyph.y - glyph.height / 2,
-            ) < 4
-          )
-            return;
-          if (performance.now() >= deadline)
-            throw Error(
-              "Native unavailable camera must fill the frame and show its entire centered glyph: " +
-                JSON.stringify({
-                  frame: size(target),
-                  native: size(image?.getBoundingClientRect()),
-                  placeholder: size(area),
-                  glyph: size(glyph),
-                }),
+      await frame.evaluate(
+        async (mount, expectedRatio) => {
+          const deadline = performance.now() + 5_000;
+          const size = (box?: DOMRect) =>
+            box && { x: box.x, y: box.y, w: box.width, h: box.height };
+          while (true) {
+            const target = mount.getBoundingClientRect();
+            const image = mount
+              .querySelector("hui-picture-entity-card")
+              ?.shadowRoot?.querySelector("hui-image");
+            const fallback = image?.shadowRoot?.querySelector(
+              "ha-camera-placeholder",
             );
-          await new Promise<void>((resolve) =>
-            requestAnimationFrame(() => resolve()),
-          );
-        }
-      });
+            const area = fallback?.getBoundingClientRect();
+            const glyph = fallback?.shadowRoot
+              ?.querySelector("ha-svg-icon")
+              ?.getBoundingClientRect();
+            if (
+              area &&
+              glyph &&
+              target.width >= 100 &&
+              target.height >= 70 &&
+              Math.abs(target.width / target.height - expectedRatio) < 0.04 &&
+              glyph.width > 0 &&
+              glyph.height > 0 &&
+              Math.abs(target.width - area.width) < 4 &&
+              Math.abs(target.height - area.height) < 4 &&
+              Math.abs(
+                target.x + target.width / 2 - glyph.x - glyph.width / 2,
+              ) < 4 &&
+              Math.abs(
+                target.y + target.height / 2 - glyph.y - glyph.height / 2,
+              ) < 4
+            )
+              return;
+            if (performance.now() >= deadline)
+              throw Error(
+                "Native unavailable camera must fill the frame and show its entire centered glyph: " +
+                  JSON.stringify({
+                    frame: size(target),
+                    native: size(image?.getBoundingClientRect()),
+                    placeholder: size(area),
+                    glyph: size(glyph),
+                  }),
+              );
+            await new Promise<void>((resolve) =>
+              requestAnimationFrame(() => resolve()),
+            );
+          }
+        },
+        width <= 700 ? 4 / 3 : 1.1,
+      );
       assert.equal(await native.locator("ha-camera-stream").count(), 0);
+      const refrigeration = cards.filter({ hasText: "Fixture Refrigeration" });
+      const nativeEntities = refrigeration.locator("hui-entities-card");
+      await nativeEntities.getByText("Fixture Temperature").waitFor();
+      assert.equal(
+        await refrigeration.evaluate(
+          (el) => el.shadowRoot!.querySelectorAll("header").length,
+        ),
+        1,
+      );
       const missing = cards.filter({ hasText: "Fixture unassigned camera" });
       assert.equal(await missing.count(), 1);
       await missing.getByText("Choose a camera entity.").waitFor();
