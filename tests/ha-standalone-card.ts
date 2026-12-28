@@ -498,13 +498,21 @@ try {
         .first()
         .waitFor({ state: "attached" });
       assert.equal(await selector.locator("ha-tile-info").isVisible(), false);
-      assert.equal(
-        await selector.getByText("Pool", { exact: true }).isVisible(),
-        true,
-      );
+      const poolMode = selector
+        .locator("ha-control-select")
+        .getByRole("radio", { name: "Pool", exact: true });
+      await poolMode.waitFor({ state: "visible" });
+      assert.equal(await poolMode.getAttribute("aria-checked"), "true");
+      await selector
+        .locator("ha-control-select")
+        .getByRole("radio", { name: "Spa", exact: true })
+        .waitFor({ state: "visible" });
       const inline = nativeTiles.nth(1);
       assert.equal(
-        await inline.getByText("Fixture Setpoint", { exact: true }).isVisible(),
+        await inline
+          .locator("ha-tile-info")
+          .getByText("Fixture Setpoint", { exact: true })
+          .isVisible(),
         true,
       );
       assert.equal(await inline.locator("ha-tile-icon").isVisible(), false);
@@ -532,6 +540,14 @@ try {
           "Native controls stay within the shared shell",
         );
       }
+      await mkdir(".local/render-proof", { recursive: true });
+      await shared.screenshot({
+        path: resolve(
+          ".local/render-proof",
+          `native-shared-controls-${width}-${colorScheme}.png`,
+        ),
+        animations: "disabled",
+      });
       const missing = cards.filter({ hasText: "Fixture unassigned camera" });
       assert.equal(await missing.count(), 1);
       await missing.getByText("Choose a camera entity.").waitFor();
