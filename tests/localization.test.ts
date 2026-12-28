@@ -149,6 +149,7 @@ test("Moon display uses Czech on HA locale change; title override remains data",
   assert.match(card.details().body, /Vzdálenost od Země/);
   assert.match(card.details().body, /km \(přibližně\)/);
   assert.match(card.details().body, /Poloha není dostupná/);
+  assert.match(card.details().body, /Azimut<\/span><strong>[^0-9<]+<\/strong>/);
   card._hass = {
     locale: { language: "cs-CZ", time_format: "24" },
     config: { latitude: 45, longitude: 0, time_zone: "Europe/Prague" },
@@ -157,6 +158,10 @@ test("Moon display uses Czech on HA locale change; title override remains data",
   assert.match(card.render(), /Uplynulá doba nad obzorem/);
   assert.match(card.render(), /Východ Měsíce/);
   assert.match(card.render(), /Západ Měsíce/);
+  assert.match(
+    card.details().body,
+    /Azimut<\/span><strong>[0-9]+,[0-9]° · [SVJZ]+<\/strong>/,
+  );
   card.cfg = { title: "<Moon fixture>" };
   assert.match(card.render(), /&lt;Moon fixture&gt;/);
   card._hass = {

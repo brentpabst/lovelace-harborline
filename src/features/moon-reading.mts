@@ -230,7 +230,7 @@ export function moonSilhouette(moon: MoonReading, latitude: unknown): string {
   return `M 26 2 A 24 24 0 0 ${outer} 26 50 A ${terminator.toFixed(3)} 24 0 0 ${inner} 26 2 Z`;
 }
 
-/** Local topocentric altitude from approximate lunar equatorial coordinates.
+/** Local topocentric altitude and true-north azimuth from approximate lunar equatorial coordinates.
  * No terrain, weather, elevation or visibility prediction is inferred. */
 export function moonLocal(date: Date, latitude: unknown, longitude: unknown) {
   const time = date.valueOf();
@@ -248,7 +248,7 @@ export function moonLocal(date: Date, latitude: unknown, longitude: unknown) {
     return undefined;
   const phi = rad * latitude;
   const observerLongitude = longitude;
-  function altitudeAt(at: number) {
+  function positionAt(at: number) {
     const d = julian(at) - 2451545;
     const anomaly = rad * (134.963 + 13.064993 * d);
     const lon = rad * (218.316 + 13.176396 * d + 6.289 * sin(anomaly));
@@ -262,9 +262,22 @@ export function moonLocal(date: Date, latitude: unknown, longitude: unknown) {
       sin(phi) * sin(dec) + cos(phi) * cos(dec) * cos(hour),
     );
     // Parallax for a sea-level observer; geometric center altitude in degrees.
-    return (altitude - asin((6378 / distance) * cos(altitude))) / rad;
+    return {
+      altitude: (altitude - asin((6378 / distance) * cos(altitude))) / rad,
+      horizontal: {
+        east: -sin(hour) * cos(dec),
+        north: sin(dec) * cos(phi) - cos(hour) * cos(dec) * sin(phi),
+      },
+    };
   }
-  const altitude = altitudeAt(time);
+  const altitudeAt = (at: number) => positionAt(at).altitude;
+  const { altitude, horizontal } = positionAt(time);
+  // A radial parallax correction changes elevation, not the compass bearing.
+  // Exactly overhead/below the observer there is no horizontal direction.
+  const azimuth =
+    Math.hypot(horizontal.east, horizontal.north) < 1e-10
+      ? undefined
+      : (atan2(horizontal.east, horizontal.north) / rad + 360) % 360;
   // Approximate visible upper-limb horizon (standard refraction + semidiameter).
   const threshold = -0.833;
   let rise: number | undefined, set: number | undefined;
@@ -324,5 +337,5 @@ export function moonLocal(date: Date, latitude: unknown, longitude: unknown) {
           ),
         }
       : undefined;
-  return { altitude, above, rise, set, window };
+  return { altitude, azimuth, above, rise, set, window };
 }
