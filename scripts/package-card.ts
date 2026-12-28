@@ -146,6 +146,7 @@ export const moonArtifact = {
     ...sharedDeviceAssets,
     "features/moon.mjs",
     "features/moon-reading.mjs",
+    "localization/weather-labels.mjs",
   ],
 } as const;
 

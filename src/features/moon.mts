@@ -1,3 +1,4 @@
+import { compassBearing } from "../localization/weather-labels.mjs";
 import { hourFormat } from "../localization/locale.mjs";
 import { form, text } from "../ui/editor-schema.mjs";
 import { escapeHtml as h } from "../ui/markup.mjs";
@@ -25,6 +26,9 @@ class HarborlineMoon extends HarborlineCard {
   static cardSurface = true;
   static rows = 3;
   private refresh?: ReturnType<typeof setInterval>;
+  private resume = () => {
+    if (document.visibilityState === "visible") this.update();
+  };
   private calculated?: {
     key: string;
     moon: ReturnType<typeof moonReading>;
@@ -46,9 +50,11 @@ class HarborlineMoon extends HarborlineCard {
   }
   connectedCallback() {
     super.connectedCallback();
-    this.refresh ??= setInterval(() => this.update(), 60_000);
+    this.refresh ??= setInterval(() => this.update(), 1000);
+    document.addEventListener("visibilitychange", this.resume);
   }
   disconnectedCallback() {
+    document.removeEventListener("visibilitychange", this.resume);
     clearInterval(this.refresh);
     this.refresh = undefined;
     super.disconnectedCallback();
@@ -58,7 +64,7 @@ class HarborlineMoon extends HarborlineCard {
     const config = this.hass?.config as
       { latitude?: number; longitude?: number; time_zone?: string } | undefined;
     const key = [
-      Math.floor(date.valueOf() / 60000),
+      Math.floor(date.valueOf() / 1000),
       config?.latitude,
       config?.longitude,
     ].join("|");
@@ -181,6 +187,14 @@ class HarborlineMoon extends HarborlineCard {
             this.t("moon.altitude"),
             local
               ? this.decimal(local.altitude) + "°"
+              : this.t("common.unavailable"),
+          ) +
+          row(
+            this.t("moon.azimuth"),
+            local?.azimuth !== undefined
+              ? this.decimal((Math.round(local.azimuth * 10) / 10) % 360) +
+                  "° · " +
+                  compassBearing(this.locale, local.azimuth)
               : this.t("common.unavailable"),
           ) +
           row(

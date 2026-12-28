@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+const { compassBearing } = await import(
+  new URL("../dist/localization/weather-labels.mjs", import.meta.url).href
+);
 import {
   moonReading,
   moonSilhouette,
@@ -101,4 +104,54 @@ test("moon progress uses the contiguous above-horizon interval, including overni
   assert(before.window.totalMinutes > 0);
   assert.equal(moonLocal(start, 89, 0)?.window, undefined);
   assert.equal(moonLocal(start, -89, 0)?.window, undefined);
+});
+
+test("lunar azimuth is clockwise from north; rise and set have east and west bearings", () => {
+  const date = new Date("2026-12-24T00:00:00Z");
+  const local = moonLocal(date, 52.52, 13.405)!;
+  assert(local.rise && local.set);
+  const rising = moonLocal(new Date(local.rise), 52.52, 13.405)!;
+  const setting = moonLocal(new Date(local.set), 52.52, 13.405)!;
+  assert(
+    rising.azimuth !== undefined && rising.azimuth > 0 && rising.azimuth < 90,
+  );
+  assert(
+    setting.azimuth !== undefined &&
+      setting.azimuth > 270 &&
+      setting.azimuth < 360,
+  );
+  for (const [lat, lon] of [
+    [0, 0],
+    [45, 0],
+    [-45, 0],
+    [0, 180],
+    [89, 0],
+  ]) {
+    const reading = moonLocal(date, lat, lon)!;
+    assert(
+      reading.azimuth !== undefined &&
+        reading.azimuth >= 0 &&
+        reading.azimuth < 360,
+    );
+  }
+  const later = moonLocal(new Date(date.valueOf() + 30_000), 52.52, 13.405)!;
+  assert.notEqual(later.azimuth, local.azimuth);
+  assert.notEqual(later.altitude, local.altitude);
+});
+
+test("clockwise compass labels normalize north wraparound and translate", () => {
+  for (const [degrees, expected] of [
+    [0, "N"],
+    [90, "E"],
+    [180, "S"],
+    [270, "W"],
+    [359.99, "N"],
+    [360, "N"],
+    [-90, "W"],
+  ] as const) {
+    assert.equal(compassBearing("en", degrees), expected);
+  }
+  assert.equal(compassBearing("cs", 90), "V");
+  assert.equal(compassBearing("cs", 270), "Z");
+  assert.equal(compassBearing("en", NaN), "");
 });

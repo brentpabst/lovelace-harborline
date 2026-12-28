@@ -636,6 +636,7 @@ export const en = {
   "moon.locationUnavailable": "Location unavailable",
   "moon.horizonUnavailable": "Horizon unavailable",
   "moon.altitude": "Altitude",
+  "moon.azimuth": "Azimuth",
   "moon.visibilityDuration": "Above horizon · {duration}",
   "moon.visibilityElapsed": "Time above horizon elapsed",
   "moon.intervalUnavailable":
@@ -1364,6 +1365,7 @@ export const cs = {
   "moon.locationUnavailable": "Poloha není dostupná",
   "moon.horizonUnavailable": "Poloha vůči obzoru není dostupná",
   "moon.altitude": "Výška nad obzorem",
+  "moon.azimuth": "Azimut",
   "moon.visibilityDuration": "Nad obzorem · {duration}",
   "moon.visibilityElapsed": "Uplynulá doba nad obzorem",
   "moon.intervalUnavailable":

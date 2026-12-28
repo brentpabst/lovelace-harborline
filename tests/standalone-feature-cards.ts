@@ -103,6 +103,8 @@ for (const artifact of [
         ),
         [artifact.tag],
       );
+      if (artifact === moonArtifact)
+        await page.clock.setFixedTime(new Date("2026-12-24T00:00:10Z"));
       const title = await page.evaluate(
         ({ tag, dark }) => {
           const card = document.createElement(tag) as LovelaceCard;
@@ -323,6 +325,59 @@ for (const artifact of [
           width === 390 ? /mi \(approx\.\)/ : /km \(approx\.\)/,
         );
         await dialog.getByText("Next full moon", { exact: true }).waitFor();
+        await dialog.getByText("Azimuth", { exact: true }).waitFor();
+        await dialog.getByText("182.9° · S", { exact: true }).waitFor();
+        const heading = dialog.getByRole("heading", { name: "Moon details" });
+        await heading.focus();
+        // Change only the clock, not the HA object or configuration. The
+        // drawer and progress must refresh even within the same minute.
+        await page.clock.setFixedTime(new Date("2026-12-24T00:00:40Z"));
+        await dialog
+          .getByText("183.3° · S", { exact: true })
+          .waitFor({ timeout: 2500 });
+        assert(Number(await progress.getAttribute("value")) > percentage);
+        await heading.and(page.locator(":focus")).waitFor();
+        // All displayed current metrics are recomputed using the current
+        // time, including the horizon transition and next rise/set.
+        const metric = (label: string) =>
+          dialog
+            .locator(".moon-detail-row")
+            .filter({ hasText: label })
+            .locator("strong");
+        const age = await metric("Age since new moon").innerText();
+        const altitude = await metric("Altitude").innerText();
+        const nextSet = await metric("Next moonset").innerText();
+        const nextFull = await metric("Next full moon").innerText();
+        const nextNew = await metric("Next new moon").innerText();
+        const oldDistance = await metric("Distance from Earth").innerText();
+        const oldIllumination = await metric("Illumination").innerText();
+        await page.clock.setFixedTime(new Date("2026-12-24T12:00:00Z"));
+        await dialog
+          .getByText("353.7° · N", { exact: true })
+          .waitFor({ timeout: 2500 });
+        assert.notEqual(await metric("Age since new moon").innerText(), age);
+        assert.notEqual(await metric("Altitude").innerText(), altitude);
+        assert.notEqual(await metric("Next moonset").innerText(), nextSet);
+        await moon
+          .locator(".moon-copy")
+          .getByText("Below horizon", { exact: true })
+          .waitFor();
+        assert.equal(Number(await progress.getAttribute("value")), 0);
+        assert.equal(await metric("Phase").innerText(), "Waning gibbous");
+        assert.notEqual(await metric("Next full moon").innerText(), nextFull);
+        await page.clock.setFixedTime(new Date("2027-01-09T12:00:00Z"));
+        await dialog
+          .getByText("Waxing crescent", { exact: true })
+          .waitFor({ timeout: 2500 });
+        assert.notEqual(
+          await metric("Illumination").innerText(),
+          oldIllumination,
+        );
+        assert.notEqual(
+          await metric("Distance from Earth").innerText(),
+          oldDistance,
+        );
+        assert.notEqual(await metric("Next new moon").innerText(), nextNew);
         await page.keyboard.press("Escape");
         await dialog.waitFor({ state: "hidden" });
       } else if (hockeyArtifacts.some(({ tag }) => tag === artifact.tag)) {
