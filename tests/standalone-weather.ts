@@ -497,6 +497,7 @@ try {
           .getByText("Calm", { exact: true })
           .waitFor();
         assert.equal(await page.locator(".wx-needle").count(), 0);
+        assert.equal(await page.locator(".wx-vane").count(), 0);
         await page
           .locator(".wx-reading")
           .filter({ hasText: "Max Gust" })
@@ -608,6 +609,8 @@ try {
         for (const [state, cardinal, bearing, speedText, label] of [
           ["3.46", "W", "270", "3.5 mph", "From W · 270°"],
           ["9.2", "WNW", "293", "9.2 mph", "From WNW · 293°"],
+          ["4.3", "N", "354", "4.3 mph", "From N · 354°"],
+          ["4.3", "N", "360", "4.3 mph", "From N · 0°"],
           ["4", "unknown", "unavailable", "4.0 mph", "Direction unavailable"],
           ["3.45", "WNW", "293", "Calm", ""],
         ] as const) {
@@ -626,10 +629,49 @@ try {
           assert.deepEqual(layout.compass, calmLayout.compass);
           assert.deepEqual(layout.elements, calmLayout.elements);
           assert.deepEqual(layout.metrics, calmLayout.metrics);
+          const visibleVane = Boolean(label && bearing !== "unavailable");
           assert.equal(
             await page.locator(".wx-needle").count(),
-            label && bearing !== "unavailable" ? 1 : 0,
+            visibleVane ? 1 : 0,
           );
+          assert.equal(
+            await page.locator(".wx-vane").count(),
+            visibleVane ? 1 : 0,
+          );
+          if (visibleVane) {
+            const vane = page.locator(".wx-vane");
+            assert.equal(
+              await vane.getAttribute("transform"),
+              `rotate(${Number(bearing) % 360} 57 57)`,
+            );
+            assert.equal(await vane.locator(".wx-vane-tail").count(), 1);
+            assert.equal(await vane.locator(".wx-vane-shaft").count(), 1);
+            assert.equal(await vane.locator(".wx-vane-hub").count(), 1);
+            // The group is transformed as one object: head and tail can never drift.
+            const proof = await vane.evaluate((g) => {
+              const head = g.querySelector(".wx-needle")!;
+              const tail = g.querySelector(".wx-vane-tail")!;
+              const hub = g.querySelector(".wx-vane-hub")!;
+              const a = head.getBoundingClientRect(),
+                b = tail.getBoundingClientRect(),
+                c = hub.getBoundingClientRect();
+              const dx = a.x + a.width / 2 - (c.x + c.width / 2),
+                dy = a.y + a.height / 2 - (c.y + c.height / 2);
+              const tx = b.x + b.width / 2 - (c.x + c.width / 2),
+                ty = b.y + b.height / 2 - (c.y + c.height / 2);
+              return {
+                opposite: dx * tx + dy * ty < 0,
+                headFill: getComputedStyle(head).fill,
+                tailFill: getComputedStyle(tail).fill,
+              };
+            });
+            assert(
+              proof.opposite,
+              "Source tip and downwind tail occupy opposite sides of the hub",
+            );
+            assert.equal(proof.headFill, proof.tailFill);
+            assert.notEqual(proof.tailFill, "none");
+          }
         }
         // Exercise the same packaged Weather Details element in its Sky
         // presentation, using fixed HA sun timestamps crossing midnight.

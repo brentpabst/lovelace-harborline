@@ -874,9 +874,9 @@ export function registerStationCards(
       "</text>" +
       (bearing === null
         ? ""
-        : '<path class="wx-needle" d="M57 28 62 57 57 54 52 57Z" transform="rotate(' +
+        : '<g class="wx-vane" transform="rotate(' +
           bearing +
-          ' 57 57)"/>') +
+          ' 57 57)"><path class="wx-vane-shaft" d="M57 31V84"/><path class="wx-needle" d="M57 26 62 37 57 35 52 37Z"/><path class="wx-vane-tail" d="M57 75 64 81 64 87 57 82 50 87 50 81Z"/><circle class="wx-vane-hub" cx="57" cy="57" r="2.1"/></g>') +
       "</svg>"
     );
   };

@@ -210,6 +210,7 @@ test("overview and station preserve station priority, display calm without direc
       output.includes('class="wx-needle"'),
       !calm && reading !== null,
     );
+    assert.equal(output.includes('class="wx-vane"'), !calm && reading !== null);
     assert.equal(output.includes("From W · 270°"), !calm && reading !== null);
     if (calm) {
       assert.match(output, /<p class="wx-wind-dir" aria-hidden="true"><\/p>/);
@@ -769,7 +770,7 @@ test("dedicated Rain and Lightning reports detections, not surface dryness", () 
   }
 });
 
-test("wind needle points toward its meteorological source with matching cardinal and numeric bearing", () => {
+test("traditional wind vane points at the meteorological source, with a distinct downwind tail", () => {
   for (const [angle, label] of [
     ["0", "N"],
     ["45", "NE"],
@@ -779,6 +780,7 @@ test("wind needle points toward its meteorological source with matching cardinal
     ["225", "SW"],
     ["270", "W"],
     ["315", "NW"],
+    ["354", "N"],
     ["360", "N"],
   ] as const) {
     const fixture = new FixtureCard("7");
@@ -794,11 +796,16 @@ test("wind needle points toward its meteorological source with matching cardinal
     assert.match(
       output,
       new RegExp(
-        'class="wx-needle" d="M57 28 62 57 57 54 52 57Z" transform="rotate\\(' +
-          normalized +
-          ' 57 57\\)"',
+        'class="wx-vane" transform="rotate\\(' + normalized + ' 57 57\\)"',
       ),
     );
+    assert.match(output, /class="wx-vane-shaft" d="M57 31V84"/);
+    assert.match(output, /class="wx-needle" d="M57 26 62 37 57 35 52 37Z"/);
+    assert.match(
+      output,
+      /class="wx-vane-tail" d="M57 75 64 81 64 87 57 82 50 87 50 81Z"/,
+    );
+    assert.match(output, /class="wx-vane-hub" cx="57" cy="57" r="2.1"/);
     assert.ok(output.includes("From " + label + " · " + normalized + "°"));
   }
   for (const raw of ["unavailable", "unknown", "-1", "361"]) {
@@ -807,6 +814,7 @@ test("wind needle points toward its meteorological source with matching cardinal
       states: { ...fixture.states, [bearing]: { state: raw } },
     });
     assert.doesNotMatch(wind.render(), /class="wx-needle"/);
+    assert.doesNotMatch(wind.render(), /class="wx-vane"/);
     assert.match(wind.render(), /Direction unavailable/);
   }
 });

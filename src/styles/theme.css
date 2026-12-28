@@ -319,6 +319,16 @@ dl[data-harborline-pattern="metric-list"] > div > dd {
 :where(.wx-compass .wx-needle, .wx-compass .wx-compasshub) {
   fill: var(--harborline-ui-accent, var(--primary-color, #4578af));
 }
+:where(.wx-compass .wx-vane-tail) {
+  fill: var(--harborline-ui-accent, var(--primary-color, #4578af));
+}
+:where(.wx-compass .wx-vane-shaft) {
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+:where(.wx-compass .wx-vane-hub) {
+  fill: var(--ds-card-background, var(--ds-surface));
+}
 ha-card[data-harborline-card][data-harborline-surface="standard"]
   > [data-harborline-pattern="card-header"]
   [data-harborline-title] {
