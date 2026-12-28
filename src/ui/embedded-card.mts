@@ -4,9 +4,23 @@ import {
   compactWidthField,
   isCompactWidth,
 } from "./responsive-presentation.mjs";
+import {
+  CompactMediaPresentation,
+  compactMediaKind,
+  type CompactMedia,
+} from "./responsive-media.mjs";
 import { isEntityId } from "../entity-id.mjs";
 import type { HomeAssistant } from "../types.js";
-import { ChildCardHost, nativeLeafCardTypes } from "./child-card-host.mjs";
+import {
+  ChildCardHost,
+  nativeContainerCardTypes,
+  nativeLeafCardTypes,
+} from "./child-card-host.mjs";
+import { cardTone, NativeControlStyles } from "./native-control-styles.mjs";
+import {
+  WaterConditions,
+  type WaterConditionsConfig,
+} from "./water-conditions.mjs";
 import {
   cardContent,
   createCardShell,
@@ -22,6 +36,7 @@ import {
   flag,
   form,
   normalizedEditor,
+  number,
   section,
   text,
 } from "./editor-schema.mjs";
@@ -48,7 +63,11 @@ type Config = {
   show_chevron?: boolean;
   icon?: string;
   content_inset?: "padded" | "full-bleed";
+  native_controls?: boolean;
+  tone?: "neutral" | "info" | "success" | "warning" | "danger";
   card?: unknown;
+  water_conditions?: WaterConditionsConfig;
+  compact_media?: CompactMedia;
   unavailable_text?: string;
 };
 
@@ -61,16 +80,19 @@ export class HarborlineCard extends HTMLElement {
     headerDensity: "roomy",
   });
   readonly #slot = cardContent();
+  readonly #waterConditions = new WaterConditions();
   readonly #description = document.createElement("p");
   readonly #headline = document.createElement("h2");
   readonly #content = document.createElement("div");
+  readonly #nativeStyles = new NativeControlStyles(this.#content);
   readonly #message = document.createElement("p");
   readonly #host = new ChildCardHost(
     this.#content,
-    nativeLeafCardTypes,
+    [...nativeLeafCardTypes, ...nativeContainerCardTypes],
     globalThis,
     {
       allowInstalledCustom: true,
+      allowNativeContainers: true,
       onUnavailable: () => this.#showUnavailable(),
     },
   );
@@ -100,6 +122,9 @@ export class HarborlineCard extends HTMLElement {
   #pillHeader: HTMLElement | null = null;
   #pillSnapshot = "";
   #childConfig: unknown;
+  readonly #compactMedia = new CompactMediaPresentation(() => {
+    void this.#mount();
+  });
   readonly #detailsDrawer: ConfiguredDrawer;
   readonly #drawerTrigger = document.createElement("div");
   #hass?: HomeAssistant;
@@ -125,6 +150,7 @@ export class HarborlineCard extends HTMLElement {
       this.#headline,
       this.#description,
       this.#drawerTrigger,
+      this.#waterConditions.element,
       this.#content,
       this.#message,
     );
@@ -183,6 +209,8 @@ export class HarborlineCard extends HTMLElement {
 
   setConfig(config: Config): void {
     this.#config = config;
+    this.#nativeStyles.clear();
+    this.#nativeStyles.enabled = config.native_controls === true;
     this.#wideGeneration++;
     clearTimeout(this.#wideDeadline);
     this.#wideActive = false;
@@ -195,6 +223,7 @@ export class HarborlineCard extends HTMLElement {
       config.variant === "accent" || config.variant === "pill"
         ? config.variant
         : "standard";
+    this.#surface.dataset.harborlineTone = cardTone(config.tone);
     this.#surface.dataset.harborlineSurface =
       variant === "accent" ? "hero" : variant;
     this.#surface.dataset.harborlineHeaderDensity =
@@ -336,6 +365,10 @@ export class HarborlineCard extends HTMLElement {
     } catch {
       this.#childConfig = false;
     }
+    this.#waterConditions.setConfig(
+      variant === "pill" ? undefined : config.water_conditions,
+    );
+    this.#compactMedia.configure(this.#childConfig, config.compact_media);
     this.#updatePill();
     this.#renderPresentation();
     if (this.isConnected) {
@@ -378,7 +411,9 @@ export class HarborlineCard extends HTMLElement {
       }
     }
     this.#host.hass = hass;
+    this.#nativeStyles.refresh();
     this.#wideHost.hass = hass;
+    this.#waterConditions.hass = hass;
     this.#updatePill();
   }
 
@@ -389,6 +424,9 @@ export class HarborlineCard extends HTMLElement {
       this.#styleDeadline = setTimeout(() => this.#finishStyle(false), 5000);
     this.#renderPresentation();
     this.#detailsDrawer.connect();
+    this.#nativeStyles.enabled = this.#config?.native_controls === true;
+    this.#nativeStyles.refresh();
+    this.#compactMedia.connect();
     if (typeof ResizeObserver === "function") {
       this.#widthObserver = new ResizeObserver(() => {
         if (this.#widthFrame != null) return;
@@ -408,6 +446,8 @@ export class HarborlineCard extends HTMLElement {
 
   disconnectedCallback(): void {
     this.#detailsDrawer.disconnect();
+    this.#nativeStyles.clear();
+    this.#compactMedia.disconnect();
     this.#generation++;
     this.#wideGeneration++;
     clearTimeout(this.#wideDeadline);
@@ -427,7 +467,12 @@ export class HarborlineCard extends HTMLElement {
   getCardSize(): number {
     if (this.#wideActive && !this.#wide.hidden)
       return Math.max(1, this.#wideHost.getCardSize());
-    return Math.max(1, this.#host.getCardSize() + (this.#hasHeader ? 1 : 0));
+    return Math.max(
+      1,
+      this.#host.getCardSize() +
+        (this.#hasHeader ? 1 : 0) +
+        (this.#waterConditions.element.hidden ? 0 : 2),
+    );
   }
 
   getGridOptions() {
@@ -661,9 +706,12 @@ export class HarborlineCard extends HTMLElement {
     const generation = ++this.#generation;
     this.#content.hidden = true;
     this.#message.hidden = true;
-    const result = await this.#host.setConfig(this.#childConfig);
+    const result = await this.#host.setConfig(
+      this.#compactMedia.apply(this.#childConfig),
+    );
     if (generation !== this.#generation) return;
     this.#content.hidden = result !== "mounted";
+    this.#nativeStyles.refresh();
     if (result === "unavailable") this.#showUnavailable();
   }
 
@@ -682,6 +730,19 @@ export class HarborlineCard extends HTMLElement {
         ]),
         text("title"),
         text("details"),
+        ...(config.variant === "pill" ||
+        config.variant === "standard" ||
+        !config.variant
+          ? [
+              choice("tone", [
+                { value: "neutral", label: "Neutral" },
+                { value: "info", label: "Information" },
+                { value: "success", label: "Success" },
+                { value: "warning", label: "Warning" },
+                { value: "danger", label: "Danger" },
+              ]),
+            ]
+          : []),
         field("icon", { icon: {} }),
         ...(config.variant === "pill" ? [entity("pill_entity")] : []),
         ...(config.variant === "pill"
@@ -713,11 +774,39 @@ export class HarborlineCard extends HTMLElement {
               ]
             : []),
         ]),
+        ...(config.variant !== "pill"
+          ? [
+              section("water_conditions", "Optional water conditions", [
+                entity("temperature_entity", ["sensor"]),
+                section(
+                  "water_sources",
+                  "Advanced sources",
+                  [
+                    entity("circulating_entity", [
+                      "binary_sensor",
+                      "switch",
+                      "sensor",
+                    ]),
+                    entity("heating_entity", [
+                      "binary_sensor",
+                      "switch",
+                      "climate",
+                      "sensor",
+                    ]),
+                    entity("status_entity", ["sensor", "input_text"]),
+                    entity("estimate_entity", ["sensor", "input_text"]),
+                  ],
+                  true,
+                ),
+              ]),
+            ]
+          : []),
         section(
           "embedded_content",
           "Optional embedded content",
           [
             field("card", { object: {} }),
+            flag("native_controls", false),
             choice("content_inset", [
               { value: "padded", label: "Padded" },
               { value: "full-bleed", label: "Full bleed" },
@@ -726,6 +815,14 @@ export class HarborlineCard extends HTMLElement {
           ],
           true,
         ),
+        ...(compactMediaKind(config.card)
+          ? [
+              section("compact_media", "Optional compact media", [
+                number("max_width", 320, 1600),
+                text(compactMediaKind(config.card)!),
+              ]),
+            ]
+          : []),
         drawerFields(),
         section(
           "display_options",
@@ -740,6 +837,18 @@ export class HarborlineCard extends HTMLElement {
       ],
       {
         card: "Nested card configuration",
+        native_controls: "Style native controls",
+        tone: "Surface tone",
+        water_conditions: "Optional water conditions",
+        water_sources: "Advanced sources",
+        temperature_entity: "Water temperature source",
+        circulating_entity: "Circulation override (optional)",
+        heating_entity: "Active heating override (optional)",
+        status_entity: "Water status override (optional)",
+        estimate_entity: "Heating estimate override (optional)",
+        max_width: "Compact viewport width (px)",
+        aspect_ratio: "Compact camera aspect ratio",
+        height: "Compact radar height",
         unavailable_text: "Unavailable message",
         details_entity: "Legacy details entity (optional)",
         entity: "Entity for more info",
@@ -749,10 +858,18 @@ export class HarborlineCard extends HTMLElement {
         compact_max_width: "Compact maximum width (px)",
       },
       {
+        temperature_entity:
+          "Use a native water temperature sensor or a template sensor with optional circulating, heating, status and estimate attributes.",
         pill_entity:
           "Template/helper state supplies the subtitle; optional title, icon, tone, badge and logos attributes supply presentation.",
         wide_card:
           "Optional full native or supported installed card at wider allocated widths. The compact pill is the fallback.",
+        native_controls:
+          "Apply Harborline styling to native tile controls and dividers within the embedded card.",
+        max_width:
+          "Defaults to 700 pixels. Uses the viewport, not the card width.",
+        aspect_ratio: "Native camera ratio, such as 4:3.",
+        height: "Native radar height, such as 264px.",
         card: "Paste one supported native or installed custom card configuration. A static Harborline card needs no child or entity.",
         action:
           "Select one card action. If an explicit action is set it takes precedence over the drawer's whole-card action; choose None to use the latter.",
@@ -771,7 +888,7 @@ export class HarborlineCard extends HTMLElement {
   }
 
   static getStubConfig() {
-    return { title: "Harborline card" };
+    return { title: "Harborline Card" };
   }
 }
 

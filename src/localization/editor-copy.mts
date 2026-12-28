@@ -77,6 +77,16 @@ export const editorCs = {
   Compact: "Kompaktní",
   "Compact maximum width (px)": "Maximální šířka kompaktního zobrazení (px)",
   "Content inset": "Odsazení obsahu",
+  Danger: "Nebezpečí",
+  Warning: "Varování",
+  Success: "Úspěch",
+  Information: "Informace",
+  Neutral: "Neutrální",
+  "Style native controls": "Stylovat nativní ovládání",
+  "Surface tone": "Barevný tón povrchu",
+  "Apply Harborline styling to native tile controls and dividers within the embedded card.":
+    "Použít styl Harborline pro nativní ovládací dlaždice a oddělovače ve vložené kartě.",
+
   Controls: "Ovládání",
   "Current conditions source": "Zdroj aktuálních podmínek",
   "Cycle completed": "Cyklus dokončen",
@@ -196,6 +206,17 @@ export const editorCs = {
   "Optional dock and maintenance telemetry":
     "Volitelné údaje o dokovací stanici a údržbě",
   "Optional drawer": "Volitelný výsuvný panel",
+  "Compact media": "Kompaktní média",
+  "Optional compact media": "Volitelná kompaktní média",
+  "Compact viewport width (px)": "Kompaktní šířka zobrazení (px)",
+  "Compact camera aspect ratio": "Kompaktní poměr stran kamery",
+  "Compact radar height": "Kompaktní výška radaru",
+  "Defaults to 700 pixels. Uses the viewport, not the card width.":
+    "Výchozí hodnota 700 pixelů. Používá šířku zobrazení, nikoli karty.",
+  "Native camera ratio, such as 4:3.":
+    "Nativní poměr stran kamery, například 4:3.",
+  "Native radar height, such as 264px.":
+    "Nativní výška radaru, například 264px.",
   "Optional embedded content": "Volitelný vložený obsah",
   "Optional entry point groups": "Volitelné skupiny vstupů",
   "Optional inline status readings": "Volitelné stavy a hodnoty v řádku",
@@ -326,6 +347,16 @@ export const editorCs = {
   Visibility: "Viditelnost",
   "Wash mop": "Umýt mop",
   Washer: "Pračka",
+  "Optional water conditions": "Volitelné podmínky vody",
+  "Water temperature source": "Zdroj teploty vody",
+  "Circulation override (optional)": "Vlastní entita cirkulace (volitelné)",
+  "Active heating override (optional)":
+    "Vlastní entita aktivního ohřevu (volitelné)",
+  "Water status override (optional)": "Vlastní entita stavu vody (volitelné)",
+  "Heating estimate override (optional)":
+    "Vlastní entita odhadu ohřevu (volitelné)",
+  "Use a native water temperature sensor or a template sensor with optional circulating, heating, status and estimate attributes.":
+    "Použijte senzor teploty vody nebo šablonový senzor s volitelnými atributy circulating, heating, status a estimate.",
   "Water flow": "Průtok vody",
   "Water used": "Spotřebovaná voda",
   "Alert drawer link ID": "ID odkazu na panel výstrah",

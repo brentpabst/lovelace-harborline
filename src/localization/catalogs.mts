@@ -462,6 +462,10 @@ export const en = {
   "generic.openTitle": "Open {title}",
   "generic.openDetails": "Open details",
   "generic.openTitleDetails": "Open {title} details",
+  "water.conditions": "Water Conditions",
+  "water.heating": "Water Conditions, actively heating",
+  "water.circulationOff": "Water circulation off",
+  "water.unavailable": "Water temperature unavailable",
 
   "appliance.preDishwash": "Pre-Wash",
   "appliance.dishwasherRinsing": "Rinsing",
@@ -1191,6 +1195,10 @@ export const cs = {
   "generic.openTitle": "Otevřít {title}",
   "generic.openDetails": "Otevřít podrobnosti",
   "generic.openTitleDetails": "Otevřít podrobnosti: {title}",
+  "water.conditions": "Podmínky vody",
+  "water.heating": "Podmínky vody, probíhá ohřev",
+  "water.circulationOff": "Cirkulace vody vypnuta",
+  "water.unavailable": "Teplota vody není dostupná",
 
   "appliance.preDishwash": "Předmytí",
   "appliance.dishwasherRinsing": "Oplachování",

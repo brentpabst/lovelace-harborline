@@ -421,6 +421,7 @@ try {
                             type: "custom:harborline-card",
                             title: "Standalone sky camera",
                             content_inset: "full-bleed",
+                            compact_media: { aspect_ratio: "4:3" },
                             card: {
                               type: "picture-entity",
                               entity:
@@ -428,6 +429,77 @@ try {
                               show_name: false,
                               show_state: false,
                               camera_view: "live",
+                              aspect_ratio: "1.1:1",
+                              fit_mode: "cover",
+                            },
+                          },
+                          {
+                            type: "custom:harborline-card",
+                            title: "Fixture Refrigeration",
+                            content_inset: "full-bleed",
+                            card: {
+                              type: "entities",
+                              show_header_toggle: false,
+                              entities: [
+                                {
+                                  entity:
+                                    "sensor.harborline_example_station_temperature",
+                                  name: "Fixture Temperature",
+                                },
+                              ],
+                            },
+                          },
+                          {
+                            type: "custom:harborline-card",
+                            title: "Fixture shared native controls",
+                            native_controls: true,
+                            card: {
+                              type: "vertical-stack",
+                              cards: [
+                                {
+                                  type: "tile",
+                                  entity:
+                                    "input_select.harborline_example_control_mode",
+                                  tap_action: { action: "none" },
+                                  icon_tap_action: { action: "none" },
+                                  harborline_presentation: "features-only",
+                                  features: [
+                                    {
+                                      type: "select-options",
+                                      style: "buttons",
+                                    },
+                                  ],
+                                },
+                                {
+                                  type: "tile",
+                                  entity: "climate.harborline_example_studio",
+                                  name: "Fixture Setpoint",
+                                  tap_action: { action: "none" },
+                                  icon_tap_action: { action: "none" },
+                                  features_position: "inline",
+                                  harborline_presentation: "inline",
+                                  features: [{ type: "target-temperature" }],
+                                },
+                                {
+                                  type: "conditional",
+                                  conditions: [
+                                    {
+                                      entity:
+                                        "binary_sensor.harborline_example_sample_contact",
+                                      state: "off",
+                                    },
+                                  ],
+                                  card: {
+                                    type: "tile",
+                                    entity:
+                                      "sensor.harborline_example_station_temperature",
+                                    harborline_presentation: "read-only",
+                                    tap_action: { action: "none" },
+                                    icon_tap_action: { action: "none" },
+                                  },
+                                },
+                                { type: "markdown", content: "---" },
+                              ],
                             },
                           },
                           {

@@ -56,7 +56,12 @@ const screens = [390, 800, 1366].flatMap((width) =>
 );
 export function expectedScreens(scenario: Scenario) {
   return scenario.card === "harborline-card"
-    ? ["configurable-drawer-", "embedded-card-", "station-camera-"]
+    ? [
+        "configurable-drawer-",
+        "embedded-card-",
+        "native-shared-controls-",
+        "station-camera-",
+      ]
         .flatMap((prefix) => screens.map((screen) => prefix + screen))
         .sort()
     : scenario.card === "harborline-header"
