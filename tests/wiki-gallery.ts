@@ -380,6 +380,12 @@ export async function captureWikiGallery(
                 device_class: "ozone",
                 unit_of_measurement: "ppm",
               });
+              state("sensor", "water_temperature", "72.2", {
+                unit_of_measurement: "°F",
+                circulating: true,
+                heating: true,
+                estimate: "Heating estimate: ~45 min · ETA 8:30 PM",
+              });
               state("sensor", "matchup_pill", "Sat 7 PM", {
                 title: "OWL @ FOX",
                 logos: [

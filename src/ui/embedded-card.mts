@@ -8,6 +8,10 @@ import { isEntityId } from "../entity-id.mjs";
 import type { HomeAssistant } from "../types.js";
 import { ChildCardHost, nativeLeafCardTypes } from "./child-card-host.mjs";
 import {
+  WaterConditions,
+  type WaterConditionsConfig,
+} from "./water-conditions.mjs";
+import {
   cardContent,
   createCardShell,
   makeCardHeader,
@@ -49,6 +53,7 @@ type Config = {
   icon?: string;
   content_inset?: "padded" | "full-bleed";
   card?: unknown;
+  water_conditions?: WaterConditionsConfig;
   unavailable_text?: string;
 };
 
@@ -61,6 +66,7 @@ export class HarborlineCard extends HTMLElement {
     headerDensity: "roomy",
   });
   readonly #slot = cardContent();
+  readonly #waterConditions = new WaterConditions();
   readonly #description = document.createElement("p");
   readonly #headline = document.createElement("h2");
   readonly #content = document.createElement("div");
@@ -125,6 +131,7 @@ export class HarborlineCard extends HTMLElement {
       this.#headline,
       this.#description,
       this.#drawerTrigger,
+      this.#waterConditions.element,
       this.#content,
       this.#message,
     );
@@ -336,6 +343,9 @@ export class HarborlineCard extends HTMLElement {
     } catch {
       this.#childConfig = false;
     }
+    this.#waterConditions.setConfig(
+      variant === "pill" ? undefined : config.water_conditions,
+    );
     this.#updatePill();
     this.#renderPresentation();
     if (this.isConnected) {
@@ -379,6 +389,7 @@ export class HarborlineCard extends HTMLElement {
     }
     this.#host.hass = hass;
     this.#wideHost.hass = hass;
+    this.#waterConditions.hass = hass;
     this.#updatePill();
   }
 
@@ -427,7 +438,12 @@ export class HarborlineCard extends HTMLElement {
   getCardSize(): number {
     if (this.#wideActive && !this.#wide.hidden)
       return Math.max(1, this.#wideHost.getCardSize());
-    return Math.max(1, this.#host.getCardSize() + (this.#hasHeader ? 1 : 0));
+    return Math.max(
+      1,
+      this.#host.getCardSize() +
+        (this.#hasHeader ? 1 : 0) +
+        (this.#waterConditions.element.hidden ? 0 : 2),
+    );
   }
 
   getGridOptions() {
@@ -713,6 +729,33 @@ export class HarborlineCard extends HTMLElement {
               ]
             : []),
         ]),
+        ...(config.variant !== "pill"
+          ? [
+              section("water_conditions", "Optional water conditions", [
+                entity("temperature_entity", ["sensor"]),
+                section(
+                  "water_sources",
+                  "Advanced sources",
+                  [
+                    entity("circulating_entity", [
+                      "binary_sensor",
+                      "switch",
+                      "sensor",
+                    ]),
+                    entity("heating_entity", [
+                      "binary_sensor",
+                      "switch",
+                      "climate",
+                      "sensor",
+                    ]),
+                    entity("status_entity", ["sensor", "input_text"]),
+                    entity("estimate_entity", ["sensor", "input_text"]),
+                  ],
+                  true,
+                ),
+              ]),
+            ]
+          : []),
         section(
           "embedded_content",
           "Optional embedded content",
@@ -740,6 +783,13 @@ export class HarborlineCard extends HTMLElement {
       ],
       {
         card: "Nested card configuration",
+        water_conditions: "Optional water conditions",
+        water_sources: "Advanced sources",
+        temperature_entity: "Water temperature source",
+        circulating_entity: "Circulation override (optional)",
+        heating_entity: "Active heating override (optional)",
+        status_entity: "Water status override (optional)",
+        estimate_entity: "Heating estimate override (optional)",
         unavailable_text: "Unavailable message",
         details_entity: "Legacy details entity (optional)",
         entity: "Entity for more info",
@@ -749,6 +799,8 @@ export class HarborlineCard extends HTMLElement {
         compact_max_width: "Compact maximum width (px)",
       },
       {
+        temperature_entity:
+          "Use a native water temperature sensor or a template sensor with optional circulating, heating, status and estimate attributes.",
         pill_entity:
           "Template/helper state supplies the subtitle; optional title, icon, tone, badge and logos attributes supply presentation.",
         wide_card:

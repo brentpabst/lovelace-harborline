@@ -402,8 +402,8 @@
 
 /* Both current-temperature displays use the same digit and unit spacing. */
 :host {
-  --wx-temperature-tracking: -0.055em;
-  --wx-temperature-unit-gap: clamp(6px, 2cqw, 9px);
+  --wx-temperature-tracking: var(--ds-temperature-tracking, -0.055em);
+  --wx-temperature-unit-gap: var(--ds-temperature-unit-gap, clamp(6px, 2cqw, 9px));
 }
 .weather .temp,
 .wx-hero .wx-main-temp {

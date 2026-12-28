@@ -142,6 +142,7 @@ export const wikiCards: DocCard[] = [
       "Choose a surface and optional title. A static card requires no entity or child. Supply details/icon or a pill content entity only where useful; nested cards, wider presentation and drawers are optional editor sections. The child owns its controls and data; the shell does not execute service calls or toggle entities.",
       "Supported native child types include Picture Entity, Tile, Button, Markdown, Entities, Entity, History Graph, Statistic, Sensor and Gauge. Installed custom child cards are optional, including Calendar Card Pro for the accent calendar; Harborline children are rejected in the ordinary nested card slot to avoid recursion. Optional wide_card on a generic pill can mount a registered native/custom leaf without an extra surface. Configure a full presentation explicitly; generic wrapper/header recursion remains blocked. This does not install any dependency.",
       "The default padded content inset is suitable for most controls. Full-bleed retains header padding but extends the child to the shell edges. For example, Mini Graph Card can be installed separately and configured with group: false. See the [embedded-card guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/embedded-card.md) for the full example. If a child cannot load, the shell preserves its header and shows unavailable_text.",
+      "Optional water conditions adds a read-only entity-driven temperature hero above standard/accent content; temperature is the only required source. Native HA template attributes or advanced entity overrides provide circulation, confirmed heating, status and estimate. No equipment control or estimation logic runs in the card.",
       "Configure the optional drawer to show a native, installed custom or registered Harborline leaf card. Generic Card and Header wrappers are rejected to avoid recursion. A feature child can retain its ordinary controls and safeguards. An optional compact trigger uses the drawer icon and shared theme controls. See the [configurable drawer guide](https://github.com/brentpabst/lovelace-harborline/blob/main/docs/configurable-drawer.md).",
       "Bind pill_entity to a native HA template/helper entity: its state is subtitle; optional title, icon, compact_subtitle, tone, badge and logos attributes are generic presentation. Two paired logos follow title-label order and may specify exact label; the configured leading icon retains standard spacing and each image has a 5px gap before its label, with 4px margins on either side of the matchup separator. Narrow paired titles can wrap rather than clip; compact_subtitle retains full state access. wide_card mounts one full child above compact_max_width (default 280px), falling back to the pill if unavailable.",
       "Choose tap_action for native Assist, same-origin navigation, more-info, or none; the editor displays only the chosen action's relevant inputs. Existing details_entity remains a legacy more-info fallback. Explicit actions take precedence over whole-card drawer activation. Advanced show_chevron: false places the action on the title. Critical-action confirmations belong to the child. The editor accepts the nested YAML object, not the child’s own visual editor.",
@@ -159,6 +160,12 @@ export const wikiCards: DocCard[] = [
           icon: "mdi:thermometer",
           state_content: ["state"],
           tap_action: { action: "more-info" },
+        },
+      }),
+      shape("Water conditions", {
+        title: "Water Conditions",
+        water_conditions: {
+          temperature_entity: id("sensor", "water_temperature"),
         },
       }),
       shape("Assist pill", {

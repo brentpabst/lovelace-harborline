@@ -326,6 +326,16 @@ export const editorCs = {
   Visibility: "Viditelnost",
   "Wash mop": "Umýt mop",
   Washer: "Pračka",
+  "Optional water conditions": "Volitelné podmínky vody",
+  "Water temperature source": "Zdroj teploty vody",
+  "Circulation override (optional)": "Vlastní entita cirkulace (volitelné)",
+  "Active heating override (optional)":
+    "Vlastní entita aktivního ohřevu (volitelné)",
+  "Water status override (optional)": "Vlastní entita stavu vody (volitelné)",
+  "Heating estimate override (optional)":
+    "Vlastní entita odhadu ohřevu (volitelné)",
+  "Use a native water temperature sensor or a template sensor with optional circulating, heating, status and estimate attributes.":
+    "Použijte senzor teploty vody nebo šablonový senzor s volitelnými atributy circulating, heating, status a estimate.",
   "Water flow": "Průtok vody",
   "Water used": "Spotřebovaná voda",
   "Alert drawer link ID": "ID odkazu na panel výstrah",

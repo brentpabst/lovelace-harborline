@@ -112,3 +112,43 @@ remain supported for backwards compatibility; migrate explicitly to the
 generic contract rather than removing those configurations without review.
 
 Use the existing generic drawer with a native Markdown card for a one-tap game detail view, including templated score, shots on goal and schedule. Set whole_card_action: true, omit tap_action, and configure drawer.id, drawer.title and drawer.card. The native Markdown card can render Home Assistant templates on the server.
+
+
+## Optional water conditions
+
+A standard or accent shell can add a read-only temperature hero above its existing
+optional child. Select **Optional water conditions** in the visual editor and choose
+a temperature sensor, no new card or device-specific code is required.
+
+```yaml
+type: custom:harborline-card
+title: Water Conditions
+water_conditions:
+  temperature_entity: sensor.harborline_example_water_temperature
+```
+
+The entity's state is the current water temperature, with its actual
+`unit_of_measurement` attribute. The hero formats one decimal using the user's
+language and retains the provided unit. Its artwork uses a cool, moderate or warm
+tint at physical boundaries of 60°F and 90°F (equivalent Celsius or Kelvin
+thresholds); unknown units use a neutral tint. A template sensor can additionally
+expose these attributes:
+
+- `circulating`: boolean or on/off. Explicit off displays stationary water and
+  hides the potentially stale temperature. When configured but unknown, the
+  hero reports unavailable and hides the reading and artwork. If omitted from
+  an ordinary temperature sensor, a valid reading displays without heat wisps.
+- `heating`: boolean or on/off. Heat wisps appear only while both circulation
+  and heating are confirmed active.
+- `status`: optional human-readable status; `estimate`: optional human-readable
+  heating estimate shown only when confirmed heating and circulation are active.
+  Supplied strings are displayed as authored by Home Assistant; the card does not
+  infer equipment modes or calculate an estimate.
+
+The advanced editor fields `circulating_entity`, `heating_entity`,
+`status_entity`, and `estimate_entity` optionally override the corresponding
+attributes. Heater entities may supply on/off or a climate entity's live
+`hvac_action: heating` (not its selected mode). Unavailable/missing override
+sources never fall back to stale attributes. Reduced-motion preferences stop
+the artwork animations. Equipment controls, if needed, remain native child
+cards and own their actions and safeguards.

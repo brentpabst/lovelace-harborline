@@ -283,6 +283,7 @@ export const standaloneArtifacts = [
       "LICENSE",
       ...localizationFiles,
       "ui/embedded-card.mjs",
+      "ui/water-conditions.mjs",
       "ui/responsive-presentation.mjs",
       "ui/configurable-drawer.mjs",
       "ui/drawers.mjs",

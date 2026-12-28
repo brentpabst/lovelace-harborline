@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { mkdir, readFile } from "node:fs/promises";
 import { chromium, webkit } from "playwright";
+import { verifyWaterConditions } from "./water-conditions-browser.ts";
 import { unzipSync } from "fflate";
 
 const zip = process.argv[2]
@@ -712,6 +713,7 @@ try {
             },
           ],
         );
+        await verifyWaterConditions(page);
         await page.goto("http://127.0.0.1:" + address.port + "/?missing");
         await base
           .nth(1)
