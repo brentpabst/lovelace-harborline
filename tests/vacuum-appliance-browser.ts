@@ -151,7 +151,7 @@ export async function checkVacuumAppliance(
             path: resolve(artifacts, `vacuum-${width}-${scheme}.png`),
           });
         await card.locator(".card-surface__trigger").click();
-        await card.getByText("Reported readings", { exact: true }).waitFor();
+        await card.getByText("Reported Readings", { exact: true }).waitFor();
         assert.equal(
           await card.getByText("Filter life", { exact: true }).count(),
           1,
@@ -173,7 +173,7 @@ export async function checkVacuumAppliance(
         // that exit before changing states, and assert against the card surface
         // rather than accidentally matching the drawer's duplicate status.
         await card
-          .getByText("Reported readings", { exact: true })
+          .getByText("Reported Readings", { exact: true })
           .waitFor({ state: "hidden" });
         const surface = card.locator("ha-card[data-harborline-card]");
         assert.equal(await surface.count(), 1);
@@ -254,7 +254,7 @@ export async function checkVacuumAppliance(
           (el as LovelaceCard).hass = { ...h };
         });
         await card.locator(".card-surface__trigger").click();
-        await card.getByText("Cleaning controls", { exact: true }).waitFor();
+        await card.getByText("Cleaning Controls", { exact: true }).waitFor();
         await card
           .getByRole("button", { name: "Wash mop", exact: true })
           .click();

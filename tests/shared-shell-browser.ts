@@ -429,7 +429,7 @@ export async function checkSharedShellActions(page: Page, url: string) {
   const counts = probe.locator("#counts");
   const weather = page.locator("#narrow-weather-shell ha-card");
   await weather
-    .getByRole("button", { name: "Weather details" })
+    .getByRole("button", { name: "Weather Details" })
     .waitFor({ state: "visible" });
   assert.equal(
     await weather.evaluate((node) => getComputedStyle(node).padding),

@@ -311,10 +311,10 @@ for (const artifact of [
           await moon.locator(".moon-visibility-events > span").count(),
           2,
         );
-        const trigger = moon.getByRole("button", { name: "Moon details" });
+        const trigger = moon.getByRole("button", { name: "Moon Details" });
         if (width === 390) await trigger.tap();
         else await trigger.click();
-        const dialog = page.getByRole("dialog", { name: "Moon details" });
+        const dialog = page.getByRole("dialog", { name: "Moon Details" });
         await dialog.waitFor({ state: "visible" });
         await dialog.getByText("Next moonrise", { exact: true }).waitFor();
         const distance = dialog
@@ -327,7 +327,7 @@ for (const artifact of [
         await dialog.getByText("Next full moon", { exact: true }).waitFor();
         await dialog.getByText("Azimuth", { exact: true }).waitFor();
         await dialog.getByText("182.9° · S", { exact: true }).waitFor();
-        const heading = dialog.getByRole("heading", { name: "Moon details" });
+        const heading = dialog.getByRole("heading", { name: "Moon Details" });
         await heading.focus();
         // Change only the clock, not the HA object or configuration. The
         // drawer and progress must refresh even within the same minute.
@@ -386,7 +386,7 @@ for (const artifact of [
         });
         if (width === 390) await trigger.tap();
         else await trigger.click();
-        const dialog = page.getByRole("dialog", { name: "Game details" });
+        const dialog = page.getByRole("dialog", { name: "Game Details" });
         await dialog.waitFor({ state: "visible" });
         await dialog
           .getByText("EXA", { exact: true })
@@ -456,7 +456,7 @@ for (const artifact of [
           .waitFor();
       } else if (artifact.tag === "harborline-weather-alerts") {
         await page.getByRole("button", { name: /NWS alert active/ }).click();
-        await page.getByRole("dialog", { name: "Weather alerts" }).waitFor();
+        await page.getByRole("dialog", { name: "Weather Alerts" }).waitFor();
       } else if (artifact === cameraArtifact) {
         await page
           .getByText("Camera unavailable", { exact: true })

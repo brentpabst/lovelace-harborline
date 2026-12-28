@@ -262,7 +262,7 @@ export async function checkNativeComposition(
   const game = paired[2].getByRole("button").first();
   await game.focus();
   await page.keyboard.press("Enter");
-  const dialog = page.getByRole("dialog", { name: "Game details" });
+  const dialog = page.getByRole("dialog", { name: "Game Details" });
   await dialog.waitFor();
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
