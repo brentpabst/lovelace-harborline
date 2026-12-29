@@ -452,6 +452,7 @@ export async function captureWikiGallery(
                   friendly_name: String(name).replaceAll("_", " "),
                   unit_of_measurement: unit,
                 });
+              state("sensor", "pressure_trend", "steady");
               state("sensor", "rain_intensity", wetStation ? "heavy" : "none");
               state("sensor", "alert_feed", "1", {
                 Alerts: [

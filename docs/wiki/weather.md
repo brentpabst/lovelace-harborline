@@ -89,6 +89,7 @@ entities:
   lightning_strikes_last_3_hours: sensor.harborline_example_lightning_3h
   distance_last_lightning_strike: sensor.harborline_example_lightning_distance
   time_of_last_lightning_strike: sensor.harborline_example_lightning_time
+  pressure_trend: sensor.harborline_example_pressure_trend
 sun_entity: sun.harborline_example_daylight
 ```
 
@@ -126,6 +127,7 @@ entities:
   lightning_strikes_last_3_hours: sensor.harborline_example_lightning_3h
   distance_last_lightning_strike: sensor.harborline_example_lightning_distance
   time_of_last_lightning_strike: sensor.harborline_example_lightning_time
+  pressure_trend: sensor.harborline_example_pressure_trend
 sun_entity: sun.harborline_example_daylight
 compact: true
 ```
@@ -164,6 +166,7 @@ entities:
   lightning_strikes_last_3_hours: sensor.harborline_example_lightning_3h
   distance_last_lightning_strike: sensor.harborline_example_lightning_distance
   time_of_last_lightning_strike: sensor.harborline_example_lightning_time
+  pressure_trend: sensor.harborline_example_pressure_trend
   precipitation_intensity: sensor.harborline_example_rain_intensity
 sun_entity: sun.harborline_example_daylight
 show_details: false

@@ -55,6 +55,10 @@ const station = {
 const weatherConfig = {
   entity: weather,
   ...station,
+  entities: {
+    ...station.entities,
+    pressure_trend: id("sensor", "pressure_trend"),
+  },
   sun_entity: id("sun", "daylight"),
 };
 const activity = {
@@ -389,7 +393,7 @@ export const wikiCards: DocCard[] = [
         show_details: false,
         show_rain_indicator: true,
         entities: {
-          ...station.entities,
+          ...weatherConfig.entities,
           precipitation_intensity: id("sensor", "rain_intensity"),
         },
       }),
