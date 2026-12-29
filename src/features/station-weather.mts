@@ -1584,7 +1584,9 @@ export function registerStationCards(
         ambient = dialog ? null : this.ambient(w);
       const showMetricIcons = this.cfg.show_metric_icons === true;
       const p = measure(this, "sea_level_pressure", 2),
-        trend = words(value(this, "pressure_trend")?.state);
+        trend = words(value(this, "pressure_trend")?.state)
+          .trim()
+          .toLowerCase();
       const short = this.cachedOutlook()?.text || this.outlook(w)?.text;
       const extended =
         this.cachedOutlook(true)?.text ||
@@ -1762,14 +1764,16 @@ export function registerStationCards(
               ) +
               decorate(
                 tx(this, "wx.seaPressure"),
-                offline
+                offline || p === "—"
                   ? "—"
                   : p +
                       (trend === "rising"
                         ? " ↑"
                         : trend === "falling"
                           ? " ↓"
-                          : ""),
+                          : trend === "steady"
+                            ? " →"
+                            : ""),
                 showMetricIcons ? "gauge" : "",
                 offline || p === "—" ? "" : this.pressureSparkline(),
               ) +

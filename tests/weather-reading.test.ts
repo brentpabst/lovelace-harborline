@@ -366,6 +366,25 @@ test("local station metric icons are opt-in without duplicating or changing read
       if (icons) assert.match(row, /aria-hidden="true"/);
     }
     assert.equal(JSON.stringify(local.cfg), snapshot);
+    for (const [state, arrow] of [
+      ["rising", "↑"],
+      ["falling", "↓"],
+      ["steady", "→"],
+      ["unknown", ""],
+      ["unavailable", ""],
+    ] as const) {
+      local.states = { ...states, [trend]: { state } };
+      const output = local.render();
+      assert.match(
+        output,
+        new RegExp("30\\.13 inHg" + (arrow ? " " + arrow : "") + "</strong>"),
+      );
+    }
+    local.states = { ...states, [pressure]: { state: "unavailable" } };
+    assert.match(
+      local.render(),
+      /Sea-level pressure<\/span><strong>—<\/strong>/,
+    );
     local.states = { ...states, [humidity]: { state: "unavailable" } };
     assert.match(local.render(), /<span>Humidity<\/span><strong>—<\/strong>/);
   }
@@ -373,11 +392,16 @@ test("local station metric icons are opt-in without duplicating or changing read
 
 test("inline pressure sparkline uses observed timestamps and omits unavailable or isolated samples", () => {
   const pressure = "sensor.harborline_example_pressure";
+  const trend = "sensor.harborline_example_pressure_trend";
   const fixture = new FixtureCard("9");
   const local = Object.assign(Object.create(Current.prototype), fixture, {
     cfg: {
       ...fixture.cfg,
-      entities: { ...fixture.cfg.entities, sea_level_pressure: pressure },
+      entities: {
+        ...fixture.cfg.entities,
+        sea_level_pressure: pressure,
+        pressure_trend: trend,
+      },
     },
     states: {
       ...fixture.states,
@@ -403,6 +427,24 @@ test("inline pressure sparkline uses observed timestamps and omits unavailable o
     [300, 29.8],
   ]);
   assert.match(local.pressureSparkline(), /M1\.0,14\.0 L20\.0,2\.0 L39\.0,/);
+  for (const [state, arrow] of [
+    ["rising", "↑"],
+    ["falling", "↓"],
+    ["steady", "→"],
+    ["unknown", ""],
+  ] as const) {
+    local.states = { ...local.states, [trend]: { state } };
+    const markup = local.render();
+    assert.ok(
+      markup.includes(
+        "29.84 inHg" +
+          (arrow ? " " + arrow : "") +
+          '<svg class="wx-pressure-sparkline"',
+      ),
+      markup,
+    );
+  }
+
   set([
     [100, 29.84],
     [300, 29.84],

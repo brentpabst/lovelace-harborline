@@ -55,6 +55,10 @@ const station = {
 const weatherConfig = {
   entity: weather,
   ...station,
+  entities: {
+    ...station.entities,
+    pressure_trend: id("sensor", "pressure_trend"),
+  },
   sun_entity: id("sun", "daylight"),
 };
 const activity = {
@@ -379,7 +383,7 @@ export const wikiCards: DocCard[] = [
       ...weatherNotes,
       "Optional alerts_drawer_id (for example weather-alerts) enables a URL fragment on this Current Weather card: /lovelace/weather#weather-alerts opens the existing alert details once an actual alert is available. Use one unique ID per view. It is independent of show_details; closing clears only the matching fragment.",
       ...stations,
-      "show_outlook and show_attributes default true. show_rain_indicator defaults false; enable it to include observed rain status in a single contextual line. Positive daily rainfall is shown regardless of this toggle; measured rate appears during active rain, and the station’s reported intensity (such as Moderate rain or Heavy rain) replaces the generic Raining label when available, and No rain detected is shown only when a wet provider condition differs from a positive local no-rain observation. Missing data is not zero. On narrow cards the rain line stays close to the condition and apparent-temperature text without reducing the illustration. show_details defaults true; disable it on a dedicated Weather view with no redundant details action. Set show_metric_icons true for optional attribute icons. Wind uses an accessible icon and positive daily rainfall is marked with a rain icon. When a sea-level pressure sensor and enough Recorder history are available, the pressure reading includes a compact 24-hour sparkline; unavailable history is omitted.",
+      "show_outlook and show_attributes default true. show_rain_indicator defaults false; enable it to include observed rain status in a single contextual line. Positive daily rainfall is shown regardless of this toggle; measured rate appears during active rain, and the station’s reported intensity (such as Moderate rain or Heavy rain) replaces the generic Raining label when available, and No rain detected is shown only when a wet provider condition differs from a positive local no-rain observation. Missing data is not zero. On narrow cards the rain line stays close to the condition and apparent-temperature text without reducing the illustration. show_details defaults true; disable it on a dedicated Weather view with no redundant details action. Set show_metric_icons true for optional attribute icons. Wind uses an accessible icon and positive daily rainfall is marked with a rain icon. A measured station pressure trend displays ↑ (rising), ↓ (falling), or → (steady) alongside the current pressure independently of the compact 24-hour Recorder sparkline. Unavailable trend or history is omitted.",
     ],
     [
       shape("Current Weather", weatherConfig),
@@ -389,7 +393,7 @@ export const wikiCards: DocCard[] = [
         show_details: false,
         show_rain_indicator: true,
         entities: {
-          ...station.entities,
+          ...weatherConfig.entities,
           precipitation_intensity: id("sensor", "rain_intensity"),
         },
       }),

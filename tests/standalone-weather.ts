@@ -432,6 +432,46 @@ try {
           '.wx-condition-wind[aria-label="Wind 1.0 kn W"]',
         );
         await atThreshold.waitFor();
+        // Keep the measured trend and the same Recorder sparkline simultaneously.
+        const originalPath = await spark.locator("path").getAttribute("d");
+        for (const [state, arrow] of [
+          ["steady", "→"],
+          ["falling", "↓"],
+          ["rising", "↑"],
+        ] as const) {
+          await page.evaluate(
+            ({ tag, state }) => {
+              const card = document.querySelector(tag) as LovelaceCard;
+              const hass = card.hass!;
+              const id = "sensor.harborline_example_pressure_trend";
+              card.hass = {
+                ...hass,
+                states: {
+                  ...hass.states,
+                  [id]: { ...hass.states[id]!, state },
+                },
+              };
+            },
+            { tag: artifact.tag, state },
+          );
+          await page
+            .locator(".wx-condition-data .wx-reading strong")
+            .filter({ hasText: "30.13 inHg " + arrow })
+            .waitFor();
+          assert.equal(
+            await spark.locator("path").getAttribute("d"),
+            originalPath,
+          );
+          assert(
+            await spark.evaluate((svg) => {
+              const row = svg.closest("strong")!;
+              return (
+                svg.getBoundingClientRect().width >= 16 &&
+                row.scrollWidth <= row.clientWidth + 1
+              );
+            }),
+          );
+        }
       }
       if (isCurrent) {
         const labels = page.locator(
