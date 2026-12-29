@@ -506,12 +506,27 @@ export async function checkSharedShellActions(page: Page, url: string) {
     assert.equal(await counts.innerText(), expected, text);
   }
   if ((page.viewportSize()?.width ?? 0) > 700) {
+    const readFeedback = (node: typeof control) =>
+      node.evaluate((x) => ({
+        background: getComputedStyle(x).backgroundColor,
+        opacity: getComputedStyle(x.querySelector("svg")!).opacity,
+      }));
+    const clear = { background: "rgba(0, 0, 0, 0)", opacity: "1" };
     await probe.getByText("Plain surface body").hover();
-    assert.notEqual(
-      await control.evaluate((x) => getComputedStyle(x).backgroundColor),
-      "rgba(0, 0, 0, 0)",
-      "The same arrow highlights on a desktop body hover",
+    assert.deepEqual(
+      await readFeedback(control),
+      clear,
+      "The same arrow brightens on desktop body hover without a detached box",
     );
+    await control.hover();
+    assert.deepEqual(await readFeedback(control), clear);
+    const header = probe.getByRole("button", { name: "Open header probe" });
+    await probe.getByText("Header-only body", { exact: true }).hover();
+    assert.equal((await readFeedback(header)).opacity, "0.72");
+    await probe.getByText("Header-only surface", { exact: true }).hover();
+    assert.deepEqual(await readFeedback(header), clear);
+    await header.hover();
+    assert.deepEqual(await readFeedback(header), clear);
   }
   await control.focus();
   await page.keyboard.press("Enter");
