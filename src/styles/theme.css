@@ -461,8 +461,11 @@ ha-card[data-harborline-card][data-harborline-activation="header"]
   outline: 2px solid currentColor;
   outline-offset: 1px;
 }
+/* Icon-only disclosure targets are deliberately larger than their aligned
+   glyph. Never fill that invisible hit area on any card variant; focus keeps
+   its real outline, while a standalone text action retains button feedback. */
 [data-harborline-card]:not([data-harborline-surface="pill"])
-  .card-surface__trigger:is(
+  .card-surface__trigger[data-harborline-action-text]:is(
     :focus-visible:not([data-harborline-pointer-focus]),
     :active
   ) {
@@ -481,14 +484,14 @@ ha-card[data-harborline-card][data-harborline-activation="header"]
       [data-harborline-surface="pill"]
     ):hover
     > [data-harborline-pattern="card-header"]
-    .card-surface__trigger,
+    .card-surface__trigger[data-harborline-action-text],
   ha-card[data-harborline-card][data-harborline-activation="header"]:not(
       [data-harborline-surface="pill"]
     )
     > [data-harborline-pattern="card-header"]:hover
-    .card-surface__trigger,
+    .card-surface__trigger[data-harborline-action-text],
   [data-harborline-card]:not([data-harborline-surface="pill"])
-    .card-surface__trigger:hover {
+    .card-surface__trigger[data-harborline-action-text]:hover {
     background: color-mix(in srgb, currentColor 12%, transparent);
   }
   ha-card[data-harborline-card][data-harborline-activation="card"]:hover

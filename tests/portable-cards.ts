@@ -687,14 +687,28 @@ async function runChromiumSuite(browser: Browser) {
           const bounds = await base.boundingBox();
           assert(bounds, label);
           if (width > 700) {
-            const background = () =>
-              trigger.evaluate((el) => getComputedStyle(el).backgroundColor);
-            const before = await background();
+            const feedback = () =>
+              trigger.evaluate((el) => ({
+                background: getComputedStyle(el).backgroundColor,
+                opacity: getComputedStyle(el.querySelector("svg")!).opacity,
+              }));
+            const before = await feedback();
             await page.mouse.move(bounds.x + 14, bounds.y + 30);
-            assert.notEqual(
-              await background(),
+            const hovered = await feedback();
+            assert.equal(
+              hovered.background,
+              before.background,
+              label + " card hover must not paint a detached disclosure button",
+            );
+            assert.equal(hovered.opacity, "1", label + " arrow must brighten");
+            assert.notEqual(hovered.opacity, before.opacity, label);
+            await trigger.hover();
+            assert.deepEqual(await feedback(), hovered, label + " arrow hover");
+            await page.mouse.move(0, 0);
+            assert.deepEqual(
+              await feedback(),
               before,
-              label + " arrow must visibly respond on card hover",
+              label + " pointer leave",
             );
           }
           await page.mouse.click(bounds.x + 14, bounds.y + 30);

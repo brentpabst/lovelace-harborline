@@ -190,6 +190,132 @@ try {
           0,
           "One drawer affordance",
         );
+        if (width === 1366) {
+          const proofHosts = await page.evaluate(() => {
+            const host = document.createElement(
+              "harborline-card",
+            ) as HTMLElement & {
+              setConfig(config: unknown): void;
+              hass: unknown;
+            };
+            host.dataset.hoverFixture = "standard";
+            host.setConfig({
+              title: "Standard navigation",
+              tap_action: { action: "navigate", navigation_path: "/example" },
+              card: { type: "picture-entity", entity: "camera.fixture" },
+            });
+            host.hass = { states: {} };
+            document.querySelector("main")!.append(host);
+            return true;
+          });
+          assert(proofHosts);
+          const standard = page.locator(
+            "harborline-card[data-hover-fixture=standard]",
+          );
+          for (const [surface, host] of [
+            ["hero", whole],
+            ["standard", standard],
+          ] as const) {
+            const shell = host.locator("ha-card");
+            const button = shell.locator(".card-surface__trigger");
+            const glyph = button.locator("svg");
+            await button.waitFor();
+            await shell.scrollIntoViewIfNeeded();
+            for (const themed of [false, true]) {
+              await host.evaluate(
+                (el, { themed, colorScheme }) => {
+                  el.style.setProperty(
+                    "--primary-text-color",
+                    colorScheme === "dark" ? "#eef3f9" : "#17263a",
+                  );
+                  if (themed) {
+                    el.style.setProperty(
+                      "--harborline-ui-hero-text",
+                      "#fffdf8",
+                    );
+                    el.style.setProperty(
+                      "--harborline-ui-hero-muted",
+                      "#c4d4eb",
+                    );
+                    el.style.setProperty("--harborline-ui-accent", "#4578af");
+                  } else {
+                    for (const key of [
+                      "--harborline-ui-hero-text",
+                      "--harborline-ui-hero-muted",
+                      "--harborline-ui-accent",
+                    ])
+                      el.style.removeProperty(key);
+                  }
+                },
+                { themed, colorScheme },
+              );
+              await page.mouse.move(1100, 800);
+              const background = () =>
+                button.evaluate((el) => getComputedStyle(el).backgroundColor);
+              const art = () =>
+                shell.evaluate((el) => getComputedStyle(el).backgroundImage);
+              const opacity = () =>
+                glyph.evaluate((el) => getComputedStyle(el).opacity);
+              const before = await background();
+              const artBefore = await art();
+              const opacityBefore = await opacity();
+              const bounds = (await shell.boundingBox())!;
+              await page.mouse.move(bounds.x + 14, bounds.y + 30);
+              await mkdir(".local/render-proof", { recursive: true });
+              await shell.screenshot({
+                path: `.local/render-proof/shared-hover-${surface}-${colorScheme}-${themed ? "themed" : "stock"}.png`,
+              });
+              assert.equal(
+                await background(),
+                before,
+                `${surface} body hover must not fill the chevron hit area`,
+              );
+              assert.equal(
+                await art(),
+                artBefore,
+                "Hover retains accent art and surface background",
+              );
+              assert.equal(
+                await opacity(),
+                "1",
+                "Body hover emphasizes the arrow",
+              );
+              assert.notEqual(await opacity(), opacityBefore);
+              await button.hover();
+              assert.equal(
+                await background(),
+                before,
+                `${surface} direct chevron hover is transparent`,
+              );
+              assert.equal(await opacity(), "1");
+              await page.mouse.move(1100, 800);
+              assert.equal(await background(), before);
+              assert.equal(await opacity(), opacityBefore);
+              // The same shell styles also support feature-specific header-only
+              // and disclosure-only scopes, without making their bodies actionable.
+              const header = shell.locator("header");
+              await shell.evaluate((el) =>
+                el.setAttribute("data-harborline-activation", "header"),
+              );
+              await header.hover();
+              assert.equal(await background(), before);
+              assert.equal(await opacity(), "1");
+              await shell.evaluate((el) =>
+                el.setAttribute("data-harborline-activation", "button"),
+              );
+              await header.hover({ position: { x: 8, y: 8 } });
+              assert.equal(await opacity(), opacityBefore);
+              await button.hover();
+              assert.equal(await background(), before);
+              assert.equal(await opacity(), "1");
+              await page.mouse.move(1100, 800);
+              await shell.evaluate((el) =>
+                el.setAttribute("data-harborline-activation", "card"),
+              );
+            }
+          }
+          await standard.evaluate((el) => el.remove());
+        }
         const childAction = whole.getByRole("button", {
           name: "camera.nested",
         });
@@ -278,6 +404,11 @@ try {
         assert.notEqual(
           await trigger.evaluate((el) => getComputedStyle(el).outlineStyle),
           "none",
+        );
+        assert.equal(
+          await trigger.evaluate((el) => getComputedStyle(el).backgroundColor),
+          "rgba(0, 0, 0, 0)",
+          "Visible keyboard focus outlines but does not fill an icon-only hit target",
         );
         const adaptive = base.nth(4);
         const adaptivePill = adaptive.locator(
