@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { parse } from "yaml";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import type { Browser } from "playwright";
 import type { HomeAssistant, LovelaceCard, EntityState } from "../src/types.js";
 import { wikiCards, wikiImageKey } from "../scripts/wiki-catalog.ts";
@@ -1501,7 +1501,7 @@ export async function captureWikiGallery(
           const proofDirectory = resolve(directory, "../../render-proof");
           await mkdir(proofDirectory, { recursive: true });
           await surface.screenshot({
-            path: resolve(proofDirectory, "czech-" + image.split("/").pop()!),
+            path: resolve(proofDirectory, "czech-" + basename(image)),
             animations: "disabled",
           });
         }

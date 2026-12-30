@@ -1,11 +1,11 @@
 {
-  "themeRevision": "db4da7107a63950868bbea323870cfdc16df55b3b020098cc946e50169207fd6",
-  "cardsRevision": "7dafbc72662012958f2080da07ec5a7a3d10a849de6ec41f6e540dcb024691a5",
-  "runtimeTree": "f4ad9655d17114f1e24dd80e594b02792f330260eac6a1f39fe11ff52563a678",
+  "themeRevision": "e2f13f6efe33196dba3fa448073d24bd0afc3d540d1ba12bae84a00a812696db",
+  "cardsRevision": "6944e3fba76288e9e49ca0cf05a5bda55415755d9e5320139bb3aabea26b0ead",
+  "runtimeTree": "f5790412d4bc6306b6a6bcd91810169ffc47530eb9dd7fa78aee1565e923cb75",
   "captureEnvironment": "disposable-home-assistant",
   "fontAssets": {
     "fonts.js": "eb1f5c9062ae78fdd9ea10ea0b125142685dd599f44f6ddd89841aae83c1fdfb",
-    "fonts.css": "06cbb6b59947ba923b38827c655ade29a2703832d8f11085b121199e7c282d5b",
+    "fonts.css": "5c176ce1cfbd4b3251df22ad2f35517b41b8716a203908e8b27def8a15055f8e",
     "Lato-Regular.ttf": "d636e4683231f931eda222d588e944d082bfd3bdba02f928bee461c0f185b251",
     "Lato-Bold.ttf": "8a0aace75d33794eece4b28187bfc1df0bbd2888b5d8a56e01788c8d65d16be1",
     "Lato-Black.ttf": "808c62839c62dbce7de689af7603666fc7f8b81e0df537d8a5212c87580d4337",
@@ -13,14 +13,14 @@
   },
   "captures": [
     {
-      "file": "card-native-tile-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\card-native-tile-light.png",
       "tag": "harborline-card",
       "example": "Native tile",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 165,
-      "hash": "023804761032fce0f348022e7269c0f61ea0fb6be9ff902a0c535c4fe2e636f2",
+      "hash": "c165cd7c6196b7b298eeac7f903d2a9fdc63878207f9ce9721717fc34b19e064",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -65,14 +65,14 @@
       ]
     },
     {
-      "file": "card-native-tile-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\card-native-tile-dark.png",
       "tag": "harborline-card",
       "example": "Native tile",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 165,
-      "hash": "ffec5457f0156cef824ca4c135560e71ad1cb6b5f1e07977e7c0d7237c2cd764",
+      "hash": "01bfa577ff6bc895ecdb5b51bdd330fcedec62f98b25b57f073c6edbe1f74e01",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -117,14 +117,14 @@
       ]
     },
     {
-      "file": "card-water-conditions-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\card-water-conditions-light.png",
       "tag": "harborline-card",
       "example": "Water conditions",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 193,
-      "hash": "f3b5b869d1366eca4594b00297d641302f844f1cbc8df53f5765e7c6aed271d3",
+      "hash": "04698989e32de6b8d9d3b9e5af40efa413f1f1ec26c11d1c56c53fc05a253954",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -170,14 +170,14 @@
       ]
     },
     {
-      "file": "card-water-conditions-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\card-water-conditions-dark.png",
       "tag": "harborline-card",
       "example": "Water conditions",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 193,
-      "hash": "e8fc0888515cd35ed2d0d7a9cc517603b7747f703fe98afadc1318eb47d50c99",
+      "hash": "dc96aa3fefbaaaad01ceb0834a3a789c4c227d2fd5e462ecc90cfe37c1697841",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -223,14 +223,14 @@
       ]
     },
     {
-      "file": "card-assist-pill-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\card-assist-pill-light.png",
       "tag": "harborline-card",
       "example": "Assist pill",
       "palette": "light",
       "viewport": 390,
       "width": 358,
       "height": 64,
-      "hash": "913d8f69a3c6adb42b57df5390153e63905ca9d65754c0391bee5ae8b54fac93",
+      "hash": "39992c3c886006a095a9e8dd8df9a71941fb494b4847df2a1973476d7a29f6ae",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -275,14 +275,14 @@
       ]
     },
     {
-      "file": "card-assist-pill-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\card-assist-pill-dark.png",
       "tag": "harborline-card",
       "example": "Assist pill",
       "palette": "dark",
       "viewport": 390,
       "width": 358,
       "height": 64,
-      "hash": "60e1adb3f8a277956b1ad02ff6ef0e865963126b7d8abcebcefe2b50448c1a87",
+      "hash": "68504f80d430b8507692c724c9b82a7ffe8b4e73ae32c43f0d27e308665c51e1",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -327,14 +327,14 @@
       ]
     },
     {
-      "file": "card-paired-logo-pill-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\card-paired-logo-pill-light.png",
       "tag": "harborline-card",
       "example": "Paired-logo pill",
       "palette": "light",
       "viewport": 390,
       "width": 158,
       "height": 64,
-      "hash": "c35dde0a855e0c4254ac99d9cb9c007de327c92c6b238b830f95de0c5474abfa",
+      "hash": "b7b505555a471c971266957df9e25dd4f610101fed9786c7b3e78495b0899a5e",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -379,14 +379,14 @@
       ]
     },
     {
-      "file": "card-paired-logo-pill-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\card-paired-logo-pill-dark.png",
       "tag": "harborline-card",
       "example": "Paired-logo pill",
       "palette": "dark",
       "viewport": 390,
       "width": 158,
       "height": 64,
-      "hash": "556f5692e4b44f7781a31f9c8883059dfd6c683be9240d5cc887e3ef168e4c93",
+      "hash": "ca0662150247b89c5862f0233daea253c46933ec3290da0091eacbb36dd06db5",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -431,14 +431,14 @@
       ]
     },
     {
-      "file": "card-accent-calendar-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\card-accent-calendar-light.png",
       "tag": "harborline-card",
       "example": "Accent calendar",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
-      "height": 271,
-      "hash": "69661d24046194bc9c1a8c0ca8554b4779f77df913a350b432c1ec0fbcc11818",
+      "height": 157,
+      "hash": "fad5b87e7fd0d50d4998454f410e5c6b707dfbf6c5fe1c6ca97b34560951ff01",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -484,14 +484,14 @@
       ]
     },
     {
-      "file": "card-accent-calendar-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\card-accent-calendar-dark.png",
       "tag": "harborline-card",
       "example": "Accent calendar",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
-      "height": 271,
-      "hash": "9199f5267caafdcc78560a12876b906c2466505999b48f0bcd6697e354e5a94f",
+      "height": 157,
+      "hash": "2f39cd59e2dad17d4110d561338fc566aa5062c5d36d846696501252d30baf97",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -537,14 +537,14 @@
       ]
     },
     {
-      "file": "card-native-camera-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\card-native-camera-light.png",
       "tag": "harborline-card",
       "example": "Native camera",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 744,
-      "hash": "83229211b2e535f7bf683d0002dcd820629ff056dd30fcab2d4fd294583f7604",
+      "hash": "ce2d97ee96e3d271eda561495c3f8710503b9f78d0d56aa4ccd086b2ef3bfd2d",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -589,14 +589,14 @@
       ]
     },
     {
-      "file": "card-native-camera-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\card-native-camera-dark.png",
       "tag": "harborline-card",
       "example": "Native camera",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 744,
-      "hash": "7abde812c696f5fec3cc517a8b6d641e8f0e5846a04ab745189199b6c815f678",
+      "hash": "76b53f3da4c5aed55bbe9a8c140179e7d27dbc1d938ac7405f6c88b52ad83904",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -641,14 +641,14 @@
       ]
     },
     {
-      "file": "card-missing-optional-child-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\card-missing-optional-child-light.png",
       "tag": "harborline-card",
       "example": "Missing optional child",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 128,
-      "hash": "430d8acaf0772ad6762dd8016096b86c6901f332dea18bcfaea7de4e9eeabf36",
+      "hash": "bdd35603af9cb9d297da4c63ac392ed91ed2a5207786e620c4e444da7462bc64",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -693,14 +693,14 @@
       ]
     },
     {
-      "file": "card-missing-optional-child-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\card-missing-optional-child-dark.png",
       "tag": "harborline-card",
       "example": "Missing optional child",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 128,
-      "hash": "d5c3fb02bb01e1b58776aaa5def701b6af2a68cc46a38506d2658f606ef55bcd",
+      "hash": "2c47b96e83df94e9679c1332e434ee1841fb348912b9680e64717ac17696fe4e",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -745,14 +745,14 @@
       ]
     },
     {
-      "file": "header-title-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\header-title-light.png",
       "tag": "harborline-header",
       "example": "Title",
       "palette": "light",
       "viewport": 1366,
       "width": 1200,
-      "height": 82,
-      "hash": "25b36028b1554d160419e56e99c91fce0968ad0572c6229d912a1616afd1998c",
+      "height": 105,
+      "hash": "5364aa0564d3f5283aa1f682530f5cdc8d33f6150de67038a58a215a6dbc11c0",
       "typography": {
         "title": {
           "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
@@ -803,14 +803,14 @@
       ]
     },
     {
-      "file": "header-title-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\header-title-dark.png",
       "tag": "harborline-header",
       "example": "Title",
       "palette": "dark",
       "viewport": 1366,
       "width": 1200,
-      "height": 82,
-      "hash": "e575774e7e33b2b3d2efa794924c7130fb0bc7208e9048e8784930205f3b4d22",
+      "height": 105,
+      "hash": "46a06086fe082771ef00b9e3e33eabb86bb54cecbc43827c8c471011585c2e82",
       "typography": {
         "title": {
           "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
@@ -861,14 +861,14 @@
       ]
     },
     {
-      "file": "header-clock-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\header-clock-light.png",
       "tag": "harborline-header",
       "example": "Clock",
       "palette": "light",
       "viewport": 1366,
       "width": 1200,
       "height": 129,
-      "hash": "0883fb2fc24701bfbe47a6e595e4dcd749ce50d7870637fabc36ecc9bc060a28",
+      "hash": "0c0491e2637215c45b177d3e36d73829ced3cc4029234318c660cfe89a78ab0d",
       "typography": {
         "title": {
           "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
@@ -944,14 +944,14 @@
       ]
     },
     {
-      "file": "header-clock-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\header-clock-dark.png",
       "tag": "harborline-header",
       "example": "Clock",
       "palette": "dark",
       "viewport": 1366,
       "width": 1200,
       "height": 129,
-      "hash": "015f8316c4b6b720aae3db8c4c271e11262b277ac027979d7e67bbb20aacfa6f",
+      "hash": "a730892dbe00762bb957255f5054d3245af66ff32517f31ff6f71d9f67c56469",
       "typography": {
         "title": {
           "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
@@ -1027,14 +1027,14 @@
       ]
     },
     {
-      "file": "header-nested-status-and-action-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\header-nested-status-and-action-light.png",
       "tag": "harborline-header",
       "example": "Nested status and action",
       "palette": "light",
       "viewport": 1366,
       "width": 1110,
-      "height": 88,
-      "hash": "7171be95b77fb48265a28a3197611e53e29f5189eeb4a93083f24460161e9757",
+      "height": 103,
+      "hash": "6d6c87b63cf83ee8db38cc565c7a44d10f2210f2eb0a62f1916d20c044f5714a",
       "typography": {
         "title": {
           "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
@@ -1086,14 +1086,14 @@
       ]
     },
     {
-      "file": "header-nested-status-and-action-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\header-nested-status-and-action-dark.png",
       "tag": "harborline-header",
       "example": "Nested status and action",
       "palette": "dark",
       "viewport": 1366,
       "width": 1110,
-      "height": 88,
-      "hash": "595f34fbea468f4a99cf2568daac4cc75f70e37abee2bbfdf4ed72e94c2361f5",
+      "height": 103,
+      "hash": "af7a186fed560bb508c98fe335ebd0ccddb9ed7b07246b50ca2c64cfba0a4bf0",
       "typography": {
         "title": {
           "family": "\"Harborline Libre Baskerville\", \"Libre Baskerville\", Palatino, Georgia, serif",
@@ -1145,14 +1145,14 @@
       ]
     },
     {
-      "file": "climate-climate-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\climate-climate-light.png",
       "tag": "harborline-climate",
       "example": "Climate",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 231,
-      "hash": "597890cb426ad4f2e669916f61e3920e180f59de94be0aaa848255081d332b0f",
+      "hash": "d4c3d7c6911fdb8090cdeb22ff942918b3846e915e7c8009684d704345d01e9e",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -1199,14 +1199,14 @@
       ]
     },
     {
-      "file": "climate-climate-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\climate-climate-dark.png",
       "tag": "harborline-climate",
       "example": "Climate",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 231,
-      "hash": "0e441a545a4f006c2e0eb33c6fb31510f1dfce531ab4d73017bce68f3676c96e",
+      "hash": "4dd9275c208ae630444d4fed6a4dfd5225308683eb9e19709f879998a036e733",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -1253,14 +1253,14 @@
       ]
     },
     {
-      "file": "security-summary-summary-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\security-summary-summary-light.png",
       "tag": "harborline-security-summary",
       "example": "Summary",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 257,
-      "hash": "d076e1ca8ff87f40c63f100ed297163b3a09ebbf2bde06f725d23b0096774506",
+      "hash": "ee41e88d9d73789a982654a7f750a0b52883ffcc3a62b8c3272d04b1a3581385",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -1306,14 +1306,14 @@
       ]
     },
     {
-      "file": "security-summary-summary-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\security-summary-summary-dark.png",
       "tag": "harborline-security-summary",
       "example": "Summary",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 257,
-      "hash": "d64a15625a4a97397dd9500f31debbe7374d67b98363b0b1230885f58a83f3ac",
+      "hash": "ecaa2338a563f8bf781bcffca0044be9402a6c6dacfd38c7481470dbf45de159",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -1359,14 +1359,14 @@
       ]
     },
     {
-      "file": "security-summary-compact-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\security-summary-compact-light.png",
       "tag": "harborline-security-summary",
       "example": "Compact",
       "palette": "light",
       "viewport": 390,
       "width": 358,
       "height": 64,
-      "hash": "2fa833d49bd8205d32fcfb1b9036f393d272072ce3b5c3f5b9aa91cc0f91780c",
+      "hash": "832a6511eb4bc7983458da654d85389aa1f3fd119e8de891761863e70bccec7b",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -1411,14 +1411,14 @@
       ]
     },
     {
-      "file": "security-summary-compact-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\security-summary-compact-dark.png",
       "tag": "harborline-security-summary",
       "example": "Compact",
       "palette": "dark",
       "viewport": 390,
       "width": 358,
       "height": 64,
-      "hash": "8deaab121c41e0038eef4adfb8867501b1015b828cf87023a3b135c2ec25472e",
+      "hash": "5f5ad6dec3e7dd3207a67f3b61ad8bffc50fb061760c39e9daa8c7060c7721b3",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -1463,14 +1463,14 @@
       ]
     },
     {
-      "file": "security-alarm-alarm-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\security-alarm-alarm-light.png",
       "tag": "harborline-security-alarm",
       "example": "Alarm",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 274,
-      "hash": "1ee08d87d27026b7dac6eb63aabc2b93c6147ab1877ad9598586ab872f6dfa6b",
+      "hash": "8c7e8fe9aff3a303012dcfffd8bbb77a77a68ff098451935b55d9c51c09c9410",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -1517,14 +1517,14 @@
       ]
     },
     {
-      "file": "security-alarm-alarm-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\security-alarm-alarm-dark.png",
       "tag": "harborline-security-alarm",
       "example": "Alarm",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 274,
-      "hash": "63a16502bbe715ffc14cfa82b8f7fd3d519e2fc3c779d56a628cebde32a7d7f4",
+      "hash": "e1b1873a2ab9b4b1f2a927169a56ca2f1cfccd1e690506c61b009ff5f879b5b5",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -1571,14 +1571,14 @@
       ]
     },
     {
-      "file": "security-entry-entries-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\security-entry-entries-light.png",
       "tag": "harborline-security-entry",
       "example": "Entries",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 252,
-      "hash": "4a353bd981093eaea4a60b4b82455171baf0fc30e325ca70a61477cc1d8d70d6",
+      "hash": "663e01487ea3835f52541ad59c19db16353872949a9f0328d10d3bd1d6f3f301",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -1624,14 +1624,14 @@
       ]
     },
     {
-      "file": "security-entry-entries-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\security-entry-entries-dark.png",
       "tag": "harborline-security-entry",
       "example": "Entries",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 252,
-      "hash": "3e61cc81d410084e4b3d0685b1ff6f2eb272b288253ade9bc2ae037a36572e9e",
+      "hash": "565f1bdae5a9f6eec90750bab4eb709d6068c6593fb69bbe28cd29beb0939f7b",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -1677,14 +1677,14 @@
       ]
     },
     {
-      "file": "security-timeline-timeline-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\security-timeline-timeline-light.png",
       "tag": "harborline-security-timeline",
       "example": "Timeline",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 864,
-      "hash": "8c710ead920a81e360b713996a6d18fbc667f63cdf3f4019a84946fd4a3640d8",
+      "hash": "917e50a583b62d1a473c8584137785c81482492d1bfd2417bf788f5f69c3440b",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -1730,14 +1730,14 @@
       ]
     },
     {
-      "file": "security-timeline-timeline-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\security-timeline-timeline-dark.png",
       "tag": "harborline-security-timeline",
       "example": "Timeline",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 864,
-      "hash": "69e4e6e58d1fa8d3fed41d2889cbc276f791cc855e2a6015db9e4b162d80f672",
+      "hash": "8e8a4d5b0dc9d6a581429fbc28e855f5a331d1ae2cd997978987b28741b3ba63",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -1783,14 +1783,14 @@
       ]
     },
     {
-      "file": "security-cameras-cameras-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\security-cameras-cameras-light.png",
       "tag": "harborline-security-cameras",
       "example": "Cameras",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 370,
-      "hash": "3b261fa03fbbfb03632b01e12de4ca3a2ac14c2cde546ae4accf1cb0fbabba6d",
+      "hash": "a01e17975c0da360cd335385043b51ce9953671030c356d9ab185b0538fa8a87",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -1836,14 +1836,14 @@
       ]
     },
     {
-      "file": "security-cameras-cameras-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\security-cameras-cameras-dark.png",
       "tag": "harborline-security-cameras",
       "example": "Cameras",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 370,
-      "hash": "c659abea6ae71acea3b82e6735bca04c66e8468febb91f89b319d86232c3b90b",
+      "hash": "a697c45d3e9f8963c5f84536b51a53b131307d1718bde54ee93c2875728c0a65",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -1889,14 +1889,14 @@
       ]
     },
     {
-      "file": "weather-current-weather-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-current-weather-light.png",
       "tag": "harborline-weather",
       "example": "Current Weather",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 299,
-      "hash": "868daaf98fc591dc0a66ac463805c82174f2d7e167f7b4dad9da8fdbaf6fe1b0",
+      "hash": "ee05eb8d8c5878d633a55e1b16849f6a2531dbbeb18406a25446a9fe5d004bfa",
       "typography": {
         "eyebrow": {
           "family": "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
@@ -1949,14 +1949,14 @@
       ]
     },
     {
-      "file": "weather-current-weather-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-current-weather-dark.png",
       "tag": "harborline-weather",
       "example": "Current Weather",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 299,
-      "hash": "1788dff534f5d21e19722eebc00cfbd79e42a9882c89106225a3dfac10e245ad",
+      "hash": "ecae2c0faf0bbdd8cedd553f538d5416c53b4c47988b197a016e327d12813439",
       "typography": {
         "eyebrow": {
           "family": "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
@@ -2009,14 +2009,14 @@
       ]
     },
     {
-      "file": "weather-compact-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-compact-light.png",
       "tag": "harborline-weather",
       "example": "Compact",
       "palette": "light",
       "viewport": 390,
       "width": 358,
       "height": 64,
-      "hash": "b7036e73a6479756bcacb34a10ad49388d232d05efb5e06708dbc82e24d727c5",
+      "hash": "faf78cc023c15bb855bc872673904c448615d7330efc4bc31a00a6d3df58521f",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -2061,14 +2061,14 @@
       ]
     },
     {
-      "file": "weather-compact-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-compact-dark.png",
       "tag": "harborline-weather",
       "example": "Compact",
       "palette": "dark",
       "viewport": 390,
       "width": 358,
       "height": 64,
-      "hash": "b80777dbbe7a8daf79cab6fbd89ef468873689f50198c3f3eb1d870aa4a69380",
+      "hash": "577bcbf0ddf2ff96a02af4b9d1c63f23443a0f2da449ef973ac074f31bc6724e",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -2113,14 +2113,14 @@
       ]
     },
     {
-      "file": "weather-station-conditions-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-station-conditions-light.png",
       "tag": "harborline-weather",
       "example": "Station conditions",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 327,
-      "hash": "e61479eab05f80f5a00335fbe75a7486560902de544798e2c31f19c9de4ad21f",
+      "hash": "a6da5555d20ba9f1d4fb2d1a50a8f9417f5e2709cac0493be836b5d03663e712",
       "typography": {
         "eyebrow": {
           "family": "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
@@ -2173,14 +2173,14 @@
       ]
     },
     {
-      "file": "weather-station-conditions-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-station-conditions-dark.png",
       "tag": "harborline-weather",
       "example": "Station conditions",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 327,
-      "hash": "486456b98ad12f9f9ef59d751e162781708b702d1bc14a4c76f54cd3cf7c7bfd",
+      "hash": "c9204ec9f88a24ce47a96d75b1cb6299e6948be288ff70097143a8ec93e59845",
       "typography": {
         "eyebrow": {
           "family": "Lato, \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
@@ -2233,14 +2233,14 @@
       ]
     },
     {
-      "file": "weather-details-wind-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-details-wind-light.png",
       "tag": "harborline-weather-details",
       "example": "Wind",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 228,
-      "hash": "f1d5b12079fc28271805bfc809dbc83d518db3d40bb457415bb17c79969c5dce",
+      "hash": "eb5efd7fc7af2352c0e252c0e97d03fae913eb90756ddc63346717077adec3a5",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -2287,14 +2287,14 @@
       ]
     },
     {
-      "file": "weather-details-wind-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-details-wind-dark.png",
       "tag": "harborline-weather-details",
       "example": "Wind",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 228,
-      "hash": "e6bafbc52f249333c24fade6ec8f6fe187240cec194d096bee7ef7d79080ab3c",
+      "hash": "0fc16c5dd7a158698ab61cb7ff562af9371107082365803f407dc5463f58d94d",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -2341,14 +2341,14 @@
       ]
     },
     {
-      "file": "weather-details-sky-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-details-sky-light.png",
       "tag": "harborline-weather-details",
       "example": "Sky",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
-      "height": 268,
-      "hash": "b13f42ebc70f5ae15e37c8043e44d9070d6bc64433d89593a9b7aafc9344a8c2",
+      "height": 269,
+      "hash": "feb8ceea9dca87c689b3ced63956856f96b6da77780e3c4b8f22f61743591cf0",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -2394,14 +2394,14 @@
       ]
     },
     {
-      "file": "weather-details-sky-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-details-sky-dark.png",
       "tag": "harborline-weather-details",
       "example": "Sky",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
-      "height": 268,
-      "hash": "22149a1c1d17451c326f7ebd0b2184a8fde9e4397fa33db30d4e05f0b9e91d6d",
+      "height": 269,
+      "hash": "e3e1b4c99c7cce15e1b36299a13d77ca53b480894268fa40484df7ae1f881070",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -2447,14 +2447,14 @@
       ]
     },
     {
-      "file": "air-quality-outdoor-air-quality-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\air-quality-outdoor-air-quality-light.png",
       "tag": "harborline-air-quality",
       "example": "Outdoor air quality",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 235,
-      "hash": "c6d1c3e41ec74fc4e1ef6ffec844c3018c6aa1959d80e7b6c7f04ac52c987691",
+      "hash": "0a6a7ff4e792daf569f5f36a4b9f697620ae2ab4c56845939124619a1022cb42",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -2501,14 +2501,14 @@
       ]
     },
     {
-      "file": "air-quality-outdoor-air-quality-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\air-quality-outdoor-air-quality-dark.png",
       "tag": "harborline-air-quality",
       "example": "Outdoor air quality",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 235,
-      "hash": "270b4ea766a02f5fcbc8bbc58f45dc89078fcd8c073698393ea30d54e562d423",
+      "hash": "b333bd48195d90babf00c7f34755ab7c6da658f926a87d5bd1e2b12f87aae6f5",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -2555,14 +2555,14 @@
       ]
     },
     {
-      "file": "weather-forecast-hourly-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-forecast-hourly-light.png",
       "tag": "harborline-weather-forecast",
       "example": "Hourly",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 170,
-      "hash": "5f3e8f1ab555c9feebb68ac8985b28489418052dfd2a8f96d40a66c233e41132",
+      "hash": "3c2cfe55e4516197b7d64b6f35c3739e34f68b11f2b6d90f9da990ed4faf803c",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -2608,14 +2608,14 @@
       ]
     },
     {
-      "file": "weather-forecast-hourly-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-forecast-hourly-dark.png",
       "tag": "harborline-weather-forecast",
       "example": "Hourly",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 170,
-      "hash": "f62e149feb71d25bc2fa1bd45e4e2cfb2b43e4ff359bb383865b81006d6b8bd2",
+      "hash": "435e3b8f997bfa6bd267f09784fe81bc4e5bf7e4a8127376e7313a2bc841c687",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -2661,14 +2661,14 @@
       ]
     },
     {
-      "file": "weather-forecast-daily-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-forecast-daily-light.png",
       "tag": "harborline-weather-forecast",
       "example": "Daily",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 186,
-      "hash": "ebce7e461210f55467ee4acf066f85ddf744d802147544bb4136cc74cbd730b2",
+      "hash": "4d5e83cd41bcd07d95e64c8dd3085b423b6bd020cc955175aaad267a269b4b15",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -2714,14 +2714,14 @@
       ]
     },
     {
-      "file": "weather-forecast-daily-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-forecast-daily-dark.png",
       "tag": "harborline-weather-forecast",
       "example": "Daily",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 186,
-      "hash": "e61b73b1fba95f2b4f38939c5d2096543c3b236ab53e6eb7a1b6e06ccf47ab7b",
+      "hash": "80861cf215b7ce8ca26374e6f3e27155d6baf198caf8f0a6cee14e83171a8b6a",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -2767,14 +2767,14 @@
       ]
     },
     {
-      "file": "weather-rain-rain-and-lightning-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-rain-rain-and-lightning-light.png",
       "tag": "harborline-weather-rain",
       "example": "Rain and lightning",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 199,
-      "hash": "275deb726be0ad0d952554555aec8c2d5bf3069056d34f46f047e69f425eb876",
+      "hash": "ab1534bede36358c8e4fdef344e42c958f20ce282b7069cb9d012945b0c9db87",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -2821,14 +2821,14 @@
       ]
     },
     {
-      "file": "weather-rain-rain-and-lightning-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-rain-rain-and-lightning-dark.png",
       "tag": "harborline-weather-rain",
       "example": "Rain and lightning",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 199,
-      "hash": "b4b8420cbca135596cf3b9ad59af5d80db0437d1dcfe6a118d4772a807d28548",
+      "hash": "b2dc9c6e7718e51d322a1123084fb020f75a194f4a7aaaba4a585bdd5f403135",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -2875,14 +2875,14 @@
       ]
     },
     {
-      "file": "moon-moon-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\moon-moon-light.png",
       "tag": "harborline-moon",
       "example": "Moon",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
-      "height": 221,
-      "hash": "7b315aad4b320f3bf33e37536d4e256aebc9f0e565528746aa6e81a398a3ad94",
+      "height": 222,
+      "hash": "f1e3b63ee76b2b5f768874d3da47a7d656d90a583d7bb3dc0a0facf6a6ab28b1",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -2928,14 +2928,14 @@
       ]
     },
     {
-      "file": "moon-moon-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\moon-moon-dark.png",
       "tag": "harborline-moon",
       "example": "Moon",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
-      "height": 221,
-      "hash": "6e3c895d088aa1291b1cba425b9122d776a41f9a4f75d39b7fd17e5f113261a5",
+      "height": 222,
+      "hash": "b3be6bae009ec749a99d387ba075b3579288b573844723e7a73af380805c0a82",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -2981,14 +2981,14 @@
       ]
     },
     {
-      "file": "weather-history-history-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-history-history-light.png",
       "tag": "harborline-weather-history",
       "example": "History",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 270,
-      "hash": "c7538f1716d99475e03a5a2c3baa1a16581f0285472b177c991188d30d2994ce",
+      "hash": "b9a8773eda3f2c8d87c8dfea6cb85c23a22a974f39da3232e7b37e0ff2699e5b",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -3034,14 +3034,14 @@
       ]
     },
     {
-      "file": "weather-history-history-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-history-history-dark.png",
       "tag": "harborline-weather-history",
       "example": "History",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 270,
-      "hash": "0b9daae33aff88016cd091edfff3c1152f1ef56d3bd0d4c9cd660ce891e84074",
+      "hash": "d1aeb7e5fcbee5be63bc3499f8b0b67c3ad4300b08e8736fc8a803915b271323",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -3087,14 +3087,14 @@
       ]
     },
     {
-      "file": "weather-history-pressure-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-history-pressure-light.png",
       "tag": "harborline-weather-history",
       "example": "Pressure",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 299,
-      "hash": "8eb706643b7a307e140f8c9aedfa2ee4c337c1a7b48a19222b00b851fcc5722e",
+      "hash": "f85ce038b5553b501d776e089932c88805d83742233fad47672f48e1ac56f59c",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -3141,14 +3141,14 @@
       ]
     },
     {
-      "file": "weather-history-pressure-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-history-pressure-dark.png",
       "tag": "harborline-weather-history",
       "example": "Pressure",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 299,
-      "hash": "ecbd493387ad3c30597c2be13b940b5018cadb82847066216adf3c7ca2e8c4be",
+      "hash": "ddef60e5e443264e2df5eadcd0784c53c4524b0049240d2d4a50032a264791d3",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -3195,14 +3195,14 @@
       ]
     },
     {
-      "file": "weather-alerts-alert-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-alerts-alert-light.png",
       "tag": "harborline-weather-alerts",
       "example": "Alert",
       "palette": "light",
       "viewport": 390,
       "width": 358,
       "height": 64,
-      "hash": "dee1e196b3873d196fbbba29510ac18df1fdfffecf2bb9d424913eb0011b485e",
+      "hash": "01bd5b19ebeb080b869b10109f45145a39cb1ab1ccdfce97421c65f0297d2fe3",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -3247,14 +3247,14 @@
       ]
     },
     {
-      "file": "weather-alerts-alert-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\weather-alerts-alert-dark.png",
       "tag": "harborline-weather-alerts",
       "example": "Alert",
       "palette": "dark",
       "viewport": 390,
       "width": 358,
       "height": 64,
-      "hash": "4bbf398866d63087795ce2fbded5cb7aa7d18e226fcdb131740da99e9eab5035",
+      "hash": "7037591a96175e7b9fad119b528573414d7132fe00b19692b9dab5e246f28f78",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -3299,14 +3299,14 @@
       ]
     },
     {
-      "file": "team-scoreboard-scoreboard-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\team-scoreboard-scoreboard-light.png",
       "tag": "harborline-team-scoreboard",
       "example": "Scoreboard",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 289,
-      "hash": "c5acef83cf4f54733fddd2609e90bf66bb11125d46d81e4c86e6f72515f47da4",
+      "hash": "315002d3950f49a24002560cde0f4b2bf0c161315d519fc4f26e9b0c241bee44",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -3352,14 +3352,14 @@
       ]
     },
     {
-      "file": "team-scoreboard-scoreboard-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\team-scoreboard-scoreboard-dark.png",
       "tag": "harborline-team-scoreboard",
       "example": "Scoreboard",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 289,
-      "hash": "6b3e3e424ea07200d21524664bb6782c4f5425dc06d47f1acf44c78269613561",
+      "hash": "150e857fe7503a533fb109e631e6ce871a08a2c866b270f3a00949f4e2639a77",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -3405,14 +3405,14 @@
       ]
     },
     {
-      "file": "team-scoreboard-compact-team-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\team-scoreboard-compact-team-light.png",
       "tag": "harborline-team-scoreboard",
       "example": "Compact team",
       "palette": "light",
       "viewport": 390,
       "width": 358,
       "height": 64,
-      "hash": "4f8a18d6ca0b3a3caee9600fc39256c7fa27cbe546b729bbcecb9541d108fd0a",
+      "hash": "09af85f0011c4ee326a780b792e8870ae628c81f1d4ebae2aab8500eacf3e3c2",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -3457,14 +3457,14 @@
       ]
     },
     {
-      "file": "team-scoreboard-compact-team-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\team-scoreboard-compact-team-dark.png",
       "tag": "harborline-team-scoreboard",
       "example": "Compact team",
       "palette": "dark",
       "viewport": 390,
       "width": 358,
       "height": 64,
-      "hash": "a3dc0d0d759ff10d27702520e0e21337cc1acef634fd0a33334801e798650302",
+      "hash": "361bccbfac0482a416da2e975dcdd71127f06d122ca57e0f3753dc867901c78c",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -3509,14 +3509,14 @@
       ]
     },
     {
-      "file": "team-scoreboard-auto-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\team-scoreboard-auto-light.png",
       "tag": "harborline-team-scoreboard",
       "example": "Auto",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 289,
-      "hash": "271a0a87e50a38fa8484e0ae20d457c67a752c9c36de54f16bfe5bd9c25642b0",
+      "hash": "b2c268437c41bdae5f227c42927bb139f1f31ebde0e399f7ce4ead1dae7c57e2",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -3562,14 +3562,14 @@
       ]
     },
     {
-      "file": "team-scoreboard-auto-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\team-scoreboard-auto-dark.png",
       "tag": "harborline-team-scoreboard",
       "example": "Auto",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 289,
-      "hash": "dcfb9a8259aedebf58df17cb282b976ff6a694382c33ef734476fa2966f27606",
+      "hash": "2ea1297b5be5c8586402066ebbf9f9eda1a006f68e62e96dcf6fc4d4baf89ea3",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -3615,14 +3615,14 @@
       ]
     },
     {
-      "file": "team-scoreboard-embedded-details-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\team-scoreboard-embedded-details-light.png",
       "tag": "harborline-team-scoreboard",
       "example": "Embedded details",
       "palette": "light",
       "viewport": 390,
       "width": 358,
       "height": 448,
-      "hash": "431e6c504f341cb1c48945fc4e443612890ce2f94fb31f98a00ccb879b3d0d2b",
+      "hash": "034ce7c5c545a408086c7e511538713090182ff349f327d6dee7ff69ed4609aa",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -3668,14 +3668,14 @@
       ]
     },
     {
-      "file": "team-scoreboard-embedded-details-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\team-scoreboard-embedded-details-dark.png",
       "tag": "harborline-team-scoreboard",
       "example": "Embedded details",
       "palette": "dark",
       "viewport": 390,
       "width": 358,
       "height": 448,
-      "hash": "354c655bd9b416dadf248d8b618fa0c94077c4767f4eb292d1b53177cefdcd7b",
+      "hash": "a285218d3e44a06c866f89316e278f7846fffacac38760785ca04fd66e783661",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -3721,14 +3721,14 @@
       ]
     },
     {
-      "file": "appliances-washer-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\appliances-washer-light.png",
       "tag": "harborline-appliances",
       "example": "Washer",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 240,
-      "hash": "8435314802f7ab91fe7231d9606d28398190d24aecb53b33cda847ff7c4c6281",
+      "hash": "17727a0fcea07768e4de2a927db3ff93e9ddc65893d8a035654d2c10ca5d3d6c",
       "typography": {
         "eyebrow": {
           "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -3779,14 +3779,14 @@
       ]
     },
     {
-      "file": "appliances-washer-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\appliances-washer-dark.png",
       "tag": "harborline-appliances",
       "example": "Washer",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 240,
-      "hash": "0facaf3b544b2d8330bcb6b05f9f1d9ed97d32c83b378f99047e8f7ed37aaa58",
+      "hash": "3e32b40c184ad34fae19631322b9dcb81d70650a3854a49b931ddee6acfee637",
       "typography": {
         "eyebrow": {
           "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -3837,14 +3837,14 @@
       ]
     },
     {
-      "file": "appliances-washer-idle-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\appliances-washer-idle-light.png",
       "tag": "harborline-appliances",
       "example": "Washer idle",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 142,
-      "hash": "87eda99f14b420ecb81ca24cc0a702be4953bcf98711e19581519415ead0ea86",
+      "hash": "77f99bd559fe2cbda9b1cdb1bacbf09fc7f32d61867530d918b2d15a913cd10a",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -3889,14 +3889,14 @@
       ]
     },
     {
-      "file": "appliances-washer-idle-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\appliances-washer-idle-dark.png",
       "tag": "harborline-appliances",
       "example": "Washer idle",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 142,
-      "hash": "cf2deff7524285ea22dd6d26c12389e9d6201537e0dba8fb422f68a824b5db18",
+      "hash": "57d44a5180be3bd7a85a509f8053bfc600b3945ce8c0ab070a845fc90023b7a2",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -3941,14 +3941,14 @@
       ]
     },
     {
-      "file": "appliances-washer-delayed-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\appliances-washer-delayed-light.png",
       "tag": "harborline-appliances",
       "example": "Washer delayed",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 202,
-      "hash": "b58881fe6276c0d750f2b188cecf21fb110f79472adb108956aa372bc2d78e9d",
+      "hash": "d38dbd55f2625279cdc23467d9d6da5f33b0245871b30ea3a18171430ca4ff7c",
       "typography": {
         "eyebrow": {
           "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -3999,14 +3999,14 @@
       ]
     },
     {
-      "file": "appliances-washer-delayed-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\appliances-washer-delayed-dark.png",
       "tag": "harborline-appliances",
       "example": "Washer delayed",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 202,
-      "hash": "57e6023aa007758f4d99cc26e866685ad8a5c91d23e0fd0eb3a164e13be34bf0",
+      "hash": "9389e3f28fe016bb202c9e1eedc328642cb3582ae7aa64e1e763a2a1fd9c5926",
       "typography": {
         "eyebrow": {
           "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -4057,14 +4057,14 @@
       ]
     },
     {
-      "file": "appliances-dryer-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\appliances-dryer-light.png",
       "tag": "harborline-appliances",
       "example": "Dryer",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 240,
-      "hash": "66dbde603e4db463b1b020d75c83c8b07bcbd408ec4b5f49a17e59e99a28544f",
+      "hash": "6229d8be9e1e16f85c959422b3b219cd3dc7bda6a1d39958c7b146a51ca89806",
       "typography": {
         "eyebrow": {
           "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -4115,14 +4115,14 @@
       ]
     },
     {
-      "file": "appliances-dryer-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\appliances-dryer-dark.png",
       "tag": "harborline-appliances",
       "example": "Dryer",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 240,
-      "hash": "2258bd8a04d8dc1ad9155e6e1efa4b64742bda484fba62dbebf9755752f0391c",
+      "hash": "f61e2b195e2265acd981b9d00146783805eea53f934a7bfb511a77fe092374c2",
       "typography": {
         "eyebrow": {
           "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -4173,14 +4173,14 @@
       ]
     },
     {
-      "file": "appliances-dryer-idle-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\appliances-dryer-idle-light.png",
       "tag": "harborline-appliances",
       "example": "Dryer idle",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 142,
-      "hash": "361f77311fa947b0391cd9f7684976ea26a009cc94ee9ac9cb2617d7f2bd6783",
+      "hash": "3181dd889161bb53d836e707dddd0afde8eff73a556d9afe40f4e7c1228ea8d6",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -4225,14 +4225,14 @@
       ]
     },
     {
-      "file": "appliances-dryer-idle-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\appliances-dryer-idle-dark.png",
       "tag": "harborline-appliances",
       "example": "Dryer idle",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 142,
-      "hash": "c127ad4d65c103fd20dd80056ed63c72676dc75320eb9b0d928c4241aa819b3e",
+      "hash": "c7c21c8f34049e8ac7c1948bb1613e46dda8a4046ccd1cfa6b9a09890d29608d",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -4277,14 +4277,14 @@
       ]
     },
     {
-      "file": "appliances-dishwasher-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\appliances-dishwasher-light.png",
       "tag": "harborline-appliances",
       "example": "Dishwasher",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 187,
-      "hash": "b50d95e703d77cb3d48abec91a2531d26d2766cd0e9529afe5ab0388fcb8da72",
+      "hash": "5b810e033b0c0f0ff26602ba19ace71e78770d8c5f95808b5e61be80b0932202",
       "typography": {
         "eyebrow": {
           "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -4335,14 +4335,14 @@
       ]
     },
     {
-      "file": "appliances-dishwasher-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\appliances-dishwasher-dark.png",
       "tag": "harborline-appliances",
       "example": "Dishwasher",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 187,
-      "hash": "e18e3b113b8b0110143f27b40ee430f2b0a500633650c20b7bbc415a2e8af926",
+      "hash": "8d9a3b400ea06e70d34acbb571950f7411bdfef04b683e9820e86d3db5ee4ecb",
       "typography": {
         "eyebrow": {
           "family": "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif",
@@ -4393,14 +4393,14 @@
       ]
     },
     {
-      "file": "appliances-dishwasher-idle-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\appliances-dishwasher-idle-light.png",
       "tag": "harborline-appliances",
       "example": "Dishwasher idle",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 142,
-      "hash": "d568436f34cfa78d9703c82da4d1477af29f58a5c545ca5a2e14e8cf44ea634b",
+      "hash": "87def38bfab89aa3bd5915bcc9c0ffcee53d0f8fae035fec254a97b98b30fd6f",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -4445,14 +4445,14 @@
       ]
     },
     {
-      "file": "appliances-dishwasher-idle-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\appliances-dishwasher-idle-dark.png",
       "tag": "harborline-appliances",
       "example": "Dishwasher idle",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 142,
-      "hash": "05ad679b0b25dc4662cc99f0d18654439c7552fd341f2b763f8b5d0e07a6a192",
+      "hash": "d2cf05c13f75faac0bc36a2b1370c9522c427f1230ee4f933efde6abfac1b35a",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -4497,14 +4497,14 @@
       ]
     },
     {
-      "file": "appliances-vacuum-cleaning-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\appliances-vacuum-cleaning-light.png",
       "tag": "harborline-appliances",
       "example": "Vacuum cleaning",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 204,
-      "hash": "639eccae8339cdb89fdedd793a2e6e1768785eaec5adcdf38c755cf7f903d676",
+      "hash": "5e68f95b7f5888a6e6c87aef674fc1bd782b1411ac1928e4ac86c51c619da043",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -4549,14 +4549,14 @@
       ]
     },
     {
-      "file": "appliances-vacuum-cleaning-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\appliances-vacuum-cleaning-dark.png",
       "tag": "harborline-appliances",
       "example": "Vacuum cleaning",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 204,
-      "hash": "9a94e7a171169c13b25fc7e13ef8043fdf876921d9da8e07e87973bf1c6f7f93",
+      "hash": "d5a1d0a38791836e6a9aa3d4d93cbd756c2c3fa4fc318cbbf773444ad04e274c",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -4601,14 +4601,14 @@
       ]
     },
     {
-      "file": "appliances-vacuum-docked-light.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\appliances-vacuum-docked-light.png",
       "tag": "harborline-appliances",
       "example": "Vacuum docked",
       "palette": "light",
       "viewport": 1366,
       "width": 760,
       "height": 178,
-      "hash": "76adc02424f73b5b0d4967d1d874f889be9983d505f3a8302271815ed6da23f7",
+      "hash": "3d1559b7b05f2b19367afc3636a3f272713100ea53b80d95d8840a7a64ea8689",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
@@ -4653,14 +4653,14 @@
       ]
     },
     {
-      "file": "appliances-vacuum-docked-dark.png",
+      "file": "C:\\Users\\me\\Development\\lovelace-harborline\\docs\\wiki\\images\\appliances-vacuum-docked-dark.png",
       "tag": "harborline-appliances",
       "example": "Vacuum docked",
       "palette": "dark",
       "viewport": 1366,
       "width": 760,
       "height": 178,
-      "hash": "4101b92d79a5d6b44a41bbbfbcb0becc9d1e33fe88b6dd33ea29800a11545783",
+      "hash": "589a728d54cd8c81efd8b935c5bdd1b4caf31bc75185e1d233f260d57be22e0a",
       "typography": {
         "fontFamilies": [
           "\"Harborline Lato\", Lato, \"Segoe UI\", -apple-system, Roboto, sans-serif"
