@@ -6,7 +6,11 @@ import { buildRelease, type BuildManifest } from "./build.ts";
 import { createVersionedRuntimeArchive } from "./package-release.ts";
 import { root, runningAsScript } from "./release-model.ts";
 
-const deviceDiscoveryFiles = ["device-entities.mjs", "entity-id.mjs"] as const;
+const deviceDiscoveryFiles = [
+  "device-entities.mjs",
+  "entity-id.mjs",
+  "ha-attributes.mjs",
+] as const;
 
 const localizationFiles = [
   "localization/locale.mjs",
