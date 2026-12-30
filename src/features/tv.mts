@@ -186,6 +186,11 @@ class HarborlineTv extends HarborlineCard {
     };
   }
 
+  private configuredDevice() {
+    const device = this.cfg?.device;
+    return typeof device === "string" ? device.trim() : device;
+  }
+
   player() {
     return resolveTvPlayer(this.hass, {
       entity: this.cfg?.entity,
@@ -582,7 +587,7 @@ class HarborlineTv extends HarborlineCard {
       return;
     const snapshot = {
       entity: player.entity,
-      device: this.cfg?.device,
+      device: this.configuredDevice(),
       configEntity: this.cfg?.entity,
       supplementalId: id,
       owner,
@@ -598,7 +603,7 @@ class HarborlineTv extends HarborlineCard {
       latest.entity !== snapshot.entity ||
       !latest.online ||
       !latest.controlAllowed ||
-      this.cfg?.device !== snapshot.device ||
+      this.configuredDevice() !== snapshot.device ||
       this.cfg?.entity !== snapshot.configEntity ||
       id !== snapshot.supplementalId ||
       latestOwner !== snapshot.owner ||

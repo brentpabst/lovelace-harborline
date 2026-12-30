@@ -26,6 +26,30 @@ const registry = (device_id: string, extra: string[] = []) => ({
   ),
 });
 
+test("living-room fixture mask keeps source, power, and volume controls", () => {
+  const livingMask = 90045;
+  const player = resolveTvPlayer(
+    {
+      states: {
+        [baseEntity]: {
+          state: "playing",
+          attributes: {
+            supported_features: livingMask,
+            source_list: ["HDMI 1"],
+            volume_level: 0.5,
+          },
+        },
+      },
+    },
+    { entity: baseEntity },
+  );
+  assert.equal(player.canTurnOn, true);
+  assert.equal(player.canTurnOff, true);
+  assert.equal(player.canSelectSource, true);
+  assert.equal(player.canVolumeStep, true);
+  assert.equal(player.canStop, true);
+});
+
 test("HA Core 2026.12.3 power bits: 128 on only, 256 off only, 64 is not power", () => {
   assert.equal(MediaPlayerFeature.TURN_ON, HA_TURN_ON);
   assert.equal(MediaPlayerFeature.TURN_OFF, HA_TURN_OFF);
