@@ -49,7 +49,11 @@
     )
     > .page-heading-status-items:not([hidden]) {
     align-self: flex-start;
-    margin-block-start: calc(12px * 1.4 + 4px);
+    margin-block-start: calc(
+      var(--harborline-page-heading-eyebrow-font-size, 12px) *
+        var(--harborline-page-heading-eyebrow-line-height, 1.4) +
+        var(--harborline-page-heading-eyebrow-row-gap, 4px)
+    );
   }
 }
 /* Large title-only headings follow the editorial baseline, without changing the
@@ -67,13 +71,16 @@
   .harborline-page-heading:not([data-heading-clock])
     .page-heading-text
     > .page-heading-eyebrow-reserve {
-    margin: 0 0 4px;
-    block-size: calc(12px * 1.4);
+    margin: 0 0 var(--harborline-page-heading-eyebrow-row-gap, 4px);
+    block-size: calc(
+      var(--harborline-page-heading-eyebrow-font-size, 12px) *
+        var(--harborline-page-heading-eyebrow-line-height, 1.4)
+    );
     color: var(--primary-color);
-    font-size: 12px;
+    font-size: var(--harborline-page-heading-eyebrow-font-size, 12px);
     font-weight: 500;
     letter-spacing: 0.045em;
-    line-height: 1.4;
+    line-height: var(--harborline-page-heading-eyebrow-line-height, 1.4);
     text-transform: uppercase;
     visibility: hidden;
   }

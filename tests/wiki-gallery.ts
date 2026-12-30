@@ -1435,7 +1435,7 @@ export async function captureWikiGallery(
           animations: "disabled",
         });
         captures.push({
-          file: image.split("/").pop(),
+          file: basename(image),
           tag: card.tag,
           example: example.label,
           palette: dark ? "dark" : "light",

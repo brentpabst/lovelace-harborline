@@ -74,7 +74,10 @@ header[data-heading-clock] > h1 {
 }
 @media (min-width: 701px) {
   [data-heading-clock] .eyebrow[aria-hidden="true"] {
-    block-size: calc(12px * 1.4);
+    block-size: calc(
+      var(--harborline-page-heading-eyebrow-font-size, 12px) *
+        var(--harborline-page-heading-eyebrow-line-height, 1.4)
+    );
     visibility: hidden;
   }
 }
@@ -104,7 +107,7 @@ header[data-heading-clock] > h1 {
 }
 @media (max-width: 700px) {
   header[data-heading-clock] {
-    padding: 0 14px 4px;
+    padding: 2px 14px 8px;
   }
   [data-heading-clock] :is(.eyebrow, .clock) {
     display: none;

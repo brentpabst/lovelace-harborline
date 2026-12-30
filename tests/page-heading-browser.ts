@@ -247,10 +247,32 @@ const fixture = `<!doctype html>
       el.dataset.titleAlignmentFixture = id;
       el.hass = hass;
     }
+    const themeScope = document.createElement("div");
+    themeScope.style.setProperty(
+      "--harborline-page-heading-padding-inline-start",
+      "28px",
+    );
+    themeScope.style.setProperty(
+      "--harborline-page-heading-padding-inline-end",
+      "22px",
+    );
+    themeScope.style.setProperty(
+      "--harborline-page-heading-eyebrow-font-size",
+      "15px",
+    );
+    themeScope.style.setProperty(
+      "--harborline-page-heading-eyebrow-line-height",
+      "1.25",
+    );
+    themeScope.style.setProperty(
+      "--harborline-page-heading-eyebrow-row-gap",
+      "8px",
+    );
+    view.append(themeScope);
     const themed = header({ title });
     themed.dataset.titleAlignmentFixture = "theme-override";
-    themed.style.setProperty("--harborline-page-heading-padding-inline-start", "28px");
     themed.hass = hass;
+    themeScope.append(themed);
   }
   if (location.pathname === "/title-alignment-narrow") {
     const hass = {
@@ -472,8 +494,18 @@ try {
           );
           assert.ok(
             Math.abs(byId("theme-override").insetInlineStart - 28) <= 1,
-            "Theme override must change title inset independently: " +
+            "Ancestor theme padding must change title inset: " +
               JSON.stringify(byId("theme-override")),
+          );
+          assert.ok(
+            byId("theme-override").offsetBlockStart -
+              byId("plain").offsetBlockStart >=
+              4,
+            "Ancestor eyebrow tokens must change desktop title block offset: " +
+              JSON.stringify({
+                plain: byId("plain"),
+                themed: byId("theme-override"),
+              }),
           );
           assert.ok(
             Math.abs(
@@ -520,6 +552,26 @@ try {
             ) > 2,
             "Mobile plain and clock insets remain intentionally distinct",
           );
+          assert.ok(
+            Math.abs(byId("plain").offsetBlockStart) <= 1,
+            "Mobile plain title keeps prior block-start offset: " +
+              JSON.stringify(byId("plain")),
+          );
+          assert.ok(
+            Math.abs(byId("rich-greeting").offsetBlockStart - 2) <= 1,
+            "Mobile clock title keeps 2px block-start padding: " +
+              JSON.stringify(byId("rich-greeting")),
+          );
+          assert.ok(
+            Math.abs(byId("activity").insetInlineStart - 2) <= 1,
+            "Mobile Activity title keeps prior 2px inline inset: " +
+              JSON.stringify(byId("activity")),
+          );
+          assert.ok(
+            Math.abs(byId("activity").offsetBlockStart - 4) <= 1,
+            "Mobile Activity title keeps padding-block-start 4px: " +
+              JSON.stringify(byId("activity")),
+          );
         }
         if (viewport.width >= 701) {
           await page.goto(
@@ -563,6 +615,7 @@ try {
         }
         const titleProofRoot = process.env.HARBORLINE_VISUAL_ARTIFACTS;
         if (titleProofRoot) {
+          await page.goto(`http://127.0.0.1:${address.port}/title-alignment`);
           await mkdir(titleProofRoot, { recursive: true });
           for (const id of [
             "plain",
