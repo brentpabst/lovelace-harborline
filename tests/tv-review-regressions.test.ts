@@ -79,7 +79,9 @@ test("HA Core 2026.12.3 power bits: 128 on only, 256 off only, 64 is not power",
 test("parseMediaPlayerFeatures rejects malformed masks without coercing extras", () => {
   assert.equal(parseMediaPlayerFeatures(2048.5), 0);
   assert.equal(parseMediaPlayerFeatures(-1), 0);
-  assert.equal(parseMediaPlayerFeatures("2048"), 0);
+  assert.equal(parseMediaPlayerFeatures("2048.5"), 0);
+  assert.equal(parseMediaPlayerFeatures("nope"), 0);
+  assert.equal(parseMediaPlayerFeatures("2048"), 2048);
   assert.equal(parseMediaPlayerFeatures(Number.NaN), 0);
   const player = resolveTvPlayer(
     {

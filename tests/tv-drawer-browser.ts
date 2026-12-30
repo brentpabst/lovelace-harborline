@@ -41,13 +41,17 @@ export async function checkTvDrawer(browser: Browser, url: URL) {
           [entity]: { entity_id: entity, device_id: "device_tv" },
         },
         themes: { darkMode: false },
-        callService: async (domain, service, data) => {
+        callService: async <T = unknown>(
+          domain: string,
+          service: string,
+          data?: object,
+        ) => {
           calls.push({
             domain,
             service,
             data: { ...(data as Record<string, unknown>) },
           });
-          return undefined;
+          return undefined as T;
         },
       };
       const card = document.createElement("harborline-tv") as LovelaceCard & {

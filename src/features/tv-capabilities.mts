@@ -23,6 +23,10 @@ export type TvBindingIssue = "missing" | "ambiguous";
 
 /** HA attribute supported_features must be a safe non-negative integer or capabilities are ignored. */
 export function parseMediaPlayerFeatures(value: unknown): number {
+  if (typeof value === "string") {
+    if (!/^\d+$/.test(value)) return 0;
+    value = Number(value);
+  }
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)
     return 0;
   return value;

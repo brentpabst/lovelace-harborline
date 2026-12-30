@@ -739,7 +739,7 @@ try {
     } else if (artifact.tag === "harborline-tv") {
       await card.getByText(/Fixture feature/).waitFor();
       await card.locator(".tv-transport").waitFor();
-      await card.getByRole("combobox").waitFor();
+      await card.locator("select[data-tv-source]").waitFor();
       assert.match(await card.locator(".tv-state").innerText(), /Playing/i);
     } else if (artifact.tag === "harborline-climate") {
       const reading = card.locator(".desk-climate-reading");
