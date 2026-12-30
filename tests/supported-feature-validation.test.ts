@@ -3,19 +3,26 @@ import { test } from "node:test";
 import type { DeviceRole } from "../src/device-entities.mts";
 import type { HomeAssistant } from "../src/types.js";
 import {
-  AlarmControlPanelEntityFeature,
-  CameraEntityFeature,
-  ClimateEntityFeature,
-  CoverEntityFeature,
   featureMaskIncludes,
   featureMaskIncludesAll,
   supportedFeaturesMask,
 } from "../src/ha-supported-features.mts";
 
+/** HA Core 2026.12.3 feature bits — test literals only, not runtime imports. */
+const HA_CLIMATE_BIT_TARGET_TEMPERATURE = 1;
+const HA_COVER_BIT_CLOSE = 2;
+const HA_CAMERA_BIT_STREAM = 2;
+const HA_ALARM_BIT_ARM_HOME = 1;
+const HA_ALARM_BIT_ARM_AWAY = 2;
+const HA_VACUUM_MASK_WITH_RETURN_HOME = 29500;
+
 const registered = new Map<string, CustomElementConstructor>();
 Object.defineProperties(globalThis, {
   HTMLElement: { configurable: true, value: class {} },
-  window: { configurable: true, value: {} },
+  window: {
+    configurable: true,
+    value: { loadCardHelpers: undefined as never },
+  },
   customElements: {
     configurable: true,
     value: {
@@ -40,12 +47,9 @@ function restoreRegisteredCustomElements() {
   });
 }
 
-test("supportedFeaturesMask accepts HA integer masks and rejects coercion targets", () => {
-  assert.equal(supportedFeaturesMask(CoverEntityFeature.CLOSE), 2);
-  assert.equal(
-    supportedFeaturesMask(ClimateEntityFeature.TARGET_TEMPERATURE),
-    1,
-  );
+test("supportedFeaturesMask accepts pinned integer masks and rejects coercion", () => {
+  assert.equal(supportedFeaturesMask(HA_COVER_BIT_CLOSE), 2);
+  assert.equal(supportedFeaturesMask(HA_CLIMATE_BIT_TARGET_TEMPERATURE), 1);
   assert.equal(supportedFeaturesMask(undefined), undefined);
   assert.equal(supportedFeaturesMask("2"), undefined);
   assert.equal(supportedFeaturesMask(2.5), undefined);
@@ -54,22 +58,19 @@ test("supportedFeaturesMask accepts HA integer masks and rejects coercion target
   assert.equal(supportedFeaturesMask(0x80000000), undefined);
 });
 
-test("featureMaskIncludes uses authoritative bit literals, not imported runtime masks alone", () => {
-  assert.equal(featureMaskIncludes(3, CoverEntityFeature.CLOSE), true);
-  assert.equal(featureMaskIncludes(1, CoverEntityFeature.CLOSE), false);
-  assert.equal(featureMaskIncludes(-1, CoverEntityFeature.CLOSE), false);
-  assert.equal(featureMaskIncludes(2.5, CoverEntityFeature.CLOSE), false);
+test("featureMaskIncludes uses pinned literals for required bits", () => {
+  assert.equal(featureMaskIncludes(3, HA_COVER_BIT_CLOSE), true);
+  assert.equal(featureMaskIncludes(1, HA_COVER_BIT_CLOSE), false);
+  assert.equal(featureMaskIncludes(-1, HA_COVER_BIT_CLOSE), false);
+  assert.equal(featureMaskIncludes(2.5, HA_COVER_BIT_CLOSE), false);
   assert.equal(
-    featureMaskIncludesAll(
-      CameraEntityFeature.STREAM,
-      CameraEntityFeature.STREAM,
-    ),
+    featureMaskIncludesAll(HA_CAMERA_BIT_STREAM, HA_CAMERA_BIT_STREAM),
     true,
   );
-  assert.equal(featureMaskIncludesAll(1, CameraEntityFeature.STREAM), false);
+  assert.equal(featureMaskIncludesAll(1, HA_CAMERA_BIT_STREAM), false);
 });
 
-test("device discovery ignores fractional required feature masks instead of truncating", async () => {
+test("device discovery rejects fractional required cover-close bit", async () => {
   const { deviceEntityCandidates } = (await import(
     built("device-entities.mjs")
   )) as typeof import("../src/device-entities.mts");
@@ -86,12 +87,14 @@ test("device discovery ignores fractional required feature masks instead of trun
   };
   const role: DeviceRole = {
     domains: ["cover"],
-    requiredFeatures: CoverEntityFeature.CLOSE,
+    requiredFeatures: HA_COVER_BIT_CLOSE,
   };
   assert.deepEqual(deviceEntityCandidates(hass, "garage", role), []);
+  hass.states[entity]!.attributes.supported_features = HA_COVER_BIT_CLOSE;
+  assert.deepEqual(deviceEntityCandidates(hass, "garage", role), [entity]);
 });
 
-test("vacuum controls treat invalid masks as unsupported without service calls", async () => {
+test("vacuum controls ignore string and negative masks without service calls", async () => {
   const { vacuumControls } = (await import(
     built("features/vacuum-controls.mjs")
   )) as typeof import("../src/features/vacuum-controls.mjs");
@@ -125,28 +128,52 @@ test("vacuum controls treat invalid masks as unsupported without service calls",
     },
   };
   assert.deepEqual(vacuumControls(config, hass), { features: [], dock: [] });
-  hass.states["vacuum.fixture"]!.attributes.supported_features = 29500;
-  assert.ok(vacuumControls(config, hass).features.length > 0);
+  hass.states["vacuum.fixture"]!.attributes.supported_features =
+    HA_VACUUM_MASK_WITH_RETURN_HOME;
+  assert.ok(
+    vacuumControls(config, hass).features.some((feature) =>
+      feature.type === "vacuum-commands"
+        ? feature.commands?.includes("return_home")
+        : false,
+    ),
+  );
   hass.states["vacuum.fixture"]!.attributes.supported_features = -1;
   assert.deepEqual(vacuumControls(config, hass).features, []);
   assert.equal(calls.length, 0);
 });
 
-test("garage close guards reject invalid cover feature masks at event time", async () => {
+function installSecuritySummaryCard() {
   class FakeCard {
-    cfg?: { groups: Record<string, Array<Record<string, string>>> };
+    cfg?: {
+      groups: Record<string, Array<Record<string, string>>>;
+      read_only?: boolean;
+    };
     dialog = { open: false, addEventListener() {} };
+    controlMessage?: string;
+    controlTarget?: string;
+    controlTicket?: symbol;
+    returnAction?: string;
     hass?: HomeAssistant;
+    isConnected = true;
+    syncDialog() {}
     entity(id: string) {
       return this.hass?.states[id];
     }
     state(id: string) {
       return this.entity(id)?.state;
     }
+    open(action: string) {
+      this.returnAction = action;
+      this.dialog.open = true;
+    }
   }
   const securityCards = new Map<
     string,
-    new () => FakeCard & { canControl(kind: string, id: string): boolean }
+    new () => FakeCard & {
+      canControl(kind: string, id: string): boolean;
+      submitControl(kind: string): Promise<void>;
+      activate(key: string): void;
+    }
   >();
   Object.defineProperty(globalThis, "customElements", {
     configurable: true,
@@ -156,10 +183,17 @@ test("garage close guards reject invalid cover feature masks at event time", asy
         key: string,
         value: new () => FakeCard & {
           canControl(kind: string, id: string): boolean;
+          submitControl(kind: string): Promise<void>;
+          activate(key: string): void;
         },
       ) => securityCards.set(key, value),
     },
   });
+  return { FakeCard, securityCards };
+}
+
+test("garage submitControl sends close only while close bit stays valid", async () => {
+  const { FakeCard, securityCards } = installSecuritySummaryCard();
   try {
     const { registerSecurityCard } = (await import(
       built("features/home-security.mjs")
@@ -174,11 +208,15 @@ test("garage close guards reject invalid cover feature masks at event time", asy
     assert(Security);
     const garage = "cover.fixture_garage";
     const obstruction = "binary_sensor.fixture_obstruction";
+    const writes: unknown[][] = [];
     const hass: HomeAssistant = {
       states: {
         [garage]: {
           state: "open",
-          attributes: { device_class: "garage", supported_features: -1 },
+          attributes: {
+            device_class: "garage",
+            supported_features: HA_COVER_BIT_CLOSE,
+          },
         },
         [obstruction]: { state: "off", attributes: {} },
       },
@@ -187,7 +225,10 @@ test("garage close guards reject invalid cover feature masks at event time", asy
         [obstruction]: { entity_id: obstruction, device_id: "garage-a" },
       },
       devices: { "garage-a": { id: "garage-a" } },
-      callService: async () => undefined as never,
+      callService: async (...args) => {
+        writes.push(args);
+        return undefined as never;
+      },
     };
     const card = new Security();
     card.cfg = {
@@ -196,46 +237,91 @@ test("garage close guards reject invalid cover feature masks at event time", asy
       },
     };
     card.hass = hass;
-    assert.equal(card.canControl("close", garage), false);
-    hass.states[garage]!.attributes.supported_features =
-      CoverEntityFeature.CLOSE;
-    assert.equal(card.canControl("close", garage), true);
+    card.activate("security-close:" + garage);
+    card.controlMessage = "confirm";
+    card.controlTarget = garage;
+    await card.submitControl("close");
+    assert.deepEqual(writes, [
+      ["cover", "close_cover", {}, { entity_id: garage }],
+    ]);
+    hass.states[garage]!.attributes.supported_features = -1;
+    card.dialog.open = true;
+    card.returnAction = "security-close-confirm";
+    card.controlMessage = "confirm";
+    card.controlTarget = garage;
+    await card.submitControl("close");
+    assert.equal(writes.length, 1, "invalid mask blocks a second close");
+    assert.equal(card.controlMessage, "changed");
   } finally {
     restoreRegisteredCustomElements();
   }
 });
 
-test("climate temperature commands stay blocked when the mask is fractional", async () => {
+test("climate command pathway blocks every malformed mask before callService", async () => {
   await import(built("features/climate.mjs"));
   const proto = registered.get("harborline-climate")!.prototype as {
-    zone(id: string): { adjustable: boolean };
+    zone(id: string): { adjustable: boolean; online: boolean };
     command(id: string, kind: string, target: string): Promise<void>;
     resolvedZones(): Array<{ entity: string; controlAllowed: boolean }>;
   };
   type ClimateCard = {
     cfg: { zones: Array<{ entity: string }> };
-    hass: HomeAssistant;
     pending: Map<string, unknown>;
     feedback: Map<string, unknown>;
     entity(id: string): HomeAssistant["states"][string];
     update(): void;
-    zone(id: string): { adjustable: boolean };
+    zone(id: string): { adjustable: boolean; online: boolean };
     command(id: string, kind: string, target: string): Promise<void>;
     resolvedZones(): Array<{ entity: string; controlAllowed: boolean }>;
   };
-  const card = Object.create(proto) as ClimateCard;
   const id = "climate.fixture";
+  const baseAttrs = {
+    temperature: 20,
+    min_temp: 10,
+    max_temp: 30,
+    hvac_modes: ["heat", "off"],
+  };
+  const cases = [
+    { mask: 1.5, label: "fractional" },
+    { mask: "1", label: "string" },
+    { mask: -1, label: "negative" },
+    { mask: undefined, label: "missing" },
+  ] as const;
+  for (const sample of cases) {
+    const card = Object.create(proto) as ClimateCard;
+    let calls = 0;
+    const states: HomeAssistant["states"] = {
+      [id]: {
+        state: "heat",
+        attributes: { ...baseAttrs, supported_features: sample.mask },
+      },
+    };
+    card.cfg = { zones: [{ entity: id }] };
+    card.pending = new Map();
+    card.feedback = new Map();
+    card.entity = (entityId) => states[entityId]!;
+    card.resolvedZones = () => [{ entity: id, controlAllowed: true }];
+    Object.defineProperty(card, "hass", {
+      value: {
+        states,
+        callService: async () => {
+          calls++;
+          return undefined as never;
+        },
+      },
+      writable: true,
+    });
+    card.update = () => undefined;
+    assert.equal(card.zone(id).adjustable, false, sample.label);
+    await card.command(id, "temperature", "up");
+    assert.equal(calls, 0, sample.label);
+  }
+  const card = Object.create(proto) as ClimateCard;
   let calls = 0;
   const states: HomeAssistant["states"] = {
     [id]: {
-      state: "heat",
-      attributes: {
-        supported_features: 1.5,
-        temperature: 20,
-        min_temp: 10,
-        max_temp: 30,
-        hvac_modes: ["heat", "off"],
-      },
+      state: "unavailable",
+      attributes: { ...baseAttrs, supported_features: 1 },
     },
   };
   card.cfg = { zones: [{ entity: id }] };
@@ -254,50 +340,101 @@ test("climate temperature commands stay blocked when the mask is fractional", as
     writable: true,
   });
   card.update = () => undefined;
-  assert.equal(card.zone(id).adjustable, false);
+  assert.equal(card.zone(id).online, false);
   await card.command(id, "temperature", "up");
   assert.equal(calls, 0);
-  states[id]!.attributes.supported_features =
-    ClimateEntityFeature.TARGET_TEMPERATURE;
+  states[id] = {
+    state: "heat",
+    attributes: {
+      ...baseAttrs,
+      supported_features: HA_CLIMATE_BIT_TARGET_TEMPERATURE,
+    },
+  };
   assert.equal(card.zone(id).adjustable, true);
+  await card.command(id, "temperature", "up");
+  assert.equal(calls, 1);
 });
 
-test("alarm modes ignore invalid supported_features masks", async () => {
+test("alarm activate honors PIN while arm-away requires a fresh valid mask", async () => {
   const { registerSecurityAlarmPanel } = (await import(
     built("features/security-entry-base.mjs")
   )) as { registerSecurityAlarmPanel(): void };
   registerSecurityAlarmPanel();
-  const proto = registered.get("harborline-security-alarm")!.prototype as {
-    modes: number;
+  const alarmProto = registered.get("harborline-security-alarm")!.prototype;
+  const securityProto = Object.getPrototypeOf(alarmProto) as {
+    activate(key: string): void;
   };
-  const alarm = "alarm_control_panel.fixture";
-  const states: HomeAssistant["states"] = {
-    [alarm]: {
-      state: "disarmed",
-      attributes: { supported_features: -1 },
-    },
+  const dispatched: string[] = [];
+  const parentActivate = securityProto.activate;
+  securityProto.activate = function (key: string) {
+    dispatched.push(key);
+    return parentActivate.call(this, key);
   };
-  const card = Object.create(proto) as {
-    cfg: { alarm: string };
-    entity(id: string): HomeAssistant["states"][string];
-    modes: number;
-  };
-  card.cfg = { alarm };
-  card.entity = (entityId) => states[entityId]!;
-  assert.equal(card.modes, 0);
-  states[alarm]!.attributes.supported_features =
-    AlarmControlPanelEntityFeature.ARM_AWAY;
-  assert.equal(
-    card.modes & AlarmControlPanelEntityFeature.ARM_AWAY,
-    AlarmControlPanelEntityFeature.ARM_AWAY,
-  );
+  try {
+    const alarm = "alarm_control_panel.fixture_mask";
+    const states: HomeAssistant["states"] = {
+      [alarm]: {
+        state: "disarmed",
+        attributes: {
+          supported_features: -1,
+          code_format: "number",
+          code_arm_required: true,
+        },
+      },
+    };
+    const card = Object.create(alarmProto) as {
+      cfg: { alarm: string };
+      dialog: { open: boolean; close(): void };
+      moreInfo(): void;
+      toggleAttribute(): boolean;
+      hass: HomeAssistant;
+      entity(id: string): HomeAssistant["states"][string];
+      state(id: string): string | undefined;
+      activate(key: string): void;
+    };
+    card.cfg = { alarm };
+    card.dialog = { open: false, close() {} };
+    card.moreInfo = () => undefined;
+    card.toggleAttribute = () => true;
+    Object.defineProperty(card, "hass", {
+      value: {
+        states,
+        entities: { [alarm]: { entity_id: alarm } },
+      },
+      writable: true,
+    });
+    card.entity = (entityId) => states[entityId]!;
+    card.state = (entityId) => states[entityId]?.state;
+    card.activate("entry-arm-away");
+    assert.equal(dispatched.length, 0);
+    states[alarm]!.attributes.supported_features = HA_ALARM_BIT_ARM_AWAY;
+    card.activate("entry-arm-away");
+    assert.deepEqual(dispatched, ["security-alarm"]);
+    dispatched.length = 0;
+    states[alarm]!.attributes.supported_features = -1;
+    card.activate("entry-keypad");
+    assert.deepEqual(
+      dispatched,
+      ["security-alarm"],
+      "PIN keypad ignores bad mask",
+    );
+    assert.equal(
+      HA_ALARM_BIT_ARM_HOME & HA_ALARM_BIT_ARM_AWAY,
+      0,
+      "pinned literals stay independent",
+    );
+  } finally {
+    securityProto.activate = parentActivate;
+  }
 });
 
-test("camera live feed does not arm when stream capability mask is invalid", async () => {
+test("camera update() gates setFeed and native player from pinned stream bit", async () => {
   Object.defineProperty(globalThis, "document", {
     configurable: true,
     value: {
       hidden: false,
+      addEventListener() {},
+      removeEventListener() {},
       createElement: () => ({
         className: "",
         alt: "",
@@ -305,61 +442,133 @@ test("camera live feed does not arm when stream capability mask is invalid", asy
         isConnected: false,
         setAttribute() {},
         removeAttribute() {},
+        replaceChildren() {},
+        append() {},
+        rel: "",
+        href: "",
+        hidden: false,
+        tabIndex: 0,
+        focus() {},
+        dataset: {},
       }),
     },
   });
-  await import(built("features/security-cameras.mjs"));
-  const proto = registered.get("harborline-security-cameras")!.prototype as {
-    setFeed(camera: { entity: string }, allowLive: boolean): void;
-    stopFeed(): void;
-    snapshot(
-      camera: { entity: string },
-      image: { removeAttribute(): void },
-    ): void;
-    label(camera: { entity: string }): string;
-    liveEntity?: string;
-    liveMode?: boolean;
-    still?: { isConnected: boolean };
-    liveCard?: { hass: HomeAssistant };
-    _hass: HomeAssistant;
-    serial: number;
-    isConnected: boolean;
-    feedMount: { append(node: unknown): void; replaceChildren(): void };
-  };
-  type CameraCard = typeof proto & {
-    state(id: string): { attributes: Record<string, unknown> } | undefined;
-  };
-  const card = Object.create(proto) as CameraCard;
-  const entity = "camera.fixture";
-  const states: HomeAssistant["states"] = {
-    [entity]: {
-      state: "idle",
-      attributes: { supported_features: 2.5 },
+  let nativeLoads = 0;
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: {
+      loadCardHelpers: async () => {
+        nativeLoads++;
+        return { createCardElement: () => ({ hass: {} }) };
+      },
     },
+  });
+  await import(built("features/security-cameras.mjs"));
+  const Ctor = registered.get("harborline-security-cameras")!;
+  const entity = "camera.fixture";
+  const maskCases = [
+    { mask: HA_CAMERA_BIT_STREAM, live: true },
+    { mask: 2.5, live: false },
+    { mask: undefined, live: false },
+    { mask: -1, live: false },
+  ] as const;
+  const proto = Ctor.prototype as InstanceType<typeof Ctor> & {
+    setFeed: (camera: { entity: string }, allowLive: boolean) => void;
+    update: () => void;
   };
-  card.isConnected = true;
-  card.serial = 0;
-  card.feedMount = { append() {}, replaceChildren() {} };
-  card._hass = { states };
-  card.stopFeed = () => undefined;
-  card.snapshot = () => undefined;
-  card.label = () => "Fixture";
-  card.state = (id) => states[id];
-  card.setFeed(
-    { entity },
-    featureMaskIncludes(
-      card.state(entity)?.attributes.supported_features,
-      CameraEntityFeature.STREAM,
-    ),
-  );
-  assert.equal(card.liveMode, false);
-  states[entity]!.attributes.supported_features = CameraEntityFeature.STREAM;
-  card.setFeed(
-    { entity },
-    featureMaskIncludes(
-      card.state(entity)?.attributes.supported_features,
-      CameraEntityFeature.STREAM,
-    ),
-  );
-  assert.equal(card.liveMode, true);
+  for (const sample of maskCases) {
+    const card = Object.create(proto) as InstanceType<typeof Ctor> & {
+      setFeed: (camera: { entity: string }, allowLive: boolean) => void;
+      update: () => void;
+      config: { cameras: Array<{ entity: string }>; auto_select: boolean };
+      entries: Array<{ entity: string; motion: string[]; detections: [] }>;
+      _hass: HomeAssistant;
+      visible: boolean;
+      isConnected: boolean;
+      active: string;
+      views: Map<
+        string,
+        {
+          option: { setAttribute(): void };
+          image: { removeAttribute(): void };
+          label: { textContent: string | null };
+          status: { textContent: string | null };
+        }
+      >;
+      featureName: { textContent: string | null };
+      featureStatus: { textContent: string | null };
+      resume: { hidden: boolean };
+      manual: boolean;
+      feedMount: { append(): void; replaceChildren(): void };
+      serial: number;
+      setFeedCalls: boolean[];
+    };
+    const setFeedCalls: boolean[] = [];
+    const nativeBefore = nativeLoads;
+    const stubView = {
+      option: { setAttribute() {} },
+      image: { removeAttribute() {} },
+      label: { textContent: "" },
+      status: { textContent: "" },
+    };
+    Object.defineProperty(card, "shadowRoot", {
+      value: { replaceChildren() {} },
+      configurable: true,
+    });
+    card.toggleAttribute = () => true;
+    card.config = { cameras: [{ entity }], auto_select: false };
+    card.entries = [{ entity, motion: [], detections: [] }];
+    card._hass = {
+      states: {
+        [entity]: {
+          state: "idle",
+          attributes: { supported_features: sample.mask },
+        },
+      },
+    };
+    card.visible = true;
+    card.isConnected = true;
+    card.active = entity;
+    card.manual = true;
+    card.views = new Map([[entity, stubView]]);
+    card.featureName = { textContent: "" };
+    card.featureStatus = { textContent: "" };
+    card.resume = { hidden: true };
+    card.feedMount = { append() {}, replaceChildren() {} };
+    card.serial = 0;
+    const originalSetFeed = card.setFeed.bind(card);
+    card.setFeed = (_camera, allowLive) => {
+      setFeedCalls.push(allowLive);
+      return originalSetFeed(_camera, allowLive);
+    };
+    card.update();
+    assert.equal(
+      setFeedCalls.at(-1),
+      sample.live,
+      `update allowLive for mask ${String(sample.mask)}`,
+    );
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    if (sample.live)
+      assert.ok(nativeLoads > nativeBefore, "native live player loads");
+    else
+      assert.equal(
+        nativeLoads,
+        nativeBefore,
+        "no native player without stream bit",
+      );
+    const offline = "camera.offline";
+    card.entries = [{ entity: offline, motion: [], detections: [] }];
+    card.active = offline;
+    card.views = new Map([[offline, stubView]]);
+    card._hass.states[offline] = {
+      state: "unavailable",
+      attributes: { supported_features: HA_CAMERA_BIT_STREAM },
+    };
+    card.update();
+    assert.equal(
+      setFeedCalls.at(-1),
+      false,
+      "unavailable suppresses live feed",
+    );
+  }
 });
