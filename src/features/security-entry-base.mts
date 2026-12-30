@@ -415,6 +415,7 @@ class HarborlineSecurityEntryPoints extends SecurityBase {
   }
   disconnectedCallback() {
     this.mobileQuery?.removeEventListener?.("change", this.resizeEntry);
+    super.disconnectedCallback();
   }
   setConfig(config) {
     this.entryFilter = undefined;

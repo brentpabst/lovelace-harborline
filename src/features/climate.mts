@@ -211,6 +211,7 @@ class HarborlineClimate extends HarborlineCard {
   disconnectedCallback() {
     for (const p of this.pending.values()) clearTimeout(p.timer);
     this.pending.clear();
+    super.disconnectedCallback();
   }
   unit(id?: string) {
     return (

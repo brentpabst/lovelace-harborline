@@ -23,6 +23,7 @@ import {
 import { checkAppliancePresentation } from "./appliance-presentation-browser.ts";
 import { checkTeamScoreboard } from "./team-scoreboard-browser.ts";
 import { checkAdaptiveClimate } from "./adaptive-climate-browser.ts";
+import { checkCardDisconnectLifecycle } from "./card-disconnect-lifecycle-browser.ts";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 import {
   resolvePortableEngineSuite,
@@ -1115,6 +1116,7 @@ async function runChromiumSuite(browser: Browser) {
   await checkDrawerScrollFixtures(browser, origin);
   await verifyApplianceDeviceFixtures(browser, origin);
   await verifySecurityDeviceFixtures(browser, origin);
+  await checkCardDisconnectLifecycle(browser, origin);
 
   // Instantiate every public dashboard card/variant, not just the drawer subset above.
   const example = JSON.parse(
