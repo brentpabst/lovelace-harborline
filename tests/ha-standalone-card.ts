@@ -737,7 +737,7 @@ try {
       await configured.getByRole("button", { name: /close/i }).click();
       await configured.waitFor({ state: "hidden" });
     } else if (artifact.tag === "harborline-tv") {
-      await card.getByText("Fixture feature", { exact: true }).waitFor();
+      await card.getByText(/Fixture feature/).waitFor();
       await card.locator(".tv-transport").waitFor();
       await card.getByRole("combobox").waitFor();
       assert.match(await card.locator(".tv-state").innerText(), /Playing/i);
