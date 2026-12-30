@@ -129,7 +129,7 @@ export class PageHeadingSurface extends HTMLElement {
     this.#frame.className = "harborline-page-heading";
     this.#frame.dataset.harborlinePageHeading = "";
     this.#text.className = "page-heading-text";
-    this.#eyebrowReserve.className = "eyebrow";
+    this.#eyebrowReserve.className = "eyebrow page-heading-eyebrow-reserve";
     this.#eyebrowReserve.setAttribute("aria-hidden", "true");
     this.#subtitle.className = "page-heading-subtitle";
     this.#subtitle.hidden = true;

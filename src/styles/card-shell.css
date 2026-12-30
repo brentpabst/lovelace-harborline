@@ -1,21 +1,12 @@
 :host {
   display: block;
   min-width: 0;
-  --harborline-page-heading-gutter: var(--harborline-card-gutter, 16px);
-  --harborline-page-heading-padding-inline-start: calc(
-    var(--harborline-page-heading-gutter) + 4px
-  );
-  --harborline-page-heading-padding-inline-end: var(
-    --harborline-page-heading-gutter
-  );
-  --harborline-page-heading-padding-block-start: 2px;
-  --harborline-page-heading-padding-block-end: 6px;
 }
 .harborline-page-heading {
-  padding: var(--harborline-page-heading-padding-block-start)
-    var(--harborline-page-heading-padding-inline-end)
-    var(--harborline-page-heading-padding-block-end)
-    var(--harborline-page-heading-padding-inline-start);
+  padding: var(--harborline-page-heading-padding-block-start, 2px)
+    var(--harborline-page-heading-padding-inline-end, 16px)
+    var(--harborline-page-heading-padding-block-end, 6px)
+    var(--harborline-page-heading-padding-inline-start, 20px);
 }
 .harborline-page-heading[hidden] {
   display: none;
@@ -34,11 +25,8 @@
   color: var(--primary-text-color);
 }
 @media (max-width: 700px) {
-  :host {
-    --harborline-page-heading-padding-inline-start: 14px;
-    --harborline-page-heading-padding-inline-end: 14px;
-    --harborline-page-heading-padding-block-start: 0;
-    --harborline-page-heading-padding-block-end: 4px;
+  .harborline-page-heading:not([data-heading-clock]) {
+    padding: 0 6px 4px;
   }
   .harborline-page-heading h1 {
     font-size: clamp(37px, 10vw, 48px);
@@ -50,6 +38,19 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 10px 16px;
+}
+@media (min-width: 701px) {
+  .harborline-page-heading:not([data-heading-clock])
+    > :is(.page-heading-text, .page-heading-slot):not([hidden]) {
+    align-self: flex-start;
+  }
+  .harborline-page-heading:not([data-heading-clock]):has(
+      > .page-heading-slot:not([hidden])
+    )
+    > .page-heading-status-items:not([hidden]) {
+    align-self: flex-start;
+    margin-block-start: calc(12px * 1.4 + 4px);
+  }
 }
 /* Large title-only headings follow the editorial baseline, without changing the
    optional clock's typography or the adjacent native control geometry. */
@@ -65,7 +66,7 @@
 @media (min-width: 701px) {
   .harborline-page-heading:not([data-heading-clock])
     .page-heading-text
-    > .eyebrow[aria-hidden="true"] {
+    > .page-heading-eyebrow-reserve {
     margin: 0 0 4px;
     block-size: calc(12px * 1.4);
     color: var(--primary-color);
@@ -80,7 +81,7 @@
 @media (max-width: 700px) {
   .harborline-page-heading:not([data-heading-clock])
     .page-heading-text
-    > .eyebrow[aria-hidden="true"] {
+    > .page-heading-eyebrow-reserve {
     display: none;
   }
 }
@@ -121,9 +122,9 @@
 
 /* Keep the existing Activity affordance next to its title when it fits. */
 .harborline-page-heading[data-heading-activity]:not([data-heading-clock]) {
-  padding: var(--harborline-page-heading-padding-block-start)
-    var(--harborline-page-heading-padding-inline-end) 4px
-    var(--harborline-page-heading-padding-inline-start);
+  padding: var(--harborline-page-heading-padding-block-start, 2px)
+    var(--harborline-page-heading-padding-inline-end, 16px) 4px
+    var(--harborline-page-heading-padding-inline-start, 20px);
   gap: 10px;
 }
 [data-heading-activity] .activity-trigger[data-harborline-pattern] {
@@ -136,6 +137,7 @@
 }
 @media (max-width: 700px) {
   .harborline-page-heading[data-heading-activity]:not([data-heading-clock]) {
+    padding: 8px 2px 4px;
     padding-block: 4px 0;
   }
   [data-heading-activity]:not([data-heading-clock])

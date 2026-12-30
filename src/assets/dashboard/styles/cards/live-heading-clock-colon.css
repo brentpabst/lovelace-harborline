@@ -104,10 +104,7 @@ header[data-heading-clock] > h1 {
 }
 @media (max-width: 700px) {
   header[data-heading-clock] {
-    padding: var(--harborline-page-heading-padding-block-start, 0)
-      var(--harborline-page-heading-padding-inline-end, 14px)
-      var(--harborline-page-heading-padding-block-end, 4px)
-      var(--harborline-page-heading-padding-inline-start, 14px);
+    padding: 0 14px 4px;
   }
   [data-heading-clock] :is(.eyebrow, .clock) {
     display: none;
@@ -202,7 +199,10 @@ header[data-heading-clock] > h1 {
   @container (width <= 650px) {
     header[data-heading-clock] {
       display: block;
-      padding-inline: 14px;
+      padding: var(--harborline-page-heading-padding-block-start, 2px)
+        var(--harborline-page-heading-padding-inline-end, 16px)
+        calc(var(--harborline-page-heading-padding-block-end, 6px) + 2px)
+        var(--harborline-page-heading-padding-inline-start, 20px);
     }
     header[data-heading-clock] > h1 {
       max-inline-size: none;
