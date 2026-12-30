@@ -24,11 +24,8 @@ import {
 import { checkAppliancePresentation } from "./appliance-presentation-browser.ts";
 import { checkTeamScoreboard } from "./team-scoreboard-browser.ts";
 import { checkAdaptiveClimate } from "./adaptive-climate-browser.ts";
-<<<<<<< HEAD
 import { checkTvDrawer } from "./tv-drawer-browser.ts";
-=======
 import { checkCardDisconnectLifecycle } from "./card-disconnect-lifecycle-browser.ts";
->>>>>>> b4f03023646d3682f5d74fda92d00b90f16805a3df132a1d60f774bfba2b110a
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 import {
   resolvePortableEngineSuite,
