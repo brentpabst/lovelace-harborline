@@ -276,13 +276,15 @@ export function resolveTvPlayer(
       : undefined;
   let bindingIssue: TvBindingIssue | undefined;
   if (!entity && device && hass?.entities) {
-    const matches = Object.values(hass.entities).filter(
-      (entry) =>
+    const matches = Object.values(hass.entities).filter((entry) => {
+      if (!entry) return false;
+      return (
         entry.device_id === device &&
         entry.entity_id.startsWith("media_player.") &&
         !entry.disabled_by &&
-        !entry.hidden,
-    );
+        !entry.hidden
+      );
+    });
     if (matches.length === 1) entity = matches[0]!.entity_id;
     else if (matches.length === 0) bindingIssue = "missing";
     else bindingIssue = "ambiguous";

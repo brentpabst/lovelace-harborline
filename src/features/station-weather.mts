@@ -392,8 +392,8 @@ export function registerStationCards(
   const historyTimeStub = () =>
     "<span>—</span><span>—</span><span>—</span><span>—</span><span>—</span>";
   function historyPlotShell(
-    card,
-    rangeLabel,
+    card: Parameters<typeof tx>[0],
+    rangeLabel: string,
     statusKey: TranslationKey,
     interactive = false,
   ) {

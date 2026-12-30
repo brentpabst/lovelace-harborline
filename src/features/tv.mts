@@ -132,11 +132,7 @@ class HarborlineTv extends HarborlineCard {
     );
   }
 
-  static getStubConfig() {
-    return {};
-  }
-
-  setConfig(cfg) {
+  setConfig(cfg: Record<string, unknown>) {
     if (
       typeof cfg?.entity === "string" &&
       cfg.entity.trim() &&
@@ -147,8 +143,14 @@ class HarborlineTv extends HarborlineCard {
       show_details: true,
       ...cfg,
       supplemental: {
-        power_on_entity: cfg.power_on_entity,
-        power_off_entity: cfg.power_off_entity,
+        power_on_entity:
+          typeof cfg.power_on_entity === "string"
+            ? cfg.power_on_entity
+            : undefined,
+        power_off_entity:
+          typeof cfg.power_off_entity === "string"
+            ? cfg.power_off_entity
+            : undefined,
       } satisfies TvSupplemental,
     });
   }
@@ -581,8 +583,18 @@ class HarborlineTv extends HarborlineCard {
       this.finish();
       return;
     }
+    const hass = this.hass;
+    if (!hass) {
+      this.finish();
+      return;
+    }
+    const callService = hass.callService;
+    if (typeof callService !== "function") {
+      this.finish();
+      return;
+    }
     try {
-      await this.hass.callService("media_player", service, data, {
+      await callService("media_player", service, data, {
         entity_id: latest.entity,
       });
       this.finish();

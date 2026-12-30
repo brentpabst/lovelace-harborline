@@ -163,7 +163,7 @@ class HarborlineSecurityCameras extends HTMLElement {
   declare visible: boolean;
   declare paused: boolean;
   declare manual: boolean;
-  declare active: string;
+  declare active: string | null;
   declare visibility: () => void;
   declare timer: ReturnType<typeof setTimeout>;
   declare feature: HTMLDivElement;
@@ -171,12 +171,12 @@ class HarborlineSecurityCameras extends HTMLElement {
   declare featureStatus: HTMLElement;
   declare feedMount: HTMLDivElement;
   declare resume: HTMLButtonElement;
-  declare liveCard: CameraElement;
-  declare liveEntity: string;
+  declare liveCard: CameraElement | null;
+  declare liveEntity: string | null;
   declare liveMode: boolean;
   declare livePending: boolean;
   declare liveRetryAttempt: number;
-  declare liveRetryTimer: ReturnType<typeof setTimeout>;
+  declare liveRetryTimer: ReturnType<typeof setTimeout> | undefined;
   declare still: HTMLImageElement;
   constructor() {
     super();

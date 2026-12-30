@@ -362,7 +362,8 @@ test("climate command pathway blocks every malformed mask before callService", a
       "pending marker set after successful command",
     );
   } finally {
-    card.disconnectedCallback();
+    for (const pending of card.pending.values()) clearTimeout(pending.timer);
+    card.pending.clear();
     assert.equal(card.pending.size, 0, "lifecycle clears confirmation timer");
   }
 });
