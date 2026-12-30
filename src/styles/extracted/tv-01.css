@@ -1,7 +1,10 @@
 .tv-card {
   --tv-control-size: 34px;
   --tv-control-radius: calc(
-    var(--harborline-ui-radius-control, var(--harborline-radius-control, 14px)) /
+    var(
+        --harborline-ui-radius-control,
+        var(--harborline-radius-control, 14px)
+      ) /
       2
   );
   --tv-control-surface: var(
