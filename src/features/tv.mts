@@ -17,8 +17,8 @@ import { resolveLocale } from "../localization/locale.mjs";
 import type { HomeAssistant } from "../types.js";
 import {
   MediaPlayerFeature,
-  decodeTvSourceIndex,
-  encodeTvSourceIndex,
+  decodeTvSourceKey,
+  encodeTvSourceKey,
   isTvStubPreview,
   mediaPlayerServiceAllowed,
   resolveTvPlayer,
@@ -184,6 +184,24 @@ class HarborlineTv extends HarborlineCard {
       power_on_entity: this.cfg?.power_on_entity,
       power_off_entity: this.cfg?.power_off_entity,
     };
+  }
+
+  private supplementalIntentEntity(
+    intent: "power_on" | "power_off",
+  ): string | undefined {
+    const raw =
+      intent === "power_on"
+        ? this.supplemental().power_on_entity
+        : this.supplemental().power_off_entity;
+    return typeof raw === "string" && raw.trim() ? raw.trim() : undefined;
+  }
+
+  private supplementalDomain(
+    id: string | undefined,
+  ): "switch" | "button" | undefined {
+    if (id?.startsWith("button.")) return "button";
+    if (id?.startsWith("switch.")) return "switch";
+    return undefined;
   }
 
   private configuredDevice() {
@@ -444,9 +462,9 @@ class HarborlineTv extends HarborlineCard {
     const sources =
       player.canSelectSource &&
       player.sourceList
-        .map((item, index) =>
+        .map((item) =>
           this.action(
-            encodeTvSourceIndex(index),
+            encodeTvSourceKey(item),
             h(item),
             "tv-drawer-source",
             this.pending || item === player.selectedSource,
@@ -517,7 +535,7 @@ class HarborlineTv extends HarborlineCard {
     }
     if (key.startsWith("source:")) {
       const player = this.player();
-      const source = decodeTvSourceIndex(key, player.sourceList);
+      const source = decodeTvSourceKey(key, player.sourceList);
       if (source) void this.selectSource(source);
     }
   }
@@ -569,19 +587,34 @@ class HarborlineTv extends HarborlineCard {
     }
   }
 
-  private async supplementalService(
-    id: string | undefined,
-    domain: "switch" | "button",
-    service: string,
+  private supplementalStillRequired(
+    player: ReturnType<typeof resolveTvPlayer>,
+    intent: "power_on" | "power_off",
   ) {
+    return intent === "power_on"
+      ? !supportsFeature(player.features, MediaPlayerFeature.TURN_ON)
+      : !supportsFeature(player.features, MediaPlayerFeature.TURN_OFF);
+  }
+
+  private async supplementalService(intent: "power_on" | "power_off") {
     const player = this.player();
+    const id = this.supplementalIntentEntity(intent);
+    const domain = this.supplementalDomain(id);
     const owner = deviceForEntity(this.hass, player.entity);
+    const service =
+      domain === "button"
+        ? "press"
+        : intent === "power_on"
+          ? "turn_on"
+          : "turn_off";
     if (
       !id ||
+      !domain ||
       !player.entity ||
       !this.hass?.callService ||
       !player.online ||
       !player.controlAllowed ||
+      !this.supplementalStillRequired(player, intent) ||
       !supplementalEntityAllowed(this.hass, id, owner, domain)
     )
       return;
@@ -593,30 +626,43 @@ class HarborlineTv extends HarborlineCard {
       owner,
       domain,
       service,
+      intent,
     };
     if (!(await this.begin())) return;
+    const currentId = this.supplementalIntentEntity(intent);
+    const currentDomain = this.supplementalDomain(currentId);
     const latest = this.player();
     const latestOwner = deviceForEntity(this.hass, latest.entity);
     const callService = this.hass?.callService;
     if (
       !callService ||
+      !currentId ||
+      currentDomain !== snapshot.domain ||
+      currentId !== snapshot.supplementalId ||
       latest.entity !== snapshot.entity ||
       !latest.online ||
       !latest.controlAllowed ||
+      !this.supplementalStillRequired(latest, intent) ||
       this.configuredDevice() !== snapshot.device ||
       this.cfg?.entity !== snapshot.configEntity ||
-      id !== snapshot.supplementalId ||
       latestOwner !== snapshot.owner ||
       (typeof snapshot.device === "string" &&
         snapshot.device &&
         latestOwner !== snapshot.device) ||
-      !supplementalEntityAllowed(this.hass, id, latestOwner, domain)
+      !supplementalEntityAllowed(
+        this.hass,
+        currentId,
+        latestOwner,
+        snapshot.domain,
+      )
     ) {
       this.finish();
       return;
     }
     try {
-      await callService(domain, service, {}, { entity_id: id });
+      await callService(snapshot.domain, snapshot.service, {}, {
+        entity_id: currentId,
+      });
       this.finish();
     } catch {
       this.finish("tv.updateFailed");
@@ -627,32 +673,14 @@ class HarborlineTv extends HarborlineCard {
     const player = this.player();
     if (supportsFeature(player.features, MediaPlayerFeature.TURN_ON))
       return this.service("turn_on");
-    const supplemental = this.supplemental().power_on_entity;
-    const domain = supplemental?.startsWith("button.")
-      ? "button"
-      : supplemental?.startsWith("switch.")
-        ? "switch"
-        : undefined;
-    if (domain === "button")
-      return this.supplementalService(supplemental, "button", "press");
-    if (domain === "switch")
-      return this.supplementalService(supplemental, "switch", "turn_on");
+    return this.supplementalService("power_on");
   }
 
   private async powerOff() {
     const player = this.player();
     if (supportsFeature(player.features, MediaPlayerFeature.TURN_OFF))
       return this.service("turn_off");
-    const supplemental = this.supplemental().power_off_entity;
-    const domain = supplemental?.startsWith("button.")
-      ? "button"
-      : supplemental?.startsWith("switch.")
-        ? "switch"
-        : undefined;
-    if (domain === "button")
-      return this.supplementalService(supplemental, "button", "press");
-    if (domain === "switch")
-      return this.supplementalService(supplemental, "switch", "turn_off");
+    return this.supplementalService("power_off");
   }
 
   private async selectSource(source: string) {

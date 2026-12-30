@@ -7,8 +7,8 @@ const HA_MASK_WITH_PLAY = 16384;
 
 const {
   MediaPlayerFeature,
-  decodeTvSourceIndex,
-  encodeTvSourceIndex,
+  decodeTvSourceKey,
+  encodeTvSourceKey,
   isTvStubPreview,
   parseMediaPlayerFeatures,
   resolveTvPlayer,
@@ -125,10 +125,14 @@ test("parseMediaPlayerFeatures rejects malformed masks without coercing extras",
 test("encoded drawer source keys round-trip and reject injection-shaped labels", () => {
   const malicious = 'HDMI & "test"<>';
   const list = ["HDMI 1", malicious];
-  assert.equal(encodeTvSourceIndex(1), "source:i:1");
-  assert.equal(decodeTvSourceIndex("source:i:1", list), malicious);
-  assert.equal(decodeTvSourceIndex('source:HDMI & "test"', list), undefined);
-  assert.equal(decodeTvSourceIndex("source:i:9", list), undefined);
+  const key = encodeTvSourceKey(malicious);
+  assert.match(key, /^source:n:[A-Za-z0-9_-]+$/);
+  assert.equal(decodeTvSourceKey(key, list), malicious);
+  assert.equal(decodeTvSourceKey('source:HDMI & "test"', list), undefined);
+  assert.equal(decodeTvSourceKey("source:i:1", list), undefined);
+  const reordered = [malicious, "HDMI 1"];
+  assert.equal(decodeTvSourceKey(key, reordered), malicious);
+  assert.equal(decodeTvSourceKey(key, ["HDMI 1"]), undefined);
 });
 
 const registered = new Map<string, CustomElementConstructor>();
@@ -202,7 +206,7 @@ test("stub preview differs from configured but unresolved device bindings", () =
   );
 });
 
-test("drawer markup uses index action keys for hostile source labels", () => {
+test("drawer markup uses stable encoded source keys for hostile labels", () => {
   const hostile = 'Plex"><img alt="';
   const card = tvCard(
     { entity: baseEntity },
@@ -222,9 +226,53 @@ test("drawer markup uses index action keys for hostile source labels", () => {
   );
   card.returnAction = "tv-details";
   const { body } = card.details();
-  assert.match(body, /data-action="source:i:1"/);
+  const key = encodeTvSourceKey(hostile);
+  assert.match(body, new RegExp(`data-action="${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
   assert.doesNotMatch(body, /data-action="source:Plex/);
+  assert.doesNotMatch(body, /data-action="source:i:/);
   assert.match(body, /Plex&quot;&gt;&lt;img alt=&quot;/);
+});
+
+test("drawer source action survives reordered list and fails when source removed", async () => {
+  const entity = baseEntity;
+  const target = "HDMI 2";
+  const hostile = "Other input";
+  const card = tvCard(
+    { entity },
+    {
+      locale: { language: "en-US" },
+      states: {
+        [entity]: {
+          state: "on",
+          attributes: {
+            source_list: ["HDMI 1", target],
+            supported_features: MediaPlayerFeature.SELECT_SOURCE,
+          },
+        },
+      },
+    },
+  );
+  const key = encodeTvSourceKey(target);
+  const writes: unknown[][] = [];
+  card._hass = {
+    ...(card._hass as object),
+    callService: async (...args: unknown[]) => {
+      writes.push(args);
+    },
+  };
+  (card as TvInstance & { _hass: { states: Record<string, unknown> } })._hass
+    .states[entity].attributes.source_list = [target, "HDMI 1"];
+  void card.activate(key);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(writes.length, 1);
+  assert.deepEqual(writes[0]?.[2], { source: target });
+  writes.length = 0;
+  (
+    card as TvInstance & { _hass: { states: Record<string, unknown> } }
+  )._hass.states[entity].attributes.source_list = [hostile, "HDMI 1"];
+  void card.activate(key);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(writes.length, 0);
 });
 
 test("supplemental dispatch gates stay tied to configured device and entity", () => {

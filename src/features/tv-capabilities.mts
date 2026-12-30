@@ -43,20 +43,42 @@ export function isTvStubPreview(config: {
   return !hasDevice && !hasEntity;
 }
 
-export function encodeTvSourceIndex(index: number): string {
-  return "source:i:" + String(index);
+function base64UrlEncode(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++)
+    binary += String.fromCharCode(bytes[i]!);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-export function decodeTvSourceIndex(
+function base64UrlDecode(encoded: string): string | undefined {
+  try {
+    const padded = encoded.replace(/-/g, "+").replace(/_/g, "/");
+    const pad =
+      padded.length % 4 ? "=".repeat(4 - (padded.length % 4)) : "";
+    const binary = atob(padded + pad);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Stable drawer action key for a source label (not list position). */
+export function encodeTvSourceKey(source: string): string {
+  return "source:n:" + base64UrlEncode(source);
+}
+
+export function decodeTvSourceKey(
   key: string,
   sourceList: readonly string[],
 ): string | undefined {
-  const match = /^source:i:(\d+)$/.exec(key);
+  const match = /^source:n:([A-Za-z0-9_-]+)$/.exec(key);
   if (!match) return undefined;
-  const index = Number(match[1]);
-  if (!Number.isSafeInteger(index) || index < 0 || index >= sourceList.length)
-    return undefined;
-  return sourceList[index];
+  const label = base64UrlDecode(match[1]!);
+  if (!label || !sourceList.includes(label)) return undefined;
+  return label;
 }
 
 export type TvSupplemental = {

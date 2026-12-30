@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import type { Browser } from "playwright";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
+const { encodeTvSourceKey } = await import(
+  new URL("../dist/features/tv-capabilities.mjs", import.meta.url).href
+);
 
 /** Drawer source buttons and sound-mode select issue real media_player services. */
 export async function checkTvDrawer(browser: Browser, url: URL) {
@@ -14,7 +17,9 @@ export async function checkTvDrawer(browser: Browser, url: URL) {
   try {
     await page.goto(url.href);
     await page.waitForFunction(() => !!customElements.get("harborline-tv"));
-    const services = await page.evaluate(async () => {
+    const hostile = 'Input & "special"<>';
+    const sourceKey = encodeTvSourceKey(hostile);
+    const services = await page.evaluate(async (expectedSourceKey) => {
       const entity = "media_player.fixture_tv";
       const hostile = 'Input & "special"<>';
       const states: HomeAssistant["states"] = {
@@ -72,7 +77,7 @@ export async function checkTvDrawer(browser: Browser, url: URL) {
       const dialog = card.shadowRoot.querySelector("dialog");
       if (!dialog) return { error: "missing-dialog", calls, injection: false };
       const sourceBtn = dialog.querySelector<HTMLButtonElement>(
-        'button[data-action="source:i:1"]',
+        `button[data-action="${expectedSourceKey}"]`,
       );
       if (!sourceBtn)
         return { error: "missing-source-button", calls, injection: false };
@@ -92,7 +97,7 @@ export async function checkTvDrawer(browser: Browser, url: URL) {
           dialog.querySelector("img[alt]") !== null ||
           dialog.innerHTML.includes("onerror="),
       };
-    });
+    }, sourceKey);
     assert.equal(services.error, undefined, String(services.error));
     assert.equal(services.injection, false, "Drawer markup must stay intact");
     assert.equal(services.calls.length, 2);
