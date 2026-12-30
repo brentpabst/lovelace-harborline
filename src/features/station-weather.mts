@@ -1036,6 +1036,7 @@ export function registerStationCards(
       this.miniKey = "";
       this.solarHistoryKey = "";
       this.solarHistory = undefined;
+      super.disconnectedCallback();
     }
     set hass(h) {
       super.hass = h;
@@ -2089,6 +2090,7 @@ export function registerStationCards(
       clearInterval(this.refreshTimer);
       this.refreshTimer = null;
       this.activeKey = "";
+      super.disconnectedCallback();
     }
     descriptors() {
       return series[this.tab][1]
