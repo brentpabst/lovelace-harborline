@@ -173,7 +173,7 @@ function tvCard(cfg: Record<string, unknown>, hass: object): TvInstance {
 
 test("media_player callService is invoked with the Home Assistant receiver", async () => {
   const entity = baseEntity;
-  const bindProof: { hass?: object } = {};
+  const recorded: { receiver?: unknown; args?: unknown[] } = {};
   const hass = {
     locale: { language: "en-US" },
     states: {
@@ -186,14 +186,25 @@ test("media_player callService is invoked with the Home Assistant receiver", asy
       },
     },
     entities: registry("device_a"),
-    async callService(this: unknown, ..._args: unknown[]) {
-      assert.equal(this, bindProof.hass);
+    async callService(this: unknown, ...args: unknown[]) {
+      recorded.receiver = this;
+      recorded.args = args;
     },
   };
-  bindProof.hass = hass;
   const card = tvCard({ entity }, hass);
   card.activate("volume:up");
   await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(
+    recorded.receiver,
+    hass,
+    "callService must run with the Home Assistant object as receiver",
+  );
+  assert.deepEqual(recorded.args, [
+    "media_player",
+    "volume_up",
+    {},
+    { entity_id: entity },
+  ]);
 });
 
 test("stub preview differs from configured but unresolved device bindings", () => {
