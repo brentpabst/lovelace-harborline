@@ -690,6 +690,11 @@ class HarborlineSecurityCameras extends HTMLElement {
     if (!allowLive || serial !== this.serial || !this.isConnected) return;
     this.livePending = true;
     void (async () => {
+      const stillCurrent = () =>
+        serial === this.serial &&
+        this.isConnected &&
+        this.liveEntity === camera.entity &&
+        this.liveMode === allowLive;
       try {
         const helpers = await (
           window as unknown as Window & {
@@ -698,13 +703,7 @@ class HarborlineSecurityCameras extends HTMLElement {
             }>;
           }
         ).loadCardHelpers();
-        if (
-          serial !== this.serial ||
-          !this.isConnected ||
-          this.liveEntity !== camera.entity ||
-          this.liveMode !== allowLive
-        )
-          return;
+        if (!stillCurrent()) return;
         const native = helpers.createCardElement({
           type: "picture-entity",
           entity: camera.entity,
@@ -716,27 +715,15 @@ class HarborlineSecurityCameras extends HTMLElement {
           hold_action: { action: "none" },
           double_tap_action: { action: "none" },
         });
-        if (
-          serial !== this.serial ||
-          !this.isConnected ||
-          this.liveEntity !== camera.entity ||
-          this.liveMode !== allowLive
-        )
-          return;
+        if (!stillCurrent()) return;
         native.hass = this._hass;
         this.liveCard = native;
         this.livePending = false;
         this.liveRetryAttempt = 0;
         this.feedMount.replaceChildren(native);
       } catch {
+        if (!stillCurrent()) return;
         this.livePending = false;
-        if (
-          serial !== this.serial ||
-          !this.isConnected ||
-          this.liveEntity !== camera.entity ||
-          this.liveMode !== allowLive
-        )
-          return;
         this.scheduleLiveRetry(camera, allowLive);
       }
     })();
