@@ -184,7 +184,8 @@ export async function checkCardDisconnectLifecycle(
             );
           }
           if (tag === "harborline-climate") {
-            const pending = (card as { pending: Map<string, unknown> }).pending;
+            const pending = (card as unknown as { pending: Map<string, unknown> })
+              .pending;
             const select = root.querySelector<HTMLSelectElement>(
               "select[data-zone-mode]:not([disabled])",
             );
