@@ -468,7 +468,7 @@ class HarborlineTv extends HarborlineCard {
             encodeTvSourceKey(item),
             h(item),
             "tv-drawer-source",
-            this.pending || selected,
+            this.pending,
           ).replace(
             "<button ",
             '<button aria-pressed="' + String(selected) + '" ',
@@ -693,7 +693,7 @@ class HarborlineTv extends HarborlineCard {
   }
 
   private async selectSource(source: string) {
-    if (!source) return;
+    if (!source || source === this.player().selectedSource) return;
     await this.service("select_source", { source });
   }
 

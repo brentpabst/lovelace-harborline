@@ -20,10 +20,22 @@
 }
 
 dialog.harborline-detail-drawer {
-  --tv-control-surface: var(--sheet-tile, var(--tv-control-surface));
-  --tv-control-line: var(--sheet-line, var(--tv-control-line));
-  --tv-control-ink: var(--sheet-text, var(--tv-control-ink));
-  --tv-control-accent: var(--sheet-accent, var(--tv-control-accent));
+  --tv-control-surface: var(
+    --sheet-tile,
+    var(
+      --harborline-ui-surface,
+      var(--ds-surface, var(--ha-card-background, var(--card-background-color)))
+    )
+  );
+  --tv-control-line: var(
+    --sheet-line,
+    var(--harborline-ui-line, var(--ds-line, var(--divider-color)))
+  );
+  --tv-control-ink: var(--sheet-text, var(--ds-ink, var(--primary-text-color)));
+  --tv-control-accent: var(
+    --sheet-accent,
+    var(--harborline-ui-accent, var(--primary-color))
+  );
 }
 
 .tv-empty {
@@ -224,9 +236,14 @@ dialog.harborline-detail-drawer {
   outline-offset: 2px;
 }
 
+:host #content :is(button, select, input):disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 :host
-  :is(#content, dialog.harborline-detail-drawer)
-  :is(button, select, input):disabled {
+  dialog.harborline-detail-drawer
+  :is(button:not(.tv-drawer-source), select, input):disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }

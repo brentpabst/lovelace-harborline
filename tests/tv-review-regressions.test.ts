@@ -238,6 +238,32 @@ test("drawer markup uses stable encoded source keys for hostile labels", () => {
   assert.match(body, /Plex&quot;&gt;&lt;img alt=&quot;/);
 });
 
+test("drawer keeps the active source pressed but not disabled-styled", () => {
+  const card = tvCard(
+    { entity: baseEntity, show_details: true },
+    {
+      locale: { language: "en-US" },
+      states: {
+        [baseEntity]: {
+          state: "on",
+          attributes: {
+            source: "HDMI 1",
+            source_list: ["HDMI 1", "HDMI 2"],
+            supported_features: MediaPlayerFeature.SELECT_SOURCE,
+          },
+        },
+      },
+    },
+  );
+  card.returnAction = "tv-details";
+  const { body } = card.details();
+  assert.match(body, /aria-pressed="true"[\s\S]*?HDMI 1/);
+  assert.doesNotMatch(
+    body,
+    /aria-pressed="true"[\s\S]*?data-action="[^"]+"[\s\S]*?disabled/,
+  );
+});
+
 test("drawer source action survives reordered list and fails when source removed", async () => {
   const entity = baseEntity;
   const target = "HDMI 2";
@@ -344,6 +370,10 @@ test("tv control tokens are host-scoped so drawer siblings inherit sizing", () =
   const css = readFileSync(resolve("src/styles/extracted/tv-01.css"), "utf8");
   assert.match(css, /^:host\s*\{[\s\S]*--tv-control-size/m);
   assert.match(css, /dialog\.harborline-detail-drawer\s*\{[\s\S]*--sheet-tile/);
+  assert.doesNotMatch(
+    css,
+    /--tv-control-surface:\s*var\(--sheet-[^)]+,\s*var\(--tv-control-surface\)/,
+  );
   assert.doesNotMatch(css, /\.tv-card\s*\{[^}]*--tv-control-surface/);
   assert.match(css, /@media \(max-width: 700px\)\s*\{\s*:host/);
 });
