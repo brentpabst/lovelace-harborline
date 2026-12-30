@@ -660,9 +660,14 @@ class HarborlineTv extends HarborlineCard {
       return;
     }
     try {
-      await callService(snapshot.domain, snapshot.service, {}, {
-        entity_id: currentId,
-      });
+      await callService(
+        snapshot.domain,
+        snapshot.service,
+        {},
+        {
+          entity_id: currentId,
+        },
+      );
       this.finish();
     } catch {
       this.finish("tv.updateFailed");
