@@ -73,6 +73,8 @@ For real native Home Assistant validation, use `HARBORLINE_DISPOSABLE_PROFILE=he
 
 Set `sections_style: even-gutters` on the shared heading only when that native Sections view intentionally uses 16px row and column spacing. Unconfigured views retain Home Assistant defaults. The existing Security activity launcher retains its compatible spacing.
 
+**Isolated preview (synthetic, no live dashboard):** after `npm run build`, register only `/local/harborline/ui/page-heading.mjs`, add a Sections view, and place multiple `custom:harborline-header` cards in one column: a plain title, a title with `sections_style: even-gutters` and optional slots (as on Weather), and a Home-style clock with and without `clock.eyebrow`. Use fictional entities only. At desktop widths the page titles should share the same x/y inset (16px section gutter + 4px title lead = 20px on the title edge) with an empty eyebrow row reserved when no label is shown. Run `node tests/page-heading-browser.ts` (optionally set `HARBORLINE_VISUAL_ARTIFACTS` to capture PNG proof) or `HARBORLINE_DISPOSABLE_PROFILE=header npm run test:ha:disposable` for native Home Assistant validation.
+
 ## Optional inline status and value readouts
 
 The heading can have a read-only inline strip without an extra dashboard card. Configure each item through the **Optional inline status readings** visual editor or use YAML. Native Tile/Mushroom status slots can still be present alongside these readouts.

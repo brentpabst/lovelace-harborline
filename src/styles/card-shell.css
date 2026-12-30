@@ -1,9 +1,21 @@
 :host {
   display: block;
   min-width: 0;
+  --harborline-page-heading-gutter: var(--harborline-card-gutter, 16px);
+  --harborline-page-heading-padding-inline-start: calc(
+    var(--harborline-page-heading-gutter) + 4px
+  );
+  --harborline-page-heading-padding-inline-end: var(
+    --harborline-page-heading-gutter
+  );
+  --harborline-page-heading-padding-block-start: 2px;
+  --harborline-page-heading-padding-block-end: 6px;
 }
 .harborline-page-heading {
-  padding: 0 18px 6px;
+  padding: var(--harborline-page-heading-padding-block-start)
+    var(--harborline-page-heading-padding-inline-end)
+    var(--harborline-page-heading-padding-block-end)
+    var(--harborline-page-heading-padding-inline-start);
 }
 .harborline-page-heading[hidden] {
   display: none;
@@ -22,8 +34,11 @@
   color: var(--primary-text-color);
 }
 @media (max-width: 700px) {
-  .harborline-page-heading {
-    padding: 0 6px 4px;
+  :host {
+    --harborline-page-heading-padding-inline-start: 14px;
+    --harborline-page-heading-padding-inline-end: 14px;
+    --harborline-page-heading-padding-block-start: 0;
+    --harborline-page-heading-padding-block-end: 4px;
   }
   .harborline-page-heading h1 {
     font-size: clamp(37px, 10vw, 48px);
@@ -46,6 +61,28 @@
   min-width: 0;
   flex: 1 1 auto;
   overflow-wrap: anywhere;
+}
+@media (min-width: 701px) {
+  .harborline-page-heading:not([data-heading-clock])
+    .page-heading-text
+    > .eyebrow[aria-hidden="true"] {
+    margin: 0 0 4px;
+    block-size: calc(12px * 1.4);
+    color: var(--primary-color);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.045em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    visibility: hidden;
+  }
+}
+@media (max-width: 700px) {
+  .harborline-page-heading:not([data-heading-clock])
+    .page-heading-text
+    > .eyebrow[aria-hidden="true"] {
+    display: none;
+  }
 }
 .page-heading-subtitle {
   margin: 5px 0 0;
@@ -84,7 +121,9 @@
 
 /* Keep the existing Activity affordance next to its title when it fits. */
 .harborline-page-heading[data-heading-activity]:not([data-heading-clock]) {
-  padding: 8px 2px 4px;
+  padding: var(--harborline-page-heading-padding-block-start)
+    var(--harborline-page-heading-padding-inline-end) 4px
+    var(--harborline-page-heading-padding-inline-start);
   gap: 10px;
 }
 [data-heading-activity] .activity-trigger[data-harborline-pattern] {

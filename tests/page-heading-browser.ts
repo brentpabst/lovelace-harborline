@@ -9,6 +9,7 @@ import {
   verifyHeaderStatusAlignment,
   statusBaselineGeometry,
 } from "./header-status-alignment-proof.ts";
+import { verifySharedPageTitleBoxes } from "./header-page-title-alignment-proof.ts";
 
 const zipArg = process.argv[2];
 const archive = zipArg ? unzipSync(await readFile(zipArg)) : undefined;
@@ -164,6 +165,36 @@ const fixture = `<!doctype html>
     header({ title: "Delayed heading", drawer: { id: "delayed", title: "Delayed details", trigger_label: "Read details", icon: "mdi:white-balance-sunny", card: { type: "markdown", name: "Delayed Markdown" } } });
     window.finishMarkdown = () => customElements.define("hui-markdown-card", FixtureMarkdown);
   }
+  if (location.pathname === "/title-alignment") {
+    const title = "Harborline tab title";
+    const base = { title };
+  const hass = {
+    config: { time_zone: "Pacific/Honolulu" },
+    states: {},
+    themes: { darkMode: matchMedia("(prefers-color-scheme:dark)").matches },
+  };
+    const variants = [
+      ["plain", {}],
+      ["slotted", {
+        sections_style: "even-gutters",
+        slots: {
+          status: { type: "tile", name: "Station", entity: "sensor.fixture_temp" },
+          actions: { type: "button", name: "Inspect", tap_action: { action: "more-info" } },
+        },
+      }],
+      ["rich-eyebrow", {
+        clock: { greeting: false, eyebrow: "Fixture overview" },
+      }],
+      ["rich-greeting", {
+        clock: { greeting: true, sun_entity: "sun.fixture" },
+      }],
+    ];
+    for (const [id, extra] of variants) {
+      const el = header({ ...base, ...extra });
+      el.dataset.titleAlignmentFixture = id;
+      el.hass = hass;
+    }
+  }
   if (location.pathname === "/configured-drawer") {
     header({
       title: "First owner",
@@ -217,6 +248,7 @@ try {
     for (const viewport of [
       { width: 390, height: 840 },
       { width: 768, height: 900 },
+      { width: 1363, height: 900 },
       { width: 1440, height: 900 },
     ])
       for (const colorScheme of ["dark", "light"] as const) {
@@ -310,6 +342,70 @@ try {
             "The same heading",
           );
         }
+        await page.goto(`http://127.0.0.1:${address.port}/title-alignment`);
+        const titleBoxes = await page
+          .locator("harborline-header[data-title-alignment-fixture]")
+          .evaluateAll((elements) =>
+            elements.map((host) => {
+              const frame = host.shadowRoot?.querySelector(
+                ".harborline-page-heading",
+              );
+              const title = frame?.querySelector("h1");
+              if (!frame || !title)
+                throw new Error("missing page heading title");
+              const frameRect = frame.getBoundingClientRect();
+              const titleRect = title.getBoundingClientRect();
+              return {
+                id: host.dataset.titleAlignmentFixture ?? "",
+                insetInlineStart: titleRect.left - frameRect.left,
+                offsetBlockStart: titleRect.top - frameRect.top,
+              };
+            }),
+          );
+        verifySharedPageTitleBoxes(
+          titleBoxes.map(({ insetInlineStart, offsetBlockStart }) => ({
+            insetInlineStart,
+            offsetBlockStart,
+          })),
+          `shared-page-title@${viewport.width}/${colorScheme}`,
+        );
+        const expectedInset = viewport.width >= 701 ? 20 : 14;
+        assert.ok(
+          titleBoxes.every(
+            (box) => Math.abs(box.insetInlineStart - expectedInset) <= 1,
+          ),
+          "Title inset tracks the shared gutter model: " +
+            JSON.stringify({ expectedInset, titleBoxes }),
+        );
+        const titleProofRoot = process.env.HARBORLINE_VISUAL_ARTIFACTS;
+        if (titleProofRoot) {
+          await mkdir(titleProofRoot, { recursive: true });
+          for (const id of [
+            "plain",
+            "slotted",
+            "rich-eyebrow",
+            "rich-greeting",
+          ]) {
+            await page
+              .locator(
+                `harborline-header[data-title-alignment-fixture="${id}"]`,
+              )
+              .screenshot({
+                path: resolve(
+                  titleProofRoot,
+                  `title-alignment-${id}-${viewport.width}-${colorScheme}.png`,
+                ),
+                animations: "disabled",
+              });
+          }
+        }
+        console.log(
+          "PASS shared page title alignment",
+          viewport.width,
+          colorScheme,
+          JSON.stringify(titleBoxes),
+        );
+
         // Shared heading status, inline trigger, and safe-area geometry with the current theme.
         await page.goto(`http://127.0.0.1:${address.port}/status-alignment`);
         const byAlignment = (id: string) =>
