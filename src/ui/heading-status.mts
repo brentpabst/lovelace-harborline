@@ -310,7 +310,7 @@ export class PlainHeadingStatusAlignment {
     };
     const headingProbe = probe(this.#title);
     const statusProbe = probe(caption);
-    let offset =
+    const offset =
       this.#offset +
       headingProbe.getBoundingClientRect().top -
       statusProbe.getBoundingClientRect().top;
