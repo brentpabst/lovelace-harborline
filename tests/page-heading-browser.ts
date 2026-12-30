@@ -10,6 +10,10 @@ import {
   statusBaselineGeometry,
 } from "./header-status-alignment-proof.ts";
 import { verifySharedPageTitleBoxes } from "./header-page-title-alignment-proof.ts";
+import {
+  readTitleRowPeerGeometry,
+  verifyTitleRowPeers,
+} from "./header-title-row-peer-proof.ts";
 
 const zipArg = process.argv[2];
 const archive = zipArg ? unzipSync(await readFile(zipArg)) : undefined;
@@ -199,6 +203,15 @@ const fixture = `<!doctype html>
         sections_style: "even-gutters",
         slots: {
           status: { type: "tile", name: "Station", entity: "sensor.fixture_temp" },
+          actions: { type: "button", name: "Inspect", tap_action: { action: "more-info" } },
+        },
+      }],
+      ["security-row", {
+        status_items: [
+          { entity: "binary_sensor.fixture_station", presentation: "binary", label: "Station", on_label: "online" },
+          { entity: "sensor.fixture_battery", presentation: "value", precision: 0, suffix: "battery" },
+        ],
+        slots: {
           actions: { type: "button", name: "Inspect", tap_action: { action: "more-info" } },
         },
       }],
@@ -534,6 +547,26 @@ try {
             1,
             "Activity launcher renders beside the aligned title",
           );
+          for (const id of ["slotted", "security-row", "activity"]) {
+            const peerGeometry = await readTitleRowPeerGeometry(
+              page.locator(
+                `harborline-header[data-title-alignment-fixture="${id}"]`,
+              ),
+            );
+            verifyTitleRowPeers(
+              peerGeometry,
+              `title-row-${id}@${viewport.width}/${colorScheme}`,
+            );
+          }
+          const tallPeers = await readTitleRowPeerGeometry(
+            page.locator(
+              'harborline-header[data-title-alignment-fixture="tall-slotted"]',
+            ),
+          );
+          verifyTitleRowPeers(
+            tallPeers,
+            `title-row-tall-slotted@${viewport.width}/${colorScheme}`,
+          );
         } else {
           assert.ok(
             Math.abs(byId("plain").insetInlineStart - 6) <= 1,
@@ -620,6 +653,7 @@ try {
           for (const id of [
             "plain",
             "slotted",
+            "security-row",
             "rich-eyebrow",
             "rich-greeting",
           ]) {

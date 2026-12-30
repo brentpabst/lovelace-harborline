@@ -24,6 +24,7 @@ import type { HeadingClockConfig } from "./page-heading-clock.mjs";
 import { ChildCardHost } from "./child-card-host.mjs";
 import {
   HeadingStatusContent,
+  PlainHeadingPeerRowAlignment,
   PlainHeadingStatusAlignment,
 } from "./heading-status.mjs";
 import {
@@ -107,6 +108,10 @@ export class PageHeadingSurface extends HTMLElement {
     this.#frame,
     this.#heading,
     this.#status.element,
+  );
+  readonly #peerAlignment = new PlainHeadingPeerRowAlignment(
+    this.#frame,
+    this.#heading,
   );
   readonly #slots = {
     status: makeSlot("status"),
@@ -224,6 +229,7 @@ export class PageHeadingSurface extends HTMLElement {
 
   disconnectedCallback(): void {
     this.#statusAlignment.disconnect();
+    this.#peerAlignment.disconnect();
     this.#detailsDrawer.disconnect();
     this.#clock?.disconnect();
     this.#generation++;
@@ -306,11 +312,17 @@ export class PageHeadingSurface extends HTMLElement {
   }
 
   #syncStatusAlignment(): void {
-    this.#statusAlignment.configure(
+    const baseline =
       this.isConnected &&
-        !this.#clock &&
-        this.#frame.hasAttribute("data-heading-status-baseline") &&
-        this.#status.element.childElementCount > 0,
+      !this.#clock &&
+      this.#frame.hasAttribute("data-heading-status-baseline") &&
+      this.#status.element.childElementCount > 0;
+    const hasPeers =
+      !this.#status.element.hidden ||
+      names.some((name) => !this.#slots[name].slot.hidden);
+    this.#statusAlignment.configure(baseline);
+    this.#peerAlignment.configure(
+      this.isConnected && !this.#clock && !baseline && hasPeers,
     );
   }
 
@@ -363,6 +375,7 @@ export class PageHeadingSurface extends HTMLElement {
         this.#syncSpacing();
         this.#syncAppearance();
         slot.hidden = false;
+        this.#syncStatusAlignment();
         return;
       }
       result = "unavailable";
@@ -387,6 +400,7 @@ export class PageHeadingSurface extends HTMLElement {
       message.hidden = false;
     }
     slot.hidden = false;
+    this.#syncStatusAlignment();
   }
 
   getCardSize(): number {
