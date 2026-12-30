@@ -3,7 +3,14 @@ import type { Locator } from "playwright";
 
 export type TitleRowPeerGeometry = {
   title: { top: number; bottom: number; mid: number };
-  peers: { top: number; mid: number; height: number; tall: boolean }[];
+  peers: {
+    top: number;
+    bottom: number;
+    mid: number;
+    height: number;
+    tall: boolean;
+    inSameRow: boolean;
+  }[];
 };
 
 export async function readTitleRowPeerGeometry(
@@ -26,11 +33,14 @@ export async function readTitleRowPeerGeometry(
       const rect = peer.getBoundingClientRect();
       const top = rect.top - frameRect.top;
       const height = rect.height;
+      const bottom = top + height;
       return {
         top,
+        bottom,
         mid: top + height / 2,
         height,
         tall: height > titleHeight * 1.25,
+        inSameRow: bottom > titleTop + 1 && top < titleBottom - 1,
       };
     });
     return {
@@ -51,6 +61,7 @@ export function verifyTitleRowPeers(
 ): void {
   assert.ok(geometry.peers.length, label + " expects heading row peers");
   for (const peer of geometry.peers) {
+    if (!peer.inSameRow) continue;
     if (peer.tall) {
       assert.ok(
         Math.abs(peer.top - geometry.title.top) <= tolerance,

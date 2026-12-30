@@ -24,7 +24,6 @@ import type { HeadingClockConfig } from "./page-heading-clock.mjs";
 import { ChildCardHost } from "./child-card-host.mjs";
 import {
   HeadingStatusContent,
-  PlainHeadingPeerRowAlignment,
   PlainHeadingStatusAlignment,
 } from "./heading-status.mjs";
 import {
@@ -73,6 +72,7 @@ function makeSlot(name: SlotName): Slot {
   slot.dataset.headingSlot = name;
   slot.hidden = true;
   const target = document.createElement("div");
+  target.className = "page-heading-slot-body";
   const message = document.createElement("p");
   message.className = "page-heading-slot-message";
   message.hidden = true;
@@ -108,10 +108,6 @@ export class PageHeadingSurface extends HTMLElement {
     this.#frame,
     this.#heading,
     this.#status.element,
-  );
-  readonly #peerAlignment = new PlainHeadingPeerRowAlignment(
-    this.#frame,
-    this.#heading,
   );
   readonly #slots = {
     status: makeSlot("status"),
@@ -229,7 +225,6 @@ export class PageHeadingSurface extends HTMLElement {
 
   disconnectedCallback(): void {
     this.#statusAlignment.disconnect();
-    this.#peerAlignment.disconnect();
     this.#detailsDrawer.disconnect();
     this.#clock?.disconnect();
     this.#generation++;
@@ -312,17 +307,11 @@ export class PageHeadingSurface extends HTMLElement {
   }
 
   #syncStatusAlignment(): void {
-    const baseline =
+    this.#statusAlignment.configure(
       this.isConnected &&
-      !this.#clock &&
-      this.#frame.hasAttribute("data-heading-status-baseline") &&
-      this.#status.element.childElementCount > 0;
-    const hasPeers =
-      !this.#status.element.hidden ||
-      names.some((name) => !this.#slots[name].slot.hidden);
-    this.#statusAlignment.configure(baseline);
-    this.#peerAlignment.configure(
-      this.isConnected && !this.#clock && !baseline && hasPeers,
+        !this.#clock &&
+        this.#frame.hasAttribute("data-heading-status-baseline") &&
+        this.#status.element.childElementCount > 0,
     );
   }
 
@@ -375,7 +364,6 @@ export class PageHeadingSurface extends HTMLElement {
         this.#syncSpacing();
         this.#syncAppearance();
         slot.hidden = false;
-        this.#syncStatusAlignment();
         return;
       }
       result = "unavailable";
