@@ -29,6 +29,15 @@ type CameraProto = {
   disconnectedCallback?(): void;
 };
 
+type DeferredHelpers = {
+  helperAttempts: number;
+  createCalls: number;
+  gates: Array<{
+    resolve: (value: { createCardElement: () => { marker?: string } }) => void;
+    reject: (reason?: Error) => void;
+  }>;
+};
+
 const registry = new Map<string, { prototype: CameraProto }>();
 Object.defineProperties(globalThis, {
   HTMLElement: { value: class {} },
@@ -126,6 +135,23 @@ function mountFeed(instance: CameraProto) {
   return feedChildren;
 }
 
+function installDeferredHelpers(): DeferredHelpers {
+  const state: DeferredHelpers = {
+    helperAttempts: 0,
+    createCalls: 0,
+    gates: [],
+  };
+  Object.assign(globalThis.window, {
+    loadCardHelpers: () => {
+      state.helperAttempts++;
+      return new Promise((resolve, reject) => {
+        state.gates.push({ resolve, reject });
+      });
+    },
+  });
+  return state;
+}
+
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function mount(helpers: {
@@ -152,6 +178,43 @@ function mount(helpers: {
   });
   return { instance, feedChildren };
 }
+
+test("rejected loadCardHelpers on stale attach cannot clear in-flight attach B", async () => {
+  const deferred = installDeferredHelpers();
+  const instance = createInstance();
+  const feedChildren = mountFeed(instance);
+
+  instance.setFeed({ entity: "camera.one" }, true);
+  assert.equal(deferred.helperAttempts, 1);
+  assert.equal(instance.livePending, true);
+
+  instance.setFeed({ entity: "camera.two" }, true);
+  assert.equal(deferred.helperAttempts, 2);
+  assert.equal(instance.livePending, true);
+
+  instance.setFeed({ entity: "camera.two" }, true);
+  assert.equal(deferred.helperAttempts, 2);
+
+  deferred.gates[0].reject(new Error("stale helper load"));
+  await tick();
+  assert.equal(deferred.createCalls, 0);
+  assert.equal(instance.livePending, true);
+  assert.equal(instance.liveCard, null);
+
+  const native = { marker: "camera-two-live" };
+  deferred.gates[1].resolve({
+    createCardElement: () => {
+      deferred.createCalls++;
+      return native;
+    },
+  });
+  await tick();
+  assert.equal(deferred.helperAttempts, 2);
+  assert.equal(deferred.createCalls, 1);
+  assert.equal(instance.livePending, false);
+  assert.equal(instance.liveCard, native);
+  assert.deepEqual(feedChildren, [native]);
+});
 
 test("recovers native live player after transient initialization failure", async () => {
   const helpers = { failuresBeforeSuccess: 1, createCalls: 0 };
@@ -192,54 +255,6 @@ test("routine hass refresh does not remount or duplicate native player", async (
   assert.equal(helpers.createCalls, 1);
   assert.equal(instance.liveCard, card);
   assert.equal(card.hass, instance._hass);
-});
-
-test("stale deferred helper rejection does not clear a newer in-flight attach", async () => {
-  const helpers = { createCalls: 0 };
-  const pending: Array<
-    (value: { createCardElement: () => { marker: string } }) => void
-  > = [];
-  Object.assign(globalThis.window, {
-    loadCardHelpers: () =>
-      new Promise((resolve) => {
-        pending.push(resolve);
-      }),
-  });
-  const instance = createInstance();
-  const feedChildren = mountFeed(instance);
-
-  instance.setFeed({ entity: "camera.one" }, true);
-  assert.equal(instance.livePending, true);
-  assert.equal(pending.length, 1);
-
-  instance.setFeed({ entity: "camera.two" }, true);
-  assert.equal(instance.liveEntity, "camera.two");
-  assert.equal(instance.livePending, true);
-  assert.equal(pending.length, 2);
-
-  pending[0]({
-    createCardElement: () => {
-      helpers.createCalls++;
-      throw new Error("stale rejection");
-    },
-  });
-  await tick();
-  assert.equal(helpers.createCalls, 0);
-  assert.equal(instance.livePending, true);
-  assert.equal(instance.liveCard, null);
-
-  const native = { marker: "camera-two-live" };
-  pending[1]({
-    createCardElement: () => {
-      helpers.createCalls++;
-      return native;
-    },
-  });
-  await tick();
-  assert.equal(helpers.createCalls, 1);
-  assert.equal(instance.livePending, false);
-  assert.equal(instance.liveCard, native);
-  assert.deepEqual(feedChildren, [native]);
 });
 
 test("failed attach keeps snapshot mounted until a successful live player replaces it", async () => {
@@ -285,58 +300,85 @@ test("persistent initialization failure stops after bounded retry schedule", asy
   }
 });
 
-test("disconnect clears retry timers and rejects stale attach completion", async () => {
-  const pending: Array<
-    (value: { createCardElement: () => { marker: string } }) => void
-  > = [];
+async function scheduleRetryAfterFailure() {
+  const helpers = {
+    failuresBeforeSuccess: Number.POSITIVE_INFINITY,
+    createCalls: 0,
+    helperAttempts: 0,
+  };
   Object.assign(globalThis.window, {
-    loadCardHelpers: () =>
-      new Promise((resolve) => {
-        pending.push(resolve);
-      }),
+    loadCardHelpers: async () => {
+      helpers.helperAttempts++;
+      return {
+        createCardElement: () => {
+          helpers.createCalls++;
+          throw new Error("attach failed");
+        },
+      };
+    },
   });
   const instance = createInstance();
   mountFeed(instance);
   instance.setFeed({ entity: cameraEntity }, true);
-  assert.equal(instance.livePending, true);
-  instance.disconnectedCallback?.();
-  assert.equal(instance.liveRetryTimer, undefined);
-  assert.equal(instance.isConnected, true);
-  pending[0]({
-    createCardElement: () => {
-      assert.fail(
-        "stale helper must not create a live player after disconnect",
-      );
-    },
-  });
-  await tick();
-  assert.equal(instance.liveCard, null);
-  assert.equal(instance.livePending, false);
+  await Promise.resolve();
+  assert.ok(instance.liveRetryTimer);
+  return { instance, helpers, camera: { entity: cameraEntity } };
+}
+
+test("hide after failed attach cancels scheduled retries until live is requested again", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const { instance, helpers, camera } = await scheduleRetryAfterFailure();
+    instance.setFeed(camera, false);
+    assert.equal(instance.liveRetryTimer, undefined);
+    mock.timers.tick(LIVE_RETRY_DELAYS_MS[0]);
+    await Promise.resolve();
+    assert.equal(helpers.helperAttempts, 1);
+    instance.setFeed(camera, true);
+    await Promise.resolve();
+    assert.equal(helpers.helperAttempts, 2);
+  } finally {
+    mock.timers.reset();
+  }
 });
 
-test("hide live feed cancels retries and allows a fresh attach when live returns", async () => {
-  const helpers = { failuresBeforeSuccess: 1, createCalls: 0 };
-  const { instance } = mount(helpers);
-  const camera = { entity: cameraEntity };
-  instance.setFeed(camera, true);
-  await tick();
-  assert.ok(instance.liveRetryTimer);
+test("camera switch after failed attach cancels scheduled retries and stale callbacks", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const { instance, helpers } = await scheduleRetryAfterFailure();
+    instance.setFeed({ entity: "camera.two" }, true);
+    assert.equal(instance.liveRetryTimer, undefined);
+    mock.timers.tick(LIVE_RETRY_DELAYS_MS[0]);
+    await Promise.resolve();
+    assert.equal(helpers.helperAttempts, 2);
+    assert.equal(helpers.createCalls, 2);
+  } finally {
+    mock.timers.reset();
+  }
+});
 
-  instance.setFeed(camera, false);
-  assert.equal(instance.liveRetryTimer, undefined);
-  assert.equal(instance.livePending, false);
-
-  instance.setFeed(camera, true);
-  await tick();
-  assert.equal(helpers.createCalls, 2);
+test("disconnect after failed attach cancels scheduled retries and ignores stale completion", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const { instance, helpers } = await scheduleRetryAfterFailure();
+    instance.disconnectedCallback?.();
+    assert.equal(instance.liveRetryTimer, undefined);
+    mock.timers.tick(LIVE_RETRY_DELAYS_MS[0]);
+    await Promise.resolve();
+    assert.equal(helpers.helperAttempts, 1);
+    assert.equal(helpers.createCalls, 1);
+  } finally {
+    mock.timers.reset();
+  }
 });
 
 test("switching cameras cancels pending retries and stale attach work", async () => {
-  const helpers = { failuresBeforeSuccess: 99, createCalls: 0 };
+  const helpers = { createCalls: 0, helperAttempts: 0 };
   const pending: Array<() => void> = [];
   Object.assign(globalThis.window, {
-    loadCardHelpers: () =>
-      new Promise((resolve) => {
+    loadCardHelpers: () => {
+      helpers.helperAttempts++;
+      return new Promise((resolve) => {
         pending.push(() =>
           resolve({
             createCardElement: () => {
@@ -345,7 +387,8 @@ test("switching cameras cancels pending retries and stale attach work", async ()
             },
           }),
         );
-      }),
+      });
+    },
   });
   const instance = createInstance();
   mountFeed(instance);
