@@ -11,7 +11,9 @@ type ScrollProbe = {
   ownerTag: string;
   scrollTop: number;
   windowScrollY: number;
+  maxWindowScrollY: number;
   controlsTop?: number;
+  controlsBottom?: number;
   plotHeight: number;
   summaryHeight: number;
   pressed?: string;
@@ -121,36 +123,48 @@ async function scrollProbe(host: Locator): Promise<ScrollProbe> {
     const summary = root?.querySelector(".wx-pressure-summary");
     const status = root?.querySelector(".wx-plot-status[role='status']");
     const series = plot?.querySelector("svg .wx-series");
+    const controlsRect = controls?.getBoundingClientRect();
 
-    let best: HTMLElement | null = null;
-    let ownerTag = historyEl.localName;
-    let probe: Element | null = historyEl;
-    while (probe) {
-      if (
-        probe instanceof HTMLElement &&
-        probe.scrollHeight > probe.clientHeight + 4
-      ) {
-        best = probe;
-        ownerTag = probe.localName;
+    const doc = document.documentElement;
+    const maxWindowScrollY = Math.max(0, doc.scrollHeight - window.innerHeight);
+    let ownerTag = "window";
+    let scrollTop = window.scrollY;
+
+    if (doc.scrollHeight <= doc.clientHeight + 4) {
+      let best: HTMLElement | null = null;
+      let bestOverflow = 0;
+      let node: Element | null = historyEl;
+      while (node) {
+        if (node instanceof HTMLElement) {
+          const style = getComputedStyle(node);
+          const overflowY = style.overflowY;
+          const scrollable =
+            node.scrollHeight > node.clientHeight + 4 &&
+            (overflowY === "auto" ||
+              overflowY === "scroll" ||
+              overflowY === "overlay");
+          const overflow = node.scrollHeight - node.clientHeight;
+          if (scrollable && overflow > bestOverflow) {
+            best = node;
+            bestOverflow = overflow;
+            ownerTag = node.localName;
+          }
+        }
+        const parentRoot = node.getRootNode();
+        node =
+          node.parentElement ??
+          (parentRoot instanceof ShadowRoot ? parentRoot.host : null);
       }
-      const parentRoot = probe.getRootNode();
-      probe =
-        probe.parentElement ??
-        (parentRoot instanceof ShadowRoot ? parentRoot.host : null);
+      if (best) scrollTop = best.scrollTop;
     }
-    const owner =
-      best ??
-      (historyEl instanceof HTMLElement ? historyEl : document.documentElement);
-    const scrollTop =
-      owner === document.documentElement || owner === document.body
-        ? window.scrollY
-        : owner.scrollTop;
 
     return {
       ownerTag,
       scrollTop,
       windowScrollY: window.scrollY,
-      controlsTop: controls?.getBoundingClientRect().top,
+      maxWindowScrollY,
+      controlsTop: controlsRect?.top,
+      controlsBottom: controlsRect?.bottom,
       plotHeight: plot?.getBoundingClientRect().height ?? 0,
       summaryHeight: summary?.getBoundingClientRect().height ?? 0,
       pressed: root
@@ -175,30 +189,77 @@ async function waitForPlotStatus(host: Locator) {
   });
 }
 
-async function positionWeatherHistoryNearScrollEnd(host: Locator) {
+async function positionWeatherHistoryNearScrollEnd(
+  host: Locator,
+  proof: string,
+) {
   await host.evaluate((historyEl) => {
+    const doc = document.documentElement;
     const controls = historyEl.shadowRoot?.querySelector(
       ".wx-history-controls",
     );
     if (!(controls instanceof HTMLElement)) {
       throw Error("Missing Station History controls");
     }
-    controls.scrollIntoView({ block: "end", behavior: "instant" });
-
-    let node: Element | null = historyEl;
-    while (node) {
-      if (
-        node instanceof HTMLElement &&
-        node.scrollHeight > node.clientHeight + 4
-      ) {
-        node.scrollTop = node.scrollHeight;
-      }
-      const root = node.getRootNode();
-      node =
-        node.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+    const maxY = Math.max(0, doc.scrollHeight - window.innerHeight);
+    window.scrollTo(0, maxY);
+    const rect = controls.getBoundingClientRect();
+    if (rect.top < -2 || rect.bottom > window.innerHeight + 2) {
+      throw Error(
+        "History controls left viewport after near-end scroll " +
+          JSON.stringify({
+            scrollY: window.scrollY,
+            maxY,
+            controls: { top: rect.top, bottom: rect.bottom },
+            innerHeight: window.innerHeight,
+          }),
+      );
     }
-    window.scrollTo(0, document.documentElement.scrollHeight);
+    if (maxY > 80 && window.scrollY < maxY * 0.4) {
+      throw Error(
+        "Page scroll did not reach the lower fixture range " +
+          JSON.stringify({ scrollY: window.scrollY, maxY }),
+      );
+    }
   });
+  await assertHistoryControlsVisible(host, proof + " after near-end scroll");
+}
+
+async function assertHistoryControlsVisible(host: Locator, proof: string) {
+  const layout = await scrollProbe(host);
+  assert(
+    layout.controlsTop !== undefined &&
+      layout.controlsBottom !== undefined &&
+      layout.controlsTop >= -2 &&
+      layout.controlsBottom <=
+        (await host.evaluate(() => window.innerHeight)) + 2,
+    proof +
+      ": history controls must stay in the viewport " +
+      JSON.stringify(layout),
+  );
+}
+
+async function captureScrollAnchor(host: Locator, proof: string) {
+  await assertHistoryControlsVisible(host, proof + " before anchor");
+  return scrollProbe(host);
+}
+
+async function clickHistoryButton(host: Locator, proof: string, name: string) {
+  const button = host.getByRole("button", { name, exact: true });
+  await button.waitFor({ state: "visible" });
+  const box = await button.boundingBox();
+  assert(
+    box &&
+      box.y >= -2 &&
+      box.y + box.height <= host.page().viewportSize()!.height + 2,
+    proof +
+      `: "${name}" must be in the viewport before click (box=${JSON.stringify(box)})`,
+  );
+  await button.click();
+}
+
+function probeDiagnostic(anchor: ScrollProbe, sample: ScrollProbe) {
+  return JSON.stringify({ anchor, sample });
 }
 
 function assertScrollStable(
@@ -209,21 +270,21 @@ function assertScrollStable(
 ) {
   assert(
     sample.plotHeight >= minPlotHeight - 4,
-    `${label}: native plot height collapsed (${sample.plotHeight} vs ${minPlotHeight})`,
+    `${label}: native plot height collapsed (${sample.plotHeight} vs ${minPlotHeight}) ${probeDiagnostic(anchor, sample)}`,
   );
   assert(
     !sample.staleDuringLoad,
-    `${label}: stale chart series visible during loading status`,
+    `${label}: stale chart series visible during loading status ${probeDiagnostic(anchor, sample)}`,
   );
   assert(
     anchor.controlsTop !== undefined &&
       sample.controlsTop !== undefined &&
       Math.abs(sample.controlsTop - anchor.controlsTop) <= 2,
-    `${label}: history controls moved in the viewport`,
+    `${label}: history controls moved in the viewport ${probeDiagnostic(anchor, sample)}`,
   );
   assert(
     sample.scrollTop >= anchor.scrollTop - 2,
-    `${label}: native scroll owner jumped upward (${sample.scrollTop} vs ${anchor.scrollTop} on ${anchor.ownerTag})`,
+    `${label}: native scroll owner jumped upward (${sample.scrollTop} vs ${anchor.scrollTop} on ${anchor.ownerTag}) ${probeDiagnostic(anchor, sample)}`,
   );
 }
 
@@ -243,13 +304,17 @@ export async function checkStationHistoryScrollNative(
       settledPlotHeight >= 120,
       proof + ": native history plot reserves chart height",
     );
-    await positionWeatherHistoryNearScrollEnd(host);
-    const anchor = await scrollProbe(host);
+    await positionWeatherHistoryNearScrollEnd(host, proof);
+    const anchor = await captureScrollAnchor(host, proof);
+    assert(
+      anchor.maxWindowScrollY < 40 || anchor.windowScrollY >= 40,
+      proof +
+        ": fixture must scroll the dashboard before history interactions " +
+        JSON.stringify(anchor),
+    );
 
     historyRoute.defer();
-    await page
-      .getByRole("button", { name: "Wind & Gusts", exact: true })
-      .click();
+    await clickHistoryButton(host, proof, "Wind & Gusts");
     await waitForPlotStatus(host);
     assert(
       historyRoute.blocked >= 1,
@@ -270,9 +335,9 @@ export async function checkStationHistoryScrollNative(
     );
     assert.equal(afterReading.pressed, "Wind & Gusts");
 
-    const readingAnchor = await scrollProbe(host);
+    const readingAnchor = await captureScrollAnchor(host, proof + " range");
     historyRoute.defer();
-    await page.getByRole("button", { name: "7d", exact: true }).click();
+    await clickHistoryButton(host, proof, "7d");
     await waitForPlotStatus(host);
     assert(historyRoute.blocked >= 1, proof + ": delayed range never hit API");
     assertScrollStable(
@@ -289,9 +354,9 @@ export async function checkStationHistoryScrollNative(
       proof + ": scroll jumped after range fetch settled",
     );
 
-    const beforePressure = await scrollProbe(host);
+    const beforePressure = await captureScrollAnchor(host, proof + " pressure");
     historyRoute.defer();
-    await page.getByRole("button", { name: "Pressure", exact: true }).click();
+    await clickHistoryButton(host, proof, "Pressure");
     await waitForPlotStatus(host);
     const pressureLoading = await scrollProbe(host);
     assert(
@@ -307,10 +372,10 @@ export async function checkStationHistoryScrollNative(
     historyRoute.release();
     await waitForHistorySeries(host);
 
-    const rapidAnchor = await scrollProbe(host);
+    const rapidAnchor = await captureScrollAnchor(host, proof + " rapid");
     historyRoute.defer();
-    await page.getByRole("button", { name: "Rain", exact: true }).click();
-    await page.getByRole("button", { name: "Light", exact: true }).click();
+    await clickHistoryButton(host, proof, "Rain");
+    await clickHistoryButton(host, proof, "Light");
     await waitForPlotStatus(host);
     assert(historyRoute.blocked >= 1, proof + ": rapid taps never blocked API");
     assert(
@@ -340,13 +405,13 @@ export async function checkStationHistoryScrollNative(
       proof + ": rapid Light never settled series",
     );
 
-    await page.getByRole("button", { name: "24h", exact: true }).click();
+    await clickHistoryButton(host, proof, "24h");
     await waitForHistorySeries(host);
-    await page.getByRole("button", { name: "6h", exact: true }).click();
+    await clickHistoryButton(host, proof, "6h");
     await waitForHistorySeries(host);
-    const cachedAnchor = await scrollProbe(host);
+    const cachedAnchor = await captureScrollAnchor(host, proof + " cached");
     const fulfilledBefore = historyRoute.fulfilled;
-    await page.getByRole("button", { name: "6h", exact: true }).click();
+    await clickHistoryButton(host, proof, "6h");
     await host
       .locator(".wx-plot-status", { hasText: /Loading station history/i })
       .waitFor({ state: "detached", timeout: 800 })
@@ -368,9 +433,7 @@ export async function checkStationHistoryScrollNative(
 
     historyRoute.failOnce();
     historyRoute.defer();
-    await page
-      .getByRole("button", { name: "Temperature & Dew Point", exact: true })
-      .click();
+    await clickHistoryButton(host, proof, "Temperature & Dew Point");
     await plotLoading.waitFor({ state: "visible" });
     const loadingProbe = await scrollProbe(host);
     assert(
@@ -389,7 +452,9 @@ export async function checkStationHistoryScrollNative(
       proof + ": error should not keep plotted series",
     );
 
-    await page.getByRole("button", { name: "Rain", exact: true }).focus();
+    const rainButton = host.getByRole("button", { name: "Rain", exact: true });
+    await assertHistoryControlsVisible(host, proof + " keyboard");
+    await rainButton.focus();
     await page.keyboard.press("Enter");
     await waitForHistorySeries(host);
     console.log(

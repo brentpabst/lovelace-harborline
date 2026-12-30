@@ -236,6 +236,13 @@ export function compositionViews(dashboard: unknown): JsonObject[] {
           title: "Station History scroll proof",
         }),
         place({
+          type: "markdown",
+          content: Array.from(
+            { length: 48 },
+            (_, index) => "Fixture scroll spacer line " + (index + 1) + ".",
+          ).join("\n\n"),
+        }),
+        place({
           type: "custom:harborline-weather-history",
           entities: {
             temperature: "sensor.harborline_example_station_temperature",
@@ -251,13 +258,6 @@ export function compositionViews(dashboard: unknown): JsonObject[] {
             battery: "sensor.harborline_example_station_battery",
             illuminance: "sensor.harborline_example_station_illuminance",
           },
-        }),
-        place({
-          type: "markdown",
-          content: Array.from(
-            { length: 48 },
-            (_, index) => "Fixture scroll spacer line " + (index + 1) + ".",
-          ).join("\n\n"),
         }),
       ),
     ),
