@@ -242,9 +242,7 @@ class HarborlineTv extends HarborlineCard {
   ) {
     return this.action(key, body, "tv-btn", disabled).replace(
       "<button ",
-      '<button data-harborline-pattern="choice" aria-label="' +
-        h(this.t(label)) +
-        '" ',
+      '<button aria-label="' + h(this.t(label)) + '" ',
     );
   }
 
