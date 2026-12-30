@@ -288,15 +288,13 @@ export class PlainHeadingStatusAlignment {
       !caption
     )
       return this.#apply(0);
-    const title = this.#title.parentElement?.getBoundingClientRect();
+    const titleRect = this.#title.getBoundingClientRect();
     const shifted = this.#status.getBoundingClientRect();
-    const naturalTop = shifted.top - this.#offset;
-    const naturalBottom = shifted.bottom - this.#offset;
     if (
-      !title?.height ||
+      !titleRect.height ||
       !shifted.height ||
-      naturalTop >= title.bottom - 1 ||
-      naturalBottom <= title.top + 1
+      shifted.top >= titleRect.bottom - 1 ||
+      shifted.bottom <= titleRect.top + 1
     )
       return this.#apply(0); // A wrapped status row must stay in its own line.
 
@@ -312,19 +310,13 @@ export class PlainHeadingStatusAlignment {
     };
     const headingProbe = probe(this.#title);
     const statusProbe = probe(caption);
-    let offset =
+    const offset =
       this.#offset +
       headingProbe.getBoundingClientRect().top -
       statusProbe.getBoundingClientRect().top;
     headingProbe.remove();
     statusProbe.remove();
-    // Do not translate content into another flex line when a status group is
-    // unusually tall or wraps. Preserve the original layout envelope.
-    if (
-      naturalTop + offset < Math.min(naturalTop, title.top) - 1 ||
-      naturalBottom + offset > Math.max(naturalBottom, title.bottom) + 1
-    )
-      offset = 0;
+    // Caption shift applies to items inside the fixed status group envelope only.
     this.#apply(offset);
   }
 }

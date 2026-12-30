@@ -3,7 +3,10 @@
 header[data-heading-clock] {
   display: block;
   position: relative;
-  padding: 2px 16px 8px 20px;
+  padding: var(--harborline-page-heading-padding-block-start, 2px)
+    var(--harborline-page-heading-padding-inline-end, 16px)
+    calc(var(--harborline-page-heading-padding-block-end, 6px) + 2px)
+    var(--harborline-page-heading-padding-inline-start, 20px);
   gap: 0;
 }
 [data-heading-clock][hidden],
@@ -65,9 +68,18 @@ header[data-heading-clock] > h1 {
 }
 [data-heading-clock] .clock {
   position: absolute;
-  top: 2px;
-  right: 16px;
+  top: var(--harborline-page-heading-padding-block-start, 2px);
+  right: var(--harborline-page-heading-padding-inline-end, 16px);
   text-align: right;
+}
+@media (min-width: 701px) {
+  [data-heading-clock] .eyebrow[aria-hidden="true"] {
+    block-size: calc(
+      var(--harborline-page-heading-eyebrow-font-size, 12px) *
+        var(--harborline-page-heading-eyebrow-line-height, 1.4)
+    );
+    visibility: hidden;
+  }
 }
 [data-heading-clock] :is(.minute, .seconds) {
   font-variant-numeric: tabular-nums;
@@ -95,7 +107,7 @@ header[data-heading-clock] > h1 {
 }
 @media (max-width: 700px) {
   header[data-heading-clock] {
-    padding-inline: 14px;
+    padding: 2px 14px 8px;
   }
   [data-heading-clock] :is(.eyebrow, .clock) {
     display: none;
@@ -190,7 +202,10 @@ header[data-heading-clock] > h1 {
   @container (width <= 650px) {
     header[data-heading-clock] {
       display: block;
-      padding-inline: 14px;
+      padding: var(--harborline-page-heading-padding-block-start, 2px)
+        var(--harborline-page-heading-padding-inline-end, 16px)
+        calc(var(--harborline-page-heading-padding-block-end, 6px) + 2px)
+        var(--harborline-page-heading-padding-inline-start, 20px);
     }
     header[data-heading-clock] > h1 {
       max-inline-size: none;

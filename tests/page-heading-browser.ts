@@ -9,6 +9,11 @@ import {
   verifyHeaderStatusAlignment,
   statusBaselineGeometry,
 } from "./header-status-alignment-proof.ts";
+import { verifySharedPageTitleBoxes } from "./header-page-title-alignment-proof.ts";
+import {
+  readTitleRowPeerGeometry,
+  verifyTitleRowPeers,
+} from "./header-title-row-peer-proof.ts";
 
 const zipArg = process.argv[2];
 const archive = zipArg ? unzipSync(await readFile(zipArg)) : undefined;
@@ -164,6 +169,156 @@ const fixture = `<!doctype html>
     header({ title: "Delayed heading", drawer: { id: "delayed", title: "Delayed details", trigger_label: "Read details", icon: "mdi:white-balance-sunny", card: { type: "markdown", name: "Delayed Markdown" } } });
     window.finishMarkdown = () => customElements.define("hui-markdown-card", FixtureMarkdown);
   }
+  if (location.pathname === "/title-alignment") {
+    if (!customElements.get("harborline-security-timeline")) {
+      customElements.define(
+        "harborline-security-timeline",
+        class HarborlineSecurityTimelineStub extends HTMLElement {},
+      );
+    }
+    const title = "Harborline tab title";
+    const base = { title };
+    const hass = {
+      config: { time_zone: "Pacific/Honolulu" },
+      states: {
+        "sun.fixture": {
+          state: "above_horizon",
+          attributes: {
+            next_rising: "2026-12-31T12:00:00+00:00",
+            next_setting: "2026-12-31T23:00:00+00:00",
+          },
+        },
+        "binary_sensor.fixture_station": { state: "on", attributes: {} },
+        "sensor.fixture_battery": {
+          state: "57.0",
+          attributes: { unit_of_measurement: "%" },
+        },
+        "binary_sensor.fixture_contact": { state: "off", attributes: {} },
+      },
+      themes: { darkMode: matchMedia("(prefers-color-scheme:dark)").matches },
+    };
+    const variants = [
+      ["plain", {}],
+      ["slotted", {
+        sections_style: "even-gutters",
+        slots: {
+          status: { type: "tile", name: "Station", entity: "sensor.fixture_temp" },
+          actions: { type: "button", name: "Inspect", tap_action: { action: "more-info" } },
+        },
+      }],
+      ["security-row", {
+        status_items: [
+          { entity: "binary_sensor.fixture_station", presentation: "binary", label: "Station", on_label: "online" },
+          { entity: "sensor.fixture_battery", presentation: "value", precision: 0, suffix: "battery" },
+        ],
+        slots: {
+          actions: { type: "button", name: "Inspect", tap_action: { action: "more-info" } },
+        },
+      }],
+      ["tall-slotted", {
+        slots: {
+          status: { type: "tile", name: "Tall status", entity: "sensor.fixture_temp", fixture_height: 170 },
+          actions: { type: "button", name: "Inspect", tap_action: { action: "more-info" } },
+        },
+      }],
+      ["activity", {
+        slots: {
+          actions: {
+            type: "custom:harborline-security-timeline",
+            sources: [{ entity: "binary_sensor.fixture_contact", role: "door" }],
+          },
+        },
+      }],
+      ["rich-eyebrow", {
+        clock: { greeting: false, eyebrow: "Fixture overview" },
+      }],
+      ["rich-greeting", {
+        clock: { greeting: true, sun_entity: "sun.fixture" },
+      }],
+      ["rich-full", {
+        clock: { greeting: true, eyebrow: "Fixture overview", sun_entity: "sun.fixture" },
+        status_items: [
+          { entity: "binary_sensor.fixture_station", presentation: "binary", label: "Station", on_label: "online" },
+          { entity: "sensor.fixture_battery", presentation: "value", precision: 0, suffix: "battery" },
+        ],
+        slots: {
+          status: { type: "tile", name: "Nested status", entity: "sensor.fixture_temp" },
+          actions: { type: "button", name: "Inspect", tap_action: { action: "more-info" } },
+        },
+        drawer: {
+          id: "fixture-title-drawer",
+          title: "Fixture details",
+          trigger_label: "Read details",
+          trigger_style: "inline",
+          icon: "mdi:white-balance-sunny",
+          card: { type: "button", name: "Nested action" },
+        },
+      }],
+    ];
+    for (const [id, extra] of variants) {
+      const el = header({ ...base, ...extra });
+      el.dataset.titleAlignmentFixture = id;
+      el.hass = hass;
+    }
+    const themeScope = document.createElement("div");
+    themeScope.style.setProperty(
+      "--harborline-page-heading-padding-inline-start",
+      "28px",
+    );
+    themeScope.style.setProperty(
+      "--harborline-page-heading-padding-inline-end",
+      "22px",
+    );
+    themeScope.style.setProperty(
+      "--harborline-page-heading-eyebrow-font-size",
+      "15px",
+    );
+    themeScope.style.setProperty(
+      "--harborline-page-heading-eyebrow-line-height",
+      "1.25",
+    );
+    themeScope.style.setProperty(
+      "--harborline-page-heading-eyebrow-row-gap",
+      "8px",
+    );
+    view.append(themeScope);
+    const themed = header({ title });
+    themed.dataset.titleAlignmentFixture = "theme-override";
+    themed.hass = hass;
+    themeScope.append(themed);
+  }
+  if (location.pathname === "/title-alignment-narrow") {
+    const hass = {
+      config: { time_zone: "Pacific/Honolulu" },
+      states: {
+        "sun.fixture": {
+          state: "above_horizon",
+          attributes: {
+            next_rising: "2026-12-31T12:00:00+00:00",
+            next_setting: "2026-12-31T23:00:00+00:00",
+          },
+        },
+      },
+    };
+    for (const width of [340, 650]) {
+      const column = document.createElement("div");
+      column.style.width = width + "px";
+      column.dataset.narrowColumn = String(width);
+      view.append(column);
+      for (const kind of ["plain", "rich-greeting"]) {
+        const el = header({
+          title: "Harborline tab title",
+          ...(kind === "rich-greeting"
+            ? { clock: { greeting: true, sun_entity: "sun.fixture" } }
+            : {}),
+        });
+        el.dataset.titleAlignmentNarrow = kind;
+        el.dataset.narrowWidth = String(width);
+        el.hass = hass;
+        column.append(el);
+      }
+    }
+  }
   if (location.pathname === "/configured-drawer") {
     header({
       title: "First owner",
@@ -217,6 +372,7 @@ try {
     for (const viewport of [
       { width: 390, height: 840 },
       { width: 768, height: 900 },
+      { width: 1363, height: 900 },
       { width: 1440, height: 900 },
     ])
       for (const colorScheme of ["dark", "light"] as const) {
@@ -310,6 +466,217 @@ try {
             "The same heading",
           );
         }
+        await page.goto(`http://127.0.0.1:${address.port}/title-alignment`);
+        const titleBoxes = await page
+          .locator("harborline-header[data-title-alignment-fixture]")
+          .evaluateAll((elements) =>
+            elements.map((host) => {
+              const frame = host.shadowRoot?.querySelector(
+                ".harborline-page-heading",
+              );
+              const title = frame?.querySelector("h1");
+              if (!frame || !title)
+                throw new Error("missing page heading title");
+              const frameRect = frame.getBoundingClientRect();
+              const titleRect = title.getBoundingClientRect();
+              return {
+                id: host.dataset.titleAlignmentFixture ?? "",
+                insetInlineStart: titleRect.left - frameRect.left,
+                offsetBlockStart: titleRect.top - frameRect.top,
+              };
+            }),
+          );
+        const byId = (id: string) => titleBoxes.find((box) => box.id === id)!;
+        if (viewport.width >= 701) {
+          const desktopPeers = titleBoxes.filter(
+            (box) => box.id !== "theme-override" && !box.id.startsWith("rich-"),
+          );
+          verifySharedPageTitleBoxes(
+            desktopPeers.map(({ insetInlineStart, offsetBlockStart }) => ({
+              insetInlineStart,
+              offsetBlockStart,
+            })),
+            `shared-page-title@${viewport.width}/${colorScheme}`,
+          );
+          assert.ok(
+            desktopPeers.every(
+              (box) => Math.abs(box.insetInlineStart - 20) <= 1,
+            ),
+            "Desktop title inset uses theme padding-inline-start: " +
+              JSON.stringify(desktopPeers),
+          );
+          assert.ok(
+            Math.abs(byId("theme-override").insetInlineStart - 28) <= 1,
+            "Ancestor theme padding must change title inset: " +
+              JSON.stringify(byId("theme-override")),
+          );
+          assert.ok(
+            byId("theme-override").offsetBlockStart -
+              byId("plain").offsetBlockStart >=
+              4,
+            "Ancestor eyebrow tokens must change desktop title block offset: " +
+              JSON.stringify({
+                plain: byId("plain"),
+                themed: byId("theme-override"),
+              }),
+          );
+          assert.ok(
+            Math.abs(
+              byId("tall-slotted").offsetBlockStart -
+                byId("plain").offsetBlockStart,
+            ) <= 1,
+            "Tall nested status must not shift the title row: " +
+              JSON.stringify({
+                plain: byId("plain"),
+                tall: byId("tall-slotted"),
+              }),
+          );
+          await page
+            .locator(
+              'harborline-header[data-title-alignment-fixture="rich-full"]',
+            )
+            .getByRole("button", { name: "Read details" })
+            .waitFor({ state: "visible" });
+          assert.equal(
+            await page
+              .locator(
+                'harborline-header[data-title-alignment-fixture="activity"]',
+              )
+              .locator(".activity-trigger")
+              .count(),
+            1,
+            "Activity launcher renders beside the aligned title",
+          );
+          for (const id of ["slotted", "security-row", "activity"]) {
+            const peerGeometry = await readTitleRowPeerGeometry(
+              page.locator(
+                `harborline-header[data-title-alignment-fixture="${id}"]`,
+              ),
+            );
+            verifyTitleRowPeers(
+              peerGeometry,
+              `title-row-${id}@${viewport.width}/${colorScheme}`,
+            );
+          }
+          const tallPeers = await readTitleRowPeerGeometry(
+            page.locator(
+              'harborline-header[data-title-alignment-fixture="tall-slotted"]',
+            ),
+          );
+          verifyTitleRowPeers(
+            tallPeers,
+            `title-row-tall-slotted@${viewport.width}/${colorScheme}`,
+          );
+        } else {
+          assert.ok(
+            Math.abs(byId("plain").insetInlineStart - 6) <= 1,
+            "Mobile plain title keeps the prior 6px inset: " +
+              JSON.stringify(byId("plain")),
+          );
+          assert.ok(
+            Math.abs(byId("rich-greeting").insetInlineStart - 14) <= 1,
+            "Mobile rich clock keeps the prior 14px inset: " +
+              JSON.stringify(byId("rich-greeting")),
+          );
+          assert.ok(
+            Math.abs(
+              byId("plain").insetInlineStart -
+                byId("rich-greeting").insetInlineStart,
+            ) > 2,
+            "Mobile plain and clock insets remain intentionally distinct",
+          );
+          assert.ok(
+            Math.abs(byId("plain").offsetBlockStart) <= 1,
+            "Mobile plain title keeps prior block-start offset: " +
+              JSON.stringify(byId("plain")),
+          );
+          assert.ok(
+            Math.abs(byId("rich-greeting").offsetBlockStart - 2) <= 1,
+            "Mobile clock title keeps 2px block-start padding: " +
+              JSON.stringify(byId("rich-greeting")),
+          );
+          assert.ok(
+            Math.abs(byId("activity").insetInlineStart - 2) <= 1,
+            "Mobile Activity title keeps prior 2px inline inset: " +
+              JSON.stringify(byId("activity")),
+          );
+          assert.ok(
+            Math.abs(byId("activity").offsetBlockStart - 4) <= 1,
+            "Mobile Activity title keeps padding-block-start 4px: " +
+              JSON.stringify(byId("activity")),
+          );
+        }
+        if (viewport.width >= 701) {
+          await page.goto(
+            `http://127.0.0.1:${address.port}/title-alignment-narrow`,
+          );
+          for (const width of [340, 650]) {
+            const narrowBoxes = await page
+              .locator(`harborline-header[data-narrow-width="${width}"]`)
+              .evaluateAll((elements) =>
+                elements.map((host) => {
+                  const frame = host.shadowRoot?.querySelector(
+                    ".harborline-page-heading",
+                  );
+                  const title = frame?.querySelector("h1");
+                  if (!frame || !title)
+                    throw new Error("missing page heading title");
+                  const frameRect = frame.getBoundingClientRect();
+                  const titleRect = title.getBoundingClientRect();
+                  return {
+                    id: host.dataset.titleAlignmentNarrow ?? "",
+                    insetInlineStart: titleRect.left - frameRect.left,
+                    offsetBlockStart: titleRect.top - frameRect.top,
+                  };
+                }),
+              );
+            verifySharedPageTitleBoxes(
+              narrowBoxes.map(({ insetInlineStart, offsetBlockStart }) => ({
+                insetInlineStart,
+                offsetBlockStart,
+              })),
+              `narrow-column-${width}@${viewport.width}/${colorScheme}`,
+            );
+            assert.ok(
+              narrowBoxes.every(
+                (box) => Math.abs(box.insetInlineStart - 20) <= 1,
+              ),
+              `Narrow desktop column ${width}px keeps 20px title inset: ` +
+                JSON.stringify(narrowBoxes),
+            );
+          }
+        }
+        const titleProofRoot = process.env.HARBORLINE_VISUAL_ARTIFACTS;
+        if (titleProofRoot) {
+          await page.goto(`http://127.0.0.1:${address.port}/title-alignment`);
+          await mkdir(titleProofRoot, { recursive: true });
+          for (const id of [
+            "plain",
+            "slotted",
+            "security-row",
+            "rich-eyebrow",
+            "rich-greeting",
+          ]) {
+            await page
+              .locator(
+                `harborline-header[data-title-alignment-fixture="${id}"]`,
+              )
+              .screenshot({
+                path: resolve(
+                  titleProofRoot,
+                  `title-alignment-${id}-${viewport.width}-${colorScheme}.png`,
+                ),
+                animations: "disabled",
+              });
+          }
+        }
+        console.log(
+          "PASS shared page title alignment",
+          viewport.width,
+          colorScheme,
+          JSON.stringify(titleBoxes),
+        );
+
         // Shared heading status, inline trigger, and safe-area geometry with the current theme.
         await page.goto(`http://127.0.0.1:${address.port}/status-alignment`);
         const byAlignment = (id: string) =>

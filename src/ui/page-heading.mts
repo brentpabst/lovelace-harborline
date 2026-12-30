@@ -72,6 +72,7 @@ function makeSlot(name: SlotName): Slot {
   slot.dataset.headingSlot = name;
   slot.hidden = true;
   const target = document.createElement("div");
+  target.className = "page-heading-slot-body";
   const message = document.createElement("p");
   message.className = "page-heading-slot-message";
   message.hidden = true;
@@ -99,6 +100,7 @@ function ownConfig(config: unknown): unknown {
 export class PageHeadingSurface extends HTMLElement {
   readonly #frame = document.createElement("header");
   readonly #text = document.createElement("div");
+  readonly #eyebrowReserve = document.createElement("p");
   readonly #heading = document.createElement("h1");
   readonly #subtitle = document.createElement("p");
   readonly #status = new HeadingStatusContent();
@@ -128,6 +130,8 @@ export class PageHeadingSurface extends HTMLElement {
     this.#frame.className = "harborline-page-heading";
     this.#frame.dataset.harborlinePageHeading = "";
     this.#text.className = "page-heading-text";
+    this.#eyebrowReserve.className = "eyebrow page-heading-eyebrow-reserve";
+    this.#eyebrowReserve.setAttribute("aria-hidden", "true");
     this.#subtitle.className = "page-heading-subtitle";
     this.#subtitle.hidden = true;
     this.#drawerTrigger.className = "page-heading-drawer-trigger";
@@ -235,7 +239,11 @@ export class PageHeadingSurface extends HTMLElement {
   }
 
   #restoreTextLayout(): void {
-    this.#text.replaceChildren(this.#heading, this.#subtitle);
+    this.#text.replaceChildren(
+      this.#eyebrowReserve,
+      this.#heading,
+      this.#subtitle,
+    );
     this.#frame.replaceChildren(
       this.#text,
       this.#status.element,
@@ -380,6 +388,7 @@ export class PageHeadingSurface extends HTMLElement {
       message.hidden = false;
     }
     slot.hidden = false;
+    this.#syncStatusAlignment();
   }
 
   getCardSize(): number {
