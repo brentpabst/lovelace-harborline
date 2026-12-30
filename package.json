@@ -11,6 +11,8 @@
     "demo": "node scripts/make-demo.ts",
     "typecheck": "npm run typecheck:runtime && tsc -p tsconfig.json",
     "typecheck:runtime": "tsc -p tsconfig.runtime.json --noEmit --pretty false",
+    "typecheck:runtime:strict-tranche1": "tsc -p tsconfig.runtime.strict-tranche1.json --pretty false",
+    "typecheck:runtime:strict-debt": "node node_modules/typescript/bin/tsc -p tsconfig.runtime.json --noEmit --pretty false --strict",
     "test": "npm run build && tsc -p tsconfig.json && node --test tests/*.test.ts",
     "test:browser": "npm run build && node tests/portable-cards.ts",
     "test:ha": "npm run build && node tests/browser.ts",

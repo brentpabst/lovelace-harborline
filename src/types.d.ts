@@ -3,7 +3,8 @@ import type { DeviceEntityEntry, DeviceEntry } from "./device-entities.mjs";
 
 export interface EntityState {
   state: string;
-  // Attribute names and value types vary by integration and must be narrowed by its feature.
+  // Integration-defined keys stay loosely typed here until runtime strict migration completes.
+  // Narrow at use sites via ha-attributes.mts (see docs/strict-typescript-migration.md).
   attributes: Record<string, any>;
   entity_id?: string;
   last_changed?: string;
