@@ -18,7 +18,9 @@ export function entityAttributeValue(
   name: string,
 ): unknown {
   if (!entity) return undefined;
-  return attributeRecord(entity.attributes)?.[name];
+  const record = attributeRecord(entity.attributes);
+  if (!record || !Object.hasOwn(record, name)) return undefined;
+  return record[name];
 }
 
 /** Ignore attributes when the entity state is missing, unknown, or unavailable. */

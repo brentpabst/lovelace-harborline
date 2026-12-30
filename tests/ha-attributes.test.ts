@@ -73,3 +73,41 @@ test("entityAttributeValue still reads attributes when state is unavailable", ()
   assert.equal(entityAttributeString(offline, "device_class"), "wind_speed");
   assert.equal(availableEntityAttribute(offline, "device_class"), undefined);
 });
+
+test("entity attribute reads ignore inherited prototype properties", () => {
+  const attributes = Object.create({
+    friendly_name: "inherited",
+    supported_features: 8,
+  }) as Record<string, unknown>;
+  attributes.device_class = "own";
+  const inheritedOnly = entity("on", attributes);
+  assert.equal(entityAttributeString(inheritedOnly, "device_class"), "own");
+  assert.equal(
+    entityAttributeString(inheritedOnly, "friendly_name"),
+    undefined,
+  );
+  assert.equal(
+    entityAttributeNumber(inheritedOnly, "supported_features"),
+    undefined,
+  );
+});
+
+test("entity attribute reads reject malformed attribute bags", () => {
+  assert.equal(
+    entityAttributeString(
+      { state: "on", attributes: null as unknown as Record<string, unknown> },
+      "device_class",
+    ),
+    undefined,
+  );
+  assert.equal(
+    entityAttributeString(
+      {
+        state: "on",
+        attributes: "not-an-object" as unknown as Record<string, unknown>,
+      },
+      "device_class",
+    ),
+    undefined,
+  );
+});

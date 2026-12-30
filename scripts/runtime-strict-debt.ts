@@ -115,19 +115,6 @@ export function assertRuntimeStrictDebtRatchet(
   measured: RuntimeStrictDebtSnapshot,
   baseline: RuntimeStrictDebtBaseline,
 ): void {
-  assert.ok(
-    measured.total <= baseline.totalDiagnostics,
-    `strict diagnostics regressed: ${measured.total} > ${baseline.totalDiagnostics}`,
-  );
-  for (const code of Object.keys(measured.byCode)) {
-    assert.ok(
-      Object.hasOwn(baseline.diagnosticsByCode, code),
-      `new strict diagnostic code ${code} (${measured.byCode[code]})`,
-    );
-    const allowed = baseline.diagnosticsByCode[code];
-    const current = measured.byCode[code];
-    assert.ok(current <= allowed, `${code} regressed: ${current} > ${allowed}`);
-  }
   for (const file of Object.keys(measured.byFile)) {
     assert.ok(
       Object.hasOwn(baseline.diagnosticsByFile, file),
@@ -142,4 +129,17 @@ export function assertRuntimeStrictDebtRatchet(
       );
     }
   }
+  for (const code of Object.keys(measured.byCode)) {
+    assert.ok(
+      Object.hasOwn(baseline.diagnosticsByCode, code),
+      `new strict diagnostic code ${code} (${measured.byCode[code]})`,
+    );
+    const allowed = baseline.diagnosticsByCode[code];
+    const current = measured.byCode[code];
+    assert.ok(current <= allowed, `${code} regressed: ${current} > ${allowed}`);
+  }
+  assert.ok(
+    measured.total <= baseline.totalDiagnostics,
+    `strict diagnostics regressed: ${measured.total} > ${baseline.totalDiagnostics}`,
+  );
 }

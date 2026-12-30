@@ -8,10 +8,22 @@ import {
   parseRuntimeStrictDebtOutput,
   runRuntimeStrictDebtCheck,
   type RuntimeStrictDebtBaseline,
+  type RuntimeStrictDebtSnapshot,
 } from "../scripts/runtime-strict-debt.ts";
 
 const tsc = resolve("node_modules/typescript/bin/tsc");
 const root = resolve(".");
+
+const snapshot = (
+  partial: Omit<
+    RuntimeStrictDebtSnapshot,
+    "exitCode" | "unparsedDiagnosticLines"
+  >,
+): RuntimeStrictDebtSnapshot => ({
+  exitCode: 2,
+  unparsedDiagnosticLines: [],
+  ...partial,
+});
 
 test("runtime strict tranche 1 compiles with strict true", () => {
   execFileSync(
@@ -44,16 +56,42 @@ test("runtime strict debt parser rejects unparsed compiler output", () => {
   assert.equal(parsed.unparsedDiagnosticLines.length, 1);
 });
 
-test("runtime strict debt parser counts Windows paths and new-code regression", () => {
-  const sample = [
-    "src\\features\\climate.mts(1,1): error TS7006: Parameter 'x' implicitly has an 'any' type.",
-    "src/features/climate.mts(2,1): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.",
-    "src/features/new-file.mts(1,1): error TS2322: Type 'string' is not assignable to type 'number'.",
-  ].join("\n");
+test("runtime strict debt parser normalizes Windows paths", () => {
+  const sample =
+    "src\\features\\climate.mts(1,1): error TS7006: Parameter 'x' implicitly has an 'any' type.";
   const parsed = parseRuntimeStrictDebtOutput(sample);
-  assert.equal(parsed.total, 3);
+  assert.equal(parsed.total, 1);
   assert.equal(parsed.byFile["src/features/climate.mts"]?.TS7006, 1);
-  assert.equal(parsed.byFile["src/features/new-file.mts"]?.TS2322, 1);
+});
+
+test("runtime strict debt ratchet rejects a new file when total is unchanged", () => {
+  const measured = snapshot({
+    total: 3,
+    byCode: { TS7006: 1, TS2345: 1, TS2322: 1 },
+    byFile: {
+      "src/features/climate.mts": { TS7006: 1, TS2345: 1 },
+      "src/features/new-file.mts": { TS2322: 1 },
+    },
+  });
+  const baseline: RuntimeStrictDebtBaseline = {
+    totalDiagnostics: 3,
+    diagnosticsByCode: { TS7006: 1, TS2345: 1 },
+    diagnosticsByFile: {
+      "src/features/climate.mts": { TS7006: 1, TS2345: 1 },
+    },
+  };
+  assert.throws(
+    () => assertRuntimeStrictDebtRatchet(measured, baseline),
+    /new strict diagnostic file src\/features\/new-file\.mts/,
+  );
+});
+
+test("runtime strict debt ratchet rejects a new diagnostic code when total is unchanged", () => {
+  const measured = snapshot({
+    total: 2,
+    byCode: { TS7006: 1, TS2322: 1 },
+    byFile: { "src/features/climate.mts": { TS7006: 1, TS2322: 1 } },
+  });
   const baseline: RuntimeStrictDebtBaseline = {
     totalDiagnostics: 2,
     diagnosticsByCode: { TS7006: 1, TS2345: 1 },
@@ -61,19 +99,37 @@ test("runtime strict debt parser counts Windows paths and new-code regression", 
       "src/features/climate.mts": { TS7006: 1, TS2345: 1 },
     },
   };
-  assert.throws(() =>
-    assertRuntimeStrictDebtRatchet({ exitCode: 2, ...parsed }, baseline),
+  assert.throws(
+    () => assertRuntimeStrictDebtRatchet(measured, baseline),
+    /src\/features\/climate\.mts TS2322 regressed: 1 > 0/,
+  );
+});
+
+test("runtime strict debt ratchet rejects a per-file bucket increase when total is unchanged", () => {
+  const measured = snapshot({
+    total: 3,
+    byCode: { TS7006: 3 },
+    byFile: { "src/features/climate.mts": { TS7006: 3 } },
+  });
+  const baseline: RuntimeStrictDebtBaseline = {
+    totalDiagnostics: 3,
+    diagnosticsByCode: { TS7006: 2, TS2345: 1 },
+    diagnosticsByFile: {
+      "src/features/climate.mts": { TS7006: 2, TS2345: 1 },
+    },
+  };
+  assert.throws(
+    () => assertRuntimeStrictDebtRatchet(measured, baseline),
+    /src\/features\/climate\.mts TS7006 regressed: 3 > 2/,
   );
 });
 
 test("runtime strict debt ratchet allows decreases when a code bucket shrinks", () => {
-  const measured = {
-    exitCode: 2 as const,
+  const measured = snapshot({
     total: 1,
     byCode: { TS7006: 1 },
     byFile: { "src/features/climate.mts": { TS7006: 1 } },
-    unparsedDiagnosticLines: [] as string[],
-  };
+  });
   const baseline: RuntimeStrictDebtBaseline = {
     totalDiagnostics: 3,
     diagnosticsByCode: { TS7006: 2, TS2345: 1 },
