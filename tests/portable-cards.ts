@@ -11,6 +11,7 @@ import type { Browser } from "playwright";
 import { verifyApplianceDeviceFixtures } from "./appliance-device-browser.ts";
 import { verifySecurityDeviceFixtures } from "./security-device-browser.ts";
 import { checkDrawerScrollFixtures } from "./drawer-scroll-fixtures.ts";
+import { checkStationHistoryScroll } from "./station-history-scroll-browser.ts";
 import { checkWeatherAmbientFixtures } from "./weather-ambient-browser.ts";
 import { checkWeatherAlertPill } from "./weather-alert-pill-browser.ts";
 import { checkWeatherAlertLink } from "./weather-alert-link-browser.ts";
@@ -184,6 +185,7 @@ async function runWebKitSuite() {
       engine,
       new URL("/ordinary-dashboard/alert-link", origin),
     );
+    await checkStationHistoryScroll(engine, origin);
     await runPortableWebKitCases({
       scoreboard: () =>
         checkTeamScoreboard(
@@ -1114,6 +1116,7 @@ async function runChromiumSuite(browser: Browser) {
     }
   }
   await checkDrawerScrollFixtures(browser, origin);
+  await checkStationHistoryScroll(browser, origin);
   await verifyApplianceDeviceFixtures(browser, origin);
   await verifySecurityDeviceFixtures(browser, origin);
 

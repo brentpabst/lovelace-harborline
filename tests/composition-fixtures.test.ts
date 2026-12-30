@@ -20,6 +20,7 @@ test("native composition fixtures preserve one logical card per arrangement", ()
       "fixture-home-rail",
       "fixture-home-paired",
       "fixture-weather-grid",
+      "fixture-station-history-scroll",
       "fixture-home-generic",
       "fixture-home-generic-wide",
       "fixture-home-generic-no-game",
@@ -87,8 +88,9 @@ test("native composition fixtures preserve one logical card per arrangement", ()
     Object.hasOwn(fixtures(), camera.card.entity),
     "Native picture-entity needs a seeded synthetic camera, even when unavailable",
   );
-  assert.deepEqual(columns(views[3]), ["full", 6, 6, 6, 6]);
-  assert.deepEqual(columns(views[4]), ["full", "full", "full", "full"]);
-  assert.deepEqual(columns(views[5]), ["full", 6]);
-  assert.deepEqual(columns(views[6]), ["full", 12, 12, 12, "full"]);
+  assert.deepEqual(columns(views[3]), ["full", "full", "full"]);
+  assert.deepEqual(columns(views[4]), ["full", 6, 6, 6, 6]);
+  assert.deepEqual(columns(views[5]), ["full", "full", "full", "full"]);
+  assert.deepEqual(columns(views[6]), ["full", 6]);
+  assert.deepEqual(columns(views[7]), ["full", 12, 12, 12, "full"]);
 });
