@@ -40,10 +40,6 @@ function syntheticHistory(entityIds: string[]) {
   );
 }
 
-function asHTMLElement(node: Element | null): HTMLElement | null {
-  return node instanceof HTMLElement ? node : null;
-}
-
 class DelayedHistoryRoute {
   private gate = Promise.resolve();
   private releaseGate: (() => void) | undefined;
@@ -125,17 +121,21 @@ async function scrollProbe(host: Locator): Promise<ScrollProbe> {
     let ownerTag = historyEl.localName;
     let probe: Element | null = historyEl;
     while (probe) {
-      const element = asHTMLElement(probe);
-      if (element && element.scrollHeight > element.clientHeight + 4) {
-        best = element;
-        ownerTag = element.localName;
+      if (
+        probe instanceof HTMLElement &&
+        probe.scrollHeight > probe.clientHeight + 4
+      ) {
+        best = probe;
+        ownerTag = probe.localName;
       }
       const parentRoot = probe.getRootNode();
       probe =
         probe.parentElement ??
         (parentRoot instanceof ShadowRoot ? parentRoot.host : null);
     }
-    const owner = best ?? asHTMLElement(historyEl) ?? document.documentElement;
+    const owner =
+      best ??
+      (historyEl instanceof HTMLElement ? historyEl : document.documentElement);
     const scrollTop =
       owner === document.documentElement || owner === document.body
         ? window.scrollY
@@ -175,15 +175,18 @@ async function positionWeatherHistoryNearScrollEnd(host: Locator) {
     const controls = historyEl.shadowRoot?.querySelector(
       ".wx-history-controls",
     );
-    const controlEl = asHTMLElement(controls ?? null);
-    if (!controlEl) throw Error("Missing Station History controls");
-    controlEl.scrollIntoView({ block: "end", behavior: "instant" });
+    if (!(controls instanceof HTMLElement)) {
+      throw Error("Missing Station History controls");
+    }
+    controls.scrollIntoView({ block: "end", behavior: "instant" });
 
     let node: Element | null = historyEl;
     while (node) {
-      const element = asHTMLElement(node);
-      if (element && element.scrollHeight > element.clientHeight + 4) {
-        element.scrollTop = element.scrollHeight;
+      if (
+        node instanceof HTMLElement &&
+        node.scrollHeight > node.clientHeight + 4
+      ) {
+        node.scrollTop = node.scrollHeight;
       }
       const root = node.getRootNode();
       node =
