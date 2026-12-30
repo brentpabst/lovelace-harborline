@@ -546,12 +546,26 @@ export async function checkNativeComposition(
         Math.abs(rain.width - sky.width) <= 2,
     );
   }
-  if (width === 390 && process.env.HARBORLINE_DISPOSABLE_HA === "1") {
-    const { checkStationHistoryScrollNative } =
-      await import("./station-history-scroll-native.ts");
-    await checkStationHistoryScrollNative(page, origin, proof);
-  }
   await capture("weather");
+
+  if (width === 390 && process.env.HARBORLINE_DISPOSABLE_HA === "1") {
+    const scrollPage = await page.context().newPage();
+    const parentViewport = page.viewportSize();
+    if (parentViewport) await scrollPage.setViewportSize(parentViewport);
+    try {
+      await scrollPage.goto(
+        new URL(`/${route}/fixture-weather-grid`, origin).href,
+      );
+      await scrollPage
+        .locator("hui-sections-view")
+        .waitFor({ state: "visible" });
+      const { checkStationHistoryScrollNative } =
+        await import("./station-history-scroll-native.ts");
+      await checkStationHistoryScrollNative(scrollPage, origin, proof);
+    } finally {
+      await scrollPage.close();
+    }
+  }
 
   await visit("fixture-appliances-grid");
   const appliances = page.locator("harborline-appliances");

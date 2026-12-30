@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import type { Browser } from "playwright";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 
+type HassFixture = HomeAssistant & { connection?: object };
+
 const readings = [
   "Temperature & Dew Point",
   "Pressure",
@@ -131,13 +133,15 @@ export async function checkStationHistoryScroll(browser: Browser, origin: URL) {
         );
         let release: (() => void) | undefined;
         let gate = Promise.resolve();
+        let historyApiPending = false;
         const deferHistory = () => {
+          historyApiPending = false;
           gate = new Promise<void>((done) => {
             release = done;
           });
         };
         const freeze = <T>(value: T) => Object.freeze(value);
-        const hass: HomeAssistant = freeze({
+        const hass: HassFixture = freeze({
           states: freeze(states),
           themes: { darkMode: false },
           config: { time_zone: "UTC", unit_system: { temperature: "°F" } },
@@ -145,7 +149,15 @@ export async function checkStationHistoryScroll(browser: Browser, origin: URL) {
           callApi: async <T>(method: string, path: string) => {
             if (method !== "GET" || !path.startsWith("history/period/"))
               return {} as T;
+            historyApiPending = true;
+            (
+              window as unknown as { historyApiPending: boolean }
+            ).historyApiPending = true;
             await gate;
+            historyApiPending = false;
+            (
+              window as unknown as { historyApiPending: boolean }
+            ).historyApiPending = false;
             const list =
               new URLSearchParams(path.split("?")[1])
                 .get("filter_entity_id")
@@ -189,6 +201,14 @@ export async function checkStationHistoryScroll(browser: Browser, origin: URL) {
         Object.assign(window, {
           deferHistory,
           releaseHistory: () => release?.(),
+          historyApiPending,
+          bustHistoryCache: () => {
+            const host = document.querySelector(
+              "harborline-weather-history",
+            ) as LovelaceCard;
+            const current = host.hass as HassFixture;
+            host.hass = { ...current, connection: {} } as HomeAssistant;
+          },
         });
       });
       await waitForPlotSeries(page);
@@ -263,17 +283,66 @@ export async function checkStationHistoryScroll(browser: Browser, origin: URL) {
         await waitForPlotSeries(page);
       }
 
+      await page
+        .getByRole("button", { name: "Wind & Gusts", exact: true })
+        .click();
+      await waitForPlotSeries(page);
+      const rapidAnchor = await scrollSnapshot(page);
       await page.evaluate(() => {
+        (
+          window as unknown as { bustHistoryCache: () => void }
+        ).bustHistoryCache();
         (window as unknown as { deferHistory: () => void }).deferHistory();
       });
-      await page.getByRole("button", { name: "Rain", exact: true }).click();
-      await page.getByRole("button", { name: "Light", exact: true }).click();
+      await page.getByRole("button", { name: "7d", exact: true }).click();
       await waitForPlotStatus(page);
-      await assertStablePending(page, anchor, settledHeight, "rapid Light");
+      await assertStablePending(
+        page,
+        rapidAnchor,
+        settledHeight,
+        "rapid 7d prefetch",
+      );
       await page.evaluate(() => {
         (window as unknown as { releaseHistory: () => void }).releaseHistory();
       });
       await waitForPlotSeries(page);
+      const rainLightAnchor = await scrollSnapshot(page);
+      await page.evaluate(() => {
+        (
+          window as unknown as { bustHistoryCache: () => void }
+        ).bustHistoryCache();
+        (window as unknown as { deferHistory: () => void }).deferHistory();
+      });
+      await page.getByRole("button", { name: "Rain", exact: true }).click();
+      await page.getByRole("button", { name: "Light", exact: true }).click();
+      await page.waitForFunction(
+        () =>
+          (window as unknown as { historyApiPending: boolean })
+            .historyApiPending,
+      );
+      await waitForPlotStatus(page);
+      await assertStablePending(
+        page,
+        rainLightAnchor,
+        settledHeight,
+        "rapid Light",
+      );
+      await page.evaluate(() => {
+        (window as unknown as { releaseHistory: () => void }).releaseHistory();
+      });
+      await waitForPlotSeries(page);
+      assert.equal(
+        await page
+          .locator("harborline-weather-history")
+          .evaluate((host) =>
+            host.shadowRoot
+              ?.querySelector(
+                '.wx-history-controls button[aria-pressed="true"]',
+              )
+              ?.textContent?.trim(),
+          ),
+        "Light",
+      );
 
       await page.getByRole("button", { name: "Rain", exact: true }).focus();
       await page.keyboard.press("Enter");

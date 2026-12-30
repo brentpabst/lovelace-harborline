@@ -1,8 +1,9 @@
 /** Station History scroll stability on real disposable HA Sections views. */
 import assert from "node:assert/strict";
-import type { Page, Route } from "playwright";
+import type { Locator, Page, Route } from "playwright";
 
 const stationEntityPrefix = "sensor.harborline_example_station_";
+const routePattern = "**/api/history/period/**";
 
 type ScrollProbe = {
   ownerTag: string;
@@ -39,12 +40,19 @@ function syntheticHistory(entityIds: string[]) {
   );
 }
 
+function asHTMLElement(node: Element | null): HTMLElement | null {
+  return node instanceof HTMLElement ? node : null;
+}
+
 class DelayedHistoryRoute {
   private gate = Promise.resolve();
   private releaseGate: (() => void) | undefined;
   private failNext = false;
+  blocked = 0;
+  fulfilled = 0;
 
   defer() {
+    this.blocked = 0;
     this.gate = new Promise<void>((done) => {
       this.releaseGate = done;
     });
@@ -61,58 +69,78 @@ class DelayedHistoryRoute {
   }
 
   async install(page: Page, origin: string) {
-    await page.route("**/api/history/period/**", async (route: Route) => {
+    await page.route(routePattern, async (route: Route) => {
       const url = new URL(route.request().url());
+      const entities = url.searchParams.get("filter_entity_id");
       if (
         route.request().method() !== "GET" ||
         url.origin !== origin ||
-        !url.searchParams.get("filter_entity_id")?.includes(stationEntityPrefix)
+        !entities?.includes(stationEntityPrefix)
       ) {
         return route.fallback();
       }
+      this.blocked += 1;
       await this.gate;
       if (this.failNext) {
         this.failNext = false;
+        this.fulfilled += 1;
         return route.fulfill({ status: 503, body: "fixture unavailable" });
       }
-      const entityIds =
-        url.searchParams.get("filter_entity_id")?.split(",") ?? [];
+      const entityIds = entities.split(",");
+      this.fulfilled += 1;
       await route.fulfill({ json: syntheticHistory(entityIds) });
     });
   }
+
+  async uninstall(page: Page) {
+    await page.unroute(routePattern);
+  }
 }
 
-async function scrollProbe(page: Page): Promise<ScrollProbe> {
-  return page.evaluate(() => {
-    const history = document.querySelector("harborline-weather-history");
-    const root = history?.shadowRoot;
+function historyLocators(page: Page) {
+  const host = page.locator("harborline-weather-history").first();
+  return {
+    host,
+    plotSeries: host.locator(".wx-plot svg .wx-series").first(),
+    plotStatus: host.locator(".wx-plot-status[role='status']").first(),
+    plotLoading: host.locator(".wx-plot-status", {
+      hasText: /Loading station history/i,
+    }),
+    plotUnavailable: host.locator(".wx-plot-status", {
+      hasText: /Station history is unavailable/i,
+    }),
+  };
+}
+
+async function scrollProbe(host: Locator): Promise<ScrollProbe> {
+  return host.evaluate((historyEl) => {
+    const root = historyEl.shadowRoot;
     const controls = root?.querySelector(".wx-history-controls");
     const plot = root?.querySelector(".wx-plot");
     const summary = root?.querySelector(".wx-pressure-summary");
     const status = root?.querySelector(".wx-plot-status[role='status']");
     const series = plot?.querySelector("svg .wx-series");
-    let owner: HTMLElement | null = history ?? document.body;
-    let ownerTag = history?.localName ?? "body";
+
     let best: HTMLElement | null = null;
-    let probe: HTMLElement | null = history;
+    let ownerTag = historyEl.localName;
+    let probe: Element | null = historyEl;
     while (probe) {
-      const element = probe as HTMLElement;
-      if (element.scrollHeight > element.clientHeight + 4) {
+      const element = asHTMLElement(probe);
+      if (element && element.scrollHeight > element.clientHeight + 4) {
         best = element;
         ownerTag = element.localName;
       }
       const parentRoot = probe.getRootNode();
       probe =
         probe.parentElement ??
-        (parentRoot instanceof ShadowRoot
-          ? (parentRoot.host as HTMLElement)
-          : null);
+        (parentRoot instanceof ShadowRoot ? parentRoot.host : null);
     }
-    if (best) owner = best;
+    const owner = best ?? asHTMLElement(historyEl) ?? document.documentElement;
     const scrollTop =
       owner === document.documentElement || owner === document.body
         ? window.scrollY
-        : (owner as HTMLElement).scrollTop;
+        : owner.scrollTop;
+
     return {
       ownerTag,
       scrollTop,
@@ -130,43 +158,36 @@ async function scrollProbe(page: Page): Promise<ScrollProbe> {
   });
 }
 
-async function waitForHistorySeries(page: Page) {
-  await page.waitForFunction(() =>
-    Boolean(
-      document
-        .querySelector("harborline-weather-history")
-        ?.shadowRoot?.querySelector(".wx-plot svg .wx-series"),
-    ),
-  );
+async function waitForHistorySeries(host: Locator) {
+  await host.locator(".wx-plot svg .wx-series").first().waitFor({
+    state: "attached",
+  });
 }
 
-async function waitForPlotStatus(page: Page) {
-  await page.waitForFunction(() =>
-    Boolean(
-      document
-        .querySelector("harborline-weather-history")
-        ?.shadowRoot?.querySelector(".wx-plot-status[role='status']"),
-    ),
-  );
+async function waitForPlotStatus(host: Locator) {
+  await host.locator(".wx-plot-status[role='status']").first().waitFor({
+    state: "attached",
+  });
 }
 
-async function positionWeatherHistoryNearScrollEnd(page: Page) {
-  await page.evaluate(() => {
-    const history = document.querySelector("harborline-weather-history");
-    const controls = history?.shadowRoot?.querySelector(
+async function positionWeatherHistoryNearScrollEnd(host: Locator) {
+  await host.evaluate((historyEl) => {
+    const controls = historyEl.shadowRoot?.querySelector(
       ".wx-history-controls",
-    ) as HTMLElement | null;
-    if (!controls) throw Error("Missing Station History controls");
-    controls.scrollIntoView({ block: "end", behavior: "instant" });
-    let node: HTMLElement | null = history;
+    );
+    const controlEl = asHTMLElement(controls ?? null);
+    if (!controlEl) throw Error("Missing Station History controls");
+    controlEl.scrollIntoView({ block: "end", behavior: "instant" });
+
+    let node: Element | null = historyEl;
     while (node) {
-      if (node.scrollHeight > node.clientHeight + 4) {
-        node.scrollTop = node.scrollHeight;
+      const element = asHTMLElement(node);
+      if (element && element.scrollHeight > element.clientHeight + 4) {
+        element.scrollTop = element.scrollHeight;
       }
       const root = node.getRootNode();
       node =
-        node.parentElement ??
-        (root instanceof ShadowRoot ? (root.host as HTMLElement) : null);
+        node.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
     }
     window.scrollTo(0, document.documentElement.scrollHeight);
   });
@@ -204,130 +225,154 @@ export async function checkStationHistoryScrollNative(
   proof: string,
 ) {
   const historyRoute = new DelayedHistoryRoute();
-  await historyRoute.install(page, origin.href);
-  const history = page.locator("harborline-weather-history");
-  await history.waitFor({ state: "visible" });
-  await waitForHistorySeries(page);
-  const settledPlotHeight = (await scrollProbe(page)).plotHeight;
-  assert(
-    settledPlotHeight >= 120,
-    proof + ": native history plot reserves chart height",
-  );
-  await positionWeatherHistoryNearScrollEnd(page);
-  const anchor = await scrollProbe(page);
+  const { host, plotLoading, plotUnavailable } = historyLocators(page);
+  await historyRoute.install(page, origin.origin);
+  try {
+    await host.waitFor({ state: "visible" });
+    await waitForHistorySeries(host);
+    const settledPlotHeight = (await scrollProbe(host)).plotHeight;
+    assert(
+      settledPlotHeight >= 120,
+      proof + ": native history plot reserves chart height",
+    );
+    await positionWeatherHistoryNearScrollEnd(host);
+    const anchor = await scrollProbe(host);
 
-  historyRoute.defer();
-  await page.getByRole("button", { name: "Wind & Gusts", exact: true }).click();
-  await waitForPlotStatus(page);
-  assertScrollStable(
-    proof + " reading Wind & Gusts",
-    anchor,
-    await scrollProbe(page),
-    settledPlotHeight,
-  );
-  historyRoute.release();
-  await waitForHistorySeries(page);
-  const afterReading = await scrollProbe(page);
-  assert(
-    afterReading.scrollTop >= anchor.scrollTop - 2,
-    proof + ": scroll jumped after reading fetch settled",
-  );
-  assert.equal(afterReading.pressed, "Wind & Gusts");
+    historyRoute.defer();
+    await page
+      .getByRole("button", { name: "Wind & Gusts", exact: true })
+      .click();
+    await waitForPlotStatus(host);
+    assert(
+      historyRoute.blocked >= 1,
+      proof + ": delayed reading never hit API",
+    );
+    assertScrollStable(
+      proof + " reading Wind & Gusts",
+      anchor,
+      await scrollProbe(host),
+      settledPlotHeight,
+    );
+    historyRoute.release();
+    await waitForHistorySeries(host);
+    const afterReading = await scrollProbe(host);
+    assert(
+      afterReading.scrollTop >= anchor.scrollTop - 2,
+      proof + ": scroll jumped after reading fetch settled",
+    );
+    assert.equal(afterReading.pressed, "Wind & Gusts");
 
-  const readingAnchor = await scrollProbe(page);
-  historyRoute.defer();
-  await page.getByRole("button", { name: "7d", exact: true }).click();
-  await waitForPlotStatus(page);
-  assertScrollStable(
-    proof + " range 7d",
-    readingAnchor,
-    await scrollProbe(page),
-    settledPlotHeight,
-  );
-  historyRoute.release();
-  await waitForHistorySeries(page);
-  const afterRange = await scrollProbe(page);
-  assert(
-    afterRange.scrollTop >= readingAnchor.scrollTop - 2,
-    proof + ": scroll jumped after range fetch settled",
-  );
+    const readingAnchor = await scrollProbe(host);
+    historyRoute.defer();
+    await page.getByRole("button", { name: "7d", exact: true }).click();
+    await waitForPlotStatus(host);
+    assert(historyRoute.blocked >= 1, proof + ": delayed range never hit API");
+    assertScrollStable(
+      proof + " range 7d",
+      readingAnchor,
+      await scrollProbe(host),
+      settledPlotHeight,
+    );
+    historyRoute.release();
+    await waitForHistorySeries(host);
+    const afterRange = await scrollProbe(host);
+    assert(
+      afterRange.scrollTop >= readingAnchor.scrollTop - 2,
+      proof + ": scroll jumped after range fetch settled",
+    );
 
-  const pressureAnchor = await scrollProbe(page);
-  historyRoute.defer();
-  await page.getByRole("button", { name: "Pressure", exact: true }).click();
-  await waitForPlotStatus(page);
-  const pressureLoading = await scrollProbe(page);
-  assert(
-    pressureLoading.summaryHeight >= 40,
-    proof + ": pressure summary should render during fetch",
-  );
-  assertScrollStable(
-    proof + " reading Pressure",
-    pressureAnchor,
-    pressureLoading,
-    settledPlotHeight,
-  );
-  historyRoute.release();
-  await waitForHistorySeries(page);
+    const beforePressure = await scrollProbe(host);
+    historyRoute.defer();
+    await page.getByRole("button", { name: "Pressure", exact: true }).click();
+    await waitForPlotStatus(host);
+    const pressureLoading = await scrollProbe(host);
+    assert(
+      pressureLoading.summaryHeight >= 40,
+      proof + ": pressure summary should render during fetch",
+    );
+    assertScrollStable(
+      proof + " reading Pressure",
+      beforePressure,
+      pressureLoading,
+      settledPlotHeight,
+    );
+    historyRoute.release();
+    await waitForHistorySeries(host);
 
-  historyRoute.defer();
-  await page.getByRole("button", { name: "Rain", exact: true }).click();
-  await page.getByRole("button", { name: "Light", exact: true }).click();
-  await waitForPlotStatus(page);
-  assertScrollStable(
-    proof + " rapid Light",
-    pressureAnchor,
-    await scrollProbe(page),
-    settledPlotHeight,
-  );
-  historyRoute.release();
-  await waitForHistorySeries(page);
+    const rapidAnchor = await scrollProbe(host);
+    historyRoute.defer();
+    await page.getByRole("button", { name: "Rain", exact: true }).click();
+    await page.getByRole("button", { name: "Light", exact: true }).click();
+    await waitForPlotStatus(host);
+    assert(historyRoute.blocked >= 1, proof + ": rapid taps never blocked API");
+    assertScrollStable(
+      proof + " rapid Light",
+      rapidAnchor,
+      await scrollProbe(host),
+      settledPlotHeight,
+    );
+    historyRoute.release();
+    await waitForHistorySeries(host);
+    assert.equal((await scrollProbe(host)).pressed, "Light");
 
-  await page.getByRole("button", { name: "24h", exact: true }).click();
-  await waitForHistorySeries(page);
-  const cachedAnchor = await scrollProbe(page);
-  await page.getByRole("button", { name: "6h", exact: true }).click();
-  await waitForHistorySeries(page);
-  await page.getByRole("button", { name: "6h", exact: true }).click();
-  const cachedAgain = await scrollProbe(page);
-  assert(
-    Math.abs(cachedAgain.controlsTop! - cachedAnchor.controlsTop!) <= 2,
-    proof + ": cached range selection moved controls",
-  );
-  assert(
-    !cachedAgain.loadingStatus,
-    proof + ": cached range should not reload",
-  );
+    await page.getByRole("button", { name: "24h", exact: true }).click();
+    await waitForHistorySeries(host);
+    await page.getByRole("button", { name: "6h", exact: true }).click();
+    await waitForHistorySeries(host);
+    const cachedAnchor = await scrollProbe(host);
+    const fulfilledBefore = historyRoute.fulfilled;
+    await page.getByRole("button", { name: "6h", exact: true }).click();
+    await host
+      .locator(".wx-plot-status", { hasText: /Loading station history/i })
+      .waitFor({ state: "detached", timeout: 800 })
+      .catch(() => undefined);
+    const cachedAgain = await scrollProbe(host);
+    assert.equal(
+      historyRoute.fulfilled,
+      fulfilledBefore,
+      proof + ": cached range should not call Recorder again",
+    );
+    assert(
+      Math.abs(cachedAgain.controlsTop! - cachedAnchor.controlsTop!) <= 2,
+      proof + ": cached range selection moved controls",
+    );
+    assert(
+      cachedAgain.plotHeight >= settledPlotHeight - 4,
+      proof + ": cached range collapsed plot geometry",
+    );
 
-  historyRoute.failOnce();
-  historyRoute.defer();
-  await page
-    .getByRole("button", { name: "Temperature & Dew Point", exact: true })
-    .click();
-  await waitForPlotStatus(page);
-  const errorProbe = await scrollProbe(page);
-  assert(
-    errorProbe.plotHeight >= settledPlotHeight - 4,
-    proof + ": error plot shell collapsed",
-  );
-  assert(
-    errorProbe.loadingStatus && !errorProbe.plottedSeries,
-    proof + ": error should use status shell without series",
-  );
-  const statusText = await history.evaluate((host) =>
-    host.shadowRoot
-      ?.querySelector(".wx-plot-status[role='status']")
-      ?.textContent?.trim(),
-  );
-  assert.match(statusText ?? "", /Station history is unavailable/i);
-  historyRoute.release();
+    historyRoute.failOnce();
+    historyRoute.defer();
+    await page
+      .getByRole("button", { name: "Temperature & Dew Point", exact: true })
+      .click();
+    await plotLoading.waitFor({ state: "visible" });
+    const loadingProbe = await scrollProbe(host);
+    assert(
+      loadingProbe.loadingStatus && !loadingProbe.plottedSeries,
+      proof + ": loading shell should appear while Recorder is deferred",
+    );
+    historyRoute.release();
+    await plotUnavailable.waitFor({ state: "visible" });
+    const errorProbe = await scrollProbe(host);
+    assert(
+      errorProbe.plotHeight >= settledPlotHeight - 4,
+      proof + ": error plot shell collapsed",
+    );
+    assert(
+      !errorProbe.plottedSeries,
+      proof + ": error should not keep plotted series",
+    );
 
-  await page.getByRole("button", { name: "Rain", exact: true }).focus();
-  await page.keyboard.press("Enter");
-  await waitForHistorySeries(page);
-  console.log(
-    "PASS native Station History scroll",
-    proof,
-    "scroll-owner=" + anchor.ownerTag,
-  );
+    await page.getByRole("button", { name: "Rain", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await waitForHistorySeries(host);
+    console.log(
+      "PASS native Station History scroll",
+      proof,
+      "scroll-owner=" + anchor.ownerTag,
+    );
+  } finally {
+    await historyRoute.uninstall(page);
+  }
 }
