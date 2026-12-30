@@ -554,7 +554,7 @@ export async function checkNativeComposition(
     if (parentViewport) await scrollPage.setViewportSize(parentViewport);
     try {
       await scrollPage.goto(
-        new URL(`/${route}/fixture-weather-grid`, origin).href,
+        new URL(`/${route}/fixture-station-history-scroll`, origin).href,
       );
       await scrollPage
         .locator("hui-sections-view")

@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import type { Locator, Page, Route } from "playwright";
 
 const stationEntityPrefix = "sensor.harborline_example_station_";
+const rainHistoryEntity = stationEntityPrefix + "precipitation_rate";
+const lightHistoryEntity = stationEntityPrefix + "illuminance";
 const routePattern = "**/api/history/period/**";
 
 type ScrollProbe = {
@@ -46,9 +48,11 @@ class DelayedHistoryRoute {
   private failNext = false;
   blocked = 0;
   fulfilled = 0;
+  interceptedEntitySets: string[][] = [];
 
   defer() {
     this.blocked = 0;
+    this.interceptedEntitySets = [];
     this.gate = new Promise<void>((done) => {
       this.releaseGate = done;
     });
@@ -75,6 +79,8 @@ class DelayedHistoryRoute {
       ) {
         return route.fallback();
       }
+      const entityIds = entities.split(",");
+      this.interceptedEntitySets.push(entityIds);
       this.blocked += 1;
       await this.gate;
       if (this.failNext) {
@@ -82,7 +88,6 @@ class DelayedHistoryRoute {
         this.fulfilled += 1;
         return route.fulfill({ status: 503, body: "fixture unavailable" });
       }
-      const entityIds = entities.split(",");
       this.fulfilled += 1;
       await route.fulfill({ json: syntheticHistory(entityIds) });
     });
@@ -308,6 +313,18 @@ export async function checkStationHistoryScrollNative(
     await page.getByRole("button", { name: "Light", exact: true }).click();
     await waitForPlotStatus(host);
     assert(historyRoute.blocked >= 1, proof + ": rapid taps never blocked API");
+    assert(
+      historyRoute.interceptedEntitySets.some((ids) =>
+        ids.includes(rainHistoryEntity),
+      ),
+      proof + ": rapid Rain never requested precipitation history",
+    );
+    assert(
+      historyRoute.interceptedEntitySets.some((ids) =>
+        ids.includes(lightHistoryEntity),
+      ),
+      proof + ": rapid Light never requested illuminance history",
+    );
     assertScrollStable(
       proof + " rapid Light",
       rapidAnchor,
@@ -316,7 +333,12 @@ export async function checkStationHistoryScrollNative(
     );
     historyRoute.release();
     await waitForHistorySeries(host);
-    assert.equal((await scrollProbe(host)).pressed, "Light");
+    const afterRapid = await scrollProbe(host);
+    assert.equal(afterRapid.pressed, "Light");
+    assert(
+      afterRapid.plottedSeries,
+      proof + ": rapid Light never settled series",
+    );
 
     await page.getByRole("button", { name: "24h", exact: true }).click();
     await waitForHistorySeries(host);

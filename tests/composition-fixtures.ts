@@ -227,6 +227,41 @@ export function compositionViews(dashboard: unknown): JsonObject[] {
       ),
     ),
     view(
+      "fixture-station-history-scroll",
+      "Fixture Station History scroll",
+      section(
+        1,
+        place({
+          type: "custom:harborline-header",
+          title: "Station History scroll proof",
+        }),
+        place({
+          type: "custom:harborline-weather-history",
+          entities: {
+            temperature: "sensor.harborline_example_station_temperature",
+            dew_point: "sensor.harborline_example_station_dew_point",
+            humidity: "sensor.harborline_example_station_humidity",
+            sea_level_pressure: "sensor.harborline_example_station_pressure",
+            wind_speed: "sensor.harborline_example_station_wind_speed",
+            wind_gust: "sensor.harborline_example_station_wind_gust",
+            precipitation_rate:
+              "sensor.harborline_example_station_precipitation_rate",
+            precipitation_today:
+              "sensor.harborline_example_station_precipitation_today",
+            battery: "sensor.harborline_example_station_battery",
+            illuminance: "sensor.harborline_example_station_illuminance",
+          },
+        }),
+        place({
+          type: "markdown",
+          content: Array.from(
+            { length: 48 },
+            (_, index) => "Fixture scroll spacer line " + (index + 1) + ".",
+          ).join("\n\n"),
+        }),
+      ),
+    ),
+    view(
       "fixture-home-generic",
       "Fixture generic pills",
       section(1, place(homeHeading), ...generic, place(assist, 6)),

@@ -152,6 +152,14 @@ export function fixtures(now = Date.now()): Record<string, State> {
     [station + "dew_point"]: numeric(52, "°F"),
     [station + "humidity"]: numeric(56, "%"),
     [station + "pressure"]: numeric(29.98, "inHg"),
+    [station + "illuminance"]: {
+      state: "420",
+      attributes: {
+        unit_of_measurement: "lx",
+        device_class: "illuminance",
+        state_class: "measurement",
+      },
+    },
     "binary_sensor.harborline_example_sample_contact": {
       state: "off",
       attributes: { device_class: "door", friendly_name: "Demo contact" },
