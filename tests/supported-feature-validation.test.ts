@@ -263,16 +263,18 @@ test("climate command pathway blocks every malformed mask before callService", a
     zone(id: string): { adjustable: boolean; online: boolean };
     command(id: string, kind: string, target: string): Promise<void>;
     resolvedZones(): Array<{ entity: string; controlAllowed: boolean }>;
+    disconnectedCallback(): void;
   };
   type ClimateCard = {
     cfg: { zones: Array<{ entity: string }> };
-    pending: Map<string, unknown>;
+    pending: Map<string, { timer?: ReturnType<typeof setTimeout> }>;
     feedback: Map<string, unknown>;
     entity(id: string): HomeAssistant["states"][string];
     update(): void;
     zone(id: string): { adjustable: boolean; online: boolean };
     command(id: string, kind: string, target: string): Promise<void>;
     resolvedZones(): Array<{ entity: string; controlAllowed: boolean }>;
+    disconnectedCallback(): void;
   };
   const id = "climate.fixture";
   const baseAttrs = {
@@ -351,8 +353,18 @@ test("climate command pathway blocks every malformed mask before callService", a
     },
   };
   assert.equal(card.zone(id).adjustable, true);
-  await card.command(id, "temperature", "up");
-  assert.equal(calls, 1);
+  try {
+    await card.command(id, "temperature", "up");
+    assert.equal(calls, 1);
+    assert.equal(
+      card.pending.size,
+      1,
+      "pending marker set after successful command",
+    );
+  } finally {
+    card.disconnectedCallback();
+    assert.equal(card.pending.size, 0, "lifecycle clears confirmation timer");
+  }
 });
 
 test("alarm activate honors PIN while arm-away requires a fresh valid mask", async () => {
