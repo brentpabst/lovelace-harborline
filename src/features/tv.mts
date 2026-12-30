@@ -242,7 +242,9 @@ class HarborlineTv extends HarborlineCard {
   ) {
     return this.action(key, body, "tv-btn", disabled).replace(
       "<button ",
-      '<button aria-label="' + h(this.t(label)) + '" ',
+      '<button data-harborline-pattern="choice" aria-label="' +
+        h(this.t(label)) +
+        '" ',
     );
   }
 
@@ -377,7 +379,7 @@ class HarborlineTv extends HarborlineCard {
       ? this.iconButton("power:on", "tv.powerOn", mdi("power"))
       : "";
     const off = player.canTurnOff
-      ? this.iconButton("power:off", "tv.powerOff", mdi("power"))
+      ? this.iconButton("power:off", "tv.powerOff", mdi("power-off"))
       : "";
     if (!on && !off) return "";
     return (
@@ -462,14 +464,18 @@ class HarborlineTv extends HarborlineCard {
     const sources =
       player.canSelectSource &&
       player.sourceList
-        .map((item) =>
-          this.action(
+        .map((item) => {
+          const selected = item === player.selectedSource;
+          return this.action(
             encodeTvSourceKey(item),
             h(item),
             "tv-drawer-source",
-            this.pending || item === player.selectedSource,
-          ),
-        )
+            this.pending || selected,
+          ).replace(
+            "<button ",
+            '<button aria-pressed="' + String(selected) + '" ',
+          );
+        })
         .join("");
     const sound =
       player.canSelectSoundMode && player.soundModes.length

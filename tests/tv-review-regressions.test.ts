@@ -313,3 +313,27 @@ test("supplemental dispatch gates stay tied to configured device and entity", ()
     false,
   );
 });
+
+test("power on and off affordances use distinct icons", () => {
+  const card = tvCard(
+    { entity: baseEntity },
+    {
+      locale: { language: "en-US" },
+      states: {
+        [baseEntity]: {
+          state: "playing",
+          attributes: {
+            supported_features: 90045,
+            source_list: ["HDMI 1"],
+            volume_level: 0.4,
+          },
+        },
+      },
+    },
+  );
+  const markup = card.render();
+  assert.match(markup, /data-action="power:on"/);
+  assert.match(markup, /data-action="power:off"/);
+  assert.match(markup, /data-action="power:on"[\s\S]*?mdi:power"/);
+  assert.match(markup, /data-action="power:off"[\s\S]*?mdi:power-off"/);
+});
