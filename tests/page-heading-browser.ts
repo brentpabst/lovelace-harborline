@@ -489,7 +489,7 @@ try {
         const byId = (id: string) => titleBoxes.find((box) => box.id === id)!;
         if (viewport.width >= 701) {
           const desktopPeers = titleBoxes.filter(
-            (box) => box.id !== "theme-override",
+            (box) => box.id !== "theme-override" && !box.id.startsWith("rich-"),
           );
           verifySharedPageTitleBoxes(
             desktopPeers.map(({ insetInlineStart, offsetBlockStart }) => ({

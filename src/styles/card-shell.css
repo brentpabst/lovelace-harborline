@@ -60,7 +60,13 @@
     align-self: flex-start;
   }
   .harborline-page-heading:not([data-heading-clock])
-    > :is(.page-heading-status-items, .page-heading-slot):not([hidden]) {
+    > .page-heading-slot:not([hidden]) {
+    min-block-size: var(--harborline-page-heading-title-line-min);
+  }
+  .harborline-page-heading:not([data-heading-clock]):not(
+      [data-heading-status-baseline]
+    )
+    > .page-heading-status-items:not([hidden]) {
     min-block-size: var(--harborline-page-heading-title-line-min);
   }
   .harborline-page-heading:not([data-heading-clock])
