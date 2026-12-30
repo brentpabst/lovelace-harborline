@@ -6,10 +6,17 @@ import { buildRelease, type BuildManifest } from "./build.ts";
 import { createVersionedRuntimeArchive } from "./package-release.ts";
 import { root, runningAsScript } from "./release-model.ts";
 
+<<<<<<< HEAD
 export const deviceDiscoveryFiles = [
   "device-entities.mjs",
   "entity-id.mjs",
   "ha-attributes.mjs",
+=======
+const deviceDiscoveryFiles = [
+  "device-entities.mjs",
+  "entity-id.mjs",
+  "ha-supported-features.mjs",
+>>>>>>> 7d876ef3d42a46eec1a21897c2c65772f6054ad4980218a8eff422aace0cb861
 ] as const;
 
 const localizationFiles = [
@@ -158,6 +165,7 @@ export const climateArtifact = {
   entry: "features/climate.mjs",
   file: "harborline-climate.zip",
   tag: "harborline-climate",
+<<<<<<< HEAD
   files: [...sharedDeviceAssets, "features/climate.mjs"],
 } as const;
 
@@ -170,6 +178,13 @@ export const tvArtifact = {
     "device-entities.mjs",
     "features/tv.mjs",
     "features/tv-capabilities.mjs",
+=======
+  files: [
+    ...sharedDeviceAssets,
+    "device-entities.mjs",
+    "ha-supported-features.mjs",
+    "features/climate.mjs",
+>>>>>>> 7d876ef3d42a46eec1a21897c2c65772f6054ad4980218a8eff422aace0cb861
   ],
 } as const;
 
@@ -186,6 +201,11 @@ export const securityDeviceArtifacts = [
       ...sharedDeviceAssets,
       entry,
       "assets/dashboard/styles/cards/security-lock-actions.css",
+<<<<<<< HEAD
+=======
+      "device-entities.mjs",
+      "ha-supported-features.mjs",
+>>>>>>> 7d876ef3d42a46eec1a21897c2c65772f6054ad4980218a8eff422aace0cb861
       "features/home-security.mjs",
       "features/security-entry-base.mjs",
     ],
@@ -231,6 +251,11 @@ export const homeArtifacts = [
     files: [
       ...sharedDeviceAssets,
       "card-entries/security-summary.mjs",
+<<<<<<< HEAD
+=======
+      "device-entities.mjs",
+      "ha-supported-features.mjs",
+>>>>>>> 7d876ef3d42a46eec1a21897c2c65772f6054ad4980218a8eff422aace0cb861
       "features/home-security.mjs",
       "assets/dashboard/styles/cards/security-lock-actions.css",
     ],

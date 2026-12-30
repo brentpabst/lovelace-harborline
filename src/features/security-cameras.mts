@@ -20,6 +20,10 @@ import {
   resolveDeviceRoles,
   type DeviceRole,
 } from "../device-entities.mjs";
+import {
+  CameraEntityFeature,
+  featureMaskIncludes,
+} from "../ha-supported-features.mjs";
 import { isEntityId as id } from "../entity-id.mjs";
 import type { HomeAssistant, EntityState, LovelaceCard } from "../types.js";
 import { asset } from "../ui/assets.mjs";
@@ -819,9 +823,10 @@ class HarborlineSecurityCameras extends HTMLElement {
         selected.c,
         Boolean(
           canView &&
-          Number(
+          featureMaskIncludes(
             this.state(selected.c.entity)?.attributes?.supported_features,
-          ) & 2 &&
+            CameraEntityFeature.STREAM,
+          ) &&
           this.visible === true &&
           !document.hidden,
         ),

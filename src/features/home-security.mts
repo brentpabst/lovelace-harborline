@@ -19,6 +19,10 @@ import {
   resolveDeviceRoles,
   type DeviceRole,
 } from "../device-entities.mjs";
+import {
+  CoverEntityFeature,
+  featureMaskIncludes,
+} from "../ha-supported-features.mjs";
 import type { HomeAssistant } from "../types.js";
 import { decorativeMdi as symbol } from "../ui/markup.mjs";
 import { renderCardShell } from "../ui/chrome.mjs";
@@ -333,8 +337,6 @@ export function createHomeSecurityCard({
       prompt: "security.closePrompt",
     },
   };
-  // Home Assistant CoverEntityFeature.CLOSE.
-  const coverClose = 2;
   class HarborlineSecuritySummary extends Base {
     securityText(key: string, values?: Record<string, string | number>) {
       return translate(this.locale ?? "en-US", key as TranslationKey, values);
@@ -768,7 +770,10 @@ export function createHomeSecurityCard({
       }
       return (
         e.attributes?.device_class === "garage" &&
-        Boolean(e.attributes.supported_features & coverClose) &&
+        featureMaskIncludes(
+          e.attributes.supported_features,
+          CoverEntityFeature.CLOSE,
+        ) &&
         entityId(item.obstruction, "binary_sensor") &&
         (!item.device ||
           deviceForEntity(this.hass, item.obstruction) === item.device) &&

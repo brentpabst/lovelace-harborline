@@ -2,10 +2,14 @@
  * No registry requests are needed: HA's existing frontend subscription is the
  * same one used by the native device picker and does not require admin access.
  */
+<<<<<<< HEAD
 import {
   entityAttributeNumber,
   entityAttributeString,
 } from "./ha-attributes.mjs";
+=======
+import { featureMaskIncludesAll } from "./ha-supported-features.mjs";
+>>>>>>> 7d876ef3d42a46eec1a21897c2c65772f6054ad4980218a8eff422aace0cb861
 import { isEntityId } from "./entity-id.mjs";
 import type { EntityState, HomeAssistant } from "./types.js";
 import { resolveLocale } from "./localization/locale.mjs";
@@ -116,9 +120,16 @@ function qualifies(candidate: DeviceCandidate, role: DeviceRole): boolean {
     listed(role.deviceClasses, entityAttributeString(state, "device_class")) &&
     listed(role.units, entityAttributeString(state, "unit_of_measurement")) &&
     (role.requiredFeatures === undefined ||
+<<<<<<< HEAD
       (supportedFeatures !== undefined &&
         (supportedFeatures & role.requiredFeatures) ===
           role.requiredFeatures)) &&
+=======
+      featureMaskIncludesAll(
+        attributes.supported_features,
+        role.requiredFeatures,
+      )) &&
+>>>>>>> 7d876ef3d42a46eec1a21897c2c65772f6054ad4980218a8eff422aace0cb861
     (!role.match || role.match(candidate))
   );
 }
