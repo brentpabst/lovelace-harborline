@@ -362,7 +362,8 @@ export async function checkCardDisconnectLifecycle(
         const dialogOpenBefore = dialog.open;
         const activeObserversBefore = activeObserversFor(card).length;
         const pinnedObservers = trackedObservers(card);
-        let notificationsBeforeResize = observerNotifications(pinnedObservers);
+        const notificationsBeforeResize =
+          observerNotifications(pinnedObservers);
         if (expectsResponsiveObserver) {
           host.style.inlineSize = "280px";
           await new Promise((resolve) =>
