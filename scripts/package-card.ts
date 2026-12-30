@@ -6,7 +6,11 @@ import { buildRelease, type BuildManifest } from "./build.ts";
 import { createVersionedRuntimeArchive } from "./package-release.ts";
 import { root, runningAsScript } from "./release-model.ts";
 
-const deviceDiscoveryFiles = ["device-entities.mjs", "entity-id.mjs"] as const;
+const deviceDiscoveryFiles = [
+  "device-entities.mjs",
+  "entity-id.mjs",
+  "ha-supported-features.mjs",
+] as const;
 
 const localizationFiles = [
   "localization/locale.mjs",
@@ -154,7 +158,12 @@ export const climateArtifact = {
   entry: "features/climate.mjs",
   file: "harborline-climate.zip",
   tag: "harborline-climate",
-  files: [...sharedDeviceAssets, "device-entities.mjs", "features/climate.mjs"],
+  files: [
+    ...sharedDeviceAssets,
+    "device-entities.mjs",
+    "ha-supported-features.mjs",
+    "features/climate.mjs",
+  ],
 } as const;
 
 export const securityDeviceArtifacts = [
@@ -171,6 +180,7 @@ export const securityDeviceArtifacts = [
       entry,
       "assets/dashboard/styles/cards/security-lock-actions.css",
       "device-entities.mjs",
+      "ha-supported-features.mjs",
       "features/home-security.mjs",
       "features/security-entry-base.mjs",
     ],
@@ -217,6 +227,7 @@ export const homeArtifacts = [
       ...sharedDeviceAssets,
       "card-entries/security-summary.mjs",
       "device-entities.mjs",
+      "ha-supported-features.mjs",
       "features/home-security.mjs",
       "assets/dashboard/styles/cards/security-lock-actions.css",
     ],

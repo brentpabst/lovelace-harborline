@@ -1,5 +1,6 @@
 import type { HomeAssistant, EntityState } from "../types.js";
 import { deviceForEntity } from "../device-entities.mjs";
+import { supportedFeaturesMask } from "../ha-supported-features.mjs";
 import type { ApplianceConfig } from "./appliance-types.js";
 
 const labels = {
@@ -55,11 +56,11 @@ export function vacuumControls(config: ApplianceConfig, hass: HomeAssistant) {
     return { features, dock };
   const state = hass.states[id]!;
   if (!statesAllowed.includes(state.state)) return { features, dock };
-  const mask = state.attributes?.supported_features;
+  const mask = supportedFeaturesMask(state.attributes?.supported_features);
   const supports = (bit: number) =>
-    Number.isSafeInteger(mask) &&
-    mask >= 0 &&
-    mask <= 0x7fffffff &&
+    mask !== undefined &&
+    Number.isSafeInteger(bit) &&
+    bit > 0 &&
     (mask & bit) === bit;
   if (controls.cleaning === true) {
     const commands: string[] = [];

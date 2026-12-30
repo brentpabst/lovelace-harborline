@@ -18,6 +18,10 @@ import {
 import type { TranslationKey } from "../localization/catalogs.mjs";
 import { measurementUnit, resolveLocale } from "../localization/locale.mjs";
 import { editorCopy, editorRoleCopy } from "../localization/editor-copy.mjs";
+import {
+  ClimateEntityFeature,
+  supportedFeaturesMask,
+} from "../ha-supported-features.mjs";
 import type { HomeAssistant } from "../types.js";
 /* Desktop Climate uses HA entity capabilities and native climate service calls. */
 const modeNames: Record<string, TranslationKey> = {
@@ -235,7 +239,7 @@ class HarborlineClimate extends HarborlineCard {
       s = e?.state,
       a = e?.attributes ?? {};
     const online = Boolean(e) && !["unavailable", "unknown", ""].includes(s);
-    const flags = Number(a.supported_features) || 0;
+    const flags = supportedFeaturesMask(a.supported_features) ?? 0;
     const modes = Array.isArray(a.hvac_modes)
       ? a.hvac_modes.filter((m) => Object.hasOwn(modeNames, m))
       : [];
@@ -243,14 +247,14 @@ class HarborlineClimate extends HarborlineCard {
       online &&
       (s === "heat_cool" ||
         (s === "auto" &&
-          ((flags & 2) !== 0 ||
+          ((flags & ClimateEntityFeature.TARGET_TEMPERATURE_RANGE) !== 0 ||
             finite(a.target_temp_low) ||
             finite(a.target_temp_high))));
     const adjustable =
       online &&
       !range &&
       s !== "off" &&
-      (flags & 1) !== 0 &&
+      (flags & ClimateEntityFeature.TARGET_TEMPERATURE) !== 0 &&
       finite(a.temperature) &&
       finite(a.min_temp) &&
       finite(a.max_temp);

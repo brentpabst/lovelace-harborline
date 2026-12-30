@@ -2,6 +2,7 @@
  * No registry requests are needed: HA's existing frontend subscription is the
  * same one used by the native device picker and does not require admin access.
  */
+import { featureMaskIncludesAll } from "./ha-supported-features.mjs";
 import { isEntityId } from "./entity-id.mjs";
 import type { EntityState, HomeAssistant } from "./types.js";
 import { resolveLocale } from "./localization/locale.mjs";
@@ -112,9 +113,10 @@ function qualifies(candidate: DeviceCandidate, role: DeviceRole): boolean {
     listed(role.deviceClasses, attributes.device_class) &&
     listed(role.units, attributes.unit_of_measurement) &&
     (role.requiredFeatures === undefined ||
-      (typeof attributes.supported_features === "number" &&
-        (attributes.supported_features & role.requiredFeatures) ===
-          role.requiredFeatures)) &&
+      featureMaskIncludesAll(
+        attributes.supported_features,
+        role.requiredFeatures,
+      )) &&
     (!role.match || role.match(candidate))
   );
 }
