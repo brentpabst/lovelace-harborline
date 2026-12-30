@@ -150,6 +150,12 @@ export function makeDemo(): Demo {
           }),
         ),
         place(
+          card("harborline-tv", {
+            title: "Demo television",
+            entity: eid("media_player", "living"),
+          }),
+        ),
+        place(
           card("harborline-team-scoreboard", {
             presentation: "auto",
             title: "Demo game",

@@ -38,4 +38,5 @@ await Promise.all([
   import("./features/climate.mjs"),
   import("./features/moon.mjs"),
   import("./features/security-entry.mjs"),
+  import("./features/tv.mjs"),
 ]);

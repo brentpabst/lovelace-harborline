@@ -121,8 +121,8 @@ function assertSelector(original: unknown, translated: unknown) {
   }
 }
 
-test("all 18 cards and documented/conditional editor schemas have complete Czech copy; every selector value and filter is preserved", () => {
-  assert.equal(wikiCards.length, 18);
+test("all 19 cards and documented/conditional editor schemas have complete Czech copy; every selector value and filter is preserved", () => {
+  assert.equal(wikiCards.length, 19);
   for (const { tag, examples } of wikiCards) {
     const card = registry.get(tag)!;
     assert.equal(

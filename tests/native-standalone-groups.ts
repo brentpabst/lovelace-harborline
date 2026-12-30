@@ -23,6 +23,7 @@ export const standaloneGroups = [
     card("harborline-card"),
     card("harborline-weather-rain"),
     card("harborline-team-scoreboard"),
+    card("harborline-tv"),
   ],
   [
     card("harborline-header", true),

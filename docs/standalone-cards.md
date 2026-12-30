@@ -1,6 +1,6 @@
 # Standalone Harborline cards
 
-The all-cards Marketplace item remains supported. Each of the 18 independent ZIPs is a separately built **manual resource**. No other Harborline card, suite wrapper or optional theme is needed to register it. A deliberately configured custom child must be installed separately when using a standalone parent. Native children use Home Assistant itself.
+The all-cards Marketplace item remains supported. Each of the 19 independent ZIPs is a separately built **manual resource**. No other Harborline card, suite wrapper or optional theme is needed to register it. A deliberately configured custom child must be installed separately when using a standalone parent. Native children use Home Assistant itself.
 
 ## Install an individual card
 
@@ -28,6 +28,7 @@ The all-cards Marketplace item remains supported. Each of the 18 independent ZIP
 | `harborline-security-entry.zip`    | `card-entries/security-entry.mjs`   | `custom:harborline-security-entry`    | Lock/contact/cover data and explicit garage safety configuration.           |
 | `harborline-security-summary.zip`  | `card-entries/security-summary.mjs` | `custom:harborline-security-summary`  | Configured alarm and entry sensors or devices; existing guards.             |
 | `harborline-climate.zip`           | `features/climate.mjs`              | `custom:harborline-climate`           | Configured HA climate entities and supported climate features.              |
+| `harborline-tv.zip`                | `features/tv.mjs`                   | `custom:harborline-tv`                | Configured HA media_player entities and supported television features.      |
 | `harborline-team-scoreboard.zip`   | `features/hockey.mjs`               | `custom:harborline-team-scoreboard`   | Configured team-game entity and optional feed artwork.                      |
 | `harborline-appliances.zip`        | `features/appliances.mjs`           | `custom:harborline-appliances`        | Appliance stage data, Recorder, explicit supported control mappings.        |
 

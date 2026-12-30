@@ -298,6 +298,26 @@ export const wikiCards: DocCard[] = [
     ],
   ),
   card(
+    "tv",
+    "Harborline TV",
+    "Layout and Home",
+    "Compact television status with power, volume, input, and playback controls.",
+    [
+      "Choose a television device or an explicit media_player entity. A unique player on the device is discovered automatically; ambiguous devices need an explicit entity override. Controls must still belong to the selected device. Supplemental power switches or buttons are optional when turn on or off is not advertised.",
+      "Every control follows supported_features, source lists and availability from Home Assistant. Unsupported commands stay hidden or disabled; unavailable values are not invented.",
+    ],
+    [
+      shape("Television", {
+        title: "Television",
+        entity: id("media_player", "living"),
+      }),
+      shape("Minimal", {
+        entity: id("media_player", "bedroom"),
+        show_details: false,
+      }),
+    ],
+  ),
+  card(
     "security-summary",
     "Harborline Security Summary",
     "Security",
@@ -609,6 +629,7 @@ export const deviceQuickExamples: Record<
       },
     ],
     climate: [{ zones: [{ device: device("studio") }] }],
+    tv: [{ device: device("living"), entity: id("media_player", "living") }],
     "security-alarm": [{ alarm_device: device("alarm"), read_only: true }],
     "security-summary": [
       {

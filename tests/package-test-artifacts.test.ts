@@ -35,7 +35,7 @@ test("one verified compiled tree produces the full bundle and all standalone arc
       ).length,
       standaloneArtifacts.length + 1,
     );
-    assert.equal(artifacts.length, 18);
+    assert.equal(artifacts.length, 19);
     const changed = resolve(dir, "dist/styles/theme.css");
     writeFileSync(changed, "/* changed by fixture */");
     assert.throws(() => packageCompiledRelease(dir, manifest));

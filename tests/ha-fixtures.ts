@@ -188,6 +188,32 @@ export function fixtures(now = Date.now()): Record<string, State> {
         supported_features: 1,
       },
     },
+    "media_player.harborline_example_living": {
+      state: "playing",
+      attributes: {
+        friendly_name: "Demo living room TV",
+        media_title: "Fixture feature",
+        source: "HDMI 1",
+        source_list: ["HDMI 1", "HDMI 2", "Netflix", "Plex"],
+        sound_mode: "Movie",
+        sound_mode_list: ["Standard", "Movie", "Music"],
+        volume_level: 0.42,
+        is_volume_muted: false,
+        supported_features: 89341,
+      },
+    },
+    "media_player.harborline_example_bedroom": {
+      state: "off",
+      attributes: {
+        friendly_name: "Demo bedroom TV",
+        supported_features: 192,
+        source_list: [],
+      },
+    },
+    "media_player.harborline_example_unavailable": {
+      state: "unavailable",
+      attributes: { friendly_name: "Fixture unavailable TV", supported_features: 0 },
+    },
     "sun.harborline_example_daylight": {
       state: "above_horizon",
       attributes: {

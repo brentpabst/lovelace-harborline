@@ -26,11 +26,11 @@ primary lanes must succeed before the aggregate merge check becomes green.
 A skipped, canceled, failed, or missing lane is not success.
 
 One clean compilation in the build job produces the validated Marketplace and
-all 18 standalone archives. Both packaging entry points retain their existing
+all 19 standalone archives. Both packaging entry points retain their existing
 build-and-verify defaults when called outside CI. The primary browser and
 standalone native workflows each share a single per-run producer; consumers
 verify checkout revision and complete file digests and refuse extra or
-missing files. Six standalone groups each execute three fresh, isolated HA containers and browser registries, reusing only the verified package files and local immutable HA image. The aggregate gate verifies all 18 exact scenario receipts and all eight original visual artifacts (including optional theme/graph cases). Each independently subscribed browser lane emits its own visual evidence; the aggregate preserves the combined original gallery name and its WebKit subdirectory. No cross-run test result
+missing files. Six standalone groups each execute three fresh, isolated HA containers and browser registries, reusing only the verified package files and local immutable HA image. The aggregate gate verifies all 19 exact scenario receipts and all eight original visual artifacts (including optional theme/graph cases). Each independently subscribed browser lane emits its own visual evidence; the aggregate preserves the combined original gallery name and its WebKit subdirectory. No cross-run test result
 reuse is enabled yet.
 
 ## Measured baseline

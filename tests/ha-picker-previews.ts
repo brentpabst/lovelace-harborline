@@ -9,8 +9,8 @@ export async function verifyNativePicker(page: Page, dashboardUrl: string) {
   const required = new Set(standaloneArtifacts.map(({ tag }) => tag));
   assert.equal(
     required.size,
-    18,
-    "Canonical native picker inventory has 18 types",
+    19,
+    "Canonical native picker inventory has 19 types",
   );
   const themes =
     process.env.HARBORLINE_VERIFY_THEME === "1"
@@ -91,7 +91,7 @@ export async function verifyNativePicker(page: Page, dashboardUrl: string) {
         Object.fromEntries(registry.map((entry) => [entry.type, entry.name])),
         expectedPickerNames,
       );
-      assert.equal(new Set(registry.map((entry) => entry.name)).size, 18);
+      assert.equal(new Set(registry.map((entry) => entry.name)).size, 19);
       const registered = new Set(registry.map(({ type }) => type));
       assert.deepEqual(
         [...registered].sort(),

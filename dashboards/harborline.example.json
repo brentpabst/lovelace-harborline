@@ -313,6 +313,15 @@
                 ]
               },
               {
+                "type": "custom:harborline-tv",
+                "title": "Demo television",
+                "entity": "media_player.harborline_example_living",
+                "grid_options": {
+                  "columns": "full",
+                  "rows": "auto"
+                }
+              },
+              {
                 "type": "custom:harborline-team-scoreboard",
                 "presentation": "auto",
                 "title": "Demo game",

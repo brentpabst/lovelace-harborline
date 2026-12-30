@@ -23,6 +23,7 @@ This guide follows the per-card reference format of [Mushroom](https://github.co
 - [Harborline Card](card.md) — A reusable standard, accent, or pill surface for native and supported installed cards.
 - [Harborline Header](header.md) — Reusable view heading with optional clock, greeting, and native status/action slots.
 - [Harborline Climate](climate.md) — Multi-zone thermostat readings, setpoints and HVAC modes.
+- [Harborline TV](tv.md) — Compact television status with power, volume, input, and playback controls.
 
 ### Security
 

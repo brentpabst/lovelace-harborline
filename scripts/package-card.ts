@@ -157,6 +157,18 @@ export const climateArtifact = {
   files: [...sharedDeviceAssets, "device-entities.mjs", "features/climate.mjs"],
 } as const;
 
+export const tvArtifact = {
+  entry: "features/tv.mjs",
+  file: "harborline-tv.zip",
+  tag: "harborline-tv",
+  files: [
+    ...sharedDeviceAssets,
+    "device-entities.mjs",
+    "features/tv.mjs",
+    "features/tv-capabilities.mjs",
+  ],
+} as const;
+
 export const securityDeviceArtifacts = [
   ["security-alarm", "harborline-security-alarm"],
   ["security-entry", "harborline-security-entry"],
@@ -269,6 +281,7 @@ export const standaloneArtifacts = [
   cameraArtifact,
   activityArtifact,
   climateArtifact,
+  tvArtifact,
   moonArtifact,
   ...securityDeviceArtifacts,
   ...hockeyArtifacts,

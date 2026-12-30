@@ -56,5 +56,5 @@ await writeFile(
   JSON.stringify(receipts, null, 2),
 );
 console.log(
-  "All 18 original standalone cases passed in independent HA instances on the exact same image",
+  "All 19 original standalone cases passed in independent HA instances on the exact same image",
 );
