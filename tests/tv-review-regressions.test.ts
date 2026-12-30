@@ -257,23 +257,25 @@ test("drawer source action survives reordered list and fails when source removed
   );
   const key = encodeTvSourceKey(target);
   const writes: unknown[][] = [];
-  card._hass = {
-    ...(card._hass as object),
-    callService: async (...args: unknown[]) => {
-      writes.push(args);
-    },
+  type SourceState = {
+    state: string;
+    attributes: { source_list: string[]; supported_features?: number };
   };
-  (
-    card as TvInstance & { _hass: { states: Record<string, unknown> } }
-  )._hass.states[entity].attributes.source_list = [target, "HDMI 1"];
+  const hass = card._hass as {
+    states: Record<string, SourceState>;
+    callService?: (...args: unknown[]) => Promise<void>;
+  };
+  hass.callService = async (...args: unknown[]) => {
+    writes.push(args);
+  };
+  card._hass = hass;
+  hass.states[entity]!.attributes.source_list = [target, "HDMI 1"];
   void card.activate(key);
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(writes.length, 1);
   assert.deepEqual(writes[0]?.[2], { source: target });
   writes.length = 0;
-  (
-    card as TvInstance & { _hass: { states: Record<string, unknown> } }
-  )._hass.states[entity].attributes.source_list = [hostile, "HDMI 1"];
+  hass.states[entity]!.attributes.source_list = [hostile, "HDMI 1"];
   void card.activate(key);
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(writes.length, 0);
