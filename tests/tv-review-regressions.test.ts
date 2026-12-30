@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { test } from "node:test";
 
 const HA_TURN_ON = 128;
@@ -336,4 +338,12 @@ test("power on and off affordances use distinct icons", () => {
   assert.match(markup, /data-action="power:off"/);
   assert.match(markup, /data-action="power:on"[\s\S]*?mdi:power"/);
   assert.match(markup, /data-action="power:off"[\s\S]*?mdi:power-off"/);
+});
+
+test("tv control tokens are host-scoped so drawer siblings inherit sizing", () => {
+  const css = readFileSync(resolve("src/styles/extracted/tv-01.css"), "utf8");
+  assert.match(css, /^:host\s*\{[\s\S]*--tv-control-size/m);
+  assert.match(css, /dialog\.harborline-detail-drawer\s*\{[\s\S]*--sheet-tile/);
+  assert.doesNotMatch(css, /\.tv-card\s*\{[^}]*--tv-control-surface/);
+  assert.match(css, /@media \(max-width: 700px\)\s*\{\s*:host/);
 });

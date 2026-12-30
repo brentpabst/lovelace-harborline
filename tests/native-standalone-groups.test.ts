@@ -53,6 +53,15 @@ test("six groups preserve every original standalone case and optional fixture ex
     new Set(all.flatMap(legacyArtifacts).map((item) => item.name)).size,
     8,
   );
+  assert.equal(
+    expectedScreens({
+      id: "harborline-tv",
+      card: "harborline-tv",
+      theme: false,
+      graph: false,
+    }).length,
+    12,
+  );
 });
 
 test("standalone receipt rejects missing or duplicated scenarios, wrong source, archive, and screenshots", () => {

@@ -200,6 +200,7 @@ const nativeStandaloneConfig: Record<string, object> = {
   "harborline-tv": {
     title: "Standalone TV",
     entity: "media_player.harborline_example_living",
+    show_details: true,
   },
   "harborline-security-alarm": {
     title: "Standalone alarm",

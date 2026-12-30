@@ -1,4 +1,4 @@
-.tv-card {
+:host {
   --tv-control-size: 34px;
   --tv-control-radius: calc(
     var(
@@ -17,6 +17,13 @@
   );
   --tv-control-ink: var(--ds-ink, var(--primary-text-color));
   --tv-control-accent: var(--harborline-ui-accent, var(--primary-color));
+}
+
+dialog.harborline-detail-drawer {
+  --tv-control-surface: var(--sheet-tile, var(--tv-control-surface));
+  --tv-control-line: var(--sheet-line, var(--tv-control-line));
+  --tv-control-ink: var(--sheet-text, var(--tv-control-ink));
+  --tv-control-accent: var(--sheet-accent, var(--tv-control-accent));
 }
 
 .tv-empty {
@@ -210,18 +217,22 @@
   inline-size: 1px;
 }
 
-.tv-card :is(button, select, input):focus-visible {
+:host
+  :is(#content, dialog.harborline-detail-drawer)
+  :is(button, select, input):focus-visible {
   outline: 2px solid var(--tv-control-accent);
   outline-offset: 2px;
 }
 
-.tv-card :is(button, select, input):disabled {
+:host
+  :is(#content, dialog.harborline-detail-drawer)
+  :is(button, select, input):disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
 
 @media (max-width: 700px) {
-  .tv-card {
+  :host {
     --tv-control-size: 44px;
   }
 }

@@ -55,7 +55,20 @@ export const graphSha256 =
 const screens = [390, 800, 1366].flatMap((width) =>
   ["dark", "light"].map((palette) => width + "-" + palette + ".png"),
 );
+const tvReceiptWidths = [390, 1366] as const;
+const tvReceiptVariants = ["playing", "minimal", "drawer"] as const;
 export function expectedScreens(scenario: Scenario) {
+  if (scenario.card === "harborline-tv") {
+    return tvReceiptWidths
+      .flatMap((width) =>
+        ["dark", "light"].flatMap((palette) =>
+          tvReceiptVariants.map(
+            (variant) => `tv-${variant}-${width}-${palette}.png`,
+          ),
+        ),
+      )
+      .sort();
+  }
   return scenario.card === "harborline-card"
     ? [
         "configurable-drawer-",
