@@ -48,14 +48,16 @@ function base64UrlEncode(text: string): string {
   let binary = "";
   for (let i = 0; i < bytes.length; i++)
     binary += String.fromCharCode(bytes[i]!);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 function base64UrlDecode(encoded: string): string | undefined {
   try {
     const padded = encoded.replace(/-/g, "+").replace(/_/g, "/");
-    const pad =
-      padded.length % 4 ? "=".repeat(4 - (padded.length % 4)) : "";
+    const pad = padded.length % 4 ? "=".repeat(4 - (padded.length % 4)) : "";
     const binary = atob(padded + pad);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);

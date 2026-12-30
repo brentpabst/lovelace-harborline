@@ -227,7 +227,10 @@ test("drawer markup uses stable encoded source keys for hostile labels", () => {
   card.returnAction = "tv-details";
   const { body } = card.details();
   const key = encodeTvSourceKey(hostile);
-  assert.match(body, new RegExp(`data-action="${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
+  assert.match(
+    body,
+    new RegExp(`data-action="${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`),
+  );
   assert.doesNotMatch(body, /data-action="source:Plex/);
   assert.doesNotMatch(body, /data-action="source:i:/);
   assert.match(body, /Plex&quot;&gt;&lt;img alt=&quot;/);
@@ -260,8 +263,9 @@ test("drawer source action survives reordered list and fails when source removed
       writes.push(args);
     },
   };
-  (card as TvInstance & { _hass: { states: Record<string, unknown> } })._hass
-    .states[entity].attributes.source_list = [target, "HDMI 1"];
+  (
+    card as TvInstance & { _hass: { states: Record<string, unknown> } }
+  )._hass.states[entity].attributes.source_list = [target, "HDMI 1"];
   void card.activate(key);
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(writes.length, 1);
