@@ -740,10 +740,7 @@ try {
       await card.getByText("Fixture feature", { exact: true }).waitFor();
       await card.locator(".tv-transport").waitFor();
       await card.getByRole("combobox").waitFor();
-      assert.match(
-        await card.locator(".tv-state").innerText(),
-        /Playing/i,
-      );
+      assert.match(await card.locator(".tv-state").innerText(), /Playing/i);
     } else if (artifact.tag === "harborline-climate") {
       const reading = card.locator(".desk-climate-reading");
       await reading.waitFor();

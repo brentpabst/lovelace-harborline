@@ -33,10 +33,13 @@ export type TvResolved = {
   features: number;
   title: string;
   subtitle: string;
-  source?: string;
+  sourceLabel: string;
+  selectedSource?: string;
   sourceList: string[];
+  selectedSoundMode?: string;
   soundModes: string[];
   volumeLevel?: number;
+  mutedKnown: boolean;
   muted: boolean;
   canTurnOn: boolean;
   canTurnOff: boolean;
@@ -64,7 +67,7 @@ export function supportsFeature(mask: number, bit: number): boolean {
   );
 }
 
-function supplementalAllowed(
+export function supplementalEntityAllowed(
   hass: HomeAssistant | undefined,
   id: string | undefined,
   owner: string | undefined,
@@ -79,13 +82,10 @@ function supplementalAllowed(
     return false;
   const entry = hass?.entities?.[id];
   const state = hass?.states?.[id]?.state;
-  return Boolean(
-    entry &&
-    !entry.disabled_by &&
-    !entry.hidden &&
-    state &&
-    !["unavailable", "unknown", ""].includes(state),
-  );
+  if (!entry || entry.disabled_by || entry.hidden || !state) return false;
+  if (state === "unavailable" || state === "") return false;
+  if (domain === "switch" && state === "unknown") return false;
+  return true;
 }
 
 function mediaLine(attributes: Record<string, unknown>) {
@@ -97,16 +97,77 @@ function mediaLine(attributes: Record<string, unknown>) {
   return parts.length ? String(parts[0]) : "";
 }
 
-function sourceLine(attributes: Record<string, unknown>, sourceList: string[]) {
+function sourceLabel(
+  attributes: Record<string, unknown>,
+  sourceList: string[],
+) {
   const source = attributes.source;
-  if (typeof source === "string" && source.trim()) return source;
+  if (typeof source === "string" && source.trim()) return source.trim();
   if (
     typeof attributes.app_name === "string" &&
     attributes.app_name.trim() &&
     !sourceList.includes(attributes.app_name)
   )
-    return attributes.app_name;
+    return attributes.app_name.trim();
   return "";
+}
+
+function listChoice(value: unknown, list: string[]) {
+  return typeof value === "string" && list.includes(value) ? value : undefined;
+}
+
+export function mediaPlayerServiceAllowed(
+  player: TvResolved,
+  service: string,
+  data: Record<string, unknown> = {},
+): boolean {
+  if (!player.online || !player.controlAllowed || !player.entity) return false;
+  switch (service) {
+    case "turn_on":
+      return supportsFeature(player.features, MediaPlayerFeature.TURN_ON);
+    case "turn_off":
+      return supportsFeature(player.features, MediaPlayerFeature.TURN_OFF);
+    case "media_play":
+      return player.canPlay;
+    case "media_pause":
+      return player.canPause;
+    case "media_stop":
+      return player.canStop;
+    case "media_previous_track":
+      return player.canPrevious;
+    case "media_next_track":
+      return player.canNext;
+    case "volume_up":
+      return player.canVolumeStep;
+    case "volume_down":
+      return player.canVolumeStep;
+    case "volume_mute":
+      return (
+        player.canMute &&
+        player.mutedKnown &&
+        typeof data.is_volume_muted === "boolean"
+      );
+    case "volume_set":
+      return (
+        player.canVolumeSet &&
+        typeof data.volume_level === "number" &&
+        Number.isFinite(data.volume_level)
+      );
+    case "select_source":
+      return (
+        player.canSelectSource &&
+        typeof data.source === "string" &&
+        player.sourceList.includes(data.source)
+      );
+    case "select_sound_mode":
+      return (
+        player.canSelectSoundMode &&
+        typeof data.sound_mode === "string" &&
+        player.soundModes.includes(data.sound_mode)
+      );
+    default:
+      return false;
+  }
 }
 
 export function resolveTvPlayer(
@@ -125,8 +186,10 @@ export function resolveTvPlayer(
     features: 0,
     title: "",
     subtitle: "",
+    sourceLabel: "",
     sourceList: [],
     soundModes: [],
+    mutedKnown: false,
     muted: false,
     canTurnOn: false,
     canTurnOff: false,
@@ -183,34 +246,42 @@ export function resolveTvPlayer(
     Number.isFinite(attributes.volume_level)
       ? Math.min(1, Math.max(0, attributes.volume_level))
       : undefined;
+  const mutedKnown = typeof attributes.is_volume_muted === "boolean";
+  const muted = mutedKnown ? attributes.is_volume_muted === true : false;
   const supplemental = config.supplemental ?? {};
   const canTurnOn =
     online &&
     controlAllowed &&
     (supportsFeature(features, MediaPlayerFeature.TURN_ON) ||
-      supplementalAllowed(
+      supplementalEntityAllowed(
         hass,
         supplemental.power_on_entity,
         owner,
         "switch",
       ) ||
-      supplementalAllowed(hass, supplemental.power_on_entity, owner, "button"));
+      supplementalEntityAllowed(
+        hass,
+        supplemental.power_on_entity,
+        owner,
+        "button",
+      ));
   const canTurnOff =
     online &&
     controlAllowed &&
     (supportsFeature(features, MediaPlayerFeature.TURN_OFF) ||
-      supplementalAllowed(
+      supplementalEntityAllowed(
         hass,
         supplemental.power_off_entity,
         owner,
         "switch",
       ) ||
-      supplementalAllowed(
+      supplementalEntityAllowed(
         hass,
         supplemental.power_off_entity,
         owner,
         "button",
       ));
+  const label = sourceLabel(attributes, sourceList);
   return {
     entity,
     controlAllowed,
@@ -223,11 +294,14 @@ export function resolveTvPlayer(
         attributes.friendly_name) ||
       entity,
     subtitle: mediaLine(attributes),
-    source: sourceLine(attributes, sourceList),
+    sourceLabel: label,
+    selectedSource: listChoice(attributes.source, sourceList),
     sourceList,
+    selectedSoundMode: listChoice(attributes.sound_mode, soundModes),
     soundModes,
     volumeLevel,
-    muted: attributes.is_volume_muted === true,
+    mutedKnown,
+    muted,
     canTurnOn,
     canTurnOff,
     canPlay:
@@ -253,6 +327,7 @@ export function resolveTvPlayer(
     canMute:
       online &&
       controlAllowed &&
+      mutedKnown &&
       supportsFeature(features, MediaPlayerFeature.VOLUME_MUTE),
     canVolumeSet:
       online &&

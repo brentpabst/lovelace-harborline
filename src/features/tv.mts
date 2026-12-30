@@ -17,12 +17,16 @@ import { resolveLocale } from "../localization/locale.mjs";
 import type { HomeAssistant } from "../types.js";
 import {
   MediaPlayerFeature,
+  mediaPlayerServiceAllowed,
   resolveTvPlayer,
+  supplementalEntityAllowed,
   supportsFeature,
   type TvSupplemental,
 } from "./tv-capabilities.mjs";
 
 const sleepMs = 20000;
+const mdi = (name: string) =>
+  `<ha-icon icon="mdi:${name}" aria-hidden="true"></ha-icon>`;
 const mediaEntity = (id: unknown): id is string =>
   typeof id === "string" && /^media_player\.[a-z0-9_]+$/.test(id);
 
@@ -126,15 +130,16 @@ class HarborlineTv extends HarborlineCard {
   }
 
   static getStubConfig() {
-    return { entity: "" };
+    return {};
   }
 
   setConfig(cfg) {
     if (
-      !mediaEntity(cfg?.entity) &&
-      !(typeof cfg?.device === "string" && cfg.device)
+      typeof cfg?.entity === "string" &&
+      cfg.entity.trim() &&
+      !mediaEntity(cfg.entity)
     )
-      throw Error("Choose a television device or media_player entity.");
+      throw Error("Choose a valid media_player entity.");
     super.setConfig({
       show_details: true,
       ...cfg,
@@ -153,11 +158,12 @@ class HarborlineTv extends HarborlineCard {
       const source = target.closest<HTMLSelectElement>(
         "select[data-tv-source]",
       );
-      if (source) this.selectSource(source.value);
+      if (source?.value) this.selectSource(source.value);
       const sound = target.closest<HTMLSelectElement>("select[data-tv-sound]");
-      if (sound) this.selectSoundMode(sound.value);
+      if (sound?.value) this.selectSoundMode(sound.value);
       const volume = target.closest<HTMLInputElement>("input[data-tv-volume]");
-      if (volume) this.setVolume(Number(volume.value) / 100);
+      if (volume && !volume.disabled)
+        this.setVolume(Number(volume.value) / 100);
     });
   }
 
@@ -211,15 +217,23 @@ class HarborlineTv extends HarborlineCard {
     const showPause = player.canPause && playing;
     const buttons = [
       player.canPrevious
-        ? this.iconButton("transport:previous", "tv.previous", "⏮")
+        ? this.iconButton(
+            "transport:previous",
+            "tv.previous",
+            mdi("skip-previous"),
+          )
         : "",
       showPlay
-        ? this.iconButton("transport:play", "tv.play", "▶")
+        ? this.iconButton("transport:play", "tv.play", mdi("play"))
         : showPause
-          ? this.iconButton("transport:pause", "tv.pause", "⏸")
+          ? this.iconButton("transport:pause", "tv.pause", mdi("pause"))
           : "",
-      player.canStop ? this.iconButton("transport:stop", "tv.stop", "⏹") : "",
-      player.canNext ? this.iconButton("transport:next", "tv.next", "⏭") : "",
+      player.canStop
+        ? this.iconButton("transport:stop", "tv.stop", mdi("stop"))
+        : "",
+      player.canNext
+        ? this.iconButton("transport:next", "tv.next", mdi("skip-next"))
+        : "",
     ].filter(Boolean);
     return buttons.length
       ? '<div class="tv-transport" role="group" aria-label="' +
@@ -239,27 +253,29 @@ class HarborlineTv extends HarborlineCard {
     )
       return "";
     const stepDown = player.canVolumeStep
-      ? this.iconButton("volume:down", "tv.volumeDown", "−")
+      ? this.iconButton("volume:down", "tv.volumeDown", mdi("minus"))
       : "";
     const stepUp = player.canVolumeStep
-      ? this.iconButton("volume:up", "tv.volumeUp", "+")
+      ? this.iconButton("volume:up", "tv.volumeUp", mdi("plus"))
       : "";
     const mute = player.canMute
       ? this.iconButton(
           "volume:mute",
           player.muted ? "tv.unmute" : "tv.mute",
-          player.muted ? "🔇" : "🔊",
+          mdi(player.muted ? "volume-off" : "volume-high"),
         )
       : "";
     const slider = player.canVolumeSet
       ? '<label class="tv-volume-slider"><span class="visually-hidden">' +
         h(this.t("tv.volume")) +
-        '</span><input type="range" min="0" max="100" step="1" data-tv-volume value="' +
+        '</span><input type="range" min="0" max="100" step="1" data-tv-volume' +
+        (player.volumeLevel === undefined || this.pending ? " disabled" : "") +
         (player.volumeLevel === undefined
-          ? "0"
-          : String(Math.round(player.volumeLevel * 100))) +
-        '"' +
-        (this.pending ? " disabled" : "") +
+          ? ""
+          : ' value="' + String(Math.round(player.volumeLevel * 100)) + '"') +
+        (player.volumeLevel === undefined
+          ? ' aria-valuetext="' + h(this.t("common.unavailable")) + '"'
+          : "") +
         " /></label>"
       : '<span class="tv-volume-readout">' +
         h(this.volumePercent(player.volumeLevel)) +
@@ -276,6 +292,34 @@ class HarborlineTv extends HarborlineCard {
     );
   }
 
+  private selectOptions(
+    list: string[],
+    selected: string | undefined,
+    placeholder: TranslationKey,
+  ) {
+    const blank =
+      '<option value="" disabled' +
+      (selected ? "" : " selected") +
+      ">" +
+      h(this.t(placeholder)) +
+      "</option>";
+    return (
+      blank +
+      list
+        .map(
+          (item) =>
+            '<option value="' +
+            h(item) +
+            '"' +
+            (item === selected ? " selected" : "") +
+            ">" +
+            h(item) +
+            "</option>",
+        )
+        .join("")
+    );
+  }
+
   private sourceSelect(player: ReturnType<typeof resolveTvPlayer>) {
     if (!player.canSelectSource) return "";
     return (
@@ -284,28 +328,21 @@ class HarborlineTv extends HarborlineCard {
       "</span><select data-tv-source" +
       (this.pending ? " disabled" : "") +
       ">" +
-      player.sourceList
-        .map(
-          (item) =>
-            '<option value="' +
-            h(item) +
-            '"' +
-            (item === player.source ? " selected" : "") +
-            ">" +
-            h(item) +
-            "</option>",
-        )
-        .join("") +
+      this.selectOptions(
+        player.sourceList,
+        player.selectedSource,
+        "tv.chooseSource",
+      ) +
       "</select></label>"
     );
   }
 
   private power(player: ReturnType<typeof resolveTvPlayer>) {
     const on = player.canTurnOn
-      ? this.iconButton("power:on", "tv.powerOn", this.t("tv.on"))
+      ? this.iconButton("power:on", "tv.powerOn", mdi("power"))
       : "";
     const off = player.canTurnOff
-      ? this.iconButton("power:off", "tv.powerOff", this.t("tv.off"))
+      ? this.iconButton("power:off", "tv.powerOff", mdi("power"))
       : "";
     if (!on && !off) return "";
     return (
@@ -321,19 +358,31 @@ class HarborlineTv extends HarborlineCard {
   render() {
     const player = this.player();
     const title = this.cfg?.title || player.title || this.t("tv.title");
+    if (!player.entity) {
+      return renderCardShell(
+        {
+          className: "card tv-card",
+          label: title,
+          header: this.cardHeader({ title, kind: "eyebrow" }),
+        },
+        '<p class="tv-empty" role="status">' +
+          h(this.t("tv.configurePreview")) +
+          "</p>",
+      );
+    }
     const status = player.online
       ? this.stateLabel(player.state)
       : this.t("common.unavailable");
-    const subtitle = [player.subtitle, player.source]
+    const headerSubtitle = [player.subtitle, player.sourceLabel]
       .filter(Boolean)
       .join(" · ");
     const details =
       this.cfg?.show_details !== false &&
       player.online &&
-      (player.sourceList.length > 1 || player.canSelectSoundMode);
+      (player.canSelectSource || player.canSelectSoundMode);
     const header = this.cardHeader({
       title,
-      subtitle: subtitle || undefined,
+      subtitle: headerSubtitle || undefined,
       kind: "eyebrow",
       action: details ? "tv-details" : null,
       actionLabel: this.t("tv.details"),
@@ -344,11 +393,7 @@ class HarborlineTv extends HarborlineCard {
       (!player.online ? " is-offline" : "") +
       '"><span class="tv-state">' +
       h(status) +
-      "</span>" +
-      (player.subtitle
-        ? '<span class="tv-now-playing">' + h(player.subtitle) + "</span>"
-        : "") +
-      "</div>" +
+      "</span></div>" +
       this.power(player) +
       this.transport(player) +
       this.volume(player) +
@@ -375,16 +420,18 @@ class HarborlineTv extends HarborlineCard {
 
   details() {
     const player = this.player();
-    const sources = player.sourceList
-      .map((item) =>
-        this.action(
-          "source:" + item,
-          h(item),
-          "tv-drawer-source",
-          this.pending || item === player.source,
-        ),
-      )
-      .join("");
+    const sources =
+      player.canSelectSource &&
+      player.sourceList
+        .map((item) =>
+          this.action(
+            "source:" + item,
+            h(item),
+            "tv-drawer-source",
+            this.pending || item === player.selectedSource,
+          ),
+        )
+        .join("");
     const sound =
       player.canSelectSoundMode && player.soundModes.length
         ? '<label class="tv-drawer-sound"><span>' +
@@ -392,20 +439,11 @@ class HarborlineTv extends HarborlineCard {
           "</span><select data-tv-sound" +
           (this.pending ? " disabled" : "") +
           ">" +
-          player.soundModes
-            .map((mode) => {
-              const current = player.attributes.sound_mode;
-              return (
-                '<option value="' +
-                h(mode) +
-                '"' +
-                (mode === current ? " selected" : "") +
-                ">" +
-                h(mode) +
-                "</option>"
-              );
-            })
-            .join("") +
+          this.selectOptions(
+            player.soundModes,
+            player.selectedSoundMode,
+            "tv.chooseSoundMode",
+          ) +
           "</select></label>"
         : "";
     return {
@@ -445,10 +483,13 @@ class HarborlineTv extends HarborlineCard {
     }
     if (key.startsWith("volume:")) {
       const action = key.split(":")[1];
-      if (action === "mute")
+      if (action === "mute") {
+        const player = this.player();
+        if (!player.mutedKnown) return;
         void this.service("volume_mute", {
-          is_volume_muted: !this.player().muted,
+          is_volume_muted: !player.muted,
         });
+      }
       if (action === "up") void this.service("volume_up");
       if (action === "down") void this.service("volume_down");
       return;
@@ -459,7 +500,14 @@ class HarborlineTv extends HarborlineCard {
   }
 
   private async begin() {
-    if (this.pending || !this.player().controlAllowed || !this.player().online)
+    const player = this.player();
+    if (
+      this.pending ||
+      !player.entity ||
+      !this.hass?.callService ||
+      !player.online ||
+      !player.controlAllowed
+    )
       return false;
     this.pending = true;
     this.feedback = undefined;
@@ -478,11 +526,19 @@ class HarborlineTv extends HarborlineCard {
 
   private async service(service: string, data: Record<string, unknown> = {}) {
     const player = this.player();
-    if (!(await this.begin()) || !player.entity || !this.hass?.callService)
+    if (!mediaPlayerServiceAllowed(player, service, data)) return;
+    if (!(await this.begin())) return;
+    const latest = this.player();
+    if (
+      latest.entity !== player.entity ||
+      !mediaPlayerServiceAllowed(latest, service, data)
+    ) {
+      this.finish();
       return;
+    }
     try {
       await this.hass.callService("media_player", service, data, {
-        entity_id: player.entity,
+        entity_id: latest.entity,
       });
       this.finish();
     } catch {
@@ -495,10 +551,24 @@ class HarborlineTv extends HarborlineCard {
     domain: "switch" | "button",
     service: string,
   ) {
-    if (!(await this.begin()) || !id || !this.hass?.callService) return;
-    const owner = deviceForEntity(this.hass, this.player().entity);
-    if (deviceForEntity(this.hass, id) !== owner) {
-      this.finish("tv.updateFailed");
+    const player = this.player();
+    const owner = deviceForEntity(this.hass, player.entity);
+    if (
+      !id ||
+      !player.entity ||
+      !this.hass?.callService ||
+      !player.online ||
+      !player.controlAllowed ||
+      !supplementalEntityAllowed(this.hass, id, owner, domain)
+    )
+      return;
+    if (!(await this.begin())) return;
+    const latest = this.player();
+    if (
+      latest.entity !== player.entity ||
+      !supplementalEntityAllowed(this.hass, id, owner, domain)
+    ) {
+      this.finish();
       return;
     }
     try {
@@ -542,20 +612,17 @@ class HarborlineTv extends HarborlineCard {
   }
 
   private async selectSource(source: string) {
-    const player = this.player();
-    if (!player.canSelectSource || !player.sourceList.includes(source)) return;
+    if (!source) return;
     await this.service("select_source", { source });
   }
 
   private async selectSoundMode(mode: string) {
-    const player = this.player();
-    if (!player.canSelectSoundMode || !player.soundModes.includes(mode)) return;
+    if (!mode) return;
     await this.service("select_sound_mode", { sound_mode: mode });
   }
 
   private async setVolume(level: number) {
-    const player = this.player();
-    if (!player.canVolumeSet || !Number.isFinite(level)) return;
+    if (!Number.isFinite(level)) return;
     await this.service("volume_set", {
       volume_level: Math.min(1, Math.max(0, level)),
     });

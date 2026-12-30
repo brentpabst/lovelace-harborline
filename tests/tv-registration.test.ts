@@ -17,6 +17,8 @@ test("TV registers one canonical picker entry", async () => {
   });
   await import(new URL("../dist/features/tv.mjs", import.meta.url).href);
   assert.deepEqual([...registry.keys()], ["harborline-tv"]);
+  const type = registry.get("harborline-tv") as { getStubConfig(): object };
+  assert.deepEqual(type.getStubConfig(), {});
   assert.equal(cards.length, 1);
   assert.equal(cards[0]?.type, "harborline-tv");
   assert.match(cards[0]?.description ?? "", /media_player/i);

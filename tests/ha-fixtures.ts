@@ -212,7 +212,10 @@ export function fixtures(now = Date.now()): Record<string, State> {
     },
     "media_player.harborline_example_unavailable": {
       state: "unavailable",
-      attributes: { friendly_name: "Fixture unavailable TV", supported_features: 0 },
+      attributes: {
+        friendly_name: "Fixture unavailable TV",
+        supported_features: 0,
+      },
     },
     "sun.harborline_example_daylight": {
       state: "above_horizon",

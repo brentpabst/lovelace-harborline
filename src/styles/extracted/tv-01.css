@@ -2,6 +2,12 @@
   --tv-control-size: 34px;
 }
 
+.tv-empty {
+  color: var(--secondary-text-color, #6b7280);
+  font-size: var(--ha-font-size-s, 0.85rem);
+  margin: 0;
+}
+
 .tv-status {
   display: grid;
   gap: 4px;
