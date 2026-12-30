@@ -31,6 +31,7 @@ import {
   mountCardShell,
 } from "../ui/chrome.mjs";
 const cssUrl = "__HARBORLINE_CSS__security-cameras-01.css__";
+const LIVE_RETRY_DELAYS_MS = [500, 1_000, 2_000, 4_000, 8_000] as const;
 interface CameraNodeFactory {
   <K extends keyof HTMLElementTagNameMap>(
     tag: K,
@@ -169,12 +170,17 @@ class HarborlineSecurityCameras extends HTMLElement {
   declare liveCard: CameraElement;
   declare liveEntity: string;
   declare liveMode: boolean;
+  declare livePending: boolean;
+  declare liveRetryAttempt: number;
+  declare liveRetryTimer: ReturnType<typeof setTimeout>;
   declare still: HTMLImageElement;
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
     connect(this, this.shadowRoot);
     this.serial = 0;
+    this.livePending = false;
+    this.liveRetryAttempt = 0;
     this.manual = false;
     this.ranking = [];
     this.paused = false;
@@ -650,9 +656,77 @@ class HarborlineSecurityCameras extends HTMLElement {
   // Keep the native player mounted on state updates. Only replace on camera change or hiding.
   stopFeed() {
     this.serial++;
+    clearTimeout(this.liveRetryTimer);
+    this.liveRetryTimer = undefined;
+    this.liveRetryAttempt = 0;
+    this.livePending = false;
     this.liveEntity = null;
     this.liveCard = null;
     this.feedMount?.replaceChildren();
+  }
+  scheduleLiveRetry(camera: CameraEntry, allowLive: boolean) {
+    if (
+      !allowLive ||
+      this.liveRetryAttempt >= LIVE_RETRY_DELAYS_MS.length ||
+      this.liveRetryTimer
+    )
+      return;
+    const delay =
+      LIVE_RETRY_DELAYS_MS[
+        Math.min(this.liveRetryAttempt, LIVE_RETRY_DELAYS_MS.length - 1)
+      ];
+    const serial = this.serial;
+    const entity = camera.entity;
+    this.liveRetryTimer = setTimeout(() => {
+      this.liveRetryTimer = undefined;
+      if (serial !== this.serial || !this.isConnected) return;
+      if (this.liveEntity !== entity || this.liveMode !== allowLive) return;
+      if (this.liveCard || this.livePending) return;
+      this.liveRetryAttempt++;
+      this.attachLivePlayer(camera, allowLive, serial);
+    }, delay);
+  }
+  attachLivePlayer(camera: CameraEntry, allowLive: boolean, serial: number) {
+    if (!allowLive || serial !== this.serial || !this.isConnected) return;
+    this.livePending = true;
+    void (async () => {
+      const stillCurrent = () =>
+        serial === this.serial &&
+        this.isConnected &&
+        this.liveEntity === camera.entity &&
+        this.liveMode === allowLive;
+      try {
+        const helpers = await (
+          window as unknown as Window & {
+            loadCardHelpers(): Promise<{
+              createCardElement(config: Record<string, unknown>): CameraElement;
+            }>;
+          }
+        ).loadCardHelpers();
+        if (!stillCurrent()) return;
+        const native = helpers.createCardElement({
+          type: "picture-entity",
+          entity: camera.entity,
+          camera_image: camera.entity,
+          camera_view: "live",
+          show_name: false,
+          show_state: false,
+          tap_action: { action: "none" },
+          hold_action: { action: "none" },
+          double_tap_action: { action: "none" },
+        });
+        if (!stillCurrent()) return;
+        native.hass = this._hass;
+        this.liveCard = native;
+        this.livePending = false;
+        this.liveRetryAttempt = 0;
+        this.feedMount.replaceChildren(native);
+      } catch {
+        if (!stillCurrent()) return;
+        this.livePending = false;
+        this.scheduleLiveRetry(camera, allowLive);
+      }
+    })();
   }
   snapshot(camera, image) {
     const picture = this.state(camera.entity)?.attributes?.entity_picture;
@@ -668,6 +742,13 @@ class HarborlineSecurityCameras extends HTMLElement {
     if (this.liveEntity === camera.entity && this.liveMode === allowLive) {
       if (this.liveCard) this.liveCard.hass = this._hass;
       if (this.still?.isConnected) this.snapshot(camera, this.still);
+      if (
+        allowLive &&
+        !this.liveCard &&
+        !this.livePending &&
+        !this.liveRetryTimer
+      )
+        this.scheduleLiveRetry(camera, allowLive);
       return;
     }
     this.stopFeed();
@@ -678,35 +759,7 @@ class HarborlineSecurityCameras extends HTMLElement {
     this.snapshot(camera, this.still);
     this.feedMount.append(this.still);
     if (!allowLive) return;
-    const serial = this.serial;
-    void (async () => {
-      try {
-        const helpers = await (
-          window as unknown as Window & {
-            loadCardHelpers(): Promise<{
-              createCardElement(config: Record<string, unknown>): CameraElement;
-            }>;
-          }
-        ).loadCardHelpers();
-        if (serial !== this.serial || !this.isConnected) return;
-        const native = helpers.createCardElement({
-          type: "picture-entity",
-          entity: camera.entity,
-          camera_image: camera.entity,
-          camera_view: "live",
-          show_name: false,
-          show_state: false,
-          tap_action: { action: "none" },
-          hold_action: { action: "none" },
-          double_tap_action: { action: "none" },
-        });
-        native.hass = this._hass;
-        this.liveCard = native;
-        this.feedMount.replaceChildren(native);
-      } catch {
-        /* Keep the last available snapshot when native player cannot be loaded. */
-      }
-    })();
+    this.attachLivePlayer(camera, allowLive, this.serial);
   }
   update() {
     if (!this.entries?.length || !this._hass) return;
