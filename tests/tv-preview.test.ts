@@ -15,11 +15,13 @@ Object.defineProperties(globalThis, {
   window: { configurable: true, value: {} },
 });
 await import(new URL("../dist/features/tv.mjs", import.meta.url).href);
-const Tv = registered.get("harborline-tv")!;
+const TvCtor = registered.get("harborline-tv")! as CustomElementConstructor & {
+  getStubConfig(): object;
+};
 
 test("native picker stub configuration renders without throwing", () => {
-  const card = Object.create(Tv.prototype);
-  const stub = Tv.getStubConfig();
+  const card = Object.create(TvCtor.prototype);
+  const stub = TvCtor.getStubConfig();
   assert.deepEqual(stub, {});
   card.setConfig(stub);
   card._hass = { locale: { language: "en-US" }, states: {} };
@@ -30,7 +32,7 @@ test("native picker stub configuration renders without throwing", () => {
 });
 
 test("unconfigured preview avoids fabricated transport, mute, or source UI", () => {
-  const card = Object.create(Tv.prototype);
+  const card = Object.create(TvCtor.prototype);
   card.setConfig({});
   card._hass = {
     locale: { language: "en-US" },
