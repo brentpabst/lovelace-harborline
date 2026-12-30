@@ -60,13 +60,7 @@
     align-self: flex-start;
   }
   .harborline-page-heading:not([data-heading-clock])
-    > .page-heading-slot:not([hidden]) {
-    min-block-size: var(--harborline-page-heading-title-line-min);
-  }
-  .harborline-page-heading:not([data-heading-clock]):not(
-      [data-heading-status-baseline]
-    )
-    > .page-heading-status-items:not([hidden]) {
+    > :is(.page-heading-status-items, .page-heading-slot):not([hidden]) {
     min-block-size: var(--harborline-page-heading-title-line-min);
   }
   .harborline-page-heading:not([data-heading-clock])
@@ -142,9 +136,9 @@
 
 /* Keep the existing Activity affordance next to its title when it fits. */
 .harborline-page-heading[data-heading-activity]:not([data-heading-clock]) {
-  padding: var(--harborline-page-heading-padding-block-start, 2px)
-    var(--harborline-page-heading-padding-inline-end, 16px) 4px
-    var(--harborline-page-heading-padding-inline-start, 20px);
+  padding-inline: var(--harborline-page-heading-padding-inline-start, 20px)
+    var(--harborline-page-heading-padding-inline-end, 16px);
+  padding-block-end: 4px;
   gap: 10px;
 }
 [data-heading-activity] .activity-trigger[data-harborline-pattern] {
@@ -297,7 +291,8 @@
   .harborline-page-heading:not(
       [data-heading-clock]
     )[data-heading-status-baseline]
-    > .page-heading-status-items {
+    > .page-heading-status-items
+    > .page-heading-status-item:not([hidden]) {
     translate: 0 var(--heading-status-baseline-shift, 0px);
   }
 }
