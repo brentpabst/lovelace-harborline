@@ -28,6 +28,18 @@ async function assertStablePending(
       Math.abs(whileLoading.controlsTop - anchor.controlsTop) <= 2,
     `${label}: history controls moved in the viewport`,
   );
+  assert(
+    !(await page.evaluate(() => {
+      const root = document.querySelector(
+        "harborline-weather-history",
+      )?.shadowRoot;
+      return Boolean(
+        root?.querySelector(".wx-plot-status") &&
+        root?.querySelector(".wx-plot svg .wx-series"),
+      );
+    })),
+    `${label}: stale chart series remained visible while loading`,
+  );
 }
 
 async function plotHeight(page: import("playwright").Page) {
@@ -206,6 +218,25 @@ export async function checkStationHistoryScroll(browser: Browser, origin: URL) {
       await waitForPlotSeries(page);
       anchor = await scrollSnapshot(page);
 
+      await page.evaluate(() => {
+        (window as unknown as { deferHistory: () => void }).deferHistory();
+      });
+      await page
+        .getByRole("button", { name: "Wind & Gusts", exact: true })
+        .click();
+      await waitForPlotStatus(page);
+      await assertStablePending(page, anchor, settledHeight, "reading Wind");
+      await page.evaluate(() => {
+        (window as unknown as { releaseHistory: () => void }).releaseHistory();
+      });
+      await waitForPlotSeries(page);
+      const afterReadingSettle = await scrollSnapshot(page);
+      assert(
+        afterReadingSettle.scrollY >= anchor.scrollY - 2,
+        "Scroll jumped upward after deferred reading fetch settled",
+      );
+      anchor = afterReadingSettle;
+
       for (const label of readings) {
         await page.getByRole("button", { name: label, exact: true }).click();
         await waitForPlotSeries(page);
@@ -232,6 +263,18 @@ export async function checkStationHistoryScroll(browser: Browser, origin: URL) {
         await waitForPlotSeries(page);
       }
 
+      await page.evaluate(() => {
+        (window as unknown as { deferHistory: () => void }).deferHistory();
+      });
+      await page.getByRole("button", { name: "Rain", exact: true }).click();
+      await page.getByRole("button", { name: "Light", exact: true }).click();
+      await waitForPlotStatus(page);
+      await assertStablePending(page, anchor, settledHeight, "rapid Light");
+      await page.evaluate(() => {
+        (window as unknown as { releaseHistory: () => void }).releaseHistory();
+      });
+      await waitForPlotSeries(page);
+
       await page.getByRole("button", { name: "Rain", exact: true }).focus();
       await page.keyboard.press("Enter");
       await waitForPlotSeries(page);
@@ -253,6 +296,15 @@ export async function checkStationHistoryScroll(browser: Browser, origin: URL) {
       assert(
         bottomLoading.scrollY >= bottomAnchor.scrollY - 2,
         "Near-bottom scroll: dashboard jumped upward while history loads",
+      );
+      await page.evaluate(() => {
+        (window as unknown as { releaseHistory: () => void }).releaseHistory();
+      });
+      await waitForPlotSeries(page);
+      const bottomSettled = await scrollSnapshot(page);
+      assert(
+        bottomSettled.scrollY >= bottomAnchor.scrollY - 2,
+        "Near-bottom scroll: dashboard jumped upward after deferred fetch settled",
       );
 
       assert.deepEqual(errors, [], `station-history-scroll ${width}`);

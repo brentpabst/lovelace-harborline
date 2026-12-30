@@ -1106,6 +1106,7 @@ test("Mixed history units never share a scale, and unit changes invalidate the d
   };
   assert.match(history.render(), /Loading station history/);
   assert.match(history.render(), /class="wx-plot"/);
+  assert.match(history.render(), /role="status"/);
   assert.doesNotMatch(history.render(), /class="wx-series"/);
   history.record.units[dew] = "°F";
   history.record.all[dew] = [

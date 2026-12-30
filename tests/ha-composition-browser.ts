@@ -546,6 +546,11 @@ export async function checkNativeComposition(
         Math.abs(rain.width - sky.width) <= 2,
     );
   }
+  if (width === 390 && process.env.HARBORLINE_DISPOSABLE_HA === "1") {
+    const { checkStationHistoryScrollNative } =
+      await import("./station-history-scroll-native.ts");
+    await checkStationHistoryScrollNative(page, origin, proof);
+  }
   await capture("weather");
 
   await visit("fixture-appliances-grid");
