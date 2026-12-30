@@ -241,9 +241,7 @@ dialog.harborline-detail-drawer {
   opacity: 0.55;
 }
 
-:host
-  dialog.harborline-detail-drawer
-  :is(button, select, input):disabled {
+:host dialog.harborline-detail-drawer :is(button, select, input):disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
