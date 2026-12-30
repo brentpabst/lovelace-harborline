@@ -263,7 +263,6 @@ test("climate command pathway blocks every malformed mask before callService", a
     zone(id: string): { adjustable: boolean; online: boolean };
     command(id: string, kind: string, target: string): Promise<void>;
     resolvedZones(): Array<{ entity: string; controlAllowed: boolean }>;
-    disconnectedCallback(): void;
   };
   type ClimateCard = {
     cfg: { zones: Array<{ entity: string }> };
@@ -274,7 +273,6 @@ test("climate command pathway blocks every malformed mask before callService", a
     zone(id: string): { adjustable: boolean; online: boolean };
     command(id: string, kind: string, target: string): Promise<void>;
     resolvedZones(): Array<{ entity: string; controlAllowed: boolean }>;
-    disconnectedCallback(): void;
   };
   const id = "climate.fixture";
   const baseAttrs = {
@@ -364,7 +362,6 @@ test("climate command pathway blocks every malformed mask before callService", a
   } finally {
     for (const pending of card.pending.values()) clearTimeout(pending.timer);
     card.pending.clear();
-    assert.equal(card.pending.size, 0, "lifecycle clears confirmation timer");
   }
 });
 

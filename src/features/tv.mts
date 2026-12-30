@@ -132,6 +132,10 @@ class HarborlineTv extends HarborlineCard {
     );
   }
 
+  static getStubConfig() {
+    return {};
+  }
+
   setConfig(cfg: Record<string, unknown>) {
     if (
       typeof cfg?.entity === "string" &&
@@ -584,17 +588,12 @@ class HarborlineTv extends HarborlineCard {
       return;
     }
     const hass = this.hass;
-    if (!hass) {
-      this.finish();
-      return;
-    }
-    const callService = hass.callService;
-    if (typeof callService !== "function") {
+    if (!hass?.callService) {
       this.finish();
       return;
     }
     try {
-      await callService("media_player", service, data, {
+      await hass.callService("media_player", service, data, {
         entity_id: latest.entity,
       });
       this.finish();
@@ -649,9 +648,9 @@ class HarborlineTv extends HarborlineCard {
     const currentDomain = this.supplementalDomain(currentId);
     const latest = this.player();
     const latestOwner = deviceForEntity(this.hass, latest.entity);
-    const callService = this.hass?.callService;
+    const hass = this.hass;
     if (
-      !callService ||
+      !hass?.callService ||
       !currentId ||
       currentDomain !== snapshot.domain ||
       currentId !== snapshot.supplementalId ||
@@ -676,7 +675,7 @@ class HarborlineTv extends HarborlineCard {
       return;
     }
     try {
-      await callService(
+      await hass.callService(
         snapshot.domain,
         snapshot.service,
         {},
