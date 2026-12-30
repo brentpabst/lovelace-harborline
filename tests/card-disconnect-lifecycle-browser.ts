@@ -48,17 +48,56 @@ export async function checkCardDisconnectLifecycle(
     await page.goto(origin.href);
     const results = await page.evaluate(
       async ({ moduleBase }) => {
-        const drawers = await import(
-          /* @vite-ignore */ moduleBase + "ui/drawers.mjs"
-        );
+        async function resolveBundledModuleUrl(relativePath: string) {
+          const script = document.querySelector(
+            'script[type="module"][src*="harborline.js"]',
+          );
+          if (!(script instanceof HTMLScriptElement) || !script.src) {
+            throw new Error("Harborline entry script is not loaded");
+          }
+          const entryUrl = script.src;
+          const entrySource = await fetch(entryUrl).then((response) =>
+            response.text(),
+          );
+          const versioned =
+            /^export \* from "(?<spec>\.\/runtime-[a-f0-9]{24}\/harborline\.mjs)";\s*$/m.exec(
+              entrySource,
+            )?.groups?.spec;
+          if (versioned) {
+            const runtime = versioned.replace(/harborline\.mjs$/, "");
+            return new URL(runtime + relativePath, new URL("./", entryUrl))
+              .href;
+          }
+          const fromNetwork = (
+            performance.getEntriesByType(
+              "resource",
+            ) as PerformanceResourceTiming[]
+          )
+            .map((entry) => entry.name)
+            .find((url) => {
+              try {
+                const pathname = new URL(url).pathname;
+                return (
+                  pathname.includes("/runtime-") &&
+                  pathname.endsWith("/" + relativePath)
+                );
+              } catch {
+                return false;
+              }
+            });
+          if (fromNetwork) return fromNetwork;
+          return new URL(relativePath, moduleBase).href;
+        }
+
+        await customElements.whenDefined("harborline-climate");
+        const drawersUrl = await resolveBundledModuleUrl("ui/drawers.mjs");
+        const drawers = await import(/* @vite-ignore */ drawersUrl);
         let drawerCancelCalls = 0;
         const originalCancel = drawers.DrawerController.prototype.cancel;
         drawers.DrawerController.prototype.cancel = function () {
           drawerCancelCalls++;
           return originalCancel.call(this);
         };
-
-        await customElements.whenDefined("harborline-climate");
         const harborlineProto = Object.getPrototypeOf(
           customElements.get("harborline-climate")!.prototype,
         );
@@ -184,8 +223,9 @@ export async function checkCardDisconnectLifecycle(
             );
           }
           if (tag === "harborline-climate") {
-            const pending = (card as unknown as { pending: Map<string, unknown> })
-              .pending;
+            const pending = (
+              card as unknown as { pending: Map<string, unknown> }
+            ).pending;
             const select = root.querySelector<HTMLSelectElement>(
               "select[data-zone-mode]:not([disabled])",
             );
