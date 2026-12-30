@@ -395,7 +395,9 @@ function table(tag: string, definition: Definition) {
             : (runtimeDefaults[tag + "." + path] ?? fallback(node.default)),
           tag === "harborline-weather" && path === "show_details"
             ? "Show the Weather details or navigation action; disable on a dedicated view."
-            : description,
+            : tag === "harborline-tv" && path === "show_details"
+              ? "Opens a drawer with supported source and sound mode controls when available."
+              : description,
         ]
           .map(tableEscape)
           .join(" | "),
