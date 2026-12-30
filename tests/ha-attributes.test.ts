@@ -71,8 +71,5 @@ test("entityAttribute helpers compose narrowing for role matching fields", () =>
 test("entityAttributeValue still reads attributes when state is unavailable", () => {
   const offline = entity("unavailable", { device_class: "wind_speed" });
   assert.equal(entityAttributeString(offline, "device_class"), "wind_speed");
-  assert.equal(
-    availableEntityAttribute(offline, "device_class"),
-    undefined,
-  );
+  assert.equal(availableEntityAttribute(offline, "device_class"), undefined);
 });

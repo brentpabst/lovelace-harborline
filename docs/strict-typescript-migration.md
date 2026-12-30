@@ -10,7 +10,9 @@ On the pinned TypeScript 5.9.3 compiler:
 node node_modules/typescript/bin/tsc -p tsconfig.runtime.json --noEmit --pretty false --strict
 ```
 
-That reports **668** strict diagnostics across **20** files (see `tests/fixtures/runtime-strict-debt-baseline.json`). Leading categories: implicit `any` parameters (TS7006), invalid arguments (TS2345), and unsafe index access (TS7053).
+That reports **668** strict diagnostics across **20** files. The fixture records per-file and per-code buckets derived from the pinned compiler on main `fc620b50` (includes TS2783, TS7017, TS2488, TS7034, TS7005, TS7019). Tranche 1 removes **0** of that debt; it only adds boundary helpers and a strict slice.
+
+`scripts/runtime-strict-debt.ts` parses `src/` diagnostics only, rejects unparsed compiler output, and powers the fail-closed ratchet in tests.
 
 ## Tranche 1 — HA data boundary helpers
 
@@ -46,4 +48,4 @@ Do not toggle global `strict: true` on `tsconfig.runtime.json` until the full ru
 `tests/strict-runtime-typescript.test.ts` asserts:
 
 1. Tranche 1 strict typecheck passes.
-2. Full-runtime strict diagnostic count does not exceed the recorded baseline (improvements allowed).
+2. Full-runtime strict debt does not introduce new files or TS codes, and does not increase any per-file or per-code bucket (decreases allowed).
