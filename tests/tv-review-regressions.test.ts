@@ -1,0 +1,235 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+const HA_TURN_ON = 128;
+const HA_TURN_OFF = 256;
+const HA_MASK_WITH_PLAY = 16384;
+
+const {
+  MediaPlayerFeature,
+  decodeTvSourceIndex,
+  encodeTvSourceIndex,
+  isTvStubPreview,
+  parseMediaPlayerFeatures,
+  resolveTvPlayer,
+  supplementalEntityAllowed,
+  supportsFeature,
+} = await import(
+  new URL("../dist/features/tv-capabilities.mjs", import.meta.url).href
+);
+
+const baseEntity = "media_player.fixture";
+const registry = (device_id: string, extra: string[] = []) => ({
+  [baseEntity]: { entity_id: baseEntity, device_id },
+  ...Object.fromEntries(
+    extra.map((entity_id) => [entity_id, { entity_id, device_id }]),
+  ),
+});
+
+test("HA Core 2026.12.3 power bits: 128 on only, 256 off only, 64 is not power", () => {
+  assert.equal(MediaPlayerFeature.TURN_ON, HA_TURN_ON);
+  assert.equal(MediaPlayerFeature.TURN_OFF, HA_TURN_OFF);
+  const onOnly = resolveTvPlayer(
+    {
+      states: {
+        [baseEntity]: {
+          state: "on",
+          attributes: { supported_features: HA_TURN_ON },
+        },
+      },
+    },
+    { entity: baseEntity },
+  );
+  assert.equal(onOnly.canTurnOn, true);
+  assert.equal(onOnly.canTurnOff, false);
+  const offOnly = resolveTvPlayer(
+    {
+      states: {
+        [baseEntity]: {
+          state: "on",
+          attributes: { supported_features: HA_TURN_OFF },
+        },
+      },
+    },
+    { entity: baseEntity },
+  );
+  assert.equal(offOnly.canTurnOn, false);
+  assert.equal(offOnly.canTurnOff, true);
+  const notPower = resolveTvPlayer(
+    {
+      states: {
+        [baseEntity]: {
+          state: "playing",
+          attributes: {
+            supported_features: 64,
+          },
+        },
+      },
+    },
+    { entity: baseEntity },
+  );
+  assert.equal(notPower.canTurnOn, false);
+  assert.equal(notPower.canTurnOff, false);
+  assert.equal(
+    supportsFeature(HA_TURN_ON | HA_MASK_WITH_PLAY, HA_TURN_ON),
+    true,
+  );
+});
+
+test("parseMediaPlayerFeatures rejects malformed masks without coercing extras", () => {
+  assert.equal(parseMediaPlayerFeatures(2048.5), 0);
+  assert.equal(parseMediaPlayerFeatures(-1), 0);
+  assert.equal(parseMediaPlayerFeatures("2048"), 0);
+  assert.equal(parseMediaPlayerFeatures(Number.NaN), 0);
+  const player = resolveTvPlayer(
+    {
+      states: {
+        [baseEntity]: {
+          state: "on",
+          attributes: { supported_features: "1e3" },
+        },
+      },
+    },
+    { entity: baseEntity },
+  );
+  assert.equal(player.canPlay, false);
+  assert.equal(player.canSelectSource, false);
+});
+
+test("encoded drawer source keys round-trip and reject injection-shaped labels", () => {
+  const malicious = 'HDMI & "test"<>';
+  const list = ["HDMI 1", malicious];
+  assert.equal(encodeTvSourceIndex(1), "source:i:1");
+  assert.equal(decodeTvSourceIndex("source:i:1", list), malicious);
+  assert.equal(decodeTvSourceIndex('source:HDMI & "test"', list), undefined);
+  assert.equal(decodeTvSourceIndex("source:i:9", list), undefined);
+});
+
+const registered = new Map<string, CustomElementConstructor>();
+Object.defineProperties(globalThis, {
+  HTMLElement: { configurable: true, value: class {} },
+  customElements: {
+    configurable: true,
+    value: {
+      get: (tag: string) => registered.get(tag),
+      define: (tag: string, ctor: CustomElementConstructor) =>
+        registered.set(tag, ctor),
+    },
+  },
+  window: { configurable: true, value: {} },
+});
+await import(new URL("../dist/features/tv.mjs", import.meta.url).href);
+type TvInstance = {
+  cfg: Record<string, unknown>;
+  _hass: object;
+  returnAction?: string;
+  render(): string;
+  details(): { body: string };
+  activate(key: string): void;
+  pending: boolean;
+  player(): { sourceList: string[] };
+};
+const Tv = registered.get("harborline-tv")!.prototype as TvInstance;
+
+function tvCard(cfg: Record<string, unknown>, hass: object): TvInstance {
+  const card = Object.create(Tv) as TvInstance;
+  card.cfg = cfg;
+  card._hass = hass;
+  card.pending = false;
+  return card;
+}
+
+test("stub preview differs from configured but unresolved device bindings", () => {
+  assert.equal(isTvStubPreview({}), true);
+  assert.equal(isTvStubPreview({ device: "device_tv" }), false);
+  const stub = tvCard({}, { locale: { language: "en-US" }, states: {} });
+  assert.match(stub.render(), /Choose a media player in the card editor/);
+  const ambiguous = tvCard(
+    { device: "device_tv" },
+    {
+      locale: { language: "en-US" },
+      entities: registry("device_tv", ["media_player.one", "media_player.two"]),
+      states: {},
+    },
+  );
+  assert.match(ambiguous.render(), /Multiple media players are on this device/);
+  assert.doesNotMatch(
+    ambiguous.render(),
+    /Choose a media player in the card editor/,
+  );
+  const resolved = tvCard(
+    { device: "device_tv" },
+    {
+      locale: { language: "en-US" },
+      entities: registry("device_tv"),
+      states: {
+        [baseEntity]: {
+          state: "on",
+          attributes: { supported_features: HA_TURN_ON },
+        },
+      },
+    },
+  );
+  assert.doesNotMatch(
+    resolved.render(),
+    /Choose a media player in the card editor/,
+  );
+});
+
+test("drawer markup uses index action keys for hostile source labels", () => {
+  const hostile = 'Plex"><img alt="';
+  const card = tvCard(
+    { entity: baseEntity },
+    {
+      locale: { language: "en-US" },
+      states: {
+        [baseEntity]: {
+          state: "on",
+          attributes: {
+            source_list: ["HDMI 1", hostile],
+            supported_features:
+              MediaPlayerFeature.SELECT_SOURCE | MediaPlayerFeature.TURN_ON,
+          },
+        },
+      },
+    },
+  );
+  card.returnAction = "tv-details";
+  const { body } = card.details();
+  assert.match(body, /data-action="source:i:1"/);
+  assert.doesNotMatch(body, /data-action="source:Plex/);
+  assert.match(body, /Plex&quot;&gt;&lt;img alt=&quot;/);
+});
+
+test("supplemental dispatch gates stay tied to configured device and entity", () => {
+  const button = "button.fixture_power";
+  assert.equal(
+    supplementalEntityAllowed(
+      {
+        states: { [button]: { state: "unknown" } },
+        entities: { [button]: { entity_id: button, device_id: "device_a" } },
+      },
+      button,
+      "device_a",
+      "button",
+    ),
+    true,
+  );
+  assert.equal(
+    supplementalEntityAllowed(
+      {
+        states: { "switch.fixture_power": { state: "unknown" } },
+        entities: {
+          "switch.fixture_power": {
+            entity_id: "switch.fixture_power",
+            device_id: "device_a",
+          },
+        },
+      },
+      "switch.fixture_power",
+      "device_a",
+      "switch",
+    ),
+    false,
+  );
+});

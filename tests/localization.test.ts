@@ -276,7 +276,7 @@ test("TV localizes state labels and hides unsupported bedroom controls", () => {
             source: "HDMI 1",
             source_list: ["HDMI 1", "Netflix"],
             volume_level: 0.4,
-            supported_features: 89341,
+            supported_features: 90495,
           },
         },
         [bedroom]: {

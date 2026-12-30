@@ -21,13 +21,18 @@ const playing = {
     sound_mode: "Standard",
     volume_level: 0.5,
     is_volume_muted: false,
-    supported_features: 89341,
+    supported_features: 90495,
   },
 };
 
 test("supportsFeature rejects invalid masks and matches HA media_player bits", () => {
-  assert.equal(supportsFeature(89341, MediaPlayerFeature.PLAY), true);
-  assert.equal(supportsFeature(89341, MediaPlayerFeature.SEEK), false);
+  assert.equal(MediaPlayerFeature.TURN_ON, 128);
+  assert.equal(MediaPlayerFeature.TURN_OFF, 256);
+  assert.equal(supportsFeature(90495, MediaPlayerFeature.PLAY), true);
+  assert.equal(
+    supportsFeature(90495 - MediaPlayerFeature.SEEK, MediaPlayerFeature.SEEK),
+    false,
+  );
   assert.equal(supportsFeature(Number.NaN, MediaPlayerFeature.PLAY), false);
 });
 
@@ -56,7 +61,7 @@ test("resolveTvPlayer does not invent source selection, mute, or volume", () => 
           attributes: {
             ...playing.attributes,
             is_volume_muted: undefined,
-            supported_features: 89341 - MediaPlayerFeature.VOLUME_MUTE,
+            supported_features: 90495 - MediaPlayerFeature.VOLUME_MUTE,
           },
         },
       },

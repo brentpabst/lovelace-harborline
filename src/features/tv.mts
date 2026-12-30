@@ -17,6 +17,9 @@ import { resolveLocale } from "../localization/locale.mjs";
 import type { HomeAssistant } from "../types.js";
 import {
   MediaPlayerFeature,
+  decodeTvSourceIndex,
+  encodeTvSourceIndex,
+  isTvStubPreview,
   mediaPlayerServiceAllowed,
   resolveTvPlayer,
   supplementalEntityAllowed,
@@ -153,7 +156,7 @@ class HarborlineTv extends HarborlineCard {
   constructor() {
     super();
     this.pending = false;
-    this.content.addEventListener("change", (event) => {
+    const onChange = (event: Event) => {
       const target = event.target as HTMLElement;
       const source = target.closest<HTMLSelectElement>(
         "select[data-tv-source]",
@@ -164,6 +167,15 @@ class HarborlineTv extends HarborlineCard {
       const volume = target.closest<HTMLInputElement>("input[data-tv-volume]");
       if (volume && !volume.disabled)
         this.setVolume(Number(volume.value) / 100);
+    };
+    this.content.addEventListener("change", onChange);
+    this.dialog.addEventListener("change", onChange);
+    this.dialog.addEventListener("click", (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>(
+        "button[data-action]",
+      );
+      if (button && !button.disabled)
+        this.activate(button.dataset.action ?? "");
     });
   }
 
@@ -359,15 +371,19 @@ class HarborlineTv extends HarborlineCard {
     const player = this.player();
     const title = this.cfg?.title || player.title || this.t("tv.title");
     if (!player.entity) {
+      const preview = isTvStubPreview(this.cfg ?? {});
+      const message = preview
+        ? this.t("tv.configurePreview")
+        : player.bindingIssue === "ambiguous"
+          ? this.t("tv.ambiguousDevice")
+          : this.t("tv.unresolvedDevice");
       return renderCardShell(
         {
           className: "card tv-card",
           label: title,
           header: this.cardHeader({ title, kind: "eyebrow" }),
         },
-        '<p class="tv-empty" role="status">' +
-          h(this.t("tv.configurePreview")) +
-          "</p>",
+        '<p class="tv-empty" role="status">' + h(message) + "</p>",
       );
     }
     const status = player.online
@@ -423,9 +439,9 @@ class HarborlineTv extends HarborlineCard {
     const sources =
       player.canSelectSource &&
       player.sourceList
-        .map((item) =>
+        .map((item, index) =>
           this.action(
-            "source:" + item,
+            encodeTvSourceIndex(index),
             h(item),
             "tv-drawer-source",
             this.pending || item === player.selectedSource,
@@ -495,7 +511,9 @@ class HarborlineTv extends HarborlineCard {
       return;
     }
     if (key.startsWith("source:")) {
-      void this.selectSource(key.slice("source:".length));
+      const player = this.player();
+      const source = decodeTvSourceIndex(key, player.sourceList);
+      if (source) void this.selectSource(source);
     }
   }
 
@@ -562,17 +580,38 @@ class HarborlineTv extends HarborlineCard {
       !supplementalEntityAllowed(this.hass, id, owner, domain)
     )
       return;
+    const snapshot = {
+      entity: player.entity,
+      device: this.cfg?.device,
+      configEntity: this.cfg?.entity,
+      supplementalId: id,
+      owner,
+      domain,
+      service,
+    };
     if (!(await this.begin())) return;
     const latest = this.player();
+    const latestOwner = deviceForEntity(this.hass, latest.entity);
+    const callService = this.hass?.callService;
     if (
-      latest.entity !== player.entity ||
-      !supplementalEntityAllowed(this.hass, id, owner, domain)
+      !callService ||
+      latest.entity !== snapshot.entity ||
+      !latest.online ||
+      !latest.controlAllowed ||
+      this.cfg?.device !== snapshot.device ||
+      this.cfg?.entity !== snapshot.configEntity ||
+      id !== snapshot.supplementalId ||
+      latestOwner !== snapshot.owner ||
+      (typeof snapshot.device === "string" &&
+        snapshot.device &&
+        latestOwner !== snapshot.device) ||
+      !supplementalEntityAllowed(this.hass, id, latestOwner, domain)
     ) {
       this.finish();
       return;
     }
     try {
-      await this.hass.callService(domain, service, {}, { entity_id: id });
+      await callService(domain, service, {}, { entity_id: id });
       this.finish();
     } catch {
       this.finish("tv.updateFailed");

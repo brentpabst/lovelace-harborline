@@ -199,7 +199,7 @@ export function fixtures(now = Date.now()): Record<string, State> {
         sound_mode_list: ["Standard", "Movie", "Music"],
         volume_level: 0.42,
         is_volume_muted: false,
-        supported_features: 89341,
+        supported_features: 90495,
       },
     },
     "media_player.harborline_example_bedroom": {

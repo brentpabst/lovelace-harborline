@@ -1,7 +1,7 @@
 import type { HomeAssistant } from "../types.js";
 import { deviceForEntity } from "../device-entities.mjs";
 
-/** Home Assistant media_player supported_features bit flags. */
+/** Home Assistant media_player supported_features bit flags (HA Core 2026.12.3). */
 export const MediaPlayerFeature = {
   PAUSE: 1,
   SEEK: 2,
@@ -9,8 +9,8 @@ export const MediaPlayerFeature = {
   VOLUME_MUTE: 8,
   PREVIOUS_TRACK: 16,
   NEXT_TRACK: 32,
-  TURN_ON: 64,
-  TURN_OFF: 128,
+  TURN_ON: 128,
+  TURN_OFF: 256,
   PLAY_MEDIA: 512,
   VOLUME_STEP: 1024,
   SELECT_SOURCE: 2048,
@@ -19,6 +19,42 @@ export const MediaPlayerFeature = {
   SELECT_SOUND_MODE: 65536,
 } as const;
 
+export type TvBindingIssue = "missing" | "ambiguous";
+
+/** HA attribute supported_features must be a safe non-negative integer or capabilities are ignored. */
+export function parseMediaPlayerFeatures(value: unknown): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)
+    return 0;
+  return value;
+}
+
+export function isTvStubPreview(config: {
+  entity?: unknown;
+  device?: unknown;
+}): boolean {
+  const hasDevice =
+    typeof config.device === "string" && config.device.trim().length > 0;
+  const hasEntity =
+    typeof config.entity === "string" && config.entity.trim().length > 0;
+  return !hasDevice && !hasEntity;
+}
+
+export function encodeTvSourceIndex(index: number): string {
+  return "source:i:" + String(index);
+}
+
+export function decodeTvSourceIndex(
+  key: string,
+  sourceList: readonly string[],
+): string | undefined {
+  const match = /^source:i:(\d+)$/.exec(key);
+  if (!match) return undefined;
+  const index = Number(match[1]);
+  if (!Number.isSafeInteger(index) || index < 0 || index >= sourceList.length)
+    return undefined;
+  return sourceList[index];
+}
+
 export type TvSupplemental = {
   power_on_entity?: string;
   power_off_entity?: string;
@@ -26,6 +62,7 @@ export type TvSupplemental = {
 
 export type TvResolved = {
   entity?: string;
+  bindingIssue?: TvBindingIssue;
   controlAllowed: boolean;
   online: boolean;
   state: string;
@@ -205,7 +242,11 @@ export function resolveTvPlayer(
     canSelectSoundMode: false,
   };
   let entity = mediaEntity(config.entity) ? config.entity : undefined;
-  const device = typeof config.device === "string" ? config.device : undefined;
+  const device =
+    typeof config.device === "string" && config.device.trim()
+      ? config.device.trim()
+      : undefined;
+  let bindingIssue: TvBindingIssue | undefined;
   if (!entity && device && hass?.entities) {
     const matches = Object.values(hass.entities).filter(
       (entry) =>
@@ -215,8 +256,10 @@ export function resolveTvPlayer(
         !entry.hidden,
     );
     if (matches.length === 1) entity = matches[0]!.entity_id;
+    else if (matches.length === 0) bindingIssue = "missing";
+    else bindingIssue = "ambiguous";
   }
-  if (!entity) return { ...empty, entity };
+  if (!entity) return { ...empty, entity, bindingIssue };
   const row = hass?.states?.[entity];
   const owner = deviceForEntity(hass, entity);
   const controlAllowed = !device || owner === device;
@@ -227,7 +270,7 @@ export function resolveTvPlayer(
       controlAllowed,
     };
   const attributes = row.attributes ?? {};
-  const features = Number(attributes.supported_features) || 0;
+  const features = parseMediaPlayerFeatures(attributes.supported_features);
   const online = !["unavailable", "unknown", ""].includes(row.state);
   const sourceList = Array.isArray(attributes.source_list)
     ? attributes.source_list.filter(

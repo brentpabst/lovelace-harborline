@@ -23,6 +23,7 @@ import {
 import { checkAppliancePresentation } from "./appliance-presentation-browser.ts";
 import { checkTeamScoreboard } from "./team-scoreboard-browser.ts";
 import { checkAdaptiveClimate } from "./adaptive-climate-browser.ts";
+import { checkTvDrawer } from "./tv-drawer-browser.ts";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 import {
   resolvePortableEngineSuite,
@@ -1157,6 +1158,10 @@ async function runChromiumSuite(browser: Browser) {
     browser,
     new URL("/ordinary-dashboard/adaptive-climate", origin),
     visualProof,
+  );
+  await checkTvDrawer(
+    browser,
+    new URL("/ordinary-dashboard/adaptive-climate", origin),
   );
   // Local/legacy all-engine mode retains its previous ordering.
   if (engines.webkit) await runWebKitSuite();

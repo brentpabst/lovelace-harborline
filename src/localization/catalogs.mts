@@ -706,6 +706,10 @@ export const en = {
   "aq.usAqi": "US AQI",
   "tv.title": "Television",
   "tv.configurePreview": "Choose a media player in the card editor.",
+  "tv.unresolvedDevice":
+    "No media player is available for the selected device. Choose a player in the card editor.",
+  "tv.ambiguousDevice":
+    "Multiple media players are on this device. Select a specific player in the card editor.",
   "tv.off": "Off",
   "tv.on": "On",
   "tv.playing": "Playing",
@@ -1470,6 +1474,10 @@ export const cs = {
   "aq.usAqi": "Americký AQI",
   "tv.title": "Televize",
   "tv.configurePreview": "V editoru karty vyberte media player.",
+  "tv.unresolvedDevice":
+    "Pro vybrané zařízení není dostupný žádný media player. Vyberte přehrávač v editoru karty.",
+  "tv.ambiguousDevice":
+    "Na tomto zařízení je více media playerů. V editoru karty vyberte konkrétní přehrávač.",
   "tv.off": "Vypnuto",
   "tv.on": "Zapnuto",
   "tv.playing": "Přehrává se",
