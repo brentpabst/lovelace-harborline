@@ -769,7 +769,7 @@ try {
         };
         const root = host.shadowRoot!;
         const button = root.querySelector<HTMLButtonElement>(
-          '.tv-transport button[data-action="transport:play"]',
+          '.tv-transport button[data-action^="transport:"]',
         )!;
         const icon = button.querySelector("ha-icon")!;
         const btnStyle = getComputedStyle(button);
