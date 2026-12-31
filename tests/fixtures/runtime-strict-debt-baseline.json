@@ -1,0 +1,155 @@
+{
+  "baseCommit": "fc620b50f6ae447c03d2231144409788284ae29135e9f7f33dde1dc77687f830",
+  "typescript": "5.9.3",
+  "totalDiagnostics": 668,
+  "diagnosticsByCode": {
+    "TS7006": 334,
+    "TS7053": 54,
+    "TS2345": 82,
+    "TS7034": 1,
+    "TS7005": 1,
+    "TS2322": 45,
+    "TS2531": 18,
+    "TS18048": 14,
+    "TS2532": 10,
+    "TS2722": 6,
+    "TS7017": 2,
+    "TS2417": 4,
+    "TS2538": 19,
+    "TS18047": 6,
+    "TS7019": 1,
+    "TS2783": 2,
+    "TS7031": 19,
+    "TS2339": 4,
+    "TS2683": 42,
+    "TS2488": 1,
+    "TS18049": 3
+  },
+  "diagnosticsByFile": {
+    "src/assets/dashboard/weather-ambient.ts": {
+      "TS7006": 2,
+      "TS7053": 3
+    },
+    "src/features/activity.mts": {
+      "TS7006": 34,
+      "TS7053": 8,
+      "TS2345": 10,
+      "TS7034": 1,
+      "TS7005": 1,
+      "TS2322": 7,
+      "TS2531": 4,
+      "TS18048": 2,
+      "TS2532": 1,
+      "TS2722": 1,
+      "TS7017": 2
+    },
+    "src/features/air-quality-card.mts": {
+      "TS2417": 1,
+      "TS2345": 3
+    },
+    "src/features/appliances.mts": {
+      "TS7053": 8,
+      "TS2345": 41,
+      "TS2722": 3,
+      "TS18048": 9,
+      "TS2538": 15,
+      "TS2532": 2,
+      "TS2531": 6,
+      "TS2322": 6,
+      "TS18047": 4
+    },
+    "src/features/climate.mts": {
+      "TS7006": 12,
+      "TS2417": 1,
+      "TS2345": 6
+    },
+    "src/features/current-weather.mts": {
+      "TS7006": 41,
+      "TS7053": 9,
+      "TS7019": 1,
+      "TS2722": 1,
+      "TS18048": 1,
+      "TS2322": 5,
+      "TS2783": 2,
+      "TS18047": 1,
+      "TS7031": 4
+    },
+    "src/features/hockey-presentation.mts": {
+      "TS7006": 48,
+      "TS7053": 2
+    },
+    "src/features/home-security.mts": {
+      "TS7006": 15,
+      "TS7053": 8,
+      "TS7031": 3,
+      "TS2722": 1,
+      "TS2322": 1
+    },
+    "src/features/moon.mts": {
+      "TS2417": 1
+    },
+    "src/features/security-cameras.mts": {
+      "TS7006": 20,
+      "TS2345": 8,
+      "TS2322": 3,
+      "TS2531": 1,
+      "TS2339": 4,
+      "TS2532": 2
+    },
+    "src/features/security-entry-base.mts": {
+      "TS7006": 48,
+      "TS7053": 5,
+      "TS2532": 3,
+      "TS2322": 2
+    },
+    "src/features/station-weather.mts": {
+      "TS2345": 4,
+      "TS7006": 90,
+      "TS7053": 8,
+      "TS18048": 2,
+      "TS2538": 4,
+      "TS7031": 12,
+      "TS2322": 1,
+      "TS2683": 42,
+      "TS2531": 1,
+      "TS2488": 1
+    },
+    "src/features/team-tracker-base.mts": {
+      "TS2417": 1,
+      "TS7006": 5,
+      "TS2322": 2,
+      "TS18049": 3,
+      "TS2345": 3,
+      "TS7053": 1
+    },
+    "src/features/weather-alerts.mts": {
+      "TS7006": 2,
+      "TS2322": 1,
+      "TS2532": 2
+    },
+    "src/features/weather-device-roles.mts": {
+      "TS7053": 1
+    },
+    "src/ui/activity-drawer-launcher.mts": {
+      "TS2322": 1
+    },
+    "src/ui/drawers.mts": {
+      "TS18047": 1,
+      "TS2345": 1
+    },
+    "src/ui/lovelace-card.mts": {
+      "TS7006": 17,
+      "TS7053": 1,
+      "TS2531": 5,
+      "TS2345": 4,
+      "TS2322": 3
+    },
+    "src/ui/page-heading-clock.mts": {
+      "TS2322": 13
+    },
+    "src/ui/page-heading.mts": {
+      "TS2345": 2,
+      "TS2531": 1
+    }
+  }
+}

@@ -3,6 +3,7 @@ export const expectedPickerNames: Record<string, string> = {
   "harborline-card": "Harborline Card",
   "harborline-header": "Harborline Header",
   "harborline-climate": "Harborline Climate",
+  "harborline-tv": "Harborline TV",
   "harborline-security-summary": "Harborline Security Summary",
   "harborline-security-alarm": "Harborline Security Alarm",
   "harborline-security-entry": "Harborline Security Entry Points",

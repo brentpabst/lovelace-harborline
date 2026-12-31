@@ -1096,7 +1096,8 @@ test("Mixed history units never share a scale, and unit changes invalidate the d
     },
   );
   assert.match(history.render(), /History comparison unavailable/);
-  assert.doesNotMatch(history.render(), /class="wx-plot"/);
+  assert.match(history.render(), /class="wx-plot"/);
+  assert.doesNotMatch(history.render(), /class="wx-series"/);
   assert.match(history.render(), /68.0°F/);
   assert.match(history.render(), /10.0°C/);
   history.states[dew] = {
@@ -1104,7 +1105,9 @@ test("Mixed history units never share a scale, and unit changes invalidate the d
     attributes: { unit_of_measurement: "°F" },
   };
   assert.match(history.render(), /Loading station history/);
-  assert.doesNotMatch(history.render(), /class="wx-plot"/);
+  assert.match(history.render(), /class="wx-plot"/);
+  assert.match(history.render(), /role="status"/);
+  assert.doesNotMatch(history.render(), /class="wx-series"/);
   history.record.units[dew] = "°F";
   history.record.all[dew] = [
     [0, 50],

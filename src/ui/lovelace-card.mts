@@ -114,7 +114,7 @@ export class HarborlineCard extends HTMLElement {
   readonly #drawerController: DrawerController;
   private widthObserver?: ResizeObserver;
   private compactWidth = false;
-  static stylesheet = null;
+  static stylesheet: string | null = null;
   static rows = 3;
   constructor() {
     super();

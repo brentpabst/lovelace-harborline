@@ -55,7 +55,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: brentpabst/lovelace-harborline-theme
-          ref: db4da7107a63950868bbea323870cfdc16df55b3b020098cc946e50169207fd6
+          ref: d61810996b6f87804edfe09dd0b1dc11132b970a048d97f4e2ad91a86b0f3485
           path: .local/proof-theme
           persist-credentials: false
       - name: "Set up the pinned Node runtime"
@@ -135,7 +135,7 @@ jobs:
           path: native-proofs
       - name: Validate and collect all native render artifacts
         env:
-          EXPECTED_THEME_REVISION: db4da7107a63950868bbea323870cfdc16df55b3b020098cc946e50169207fd6
+          EXPECTED_THEME_REVISION: d61810996b6f87804edfe09dd0b1dc11132b970a048d97f4e2ad91a86b0f3485
         run: node tests/merge-native-proof.ts native-proofs .local/native-merged
       - name: "Save the verified complete native Wiki gallery"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

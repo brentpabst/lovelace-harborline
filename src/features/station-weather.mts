@@ -386,39 +386,59 @@ export function registerStationCards(
     }
     return prior < 0 ? null : data[prior][1];
   }
+  const historyPlotGrid = () =>
+    [8, 38, 69, 100, 130].map((v) => '<path d="M0 ' + v + 'H1000"/>').join("");
+  const historyAxisStub = () => "<span>—</span><span>—</span><span>—</span>";
+  const historyTimeStub = () =>
+    "<span>—</span><span>—</span><span>—</span><span>—</span><span>—</span>";
+  function historyPlotShell(
+    card: Parameters<typeof tx>[0],
+    rangeLabel: string,
+    statusKey: TranslationKey,
+    interactive = false,
+  ) {
+    return (
+      '<div class="wx-plot">' +
+      '<div class="wx-axis-y" aria-hidden="true">' +
+      historyAxisStub() +
+      '</div><div class="wx-traces">' +
+      '<svg width="100%" height="138" viewBox="0 0 1000 138" preserveAspectRatio="none" role="img"' +
+      (interactive ? plotAttrs : "") +
+      ' aria-label="' +
+      html(rangeLabel) +
+      '"><g class="wx-plot-grid">' +
+      historyPlotGrid() +
+      "</g></svg>" +
+      '<p class="wx-plot-status" role="status">' +
+      html(tx(card, statusKey)) +
+      "</p>" +
+      (interactive ? cursorMarkup + tooltip : "") +
+      '<div class="wx-axis-x" aria-hidden="true">' +
+      historyTimeStub() +
+      "</div></div></div>"
+    );
+  }
   function graph(record, rows, format, rangeLabel, card) {
     const values = rows.flatMap(([id]) =>
       (record?.all?.[id] ?? []).map((p) => p[1]).filter((v) => v !== null),
     );
-    if (!record)
-      return (
-        '<p class="wx-empty">' + html(tx(card, "wx.historyLoading")) + "</p>"
-      );
+    if (!record) return historyPlotShell(card, rangeLabel, "wx.historyLoading");
     if (record.error)
-      return (
-        '<p class="wx-empty">' +
-        html(tx(card, "wx.historyUnavailable")) +
-        "</p>"
-      );
+      return historyPlotShell(card, rangeLabel, "wx.historyUnavailable");
     const units = comparableWeatherUnit(rows.map((row) => row[2]));
     if (!units)
-      return (
-        '<p class="wx-empty">' +
-        html(tx(card, "wx.historyComparisonUnavailable")) +
-        "</p>"
+      return historyPlotShell(
+        card,
+        rangeLabel,
+        "wx.historyComparisonUnavailable",
       );
     if (!values.length)
-      return (
-        '<p class="wx-empty">' +
-        html(
-          tx(
-            card,
-            record.unverified?.length
-              ? "wx.historyUnitsUnverified"
-              : "wx.noHistory",
-          ),
-        ) +
-        "</p>"
+      return historyPlotShell(
+        card,
+        rangeLabel,
+        record.unverified?.length
+          ? "wx.historyUnitsUnverified"
+          : "wx.noHistory",
       );
     const low = Math.min(...values),
       high = Math.max(...values),
@@ -434,9 +454,7 @@ export function registerStationCards(
         ),
       );
     const y = (v) => 130 - ((v - floor) / (ceil - floor)) * 122;
-    const grid = [8, 38, 69, 100, 130]
-      .map((v) => '<path d="M0 ' + v + 'H1000"/>')
-      .join("");
+    const grid = historyPlotGrid();
     const lines = rows
       .map(([id], i) => {
         const pp = record?.all?.[id] ?? [];
@@ -1018,6 +1036,7 @@ export function registerStationCards(
       this.miniKey = "";
       this.solarHistoryKey = "";
       this.solarHistory = undefined;
+      super.disconnectedCallback();
     }
     set hass(h) {
       super.hass = h;
@@ -2071,6 +2090,7 @@ export function registerStationCards(
       clearInterval(this.refreshTimer);
       this.refreshTimer = null;
       this.activeKey = "";
+      super.disconnectedCallback();
     }
     descriptors() {
       return series[this.tab][1]

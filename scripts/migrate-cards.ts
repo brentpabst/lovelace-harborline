@@ -35,6 +35,7 @@ const canonical = new Set([
   "harborline-card",
   "harborline-header",
   "harborline-climate",
+  "harborline-tv",
   "harborline-security-summary",
   "harborline-security-alarm",
   "harborline-security-entry",

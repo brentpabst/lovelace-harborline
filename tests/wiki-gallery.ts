@@ -4,12 +4,12 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { parse } from "yaml";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import type { Browser } from "playwright";
 import type { HomeAssistant, LovelaceCard, EntityState } from "../src/types.js";
 import { wikiCards, wikiImageKey } from "../scripts/wiki-catalog.ts";
 import { readPngDimensions } from "../scripts/png-dimensions.ts";
-import { demoCalendar } from "./ha-fixtures.ts";
+import { demoCalendar, demoMediaPlayerStates } from "./ha-fixtures.ts";
 import {
   calendarProFixturePath,
   loadCalendarProFixture,
@@ -223,8 +223,16 @@ export async function captureWikiGallery(
               main.style.visibility = "visible";
               document.body.append(main);
             });
-        } else
-          await page.goto(new URL("/ordinary-dashboard/wiki", origin).href);
+        } else {
+          await page.goto(new URL("/ordinary-dashboard/wiki", origin).href, {
+            waitUntil: "domcontentloaded",
+          });
+          await page.waitForFunction(
+            () => Boolean(customElements.get("harborline-tv")),
+            undefined,
+            { timeout: 120_000 },
+          );
+        }
         const calendarScene =
           card.tag === "harborline-card" && example.label === "Accent calendar";
         let actualCalendar = false;
@@ -309,6 +317,7 @@ export async function captureWikiGallery(
               palette,
               native,
               scenario,
+              demoMediaPlayers,
             }) => {
               const main = document.querySelector<HTMLElement>(
                 native ? "#wiki-capture" : "main",
@@ -597,6 +606,11 @@ export async function captureWikiGallery(
               state("sensor", "vacuum_station", "idle");
               state("select", "vacuum_map", "Demo map");
               state("binary_sensor", "vacuum_mop", "on");
+              for (const [name, row] of Object.entries(demoMediaPlayers) as [
+                string,
+                { state: string; attributes: Record<string, unknown> },
+              ][])
+                state("media_player", name, row.state, row.attributes);
               if (
                 tag === "harborline-appliances" &&
                 scenario !== "active" &&
@@ -899,6 +913,7 @@ export async function captureWikiGallery(
               palette,
               native: Boolean(native),
               scenario: example.scenario,
+              demoMediaPlayers: demoMediaPlayerStates,
             },
           );
         await page.waitForFunction(
@@ -1061,6 +1076,44 @@ export async function captureWikiGallery(
             .getByText(example.label === "Hourly" ? /4\s*PM/i : /Tue.*1\/13/i)
             .first()
             .waitFor({ state: "visible" });
+        if (card.tag === "harborline-tv") {
+          if (example.label === "Television") {
+            await surface.getByText("Playing").waitFor({ state: "visible" });
+            await surface
+              .getByText("Fixture feature · HDMI 1")
+              .waitFor({ state: "visible" });
+            await surface
+              .locator("select[data-tv-source]")
+              .waitFor({ state: "visible" });
+            await surface
+              .locator('button[data-action^="transport:"]')
+              .first()
+              .waitFor({ state: "visible" });
+            await surface
+              .locator('button[data-action^="volume:"]')
+              .first()
+              .waitFor({ state: "visible" });
+            await surface
+              .locator('[data-action="tv-details"]')
+              .waitFor({ state: "visible" });
+          } else {
+            await surface.getByText("Off", { exact: true }).waitFor({
+              state: "visible",
+            });
+            await surface
+              .getByRole("button", { name: "Turn on" })
+              .waitFor({ state: "visible" });
+            await surface
+              .getByRole("button", { name: "Turn off" })
+              .waitFor({ state: "visible" });
+            assert.equal(
+              await surface
+                .locator('button[data-action^="transport:"]')
+                .count(),
+              0,
+            );
+          }
+        }
         if (card.tag === "harborline-air-quality") {
           const gauge = surface.getByRole("img", { name: "US AQI 42, Good" });
           await gauge.waitFor({ state: "visible" });
@@ -1435,7 +1488,7 @@ export async function captureWikiGallery(
           animations: "disabled",
         });
         captures.push({
-          file: image.split("/").pop(),
+          file: basename(image),
           tag: card.tag,
           example: example.label,
           palette: dark ? "dark" : "light",
@@ -1501,7 +1554,7 @@ export async function captureWikiGallery(
           const proofDirectory = resolve(directory, "../../render-proof");
           await mkdir(proofDirectory, { recursive: true });
           await surface.screenshot({
-            path: resolve(proofDirectory, "czech-" + image.split("/").pop()!),
+            path: resolve(proofDirectory, "czech-" + basename(image)),
             animations: "disabled",
           });
         }

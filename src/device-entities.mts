@@ -2,6 +2,11 @@
  * No registry requests are needed: HA's existing frontend subscription is the
  * same one used by the native device picker and does not require admin access.
  */
+import {
+  entityAttributeNumber,
+  entityAttributeString,
+} from "./ha-attributes.mjs";
+import { featureMaskIncludesAll } from "./ha-supported-features.mjs";
 import { isEntityId } from "./entity-id.mjs";
 import type { EntityState, HomeAssistant } from "./types.js";
 import { resolveLocale } from "./localization/locale.mjs";
@@ -102,19 +107,17 @@ export function deviceForEntity(
 
 function qualifies(candidate: DeviceCandidate, role: DeviceRole): boolean {
   const { entity, entry, state } = candidate;
-  const attributes = state.attributes;
+  const supportedFeatures = entityAttributeNumber(state, "supported_features");
   return (
     compatibleDomain(entity, role) &&
     !entry?.hidden &&
     !entry?.disabled_by &&
     (entry?.entity_category !== "config" || role.allowConfig === true) &&
     listed(role.platforms, entry?.platform) &&
-    listed(role.deviceClasses, attributes.device_class) &&
-    listed(role.units, attributes.unit_of_measurement) &&
+    listed(role.deviceClasses, entityAttributeString(state, "device_class")) &&
+    listed(role.units, entityAttributeString(state, "unit_of_measurement")) &&
     (role.requiredFeatures === undefined ||
-      (typeof attributes.supported_features === "number" &&
-        (attributes.supported_features & role.requiredFeatures) ===
-          role.requiredFeatures)) &&
+      featureMaskIncludesAll(supportedFeatures, role.requiredFeatures)) &&
     (!role.match || role.match(candidate))
   );
 }
@@ -273,12 +276,12 @@ export function describeResolvedDeviceRoles<K extends string>(
   const descriptions = roles.flatMap((role) => {
     const result = results[role];
     if (!result.entity) return [];
-    const display = fromOwn(hass?.states, result.entity)?.attributes
-      .friendly_name;
+    const state = fromOwn(hass?.states, result.entity);
+    const display = entityAttributeString(state, "friendly_name");
     return [
       labelFor(role) +
         ": " +
-        (typeof display === "string" && display ? display : result.entity) +
+        (display ? display : result.entity) +
         editorCopy(
           locale,
           result.status === "explicit" ? " (override)" : " (from device)",

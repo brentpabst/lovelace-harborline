@@ -103,6 +103,7 @@ const built = (file: string) =>
   new URL("../dist/" + file, import.meta.url).href;
 await import(built("features/moon.mjs"));
 await import(built("features/climate.mjs"));
+await import(built("features/tv.mjs"));
 const { registerAirQualityCard } = await import(
   built("features/air-quality-card.mjs")
 );
@@ -257,6 +258,39 @@ test("Climate localizes mode labels, retains mode option tokens, and respects so
   assert(!card.render().includes("°F"));
   card._hass.locale.language = "en-US";
   assert.match(card.render(), /<option value="cool" selected>Cool<\/option>/);
+});
+test("TV localizes state labels and hides unsupported bedroom controls", () => {
+  const living = "media_player.harborline_example_living";
+  const bedroom = "media_player.harborline_example_bedroom";
+  const card = renderFixture(
+    "harborline-tv",
+    { entity: living },
+    {
+      locale: { language: "cs-CZ" },
+      states: {
+        [living]: {
+          state: "playing",
+          attributes: {
+            friendly_name: "Obývák",
+            media_title: "Ukázka",
+            source: "HDMI 1",
+            source_list: ["HDMI 1", "Netflix"],
+            volume_level: 0.4,
+            supported_features: 90045,
+          },
+        },
+        [bedroom]: {
+          state: "off",
+          attributes: { supported_features: 384, source_list: [] },
+        },
+      },
+    },
+  );
+  assert.match(card.render(), /Přehrává se/);
+  assert.match(card.render(), /Ukázka/);
+  card.cfg = { entity: bedroom };
+  assert.match(card.render(), /Vypnuto/);
+  assert.doesNotMatch(card.render(), /tv-transport/);
 });
 
 test("Harborline-owned English card, entity, group, and drawer headings use title case", () => {

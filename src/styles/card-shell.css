@@ -3,7 +3,10 @@
   min-width: 0;
 }
 .harborline-page-heading {
-  padding: 0 18px 6px;
+  padding: var(--harborline-page-heading-padding-block-start, 2px)
+    var(--harborline-page-heading-padding-inline-end, 16px)
+    var(--harborline-page-heading-padding-block-end, 6px)
+    var(--harborline-page-heading-padding-inline-start, 20px);
 }
 .harborline-page-heading[hidden] {
   display: none;
@@ -22,7 +25,7 @@
   color: var(--primary-text-color);
 }
 @media (max-width: 700px) {
-  .harborline-page-heading {
+  .harborline-page-heading:not([data-heading-clock]) {
     padding: 0 6px 4px;
   }
   .harborline-page-heading h1 {
@@ -36,6 +39,37 @@
   flex-wrap: wrap;
   gap: 10px 16px;
 }
+@media (min-width: 701px) {
+  .harborline-page-heading:not([data-heading-clock]) {
+    --harborline-page-heading-title-line-min: calc(
+      clamp(42px, 6vw, 74px) * 1.02
+    );
+    padding-block-start: calc(
+      var(--harborline-page-heading-padding-block-start, 2px) +
+        var(--harborline-page-heading-eyebrow-font-size, 12px) *
+        var(--harborline-page-heading-eyebrow-line-height, 1.4) +
+        var(--harborline-page-heading-eyebrow-row-gap, 4px)
+    );
+  }
+  .harborline-page-heading:not([data-heading-clock])
+    > :is(
+      .page-heading-text,
+      .page-heading-status-items,
+      .page-heading-slot
+    ):not([hidden]) {
+    align-self: flex-start;
+  }
+  .harborline-page-heading:not([data-heading-clock])
+    > :is(.page-heading-status-items, .page-heading-slot):not([hidden]) {
+    min-block-size: var(--harborline-page-heading-title-line-min);
+  }
+  .harborline-page-heading:not([data-heading-clock])
+    .page-heading-slot:not([hidden]) {
+    display: grid;
+    align-items: center;
+    justify-items: start;
+  }
+}
 /* Large title-only headings follow the editorial baseline, without changing the
    optional clock's typography or the adjacent native control geometry. */
 .harborline-page-heading:not([data-heading-clock]):not([data-heading-activity])
@@ -46,6 +80,20 @@
   min-width: 0;
   flex: 1 1 auto;
   overflow-wrap: anywhere;
+}
+@media (min-width: 701px) {
+  .harborline-page-heading:not([data-heading-clock])
+    .page-heading-text
+    > .page-heading-eyebrow-reserve {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .harborline-page-heading:not([data-heading-clock])
+    .page-heading-text
+    > .page-heading-eyebrow-reserve {
+    display: none;
+  }
 }
 .page-heading-subtitle {
   margin: 5px 0 0;
@@ -60,6 +108,10 @@
 }
 .page-heading-slot:not([hidden]) {
   display: block;
+}
+.page-heading-slot-body {
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 @media (max-width: 700px) {
   .harborline-page-heading:not([data-heading-clock]):not(
@@ -84,7 +136,9 @@
 
 /* Keep the existing Activity affordance next to its title when it fits. */
 .harborline-page-heading[data-heading-activity]:not([data-heading-clock]) {
-  padding: 8px 2px 4px;
+  padding-inline: var(--harborline-page-heading-padding-inline-start, 20px)
+    var(--harborline-page-heading-padding-inline-end, 16px);
+  padding-block-end: 4px;
   gap: 10px;
 }
 [data-heading-activity] .activity-trigger[data-harborline-pattern] {
@@ -97,6 +151,7 @@
 }
 @media (max-width: 700px) {
   .harborline-page-heading[data-heading-activity]:not([data-heading-clock]) {
+    padding: 8px 2px 4px;
     padding-block: 4px 0;
   }
   [data-heading-activity]:not([data-heading-clock])
@@ -128,6 +183,11 @@
   @container (max-width: 340px) {
     .wx-page-title > div {
       min-inline-size: 0;
+    }
+    :is(.harborline-page-heading, .wx-page-title):not([data-heading-clock]) {
+      --harborline-page-heading-title-line-min: calc(
+        clamp(30px, 11cqi, 48px) * 1.08
+      );
     }
     :is(.harborline-page-heading, .wx-page-title):not([data-heading-clock]) h1 {
       overflow-wrap: anywhere;
@@ -231,7 +291,8 @@
   .harborline-page-heading:not(
       [data-heading-clock]
     )[data-heading-status-baseline]
-    > .page-heading-status-items {
+    > .page-heading-status-items
+    > .page-heading-status-item:not([hidden]) {
     translate: 0 var(--heading-status-baseline-shift, 0px);
   }
 }

@@ -1,3 +1,7 @@
+import {
+  AlarmControlPanelEntityFeature,
+  supportedFeaturesMask,
+} from "../ha-supported-features.mjs";
 import { translate, formatNumber } from "../localization/locale.mjs";
 import type { TranslationKey } from "../localization/catalogs.mjs";
 import { escapeHtml as h, decorativeMdi as icon } from "../ui/markup.mjs";
@@ -266,7 +270,9 @@ class HarborlineSecurityAlarm extends SecurityBase {
   }
   get modes() {
     return (
-      Number(this.entity(this.cfg?.alarm)?.attributes?.supported_features) || 0
+      supportedFeaturesMask(
+        this.entity(this.cfg?.alarm)?.attributes?.supported_features,
+      ) ?? 0
     );
   }
   activate(key) {
@@ -278,7 +284,12 @@ class HarborlineSecurityAlarm extends SecurityBase {
     if (
       key !== "entry-keypad" &&
       (this.state(this.cfg.alarm) !== "disarmed" ||
-        !(this.modes & (key === "entry-arm-stay" ? 1 : 2)))
+        !(
+          this.modes &
+          (key === "entry-arm-stay"
+            ? AlarmControlPanelEntityFeature.ARM_HOME
+            : AlarmControlPanelEntityFeature.ARM_AWAY)
+        ))
     )
       return;
     super.activate("security-alarm");
@@ -370,13 +381,17 @@ class HarborlineSecurityAlarm extends SecurityBase {
         button(
           "entry-arm-stay",
           st(this, "security.armStay"),
-          !legal || !isDisarmed || !(this.modes & 1),
+          !legal ||
+            !isDisarmed ||
+            !(this.modes & AlarmControlPanelEntityFeature.ARM_HOME),
           true,
         ) +
         button(
           "entry-arm-away",
           st(this, "security.armAway"),
-          !legal || !isDisarmed || !(this.modes & 2),
+          !legal ||
+            !isDisarmed ||
+            !(this.modes & AlarmControlPanelEntityFeature.ARM_AWAY),
         ) +
         button("entry-keypad", st(this, "security.keypad"), !legal) +
         "</div>" +
@@ -415,6 +430,7 @@ class HarborlineSecurityEntryPoints extends SecurityBase {
   }
   disconnectedCallback() {
     this.mobileQuery?.removeEventListener?.("change", this.resizeEntry);
+    super.disconnectedCallback();
   }
   setConfig(config) {
     this.entryFilter = undefined;

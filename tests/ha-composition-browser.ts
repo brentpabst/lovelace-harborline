@@ -548,6 +548,25 @@ export async function checkNativeComposition(
   }
   await capture("weather");
 
+  if (width === 390 && process.env.HARBORLINE_DISPOSABLE_HA === "1") {
+    const scrollPage = await page.context().newPage();
+    const parentViewport = page.viewportSize();
+    if (parentViewport) await scrollPage.setViewportSize(parentViewport);
+    try {
+      await scrollPage.goto(
+        new URL(`/${route}/fixture-station-history-scroll`, origin).href,
+      );
+      await scrollPage
+        .locator("hui-sections-view")
+        .waitFor({ state: "visible" });
+      const { checkStationHistoryScrollNative } =
+        await import("./station-history-scroll-native.ts");
+      await checkStationHistoryScrollNative(scrollPage, origin, proof);
+    } finally {
+      await scrollPage.close();
+    }
+  }
+
   await visit("fixture-appliances-grid");
   const appliances = page.locator("harborline-appliances");
   // Mobile first-paint deliberately holds each card's content while its

@@ -23,6 +23,7 @@ export const standaloneGroups = [
     card("harborline-card"),
     card("harborline-weather-rain"),
     card("harborline-team-scoreboard"),
+    card("harborline-tv"),
   ],
   [
     card("harborline-header", true),
@@ -48,13 +49,26 @@ export const standaloneGroups = [
   ],
 ] as const;
 export const themeRevision =
-  "e2f13f6efe33196dba3fa448073d24bd0afc3d540d1ba12bae84a00a812696db";
+  "d61810996b6f87804edfe09dd0b1dc11132b970a048d97f4e2ad91a86b0f3485";
 export const graphSha256 =
   "4d8b986f3cd693c0f7771d2f5574008bc39c45ecb450aec067906150be2dfabd";
 const screens = [390, 800, 1366].flatMap((width) =>
   ["dark", "light"].map((palette) => width + "-" + palette + ".png"),
 );
+const tvReceiptWidths = [390, 1366] as const;
+const tvReceiptVariants = ["playing", "minimal", "drawer"] as const;
 export function expectedScreens(scenario: Scenario) {
+  if (scenario.card === "harborline-tv") {
+    return tvReceiptWidths
+      .flatMap((width) =>
+        ["dark", "light"].flatMap((palette) =>
+          tvReceiptVariants.map(
+            (variant) => `tv-${variant}-${width}-${palette}.png`,
+          ),
+        ),
+      )
+      .sort();
+  }
   return scenario.card === "harborline-card"
     ? [
         "configurable-drawer-",

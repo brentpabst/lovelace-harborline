@@ -24,16 +24,16 @@ test("editor worker setting retains the local serial default and rejects any unk
     assert.throws(() => editorFormWorkers(value));
 });
 
-test("two context batches cover the exact 33 cases with stable route/global-index screenshots", () => {
+test("two context batches cover the exact 34 cases with stable route/global-index screenshots", () => {
   const one = editorFormBatches(1);
   const two = editorFormBatches(2);
   const cases = editorFormCases();
-  assert.equal(cases.length, 33);
+  assert.equal(cases.length, 34);
   assert.deepEqual(one[0].cases, cases);
   assert.equal(new Set(two.map((item) => item.route)).size, 2);
   assert.deepEqual(
     two.map((item) => item.cases.length),
-    [17, 16],
+    [17, 17],
   );
   assert.deepEqual(
     two.flatMap((batch) => batch.cases).sort((a, b) => a.index - b.index),
@@ -70,8 +70,8 @@ test("two context batches cover the exact 33 cases with stable route/global-inde
 
 test("AQI edits an observation entity and Moon edits its title without adding or reordering matrix cases", () => {
   const cases = editorFormCases();
-  const aqi = cases[20];
-  const moon = cases[21];
+  const aqi = cases[21];
+  const moon = cases[22];
   assert.equal(aqi.card.type, "custom:harborline-air-quality");
   assert.equal(aqi.card.aq_observation_entity, undefined);
   assert.equal(moon.card.type, "custom:harborline-moon");

@@ -11,6 +11,7 @@ import type { Browser } from "playwright";
 import { verifyApplianceDeviceFixtures } from "./appliance-device-browser.ts";
 import { verifySecurityDeviceFixtures } from "./security-device-browser.ts";
 import { checkDrawerScrollFixtures } from "./drawer-scroll-fixtures.ts";
+import { checkStationHistoryScroll } from "./station-history-scroll-browser.ts";
 import { checkWeatherAmbientFixtures } from "./weather-ambient-browser.ts";
 import { checkWeatherAlertPill } from "./weather-alert-pill-browser.ts";
 import { checkWeatherAlertLink } from "./weather-alert-link-browser.ts";
@@ -23,6 +24,8 @@ import {
 import { checkAppliancePresentation } from "./appliance-presentation-browser.ts";
 import { checkTeamScoreboard } from "./team-scoreboard-browser.ts";
 import { checkAdaptiveClimate } from "./adaptive-climate-browser.ts";
+import { checkTvDrawer } from "./tv-drawer-browser.ts";
+import { checkCardDisconnectLifecycle } from "./card-disconnect-lifecycle-browser.ts";
 import type { HomeAssistant, LovelaceCard } from "../src/types.js";
 import {
   resolvePortableEngineSuite,
@@ -183,6 +186,7 @@ async function runWebKitSuite() {
       engine,
       new URL("/ordinary-dashboard/alert-link", origin),
     );
+    await checkStationHistoryScroll(engine, origin);
     await runPortableWebKitCases({
       scoreboard: () =>
         checkTeamScoreboard(
@@ -1113,8 +1117,10 @@ async function runChromiumSuite(browser: Browser) {
     }
   }
   await checkDrawerScrollFixtures(browser, origin);
+  await checkStationHistoryScroll(browser, origin);
   await verifyApplianceDeviceFixtures(browser, origin);
   await verifySecurityDeviceFixtures(browser, origin);
+  await checkCardDisconnectLifecycle(browser, origin);
 
   // Instantiate every public dashboard card/variant, not just the drawer subset above.
   const example = JSON.parse(
@@ -1157,6 +1163,10 @@ async function runChromiumSuite(browser: Browser) {
     browser,
     new URL("/ordinary-dashboard/adaptive-climate", origin),
     visualProof,
+  );
+  await checkTvDrawer(
+    browser,
+    new URL("/ordinary-dashboard/adaptive-climate", origin),
   );
   // Local/legacy all-engine mode retains its previous ordering.
   if (engines.webkit) await runWebKitSuite();

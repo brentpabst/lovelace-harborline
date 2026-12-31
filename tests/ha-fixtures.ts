@@ -11,6 +11,31 @@ export const demoCalendar = {
 const station = "sensor.harborline_example_station_";
 const sensor = "sensor.harborline_example_";
 export type State = { state: string; attributes: Record<string, unknown> };
+/** Fictional media_player rows shared by HA E2E and Wiki gallery captures. */
+export const demoMediaPlayerStates = {
+  living: {
+    state: "playing",
+    attributes: {
+      friendly_name: "Demo living room TV",
+      media_title: "Fixture feature",
+      source: "HDMI 1",
+      source_list: ["HDMI 1", "HDMI 2", "Netflix", "Plex"],
+      sound_mode: "Movie",
+      sound_mode_list: ["Standard", "Movie", "Music"],
+      volume_level: 0.42,
+      is_volume_muted: false,
+      supported_features: 90045,
+    },
+  },
+  bedroom: {
+    state: "off",
+    attributes: {
+      friendly_name: "Demo bedroom TV",
+      supported_features: 384,
+      source_list: [],
+    },
+  },
+} as const satisfies Record<string, State>;
 const numeric = (state: number, unit: string): State => ({
   state: String(state),
   attributes: { unit_of_measurement: unit, state_class: "measurement" },
@@ -152,6 +177,14 @@ export function fixtures(now = Date.now()): Record<string, State> {
     [station + "dew_point"]: numeric(52, "°F"),
     [station + "humidity"]: numeric(56, "%"),
     [station + "pressure"]: numeric(29.98, "inHg"),
+    [station + "illuminance"]: {
+      state: "420",
+      attributes: {
+        unit_of_measurement: "lx",
+        device_class: "illuminance",
+        state_class: "measurement",
+      },
+    },
     "binary_sensor.harborline_example_sample_contact": {
       state: "off",
       attributes: { device_class: "door", friendly_name: "Demo contact" },
@@ -186,6 +219,19 @@ export function fixtures(now = Date.now()): Record<string, State> {
         max_temp: 80,
         hvac_modes: ["off", "cool"],
         supported_features: 1,
+      },
+    },
+    "media_player.harborline_example_living": {
+      ...demoMediaPlayerStates.living,
+    },
+    "media_player.harborline_example_bedroom": {
+      ...demoMediaPlayerStates.bedroom,
+    },
+    "media_player.harborline_example_unavailable": {
+      state: "unavailable",
+      attributes: {
+        friendly_name: "Fixture unavailable TV",
+        supported_features: 0,
       },
     },
     "sun.harborline_example_daylight": {

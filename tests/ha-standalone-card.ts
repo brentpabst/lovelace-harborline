@@ -30,7 +30,8 @@ try {
   const viewports =
     artifact.tag === "harborline-card" ||
     artifact.tag === "harborline-header" ||
-    artifact.tag === "harborline-climate"
+    artifact.tag === "harborline-climate" ||
+    artifact.tag === "harborline-tv"
       ? ([
           [390, "dark"],
           [390, "light"],
@@ -736,6 +737,173 @@ try {
         .waitFor();
       await configured.getByRole("button", { name: /close/i }).click();
       await configured.waitFor({ state: "hidden" });
+    } else if (artifact.tag === "harborline-tv") {
+      await card.getByText(/Fixture feature/).waitFor();
+      await card.locator(".tv-transport").waitFor();
+      const source = card.locator("select[data-tv-source]");
+      await source.waitFor();
+      assert.match(await card.locator(".tv-state").innerText(), /Playing/i);
+      const controls = await card.evaluate((host) => {
+        const rgb = (value: string) => {
+          const channels = value
+            .match(/\d+(?:\.\d+)?/g)
+            ?.slice(0, 3)
+            .map(Number);
+          if (!channels || channels.length !== 3)
+            throw Error("Unexpected color: " + value);
+          return channels.map((channel) => {
+            const unit = channel / 255;
+            return unit <= 0.04045
+              ? unit / 12.92
+              : ((unit + 0.055) / 1.055) ** 2.4;
+          });
+        };
+        const luminance = (value: string) => {
+          const [r, g, b] = rgb(value);
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const ratio = (a: string, b: string) => {
+          const fg = luminance(a);
+          const bg = luminance(b);
+          return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+        };
+        const root = host.shadowRoot!;
+        const button = root.querySelector<HTMLButtonElement>(
+          '.tv-transport button[data-action^="transport:"]',
+        )!;
+        const icon = button.querySelector("ha-icon")!;
+        const btnStyle = getComputedStyle(button);
+        const iconStyle = getComputedStyle(icon);
+        const selectStyle = getComputedStyle(
+          root.querySelector("select[data-tv-source]")!,
+        );
+        const rangeStyle = getComputedStyle(
+          root.querySelector('input[type="range"]')!,
+        );
+        const powerOn = root.querySelector(
+          'button[data-action="power:on"] ha-icon',
+        );
+        const powerOff = root.querySelector(
+          'button[data-action="power:off"] ha-icon',
+        );
+        return {
+          iconContrast: ratio(iconStyle.color, btnStyle.backgroundColor),
+          selectAppearance: selectStyle.appearance,
+          selectContrast: ratio(selectStyle.color, selectStyle.backgroundColor),
+          accentColor: rangeStyle.accentColor,
+          powerOnIcon: powerOn?.getAttribute("icon") ?? null,
+          powerOffIcon: powerOff?.getAttribute("icon") ?? null,
+          controlHeight: button.getBoundingClientRect().height,
+        };
+      });
+      assert(controls.iconContrast >= 3, JSON.stringify(controls));
+      assert.equal(controls.selectAppearance, "none");
+      assert(controls.selectContrast >= 4.5, JSON.stringify(controls));
+      assert(
+        controls.accentColor.includes("rgb") ||
+          controls.accentColor.includes("color("),
+        JSON.stringify(controls),
+      );
+      assert.equal(controls.powerOnIcon, "mdi:power");
+      assert.equal(controls.powerOffIcon, "mdi:power-off");
+      assert(controls.controlHeight >= (width === 390 ? 44 : 34));
+      if (width === 390 || width === 1366) {
+        await mkdir(".local/render-proof", { recursive: true });
+        const proofPath = (variant: "playing" | "minimal" | "drawer") =>
+          resolve(
+            ".local/render-proof",
+            `tv-${variant}-${width}-${colorScheme}.png`,
+          );
+        await card.screenshot({
+          path: proofPath("playing"),
+          animations: "disabled",
+        });
+        await card.evaluate((host) => {
+          (host as LovelaceCard).setConfig({
+            entity: "media_player.harborline_example_bedroom",
+            title: "Standalone TV",
+            show_details: true,
+          });
+        });
+        await card.getByText("Off", { exact: true }).waitFor();
+        await card.screenshot({
+          path: proofPath("minimal"),
+          animations: "disabled",
+        });
+        await card.evaluate((host) => {
+          (host as LovelaceCard).setConfig({
+            entity: "media_player.harborline_example_living",
+            title: "Standalone TV",
+            show_details: true,
+          });
+        });
+        await card.getByText(/Fixture feature/).waitFor();
+        await card.locator('[data-action="tv-details"]').click();
+        const drawer = card.getByRole("dialog");
+        await drawer.waitFor({ state: "visible" });
+        await drawer.locator(".tv-drawer-source").first().waitFor();
+        const drawerControls = await card.evaluate((host) => {
+          const rgb = (value: string) => {
+            const channels = value
+              .match(/\d+(?:\.\d+)?/g)
+              ?.slice(0, 3)
+              .map(Number);
+            if (!channels || channels.length !== 3)
+              throw Error("Unexpected color: " + value);
+            return channels.map((channel) => {
+              const unit = channel / 255;
+              return unit <= 0.04045
+                ? unit / 12.92
+                : ((unit + 0.055) / 1.055) ** 2.4;
+            });
+          };
+          const luminance = (value: string) => {
+            const [r, g, b] = rgb(value);
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          const ratio = (a: string, b: string) => {
+            const fg = luminance(a);
+            const bg = luminance(b);
+            return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+          };
+          const dialog = host.shadowRoot!.querySelector("dialog[open]");
+          if (!dialog) throw Error("TV details drawer did not open");
+          const sourceBtn =
+            dialog.querySelector<HTMLButtonElement>(".tv-drawer-source");
+          const sound = dialog.querySelector<HTMLSelectElement>(
+            "select[data-tv-sound]",
+          );
+          if (!sourceBtn || !sound)
+            throw Error("Drawer source or sound controls missing");
+          const btnStyle = getComputedStyle(sourceBtn);
+          const soundStyle = getComputedStyle(sound);
+          return {
+            sourceContrast: ratio(btnStyle.color, btnStyle.backgroundColor),
+            soundContrast: ratio(soundStyle.color, soundStyle.backgroundColor),
+            sourceHeight: sourceBtn.getBoundingClientRect().height,
+            sourceRadius: btnStyle.borderRadius,
+          };
+        });
+        assert(
+          drawerControls.sourceContrast >= 4.5,
+          JSON.stringify(drawerControls),
+        );
+        assert(
+          drawerControls.soundContrast >= 4.5,
+          JSON.stringify(drawerControls),
+        );
+        assert(
+          drawerControls.sourceHeight >= (width === 390 ? 44 : 34),
+          JSON.stringify(drawerControls),
+        );
+        assert.notEqual(drawerControls.sourceRadius, "0px");
+        await drawer.screenshot({
+          path: proofPath("drawer"),
+          animations: "disabled",
+        });
+        await page.keyboard.press("Escape");
+        await drawer.waitFor({ state: "hidden" });
+      }
     } else if (artifact.tag === "harborline-climate") {
       const reading = card.locator(".desk-climate-reading");
       await reading.waitFor();

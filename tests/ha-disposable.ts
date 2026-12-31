@@ -197,6 +197,11 @@ const nativeStandaloneConfig: Record<string, object> = {
       { entity: "climate.harborline_example_studio", name: "Fixture studio" },
     ],
   },
+  "harborline-tv": {
+    title: "Standalone TV",
+    entity: "media_player.harborline_example_living",
+    show_details: true,
+  },
   "harborline-security-alarm": {
     title: "Standalone alarm",
     alarm: "alarm_control_panel.harborline_example_panel",

@@ -198,8 +198,20 @@ export class HeadingClockContent {
   }
 
   #syncViewport = () => {
-    this.clock.hidden = this.#phone.matches;
-    this.eyebrow.hidden = this.#phone.matches || !this.#config.eyebrow;
+    const phone = this.#phone.matches;
+    const hasEyebrow = Boolean(this.#config.eyebrow?.trim());
+    this.clock.hidden = phone;
+    if (phone) {
+      this.eyebrow.hidden = true;
+      return;
+    }
+    this.eyebrow.hidden = false;
+    if (hasEyebrow) {
+      this.eyebrow.removeAttribute("aria-hidden");
+    } else {
+      this.eyebrow.textContent = "";
+      this.eyebrow.setAttribute("aria-hidden", "true");
+    }
   };
 
   #reveal = () => {

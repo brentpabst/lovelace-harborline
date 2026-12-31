@@ -543,6 +543,29 @@ export const editorCs = {
     "Editor tuto volbu uloží jako opačnou hodnotu nastavení hide_forecast.",
   "Use a relative Home Assistant path such as /lovelace/home.":
     "Použijte relativní cestu v Home Assistant, například /lovelace/home.",
+  Television: "Televize",
+  "Television device": "Zařízení televize",
+  "Media player entity (manual or override)":
+    "Entita media player (ručně nebo jako přepsání)",
+  "Media player entity": "Entita media player",
+  "Show input and sound details": "Zobrazit podrobnosti vstupu a zvuku",
+  "Advanced supplemental controls": "Rozšířené doplňkové ovládání",
+  "Power on (switch or button, optional)":
+    "Zapnutí (spínač nebo tlačítko, volitelné)",
+  "Power off (switch or button, optional)":
+    "Vypnutí (spínač nebo tlačítko, volitelné)",
+  "Choose a television or media player device. A unique media_player on the device is selected automatically; if ambiguous, select its entity.":
+    "Vyberte zařízení televize nebo přehrávače. Jednoznačný media_player na zařízení se vybere automaticky; při nejednoznačnosti vyberte jeho entitu.",
+  "Explicit media_player entity when no device is selected or to override an ambiguous device.":
+    "Výslovná entita media_player, pokud není vybráno zařízení nebo pro přepsání nejednoznačného zařízení.",
+  "Defaults to the entity friendly name or Television.":
+    "Výchozí je uživatelský název entity nebo Televize.",
+  "Opens a drawer with the full source list and sound mode controls when supported.":
+    "Otevře výsuvný panel s úplným seznamem vstupů a ovládáním zvukového režimu, pokud je podporováno.",
+  "Used only when the media player does not advertise turn on. Must belong to the same device when a device is selected.":
+    "Použije se jen tehdy, když media_player nehlásí zapnutí. Při vybraném zařízení musí patřit ke stejnému zařízení.",
+  "Used only when the media player does not advertise turn off. Must belong to the same device when a device is selected.":
+    "Použije se jen tehdy, když media_player nehlásí vypnutí. Při vybraném zařízení musí patřit ke stejnému zařízení.",
 } as const;
 
 export type EditorCopyKey = keyof typeof editorCs;
