@@ -255,7 +255,27 @@ async function clickHistoryButton(host: Locator, proof: string, name: string) {
     proof +
       `: "${name}" must be in the viewport before click (box=${JSON.stringify(box)})`,
   );
+  // Temporary hosted diagnostic; not a release assertion change.
+  if (name === "Wind & Gusts") {
+    await host.evaluate((element) => {
+      const entries: unknown[] = [];
+      const record = (event: Event) => {
+        const controls = element.shadowRoot?.querySelector(".wx-history-controls");
+        const target = event.composedPath()[0] as HTMLElement;
+        entries.push({ type: event.type, y: window.scrollY, controls: controls?.getBoundingClientRect().top, tag: target?.localName, action: target?.dataset?.action });
+      };
+      for (const type of ["scroll", "pointerdown", "mousedown", "focusin", "focusout", "click", "pointerup"]) {
+        document.addEventListener(type, record, true);
+      }
+      (element as HTMLElement & { scrollDiagnostic?: unknown[] }).scrollDiagnostic = entries;
+    });
+    console.log("SCROLL_DIAG before", JSON.stringify(await scrollProbe(host)));
+  }
   await button.click();
+  if (name === "Wind & Gusts") {
+    console.log("SCROLL_DIAG after", JSON.stringify(await scrollProbe(host)));
+    console.log("SCROLL_DIAG events", JSON.stringify(await host.evaluate((element) => (element as HTMLElement & { scrollDiagnostic?: unknown[] }).scrollDiagnostic)));
+  }
 }
 
 function probeDiagnostic(anchor: ScrollProbe, sample: ScrollProbe) {

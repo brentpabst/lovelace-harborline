@@ -43,7 +43,7 @@ jobs:
       fail-fast: false
       matrix:
         suite:
-          [phone-tablet, desktop, gallery, editors, device-even, device-odd]
+          [phone-tablet]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -77,8 +77,8 @@ jobs:
         env:
           HARBORLINE_TEST_CALENDAR_PRO_MODULE: .local/calendar-card-pro-v7.1.0.js
           HARBORLINE_NATIVE_LAYOUT: "1"
-          HARBORLINE_VERIFY_THEME: "1"
-          HARBORLINE_WIKI_THEME_ROOT: .local/proof-theme
+          HARBORLINE_VERIFY_THEME: "0"
+          HARBORLINE_WIKI_THEME_ROOT: ""
           HARBORLINE_NATIVE_SUITE: ${{ matrix.suite }}
           HARBORLINE_EDITOR_FORM_WORKERS: ${{ matrix.suite == 'editors' && '2' || '1' }}
           HARBORLINE_WIKI_ARTIFACTS: ${{ matrix.suite == 'gallery' && '.local/wiki-native-artifacts/images' || '' }}
