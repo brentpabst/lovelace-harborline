@@ -67,7 +67,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: brentpabst/lovelace-harborline-theme
-          ref: e2f13f6efe33196dba3fa448073d24bd0afc3d540d1ba12bae84a00a812696db
+          ref: d61810996b6f87804edfe09dd0b1dc11132b970a048d97f4e2ad91a86b0f3485
           path: .local/proof-theme
           persist-credentials: false
       - if: matrix.group == 0
